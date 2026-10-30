@@ -79,6 +79,7 @@ struct ldomNode;
 class LVCssDeclaration {
 private:
     int * _data;
+    lUInt32 _datalen;
     bool _check_if_supported;
 public:
     void apply( css_style_rec_t * style );
@@ -89,7 +90,7 @@ public:
         return parse(decl, false, doc);
     }
     lUInt32 getHash();
-    LVCssDeclaration() : _data(NULL), _check_if_supported(false) { }
+    LVCssDeclaration() : _data(NULL), _datalen(0), _check_if_supported(false) { }
     ~LVCssDeclaration() { if (_data) delete[] _data; }
 };
 
@@ -285,11 +286,11 @@ public:
     /// copy constructor
     LVStyleSheet( LVStyleSheet & sheet );
     /// parse stylesheet, compile and add found rules to sheet
-    bool parseAndAdvance( const char * &str, bool higher_importance=false, lString32 codeBase=lString32::empty_str );
-    bool parse( const char * str, bool higher_importance=false, lString32 codeBase=lString32::empty_str ) {
+    bool parseAndAdvance( const char * &str, bool useragent_sheet=false, lString32 codeBase=lString32::empty_str );
+    bool parse( const char * str, bool useragent_sheet=false, lString32 codeBase=lString32::empty_str ) {
         // (Need this wrapper for 'const char * &str' to work with string litteral/LCSTR()/c_str())
         const char * s = str;
-        return parseAndAdvance(s, higher_importance, codeBase);
+        return parseAndAdvance(s, useragent_sheet, codeBase);
     }
     /// parse @charset rule
     bool parseCharsetRule( const char * &str );

@@ -251,6 +251,17 @@ public class FontSelectOption extends ListOption
 		if (faces.size()>0) setDefaultValue(faceValues.get(0));
 	}
 
+	/**
+	 * Adds the "not set" item (empty value) at the beginning of the list and makes it default.
+	 */
+	public FontSelectOption addNotSet(String title) {
+		list.add(0, new OptionsDialog.Three("", title, ""));
+		listFiltered.add(0, new OptionsDialog.Three("", title, ""));
+		this.updateFilteredMark(title);
+		setDefaultValue("");
+		return this;
+	}
+
 	protected void closed() {
 
 	}

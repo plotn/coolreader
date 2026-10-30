@@ -130,6 +130,10 @@ bool isSameFontStyle( css_style_rec_t * style1, css_style_rec_t * style2 );
 void freeFormatData( ldomNode * node );
 /// returns best suitable font for style
 LVFontRef getFont(ldomNode * node, css_style_rec_t * style, int documentId);
+/// generic font families (serif, sans-serif, etc.) font faces getters/setters;
+/// setter returns true if the value has changed
+bool setGenericFontFamilyFace(css_font_family_t family, lString8 face);
+lString8 getGenericFontFamilyFace(css_font_family_t family);
 /// initializes format data for node
 void initFormatData( ldomNode * node );
 /// initializes rendering method for node
@@ -138,7 +142,8 @@ int initRendMethod( ldomNode * node, bool recurseChildren, bool allowAutoboxing 
 lUInt32 styleToTextFmtFlags( bool is_block, const css_style_ref_t & style, lUInt32 oldflags, int direction=REND_DIRECTION_UNSET );
 /// renders block as single text formatter object
 void renderFinalBlock( ldomNode * node, LFormattedText * txform, RenderRectAccessor * fmt, lUInt32 & flags,
-                       int indent, int line_h, TextLangCfg * lang_cfg=NULL, int valign_dy=0, bool * is_link_start=NULL );
+                       int indent, int line_h, TextLangCfg * lang_cfg=NULL, lUInt32 bgcolor=LTEXT_COLOR_CURRENT, int valign_dy=0,
+                       bool * is_link_start=NULL, lString32 running_bidi_ctrlchars=lString32::empty_str );
 /// renders block which contains subblocks (with enode document's rendering flags)
 int renderBlockElement( LVRendPageContext & context, ldomNode * enode, int x, int y, int width,
         int usable_left_overflow=0, int usable_right_overflow=0, int direction=REND_DIRECTION_UNSET, int * baseline=NULL );
