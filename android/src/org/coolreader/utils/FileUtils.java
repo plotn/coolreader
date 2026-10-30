@@ -335,6 +335,16 @@ public class FileUtils {
         return result;
     }
 
+    /**
+     * Book formats that are zip containers themselves: they have a zip signature,
+     * but must be opened as a book, not as an archive with books inside.
+     */
+    public static boolean isZipBasedBookFormat(String path) {
+        String s = StrUtils.getNonEmptyStr(path, true).toLowerCase();
+        return s.endsWith(".epub") || s.endsWith(".docx") || s.endsWith(".odt")
+                || s.endsWith(".ods") || s.endsWith(".odp") || s.endsWith(".fb3");
+    }
+
     public static boolean isArchive(File f) {
         int fileSignature = 0;
         RandomAccessFile raf = null;
@@ -469,7 +479,7 @@ public class FileUtils {
         String sPath = file.getAbsolutePath();
         String sPathZ = sPath;
         boolean isArch = FileUtils.isArchive(file);
-        if ((isArch) && (noDirScan)) { // We'll try to scan file without directory rescan
+        if ((isArch) && (noDirScan) && (!isZipBasedBookFormat(sPath))) { // We'll try to scan file without directory rescan
             FileInfo fiArc = Services.getScanner().scanZip(fi);
             if (fiArc != null)
                 if (Services.getEngine().scanBookProperties(fiArc)) return fiArc;
