@@ -134,6 +134,17 @@ public:
     */
     virtual lverror_t Read(void *buf, lvsize_t count, lvsize_t *nBytesRead) = 0;
 
+    /// read the whole stream content (from current position, GetSize() bytes); NULL ref on error
+    virtual LVByteArrayRef GetData()
+    {
+        lvsize_t nBytesRead = 0;
+        lvsize_t size = GetSize();
+        LVByteArrayRef buf(new LVByteArray(size, 0));
+        if (Read(buf->get(), size, &nBytesRead) != LVERR_OK || nBytesRead != size)
+            return LVByteArrayRef();
+        return buf;
+    }
+
     virtual bool Read(lUInt8 *buf) {
         lvsize_t nBytesRead;
         if (Read(buf, sizeof(lUInt8), &nBytesRead) == LVERR_OK && nBytesRead == sizeof(lUInt8))

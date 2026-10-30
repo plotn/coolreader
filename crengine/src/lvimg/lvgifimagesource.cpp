@@ -56,6 +56,7 @@ LVGifImageSource::LVGifImageSource(ldomNode *node, LVStreamRef stream)
     : LVNodeImageSource(node, stream)
 {
     m_global_color_table = NULL;
+    m_global_color_table_color_count = 0;
     m_frames = NULL;
     m_frame_count = 0;
     Clear();
@@ -120,6 +121,7 @@ int LVGifImageSource::DecodeFromBuffer(unsigned char *buf, int buf_size, LVImage
         if (m_color_count*3 + (p-buf) >= buf_size)
             return 0; // error
 
+        m_global_color_table_color_count = m_color_count;
         m_global_color_table = new lUInt32[m_color_count];
         for (int i=0; i<m_color_count; i++) {
             m_global_color_table[i] = lRGB(p[i*3],p[i*3+1],p[i*3+2]);
@@ -183,6 +185,7 @@ void LVGifImageSource::Clear()
     if (m_global_color_table) {
         delete[] m_global_color_table;
         m_global_color_table = NULL;
+        m_global_color_table_color_count = 0;
     }
     if (m_frame_count) {
         for (int i=0; i<m_frame_count; i++) {

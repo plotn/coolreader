@@ -33,6 +33,13 @@ lUInt32 *LVGifFrame::GetColorTable() {
         return m_pImage->GetColorTable();
 }
 
+int LVGifFrame::GetColorTableColorCount() {
+    if (m_flg_ltc)
+        return m_local_color_table_color_count;
+    else
+        return m_pImage->GetColorTableColorCount();
+}
+
 void LVGifFrame::Draw(LVImageDecoderCallback *callback)
 {
     int w = m_pImage->GetWidth();
@@ -45,13 +52,15 @@ void LVGifFrame::Draw(LVImageDecoderCallback *callback)
     int transparent_color = m_pImage->m_transparent_color;
     bool defined_transparent = m_pImage->defined_transparent_color;
     lUInt32 * pColorTable = GetColorTable();
+    // malformed images may use indexes out of the color table
+    const int colorTableColorCount = GetColorTableColorCount();
     int interlacePos = 0;
     int interlaceTable[] = {8, 0, 8, 4, 4, 2, 2, 1, 1, 1}; // pairs: step, offset
     int dy = interlaceTable[interlacePos];
     int y = 0;
     for ( int i=0; i<h; i++ ) {
         for ( int j=0; j<w; j++ ) {
-            line[j] = pColorTable ? pColorTable[background_color] : GIF_DEFAULT_PALETTE_COLOR_VALUE(background_color);
+            line[j] = (pColorTable && background_color < colorTableColorCount) ? pColorTable[background_color] : GIF_DEFAULT_PALETTE_COLOR_VALUE(background_color);
         }
         if ( i >= m_top  && i < m_top+m_cy ) {
             unsigned char * p_line = m_buffer + (i-m_top)*m_cx;
@@ -60,7 +69,7 @@ void LVGifFrame::Draw(LVImageDecoderCallback *callback)
                 if (b!=background_color) {
                     if (defined_transparent && b==transparent_color)
                         line[x + m_left] = 0xFF000000;
-                    else line[x + m_left] = pColorTable ? pColorTable[b] : GIF_DEFAULT_PALETTE_COLOR_VALUE(b);
+                    else line[x + m_left] = (pColorTable && b < colorTableColorCount) ? pColorTable[b] : GIF_DEFAULT_PALETTE_COLOR_VALUE(b);
                 }
                 else if (defined_transparent && b==transparent_color)  {
                     line[x + m_left] = 0xFF000000;
@@ -122,6 +131,7 @@ int LVGifFrame::DecodeFromBuffer( unsigned char * buf, int buf_size, int &bytes_
         if (m_color_count*3 + (p-buf) >= buf_size)
             return 0; // error
 
+        m_local_color_table_color_count = m_color_count;
         m_local_color_table = new lUInt32[m_color_count];
         for (int i=0; i<m_color_count; i++) {
             m_local_color_table[i] = lRGB(p[i*3],p[i*3+1],p[i*3+2]);
@@ -203,6 +213,7 @@ LVGifFrame::LVGifFrame(LVGifImageSource * pImage)
     m_cy = 0;
     m_flg_ltc = 0; // GTC (gobal table of colors) flag
     m_local_color_table = NULL;
+    m_local_color_table_color_count = 0;
     m_buffer = NULL;
 }
 
@@ -220,6 +231,7 @@ void LVGifFrame::Clear()
     if (m_local_color_table) {
         delete[] m_local_color_table;
         m_local_color_table = NULL;
+        m_local_color_table_color_count = 0;
     }
 }
 

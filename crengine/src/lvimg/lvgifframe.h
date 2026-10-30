@@ -44,6 +44,7 @@ protected:
 
     LVGifImageSource * m_pImage;
     lUInt32 *    m_local_color_table;
+    int m_local_color_table_color_count;
 
     unsigned char * m_buffer;
 public:
@@ -52,6 +53,7 @@ public:
     ~LVGifFrame();
     void Clear();
     lUInt32 * GetColorTable();
+    int GetColorTableColorCount();
     void Draw( LVImageDecoderCallback * callback );
 };
 

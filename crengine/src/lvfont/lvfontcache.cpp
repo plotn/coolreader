@@ -176,6 +176,25 @@ void LVFontCache::removeDocumentFonts(int documentId) {
     if (-1 == documentId)
         return;
     int i;
+    // Other fonts may reference the fonts being removed (fallback, list items):
+    // clear these references, so the removed fonts are really freed
+    for (int pass = 0; pass < 2; pass++) {
+        LVPtrVector<LVFontCacheItem> & list = pass == 0 ? _instance_list : _registered_list;
+        for (i = 0; i < list.length(); i++) {
+            if (list[i]->_def.getDocumentId() != documentId || list[i]->_fnt.isNull())
+                continue;
+            LVFont * ptr = list[i]->_fnt.get();
+            ptr->clearFontRefs();
+            for (int j = 0; j < _registered_list.length(); j++) {
+                if (!_registered_list[j]->_fnt.isNull())
+                    _registered_list[j]->_fnt->clearFontRefs(ptr);
+            }
+            for (int j = 0; j < _instance_list.length(); j++) {
+                if (!_instance_list[j]->_fnt.isNull())
+                    _instance_list[j]->_fnt->clearFontRefs(ptr);
+            }
+        }
+    }
     for (i = _instance_list.length() - 1; i >= 0; i--) {
         if (_instance_list[i]->_def.getDocumentId() == documentId)
             delete _instance_list.remove(i);
@@ -215,6 +234,10 @@ void LVFontCache::gc() {
     int droppedCount = 0;
     int usedCount = 0;
     for (int i = _instance_list.length() - 1; i >= 0; i--) {
+        // Drop the font's own references to other fonts (or to itself), which
+        // would otherwise keep their refcount above 1 forever
+        if (!_instance_list[i]->_fnt.isNull())
+            _instance_list[i]->_fnt->clearFontRefs();
         if (_instance_list[i]->_fnt.getRefCount() <= 1) {
             if (CRLog::isTraceEnabled())
                 CRLog::trace("dropping font instance %s[%d] by gc()",

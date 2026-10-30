@@ -34,6 +34,7 @@ protected:
     unsigned char m_transparent_color; // index
     unsigned char m_background_color;
     lUInt32 * m_global_color_table;
+    int m_global_color_table_color_count;
     bool defined_transparent_color;
 public:
     LVGifImageSource( ldomNode * node, LVStreamRef stream );
@@ -47,6 +48,7 @@ public:
     //int LoadFromFile( const char * fname );
     void Clear();
     lUInt32 * GetColorTable();
+    int GetColorTableColorCount() { return m_flg_gtc ? m_global_color_table_color_count : 0; }
 };
 
 #endif  // (USE_GIF==1)
