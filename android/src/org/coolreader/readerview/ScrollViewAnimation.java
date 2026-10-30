@@ -10,14 +10,20 @@ import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.ReaderCommand;
 
+// Scroll mode animation: two page images (image2 continues image1) are stitched together.
+// When the page header is shown in scroll mode, only the text area (textTop, textHeight) is scrolled,
+// page header and top/bottom margins stay in place.
 public class ScrollViewAnimation extends ViewAnimationBase {
 	int startY;
 	int maxY;
-	int pageHeight;
+	int textTop;
+	int textHeight;
 	int fullHeight;
 	int pointerStartPos;
 	int pointerDestPos;
 	int pointerCurrPos;
+	int minPos;
+	int maxPos;
 	BitmapInfo image1;
 	BitmapInfo image2;
 
@@ -34,6 +40,8 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 		long start = android.os.SystemClock.uptimeMillis();
 		log.v("ScrollViewAnimation -- creating: drawing two pages to buffer");
 		PositionProperties currPos = mReaderView.doc.getPositionProps(null, false);
+		textTop = currPos.scrollTextTop;
+		textHeight = currPos.getScrollTextHeight();
 		int pos = currPos.y;
 		int pos0 = pos - (maxY - startY);
 		if (pos0 < 0)
@@ -41,7 +49,6 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 		pointerStartPos = pos;
 		pointerCurrPos = pos;
 		pointerDestPos = startY;
-		pageHeight = currPos.pageHeight;
 		fullHeight = currPos.fullHeight;
 		mReaderView.doc.doCommand(ReaderCommand.DCMD_GO_POS.nativeId, pos0);
 		mReaderView.pageWasScrolled = true;
@@ -50,15 +57,29 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 			log.v("ScrollViewAnimation -- not started: image is null");
 			return;
 		}
-		image2 = mReaderView.preparePageImage(image1.position.pageHeight);
+		// image2 continues the text of image1
+		image2 = mReaderView.preparePageImage(textHeight);
 		mReaderView.doc.doCommand(ReaderCommand.DCMD_GO_POS.nativeId, pos);
 		if (image2 == null) {
 			log.v("ScrollViewAnimation -- not started: image is null");
 			return;
 		}
+		// positions, which can be shown using these two images
+		minPos = image1.position.y;
+		maxPos = Math.min(image1.position.y + textHeight, image2.position.y);
+		if (maxPos < minPos)
+			maxPos = minPos;
 		long duration = android.os.SystemClock.uptimeMillis() - start;
 		log.v("ScrollViewAnimation -- created in " + duration + " millis");
 		mReaderView.currentAnimation = this;
+	}
+
+	private int clampPos(int pos) {
+		if (pos > maxPos)
+			pos = maxPos;
+		if (pos < minPos)
+			pos = minPos;
+		return pos;
 	}
 
 	@Override
@@ -70,10 +91,7 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 			int delta = startY - y;
 			pointerCurrPos = pointerStartPos + delta;
 		}
-		if (pointerCurrPos < 0)
-			pointerCurrPos = 0;
-		if (pointerCurrPos > fullHeight - pageHeight)
-			pointerCurrPos = fullHeight - pageHeight;
+		pointerCurrPos = clampPos(pointerCurrPos);
 		pointerDestPos = pointerCurrPos;
 		draw();
 		mReaderView.doc.doCommand(ReaderCommand.DCMD_GO_POS.nativeId, pointerDestPos);
@@ -84,30 +102,9 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 
 	@Override
 	public void move(int duration, boolean accelerated) {
-		if (duration > 0  && mReaderView.getPageFlipAnimationSpeedMs() != 0) {
-			int steps = (int)(duration / mReaderView.getAvgAnimationDrawDuration()) + 2;
-			if (mReaderView.pageFlipAnimationMode == ReaderView.PAGE_ANIMATION_NONE)
-				steps = 2;
-			else {
-				Double koef = ((double) mReaderView.pageFlipAnimationSpeed) / 300.0;
-				if (koef > 0)
-					steps = (int) (((double) steps) * koef);
-			}
-			//log.i("STEPS: " + steps);
-			int x0 = pointerCurrPos;
-			int x1 = pointerDestPos;
-			if ((x0 - x1) < 10 && (x0 - x1) > -10)
-				steps = 2;
-			for (int i = 1; i < steps; i++) {
-				int x = x0 + (x1-x0) * i / steps;
-				pointerCurrPos = accelerated ? mReaderView.accelerate( x0, x1, x ) : x;
-				if (pointerCurrPos < 0)
-					pointerCurrPos = 0;
-				if (pointerCurrPos > fullHeight - pageHeight)
-					pointerCurrPos = fullHeight - pageHeight;
-				draw();
-			}
-		}
+		pointerDestPos = clampPos(pointerDestPos);
+		if (mReaderView.getPageFlipAnimationSpeedMs() != 0)
+			moveTimed(pointerCurrPos, pointerDestPos, duration, accelerated, x -> pointerCurrPos = clampPos(x));
 		pointerCurrPos = pointerDestPos;
 		draw();
 	}
@@ -115,11 +112,7 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 	@Override
 	public void update(int x, int y) {
 		int delta = startY - y;
-		pointerDestPos = pointerStartPos + delta;
-		if (pointerDestPos < 0)
-			pointerDestPos = 0;
-		if (pointerDestPos > fullHeight - pageHeight)
-			pointerDestPos = fullHeight - pageHeight;
+		pointerDestPos = clampPos(pointerStartPos + delta);
 	}
 
 	@Override
@@ -159,21 +152,42 @@ public class ScrollViewAnimation extends ViewAnimationBase {
 
 	public void draw(Canvas canvas)
 	{
-//			BitmapInfo image1 = mCurrentPageInfo;
-//			BitmapInfo image2 = mNextPageInfo;
 		if (image1 == null || image1.isReleased() || image2 == null || image2.isReleased())
 			return;
-		int h = image1.position.pageHeight;
-		int rowsFromImg1 = image1.position.y + h - pointerCurrPos;
-		int rowsFromImg2 = h - rowsFromImg1;
-		Rect src1 = new Rect(0, h-rowsFromImg1, mReaderView.mCurrentPageInfo.bitmap.getWidth(), h);
-		Rect dst1 = new Rect(0, 0, mReaderView.mCurrentPageInfo.bitmap.getWidth(), rowsFromImg1);
-		mReaderView.drawDimmedBitmap(canvas, image1.bitmap, src1, dst1);
-		if (image2 != null) {
-			Rect src2 = new Rect(0, 0, mReaderView.mCurrentPageInfo.bitmap.getWidth(), rowsFromImg2);
-			Rect dst2 = new Rect(0, rowsFromImg1, mReaderView.mCurrentPageInfo.bitmap.getWidth(), h);
+		int w = image1.bitmap.getWidth();
+		int fullH = image1.bitmap.getHeight();
+		int textBottom = textTop + textHeight;
+		// page header and margins are not scrolled: take them from the first image
+		if (textTop > 0) {
+			Rect rc = new Rect(0, 0, w, textTop);
+			mReaderView.drawDimmedBitmap(canvas, image1.bitmap, rc, rc);
+		}
+		if (textBottom < fullH) {
+			Rect rc = new Rect(0, textBottom, w, fullH);
+			mReaderView.drawDimmedBitmap(canvas, image1.bitmap, rc, rc);
+		}
+		// text area: rows of image1 (document rows [image1.y, image1.y + textHeight)), then of image2
+		int rowsFromImg1 = image1.position.y + textHeight - pointerCurrPos;
+		if (rowsFromImg1 > textHeight)
+			rowsFromImg1 = textHeight;
+		if (rowsFromImg1 < 0)
+			rowsFromImg1 = 0;
+		int rowsFromImg2 = textHeight - rowsFromImg1;
+		if (rowsFromImg1 > 0) {
+			Rect src1 = new Rect(0, textBottom - rowsFromImg1, w, textBottom);
+			Rect dst1 = new Rect(0, textTop, w, textTop + rowsFromImg1);
+			mReaderView.drawDimmedBitmap(canvas, image1.bitmap, src1, dst1);
+		}
+		if (rowsFromImg2 > 0) {
+			// image2 position may be clamped at the end of document, so it does not always start right after image1
+			int img2Row = pointerCurrPos + rowsFromImg1 - image2.position.y;
+			if (img2Row < 0)
+				img2Row = 0;
+			if (img2Row > textHeight - rowsFromImg2)
+				img2Row = textHeight - rowsFromImg2;
+			Rect src2 = new Rect(0, textTop + img2Row, w, textTop + img2Row + rowsFromImg2);
+			Rect dst2 = new Rect(0, textTop + rowsFromImg1, w, textBottom);
 			mReaderView.drawDimmedBitmap(canvas, image2.bitmap, src2, dst2);
 		}
-		//log.v("anim.drawScroll( pos=" + pointerCurrPos + ", " + src1 + "=>" + dst1 + ", " + src2 + "=>" + dst2 + " )");
 	}
 }

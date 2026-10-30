@@ -14,8 +14,9 @@ import org.json.JSONObject;
 import java.io.IOException;
 
 import okhttp3.Call;
-import okhttp3.HttpUrl;
+import okhttp3.MediaType;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class DeeplTranslate {
@@ -23,18 +24,27 @@ public class DeeplTranslate {
 	public static int unauthCntDeepl = 0;
 	public static boolean deeplAuthenticated = false;
 
+	private static final MediaType JSON_MEDIA_TYPE = MediaType.parse("application/json; charset=utf-8");
+
+	// keys of the free API end with ":fx"
+	private static String deeplBaseUrl(String token) {
+		if (StrUtils.getNonEmptyStr(token, false).endsWith(":fx"))
+			return Dictionaries.DEEPL_DIC_ONLINE_FREE;
+		return Dictionaries.DEEPL_DIC_ONLINE;
+	}
+
+	// DeepL no longer accepts auth_key as a query/form parameter, only the Authorization header
+	private static Request.Builder deeplRequest(String token, String method) {
+		return new Request.Builder()
+				.url(deeplBaseUrl(token) + method)
+				.header("Authorization", "DeepL-Auth-Key " + StrUtils.getNonEmptyStr(token, true));
+	}
+
 	public void deeplAuthThenTranslate(CoolReader cr, String s, boolean fullScreen, String langf, String lang, Dictionaries.DictInfo curDict,
 										View view, CoolReader.DictionaryCallback dcb) {
 		deeplAuthenticated = false;
 		cr.readDeeplCloudSettings();
-		HttpUrl.Builder urlBuilder;
-		if (StrUtils.getNonEmptyStr(cr.deeplCloudSettings.deeplToken,false).endsWith(":fx"))
-			urlBuilder = HttpUrl.parse(Dictionaries.DEEPL_DIC_ONLINE_FREE+"/usage").newBuilder().addQueryParameter("auth_key", cr.deeplCloudSettings.deeplToken);
-		else
-			urlBuilder = HttpUrl.parse(Dictionaries.DEEPL_DIC_ONLINE+"/usage").newBuilder().addQueryParameter("auth_key", cr.deeplCloudSettings.deeplToken);
-		String url = urlBuilder.build().toString();
-		Request request = new Request.Builder()
-				.url(url)
+		Request request = deeplRequest(cr.deeplCloudSettings.deeplToken, "/usage")
 				.build();
 		Call call = Dictionaries.client.newCall(request);
 		call.enqueue(new okhttp3.Callback() {
@@ -164,17 +174,19 @@ public class DeeplTranslate {
 							DicToastView.IS_DEEPL, "", curDict, fullScreen), 100));
 			return;
 		}
-		HttpUrl.Builder urlBuilder;
-		if (StrUtils.getNonEmptyStr(cr.deeplCloudSettings.deeplToken,false).endsWith(":fx"))
-			urlBuilder = HttpUrl.parse(Dictionaries.DEEPL_DIC_ONLINE_FREE+"/translate").newBuilder();
-		else
-			urlBuilder = HttpUrl.parse(Dictionaries.DEEPL_DIC_ONLINE+"/translate").newBuilder();
-		urlBuilder.addQueryParameter("auth_key", cr.deeplCloudSettings.deeplToken);
-		urlBuilder.addQueryParameter("text", s);
-		urlBuilder.addQueryParameter("target_lang", lang);
-		String url = urlBuilder.build().toString();
-		Request request = new Request.Builder()
-				.url(url)
+		String jsonBody;
+		try {
+			JSONObject jso = new JSONObject();
+			jso.put("text", new JSONArray().put(s));
+			jso.put("target_lang", lang.toUpperCase());
+			jsonBody = jso.toString();
+		} catch (Exception e) {
+			cr.showDicToast(cr.getString(R.string.dict_err), e.getMessage(),
+					DicToastView.IS_DEEPL, "", curDict, fullScreen);
+			return;
+		}
+		Request request = deeplRequest(cr.deeplCloudSettings.deeplToken, "/translate")
+				.post(RequestBody.create(JSON_MEDIA_TYPE, jsonBody))
 				.build();
 		Call call = Dictionaries.client.newCall(request);
 		call.enqueue(new okhttp3.Callback() {

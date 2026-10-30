@@ -23,11 +23,15 @@ include_directories(${CR3_ROOT}/thirdparty/${REPO_LIBJPEG_SRCDIR})
 include_directories(${CR3_ROOT}/thirdparty_unman/antiword)
 include_directories(${CR3_ROOT}/thirdparty_unman/chmlib/src)
 include_directories(${CR3_ROOT}/thirdparty_unman/nanosvg/src)
+include_directories(${CR3_ROOT}/thirdparty_unman/md4c/src)
 include_directories(${CR3_ROOT}/thirdparty/${REPO_FRIBIDI_SRCDIR}/lib)
 include_directories(thirdparty_libs/fribidi/lib)
 include_directories(${CR3_ROOT}/thirdparty/${REPO_LIBUNIBREAK_SRCDIR}/src)
 include_directories(${CR3_ROOT}/thirdparty/${REPO_ZSTD_SRCDIR}/lib)
 include_directories(${CR3_ROOT}/thirdparty/${REPO_UTF8PROC_SRCDIR})
+include_directories(${CR3_ROOT}/thirdparty/${REPO_LIBWEBP_SRCDIR}/src)
+include_directories(${CR3_ROOT}/thirdparty/${REPO_LIBJXL_SRCDIR}/lib/include)
+include_directories(thirdparty_libs/libjxl/include)
 
 add_definitions(-DLINUX=1 -D_LINUX=1)
 add_definitions(-DFT_CONFIG_MODULES_H=<android/config/ftmodule.h> -DFT_CONFIG_OPTIONS_H=<android/config/ftoption.h>)
@@ -41,6 +45,9 @@ add_definitions(-DUSE_NANOSVG=1)
 add_definitions(-DBUNDLED_FRIBIDI=1)
 add_definitions(-DKO_LIBUNIBREAK_PATCH=1)       # libunibreak patched with "add_lb_get_char_class.patch" file from koreader
 add_definitions(-DUSE_UTF8PROC=1)
+add_definitions(-DUSE_MD4C=1)
+add_definitions(-DUSE_LIBWEBP=1)
+add_definitions(-DUSE_LIBJXL=1 -DJXL_STATIC_DEFINE)
 
 #set(LOCAL_CFLAGS "-Wno-psabi -Wno-unused-variable -Wno-sign-compare -Wno-write-strings -Wno-main -Wno-unused-but-set-variable -Wno-unused-function -Wall")
 # Option '-Wl,--no-merge-exidx-entries' removed as incompatible with clang.
@@ -55,6 +62,7 @@ set(CMAKE_C_FLAGS_RELWITHDEBINFO    "-O3 -g1 -flto -DNDEBUG")
 set(CMAKE_CXX_FLAGS_DEBUG           ${CMAKE_C_FLAGS_DEBUG})
 set(CMAKE_CXX_FLAGS_RELEASE         ${CMAKE_C_FLAGS_RELEASE})
 set(CMAKE_CXX_FLAGS_RELWITHDEBINFO  ${CMAKE_C_FLAGS_RELWITHDEBINFO})
+set(CMAKE_CXX_STANDARD 17)
 
 set(CRENGINE_SRC_FILES
     ${CR3_ROOT}/crengine/src/cp_stats.cpp
@@ -80,6 +88,7 @@ set(CRENGINE_SRC_FILES
     ${CR3_ROOT}/crengine/src/fb3fmt.cpp
     ${CR3_ROOT}/crengine/src/odtfmt.cpp
     ${CR3_ROOT}/crengine/src/odxutil.cpp
+    ${CR3_ROOT}/crengine/src/mdfmt.cpp
     ${CR3_ROOT}/crengine/src/lvstsheet.cpp
     ${CR3_ROOT}/crengine/src/txtselector.cpp
     ${CR3_ROOT}/crengine/src/crtest.cpp
@@ -101,6 +110,8 @@ set(CRENGINE_SRC_FILES
     ${CR3_ROOT}/crengine/src/lvimg/crninepatchdecoder.cpp
     ${CR3_ROOT}/crengine/src/lvimg/lvjpegimagesource.cpp
     ${CR3_ROOT}/crengine/src/lvimg/lvpngimagesource.cpp
+    ${CR3_ROOT}/crengine/src/lvimg/lvwebpimagesource.cpp
+    ${CR3_ROOT}/crengine/src/lvimg/lvjxlimagesource.cpp
     ${CR3_ROOT}/crengine/src/lvimg/lvxpmimagesource.cpp
     ${CR3_ROOT}/crengine/src/lvimg/lvgifimagesource.cpp
     ${CR3_ROOT}/crengine/src/lvimg/lvgifframe.cpp
@@ -230,6 +241,10 @@ target_link_libraries( # Specifies the target library.
         local_qimagescale
         local_zstd
         local_utf8proc
+        local_md4c
+        local_webp
+        local_jxl
+        local_hwy
 
         # Links the target library to the log library
         # included in the NDK.

@@ -886,15 +886,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			log.i("CoolReader.onCreate() exiting");
     }
 
-	public  void adjustFontScale(Configuration configuration, float scale) {
-		configuration.fontScale = scale;
-		DisplayMetrics metrics = getResources().getDisplayMetrics();
-		WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-		wm.getDefaultDisplay().getMetrics(metrics);
-		metrics.scaledDensity = configuration.fontScale * metrics.density;
-		getBaseContext().getResources().updateConfiguration(configuration, metrics);
-	}
-
 	public final static boolean CLOSE_BOOK_ON_STOP = false;
 	
     boolean mDestroyed = false;
@@ -1888,6 +1879,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	@Override
 	protected void onPostResume() {
 		log.i("CoolReader.onPostResume()");
+		ReaderView.lastResumeTime = System.currentTimeMillis();
 		super.onPostResume();
 	}
 
@@ -1896,6 +1888,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	protected void onRestart() {
 		log.i("CoolReader.onRestart()");
 		//restarted = true;
+		ReaderView.lastResumeTime = System.currentTimeMillis();
 		super.onRestart();
 	}
 
@@ -1907,6 +1900,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	@Override
 	protected void onResume() {
+		ReaderView.lastResumeTime = System.currentTimeMillis();
 		if (null == mFileToOpenFromExt)
 			log.i("CoolReader.onResume()");
 		else
@@ -1990,7 +1984,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 		activityIsRunning = true;
 
-		if (getReaderView()!=null) {
+		if (getReaderView() != null) {
 			if (getReaderView().ttsToolbar != null)
 				getReaderView().ttsToolbar.repaintButtons();
 			BackgroundThread.instance().postGUI(() -> {
@@ -3319,30 +3313,37 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	// TTS
 	private final static long INIT_TTS_TIMEOUT = 10000;		// 10 sec.
 
-	public void initTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
-		if (!phoneStateChangeHandlerInstalled) {
-			// TODO: Investigate the need to tracking state of the phone, while we already respect the audio focus.
-			boolean readPhoneStateIsAvailable;
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-				readPhoneStateIsAvailable = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
-			} else
-				readPhoneStateIsAvailable = true;
-			if (!readPhoneStateIsAvailable) {
-				// assumed Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+	// Pausing TTS on incoming call. In the normal mode audio focus handles calls by itself,
+	// so READ_PHONE_STATE is needed only for "play with lock" mode, where audio focus changes are ignored.
+	// The permission is requested only when the user turns that mode on (requestIfDenied = true).
+	public void ensurePhoneStateHandler(boolean requestIfDenied) {
+		if (phoneStateChangeHandlerInstalled)
+			return;
+		boolean readPhoneStateIsAvailable;
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+			readPhoneStateIsAvailable = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+		} else
+			readPhoneStateIsAvailable = true;
+		if (!readPhoneStateIsAvailable) {
+			// assumed Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+			if (requestIfDenied)
 				requestReadPhoneStatePermissions();
-			} else {
-				// On Android API less than 23 phone read state permission is granted
-				// after application install (permission requested while application installing).
-				log.i("read phone state permission already GRANTED, registering phone activity handler...");
-				PhoneStateReceiver.setPhoneActivityHandler(() -> {
-					if (mReaderView != null) {
-						mReaderView.pauseTTS();
-						mReaderView.save();
-					}
-				});
-				phoneStateChangeHandlerInstalled = true;
-			}
+		} else {
+			// On Android API less than 23 phone read state permission is granted
+			// after application install (permission requested while application installing).
+			log.i("read phone state permission already GRANTED, registering phone activity handler...");
+			PhoneStateReceiver.setPhoneActivityHandler(() -> {
+				if (mReaderView != null) {
+					mReaderView.pauseTTS();
+					mReaderView.save();
+				}
+			});
+			phoneStateChangeHandlerInstalled = true;
 		}
+	}
+
+	public void initTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
+		ensurePhoneStateHandler(false);
 
 		//if (!quiet) showToast(getString(R.string.init_tts));
 		if (null == ttsControlServiceAccessor)

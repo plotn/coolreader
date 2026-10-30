@@ -37,6 +37,44 @@ int LVFont::getVisualAligmentWidth() {
     return _visual_alignment_width;
 }
 
+static inline bool isFullShapingChar(lChar32 ch) {
+    if (ch < 0x0590)
+        return false;
+    if (ch <= 0x08FF)  // Hebrew, Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic, Arabic ext.
+        return true;
+    if (ch < 0x0900)
+        return false;
+    if (ch <= 0x109F)  // Indic (Devanagari..Sinhala), Thai, Lao, Tibetan, Myanmar
+        return true;
+    if (ch >= 0x1100 && ch <= 0x11FF) // Hangul Jamo (conjoining)
+        return true;
+    if (ch >= 0x1700 && ch <= 0x1C4F) // Philippine, Khmer, Mongolian, Limbu, Tai, Buginese, Balinese, Sundanese, Batak, Lepcha
+        return true;
+    if (ch >= 0xA800 && ch <= 0xAAFF) // Syloti Nagri, Phags-pa, Saurashtra, Devanagari ext., Kayah Li, Rejang, Javanese, Cham, Myanmar ext., Tai Viet
+        return true;
+    if (ch >= 0xABC0 && ch <= 0xABFF) // Meetei Mayek
+        return true;
+    if (ch >= 0xFB1D && ch <= 0xFDFF) // Hebrew and Arabic presentation forms A
+        return true;
+    if (ch >= 0xFE70 && ch <= 0xFEFF) // Arabic presentation forms B
+        return true;
+    if (ch >= 0x10A00 && ch <= 0x10A5F) // Kharoshthi
+        return true;
+    if (ch >= 0x11000 && ch <= 0x11FFF) // Brahmi and other historic Indic scripts
+        return true;
+    if (ch >= 0x1E900 && ch <= 0x1E95F) // Adlam
+        return true;
+    return false;
+}
+
+bool lvTextNeedsFullShaping(const lChar32 * text, int len) {
+    for (int i = 0; i < len; i++) {
+        if (isFullShapingChar(text[i]))
+            return true;
+    }
+    return false;
+}
+
 /// to compare two fonts
 bool operator==(const LVFont &r1, const LVFont &r2) {
     if (&r1 == &r2)

@@ -556,15 +556,14 @@ public class CRToolBar extends ViewGroup {
 
 	public boolean onContextItemSelected(MenuItem item) {
 
-		switch (item.getItemId()) {
-			case R.id.options_view_toolbar_position:
+		int itemId = item.getItemId();
+		if (itemId == R.id.options_view_toolbar_position) {
 				if (mActivity != null) {
 					log.d("options_view_toolbar_position menu item selected");
 					mActivity.optionsFilter = "";
 					mActivity.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_TOOLBAR_TITLE);
 				};
-				break;
-			case R.id.view_toolbar_position_change:
+		} else if (itemId == R.id.view_toolbar_position_change) {
 				if (mActivity != null) {
 					log.d("view_toolbar_position_change menu item selected");
 					int toolbarLocation =
@@ -576,8 +575,7 @@ public class CRToolBar extends ViewGroup {
 					mActivity.setSettings(mActivity.settings(), 0, true);
 					calcLayout();
 				};
-				break;
-			case R.id.options_view_toolbar_hide_in_fullscreen:
+		} else if (itemId == R.id.options_view_toolbar_hide_in_fullscreen) {
 				if (mActivity != null) {
 					log.d("options_view_toolbar_hide_in_fullscreen menu item selected");
 					boolean hideToolb =
@@ -587,21 +585,18 @@ public class CRToolBar extends ViewGroup {
 					mActivity.setSettings(mActivity.settings(), 0, true);
 					calcLayout();
 				};
-				break;
-			case R.id.options_app_tapzones_normal:
+		} else if (itemId == R.id.options_app_tapzones_normal) {
 				if (mActivity != null) {
 					log.d("options_app_tapzones_normal menu item selected");
 					mActivity.optionsFilter = "";
 					mActivity.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_APP_TAP_ZONE_ACTIONS_TAP);
 				};
-				break;
-			case R.id.options_app_key_actions:
+		} else if (itemId == R.id.options_app_key_actions) {
 				if (mActivity != null) {
 					log.d("options_app_key_actions menu item selected");
 					mActivity.optionsFilter = "";
 					mActivity.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_APP_KEY_ACTIONS_PRESS);
 				};
-				break;
 		}
 		return true;
 	}

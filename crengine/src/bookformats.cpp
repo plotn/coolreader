@@ -15,6 +15,7 @@ lString32 LVDocFormatName(int fmt) {
         case doc_format_docx: return lString32("DOCX");
         case doc_format_pdb: return lString32("PDB");
         case doc_format_odt: return lString32("ODT");
+        case doc_format_md: return lString32("MD");
         default: return lString32("?");
     }
 }
@@ -33,6 +34,7 @@ lString8 LVDocFormatCssFileName(int fmt) {
         case doc_format_docx: return lString8("docx.css");
         case doc_format_pdb: return lString8("htm.css");
         case doc_format_odt: return lString8("odt.css");
+        case doc_format_md: return lString8("markdown.css");
         default: return lString8("txt.css");
     }
 }
@@ -62,6 +64,8 @@ int LVDocFormatFromExtension(lString32 &pathName) {
         return doc_format_pdb;
     if (pathName.endsWith(".odt"))
         return doc_format_odt;
+    if (pathName.endsWith(".md") || pathName.endsWith(".markdown"))
+        return doc_format_md;
     return doc_format_none;
 }
 

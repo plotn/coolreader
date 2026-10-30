@@ -1286,11 +1286,50 @@ public:
                 for ( int k=0; k<len; k++ ) {
                     lChar32 c = m_text[pos];
 
+                    // We flag some chars as we want them to be ignored: some font
+                    // would render a glyph (like "[PDI]") for some control chars
+                    // that shouldn't be rendered (Harfbuzz would skip them by itself,
+                    // but we also want to skip them when using FreeType directly).
+                    // We don't skip them when filling these buffer, as some of them
+                    // can give valuable information to the bidi algorithm.
+                    // Ignore the unicode direction hints (that we may have added ourselves
+                    // in lvrend.cpp when processing <bdi>, <bdo> and the dir= attribute).
+                    // Try to balance the searches:
+                    bool is_to_ignore = false;
+                    if ( c >= 0x202A ) {
+                        if ( c <= 0x2069 ) {
+                            if ( c <= 0x202E ) is_to_ignore = true;      // 202A>202E
+                            else if ( c >= 0x2066 ) is_to_ignore = true; // 2066>2069
+                        }
+                    }
+                    else if ( c <= 0x009F ) {
+                        // Also ignore some ASCII and Unicode control chars
+                        // in the ranges 00>1F and 7F>9F, except a few.
+                        // (Some of these can be found in old documents or
+                        // badly converted ones)
+                        if ( c <= 0x001F ) {
+                            // Let \t \n \r be (they might have already been
+                            // expanded to spaces, converted or skipped)
+                            if ( c != 0x000A && c!= 0x000D && c!= 0x0009 )
+                                is_to_ignore = true; // 0000>001F except those above
+                        }
+                        else if ( c >= 0x007F ) {
+                            is_to_ignore = true;     // 007F>009F
+                        }
+                    }
+                    // We might want to add some others when we happen to meet them.
+                    // todo: see harfbuzz hb-unicode.hh is_default_ignorable() for how
+                    // to do this kind of check fast
+
                     // If not on a 'pre' text node, we should strip trailing
                     // spaces and collapse consecutive spaces (other spaces
                     // like UNICODE_NO_BREAK_SPACE should not collapse).
                     bool is_space = (c == ' ');
-                    if ( is_space && !preformatted ) {
+                    if ( is_to_ignore ) {
+                        m_flags[pos] = LCHAR_IS_TO_IGNORE;
+                        // Don't update any space related state when meeting an ignorable
+                    }
+                    else if ( is_space && !preformatted ) {
                         if ( prev_was_space ) {
                             // On non-pre text nodes, flag spaces following a space
                             // so we can discard them later.
@@ -1331,6 +1370,7 @@ public:
                                 }
                             }
                         }
+                        prev_was_space = true;
                     }
                     else {
                         // don't strip traling spaces if pre
@@ -1342,11 +1382,11 @@ public:
                                 has_non_space = true;
                             }
                         }
+                        prev_was_space = is_space || (c == '\n');
+                            // We might meet '\n' in PRE text, which shouldn't make any space
+                            // collapsed - except when "white-space: pre-line". So, have
+                            // a space following a \n be allowed to collapse.
                     }
-                    prev_was_space = is_space || (c == '\n');
-                        // We might meet '\n' in PRE text, which shouldn't make any space
-                        // collapsed - except when "white-space: pre-line". So, have
-                        // a space following a \n be allowed to collapse.
 
                     /* non-optimized implementation of "(a) A sequence of segment breaks
                      * and other white space between two Chinese, Japanese, or Yi characters
@@ -1368,40 +1408,6 @@ public:
                     // We may also want to flags CJK chars to distinguish
                     // left|right punctuations, and those that can have their
                     // ideograph width expanded/collapsed if needed.
-
-                    // We flag some chars as we want them to be ignored: some font
-                    // would render a glyph (like "[PDI]") for some control chars
-                    // that shouldn't be rendered (Harfbuzz would skip them by itself,
-                    // but we also want to skip them when using FreeType directly).
-                    // We don't skip them when filling these buffer, as some of them
-                    // can give valuable information to the bidi algorithm.
-                    // Ignore the unicode direction hints (that we may have added ourselves
-                    // in lvrend.cpp when processing <bdi>, <bdo> and the dir= attribute).
-                    // Try to balance the searches:
-                    if ( c >= 0x202A ) {
-                        if ( c <= 0x2069 ) {
-                            if ( c <= 0x202E ) m_flags[pos] = LCHAR_IS_TO_IGNORE;      // 202A>202E
-                            else if ( c >= 0x2066 ) m_flags[pos] = LCHAR_IS_TO_IGNORE; // 2066>2069
-                        }
-                    }
-                    else if ( c <= 0x009F ) {
-                        // Also ignore some ASCII and Unicode control chars
-                        // in the ranges 00>1F and 7F>9F, except a few.
-                        // (Some of these can be found in old documents or
-                        // badly converted ones)
-                        if ( c <= 0x001F ) {
-                            // Let \t \n \r be (they might have already been
-                            // expanded to spaces, converted or skipped)
-                            if ( c != 0x000A && c!= 0x000D && c!= 0x0009 )
-                                m_flags[pos] = LCHAR_IS_TO_IGNORE; // 0000>001F except those above
-                        }
-                        else if ( c >= 0x007F ) {
-                            m_flags[pos] = LCHAR_IS_TO_IGNORE;     // 007F>009F
-                        }
-                    }
-                    // We might want to add some others when we happen to meet them.
-                    // todo: see harfbuzz hb-unicode.hh is_default_ignorable() for how
-                    // to do this kind of check fast
 
                     // Note: the overhead of using one of the following is quite minimal, so do if needed
                     /*
@@ -1509,6 +1515,8 @@ public:
             for ( int k=last_non_space_pos+1; k<=pos; k++ ) {
                 if (m_flags[k] == LCHAR_IS_OBJECT)
                     continue; // don't unflag floats
+                if (m_flags[k] & LCHAR_IS_TO_IGNORE)
+                    continue;
                 m_flags[k] = LCHAR_IS_COLLAPSED_SPACE | LCHAR_ALLOW_WRAP_AFTER;
                 // m_text[k] = '='; // uncomment when debugging
             }
@@ -1763,7 +1771,10 @@ public:
                 #if (USE_HARFBUZZ==1)
                     // Check if we are using Harfbuzz kerning with the first font met
                     if ( checkIfHarfbuzz && newFont ) {
-                        if ( newFont->getShapingMode() == SHAPING_MODE_HARFBUZZ ) {
+                        // Light mode shapes complex scripts text with full HarfBuzz too,
+                        // so it also needs segments split on script change
+                        if ( newFont->getShapingMode() == SHAPING_MODE_HARFBUZZ
+                                || newFont->getShapingMode() == SHAPING_MODE_HARFBUZZ_LIGHT ) {
                             usingHarfbuzz = true;
                         }
                         checkIfHarfbuzz = false;
@@ -2817,7 +2828,27 @@ public:
                 // Anyway, we handle collapsed spaces and their widths
                 // as we would expect them to be with LTR text just out
                 // of copyText().
-                bool prev_was_space = true; // start as true to make leading spaces collapsed
+
+                // Starting with prev_was_space=true like in copyText() may kill some
+                // legitimate spaces at start of line (with some specific BiDi LTR test
+                // cases, compared to Firefox that keeps some spaces).
+                // But starting with prev_was_space=false keeps a space at left
+                // on the first line of pure Hebrew/Arabic document paragraphs, killing
+                // text justification.
+                // I think I've read that the BiDi would by itself push any irrelevant spaces
+                // at the end of the visual reordering, and any space still at the (visual)
+                // start is relevant, and should not collapsed to nothing.
+                // Given that, it feels we can go with this:
+                bool prev_was_space = m_para_dir_is_rtl;
+                // - in a RTL paragraph, irrelevant spaces will be on the left, and we will
+                //   be collpasing/dropping them.
+                // - in a LTR paragraph, only BiDi-releavant spaces should be on the left,
+                //   and we will keep them.
+                // If this leads to bad results, we could go with prev_was_space=true, as in
+                // our context where we may favor text justification, it is preferable to avoid
+                // leading and trailing spaces, rather than getting spurious ones (even if the
+                // BiDi algo thinks there should be kept).
+
                 int prev_non_collapsed_space = -1;
                 int w = start > 0 ? m_widths[start-1] : 0;
                 for (int i=start; i<end; i++) {
@@ -2836,6 +2867,7 @@ public:
                         if ( m_text[i] == ' ' ) {
                             if (prev_was_space) {
                                 m_flags[i] |= LCHAR_IS_COLLAPSED_SPACE;
+                                m_flags[i] &= ~LCHAR_IS_SPACE;
                                 // Put this (now collapsed, but possibly previously non-collapsed)
                                 // space width on the preceeding now non-collapsed space
                                 int w_orig = bidi_tmp_widths[bidx];
@@ -2847,14 +2879,15 @@ public:
                             }
                             else {
                                 m_flags[i] &= ~LCHAR_IS_COLLAPSED_SPACE;
+                                m_flags[i] |= LCHAR_IS_SPACE;
                                 prev_was_space = true;
                                 prev_non_collapsed_space = i;
                             }
                         }
-                        else {
+                        else if ( !(m_flags[i] & LCHAR_IS_TO_IGNORE) ) {
+                            // (Don't update any space related state when meeting an ignorable)
                             prev_was_space = false;
                             prev_non_collapsed_space = -1;
-                            m_flags[i] &= ~LCHAR_IS_COLLAPSED_SPACE;
                         }
                     }
                     w += bidi_tmp_widths[bidx];
@@ -2862,10 +2895,13 @@ public:
                     // printf("%x:f%x,w%d ", m_text[i], m_flags[i], m_widths[i]);
                 }
                 // Also flag as collapsed the trailing spaces on the reordered line
-                if (prev_non_collapsed_space >= 0) {
+                // (but not if the paragraph is RTL as these are not at the visual
+                // end, so not trailing, and may be relevant).
+                if ( !m_para_dir_is_rtl && prev_non_collapsed_space >= 0) {
                     int prev_width = prev_non_collapsed_space > 0 ? m_widths[prev_non_collapsed_space-1] :0 ;
                     for (int i=prev_non_collapsed_space; i<end; i++) {
-                        m_flags[i] |= LCHAR_IS_COLLAPSED_SPACE;
+                        if ( !(m_flags[i] & LCHAR_IS_TO_IGNORE) )
+                            m_flags[i] |= LCHAR_IS_COLLAPSED_SPACE;
                         m_widths[i] = prev_width;
                     }
                 }
@@ -2934,6 +2970,12 @@ public:
             }
             m_y += frmline->height;
             m_pbuffer->height = m_y;
+            checkOngoingFloat();
+            positionDelayedFloats();
+            #if (USE_FRIBIDI==1)
+            if ( restore_last_width ) // bidi: restore last width to not mess with next line
+                m_widths[end-1] = last_width_to_restore;
+            #endif
             return;
         }
 
@@ -2946,8 +2988,19 @@ public:
             lastSrc = m_srcs[start];
         }
         if (!lastSrc) { // nothing but floats
-            // A line has already been added: just make it zero-height.
-            frmline->height = 0;
+            if (isLastPara) {
+                // If this is a standalone or the last "paragraph" (floats standalone, or
+                // alone after the last <br/>), make the already added line zero-height.
+                frmline->height = 0;
+            }
+            m_y += frmline->height;
+            m_pbuffer->height = m_y;
+            checkOngoingFloat();
+            positionDelayedFloats();
+            #if (USE_FRIBIDI==1)
+            if ( restore_last_width ) // bidi: restore last width to not mess with next line
+                m_widths[end-1] = last_width_to_restore;
+            #endif
             return;
         }
         // Ignore space at start of line (this rarely happens, as line
@@ -3146,11 +3199,6 @@ public:
                                 // But not if what's on this line is a float (the code below don't expect floats)
                                 // Keep the empty line with the strut height.
                                 continue;
-                                // Note: this check and "continue" could be moved around there, with different
-                                // results. Didn't manage to get resulsts as Firefox in edgy constructs with
-                                // only <br/> and floats (Firefox may have a blank line, while we may give the
-                                // block a 0-height). A bit non-obvious how this should be handled (and possibly
-                                // also above when "nothing but floats")...
                             }
                         }
                         else { // Last or single para with no word
@@ -3385,8 +3433,10 @@ public:
                         // If not using Harfbuzz, procede to mirror parens & al (don't
                         // do that if Harfbuzz is used, as it does that by itself, and
                         // would mirror back our mirrored chars!)
-                        if ( font->getShapingMode() != SHAPING_MODE_HARFBUZZ) {
-                            lChar32 * str = (lChar32*)(srcline->t.text + word->t.start);
+                        lChar32 * str = (lChar32*)(srcline->t.text + word->t.start);
+                        bool fullShaping = font->getShapingMode() == SHAPING_MODE_HARFBUZZ ||
+                                ( font->getShapingMode() == SHAPING_MODE_HARFBUZZ_LIGHT && lvTextNeedsFullShaping(str, word->t.len) );
+                        if ( !fullShaping ) {
                             FriBidiChar mirror;
                             for (int i=0; i < word->t.len; i++) {
                                 if ( fribidi_get_mirror_char( (FriBidiChar)(str[i]), &mirror) )
@@ -4103,6 +4153,22 @@ public:
                 int new_y = getYWithAvailableWidth(m_y, minWidth, m_pbuffer->strut_height, unused_x);
                 fillAndMoveToY( new_y );
                 maxWidth = getCurrentLineWidth();
+            }
+
+            if ( m_flags[pos] & LCHAR_IS_CLUSTER_TAIL ) {
+                // This line starts with a cluster tail, probably because hyphenation was
+                // allowed inside this cluster. The first char(s) would get a width of 0,
+                // which may allow more text to be brought into this line: later, in AddLine(),
+                // we may have to handle the excess of text by reducing all spaces' widths
+                // and possibly making them all 0 or negative if needed.
+                // So, account for the whole cluster width into this line (by considering it as a
+                // negative spaceReduceWidth): it might be too much and we could do with a fraction
+                // of it (but which value?), but better too much spacing than not enough.
+                int bpos = pos - 1;
+                while ( bpos > 0 && m_flags[bpos] & LCHAR_IS_CLUSTER_TAIL )
+                    bpos--;
+                int cluster_width = (m_widths[bpos] - (bpos > 0 ? m_widths[bpos-1] : 0));
+                spaceReduceWidth -= cluster_width;
             }
 
             // Find candidates where end of line is possible

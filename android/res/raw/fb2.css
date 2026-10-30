@@ -17,7 +17,7 @@ a { display: inline; $link.all }
 a[type="note"] { $footnote-link.all }
 a[type="note"]::before { content: "\2060" } /* word joiner, avoid break before */
 
-image { text-align: center; text-indent: 0px; display: block }
+image { text-indent: 0; display: block; margin: 0 auto; }
 p image { display: block }
 li image { display: inline }
 

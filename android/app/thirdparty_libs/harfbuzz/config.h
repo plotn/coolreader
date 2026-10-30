@@ -38,10 +38,13 @@
 #define HAVE_FT_DONE_MM_VAR 1
 
 /* Define to 1 if you have the `FT_Get_Var_Blend_Coordinates' function. */
-/* #undef HAVE_FT_GET_VAR_BLEND_COORDINATES */
+#define HAVE_FT_GET_VAR_BLEND_COORDINATES 1
 
 /* Define to 1 if you have the `FT_Set_Var_Blend_Coordinates' function. */
-/* #undef HAVE_FT_SET_VAR_BLEND_COORDINATES */
+#define HAVE_FT_SET_VAR_BLEND_COORDINATES 1
+
+/* Define to 1 if you have the `FT_Get_Transform' function. */
+#define HAVE_FT_GET_TRANSFORM 1
 
 /* Have GDI library */
 /* #undef HAVE_GDI */
@@ -134,7 +137,7 @@
 #define PACKAGE_NAME "HarfBuzz"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "HarfBuzz 2.8.0"
+#define PACKAGE_STRING "HarfBuzz 15.0.0"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "harfbuzz"
@@ -143,7 +146,7 @@
 #define PACKAGE_URL "http://harfbuzz.org/"
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "2.8.0"
+#define PACKAGE_VERSION "15.0.0"
 
 /* Define to necessary symbol if this constant uses a non-standard name on
    your system. */

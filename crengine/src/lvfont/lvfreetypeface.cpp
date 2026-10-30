@@ -670,10 +670,8 @@ void LVFreeTypeFace::setKerning(bool kerningEnabled) {
     _allowKerning = kerningEnabled;
     _hash = 0; // Force lvstyles.cpp calcHash(font_ref_t) to recompute the hash
 #if USE_HARFBUZZ == 1
-    if (_allowKerning)
-        setHBFeatureValue("kern", 1);
-    else
-        setHBFeatureValue("kern", 0);
+    // (re)build features sets with the new "kern" value
+    setupHBFeatures();
     // in cache may be found some ligatures, so clear it
     clearCache();
 #endif
@@ -1547,12 +1545,24 @@ bool LVFreeTypeFace::delHBFeature(const char *tag)
 
 void LVFreeTypeFace::setupHBFeatures()
 {
+    _hb_full_features.clear();
+    if ( _shapingMode == SHAPING_MODE_HARFBUZZ_LIGHT ) {
+        // Full shaping features, used in light mode for text of complex scripts
+        setupHBFeaturesForMode(SHAPING_MODE_HARFBUZZ);
+        for (int i = 0; i < _hb_features.length(); i++)
+            _hb_full_features.add(_hb_features[i]);
+    }
+    setupHBFeaturesForMode(_shapingMode);
+}
+
+void LVFreeTypeFace::setupHBFeaturesForMode(shaping_mode_t mode)
+{
     _hb_features.clear();
-    if ( _shapingMode == SHAPING_MODE_HARFBUZZ ) {
+    if ( mode == SHAPING_MODE_HARFBUZZ ) {
         setHBFeatureValue("kern", _allowKerning ? 1 : 0);
         addHBFeature("+liga");
     }
-    else if ( _shapingMode == SHAPING_MODE_HARFBUZZ_LIGHT ) {
+    else if ( mode == SHAPING_MODE_HARFBUZZ_LIGHT ) {
         // HarfBuzz features for lighweight characters width calculating with caching.
         // We need to disable all the features, enabled by default in Harfbuzz, that
         // may split a char into more glyphs, or merge chars into one glyph.
@@ -1734,13 +1744,13 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
 
     lUInt16 prev_width = 0;
     lUInt16 cur_width = 0;
-    lUInt16 lastFitChar = 0;
+    lUInt16 lastFitChar = 0; // actually the index of the char after the one that fitted
     updateTransform();  // no-op
     // measure character widths
 
 #if USE_HARFBUZZ == 1
-    if (_shapingMode == SHAPING_MODE_HARFBUZZ) {
-        // HarfBuzz full rendering mode
+    if (useFullShaping(text, len)) {
+        // HarfBuzz full rendering mode (or complex script text in light mode)
         /** from harfbuzz/src/hb-buffer.h
          * hb_glyph_info_t:
          * @codepoint: either a Unicode code point (before shaping) or a glyph index
@@ -1836,7 +1846,7 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
         // cf in *some* minikin repositories: libs/minikin/Layout.cpp
 
         // Shape
-        hb_shape(_hb_font, _hb_buffer, _hb_features.ptr(), (unsigned int)_hb_features.length());
+        hb_shape(_hb_font, _hb_buffer, fullShapingFeatures().ptr(), (unsigned int)fullShapingFeatures().length());
 
         // Harfbuzz has guessed and set a direction even if we did not provide one.
         bool is_rtl = false;
@@ -1917,6 +1927,7 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
         int hcl = 0; // cluster glyph at hg
         int t_notdef_start = -1;
         int t_notdef_end = -1;
+        bool max_width_reached = false; // set when reached while measuring with the fallback font
         for (int t = 0; t < len; t++) {
             #ifdef DEBUG_MEASURE_TEXT
                 printf("MTHB t%d (=%x) ", t, text[t]);
@@ -1954,18 +1965,18 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
                                 if ( t_notdef_end < len )
                                     fb_hints &= ~LFNT_HINT_ENDS_PARAGRAPH;
                                 lUInt16 last_good_width = t_notdef_start > 0 ? widths[t_notdef_start-1] : 0;
-                                lUInt16 chars_measured = fallbackFont->measureText( text + t_notdef_start, t_notdef_end - t_notdef_start,
+                                lUInt16 chars_notdef_len = t_notdef_end - t_notdef_start;
+                                lUInt16 chars_measured = fallbackFont->measureText( text + t_notdef_start, chars_notdef_len,
                                                 widths + t_notdef_start, flags + t_notdef_start,
                                                 max_width - last_good_width, def_char, lang_cfg, letter_spacing, allow_hyphenation,
                                                 fb_hints, fallbackPassMask | _fallback_mask );
+                                if ( chars_measured < chars_notdef_len ) {
+                                    max_width_reached = true;
+                                }
                                 lastFitChar = t_notdef_start + chars_measured;
                                 // Fix previous bad measurements
                                 for (int tn = t_notdef_start; tn < lastFitChar; tn++) {
                                     widths[tn] += last_good_width;
-                                    if (widths[tn] > max_width) {
-                                        lastFitChar = tn;
-                                        break;
-                                    }
                                 }
                                 // And fix our current width
                                 cur_width = widths[lastFitChar-1];
@@ -1973,6 +1984,10 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
                                 #ifdef DEBUG_MEASURE_TEXT
                                     printf("MTHB ### measured past failures > W= %d\n[...]", cur_width);
                                 #endif
+                                if ( max_width_reached ) {
+                                    t_notdef_start = -1; // be sure we won't "Process .notdef glyphs at end of text"
+                                    break; // break hg loop
+                                }
                             } else {
                                 // No fallback font: stay with what's been measured: the notdef/tofu char
                                 #ifdef DEBUG_MEASURE_TEXT
@@ -2002,7 +2017,10 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
                     hg++;
                     continue; // keep grabbing glyphs
                 }
-                break;
+                break; // break hg loop
+            }
+            if ( max_width_reached ) {
+                break; // break t loop
             }
             // Done grabbing clustered glyphs: they contributed to cur_width.
             // All 't' lower than the next cluster will have that same cur_width.
@@ -2053,18 +2071,14 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
                 if ( t_notdef_start > 0 )
                     fb_hints &= ~LFNT_HINT_BEGINS_PARAGRAPH;
                 lUInt16 last_good_width = t_notdef_start > 0 ? widths[t_notdef_start-1] : 0;
-                lUInt16 chars_measured = fallbackFont->measureText( text + t_notdef_start, // start
-                                t_notdef_end - t_notdef_start, // len
+                lUInt16 chars_notdef_len = t_notdef_end - t_notdef_start;
+                lUInt16 chars_measured = fallbackFont->measureText( text + t_notdef_start, chars_notdef_len,
                                 widths + t_notdef_start, flags + t_notdef_start,
                                 max_width - last_good_width, def_char, lang_cfg, letter_spacing, allow_hyphenation,
                                 fb_hints, fallbackPassMask | _fallback_mask );
                 lastFitChar = t_notdef_start + chars_measured;
                 for (int tn = t_notdef_start; tn < lastFitChar; tn++) {
                     widths[tn] += last_good_width;
-                    if (widths[tn] > max_width) {
-                        lastFitChar = tn;
-                        break;
-                    }
                 }
                 // And add all that to our current width
                 cur_width = widths[lastFitChar-1];
@@ -2084,6 +2098,7 @@ lUInt16 LVFreeTypeFace::measureText(const lChar32 *text,
         #ifdef DEBUG_MEASURE_TEXT
             printf("MTHB <<< W=%d [%s]\n", cur_width, _faceName.c_str());
             printf("MTHB dwidths[]: ");
+            // (This will show invalid values after where we stopped when reaching max_width)
             for (int t = 0; t < len; t++)
                 printf("%d:%d ", t, widths[t] - (t>0?widths[t-1]:0));
             printf("\n");
@@ -2891,9 +2906,25 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
         letter_spacing = MAX_LETTER_SPACING;
     }
     int letter_spacing_w = letter_spacing + FONT_METRIC_TO_PX(_synth_weight_strength);
-    // plotn - we can reduce spaces between letters, some user asked
-    if (!noSpaceCompress)
-        letter_spacing_w = letter_spacing_w - fontMan->GetCharSpaceCompress();
+    // plotn - we can reduce spaces between letters, some user asked.
+    // Compression is set in percent of the font size, so it looks the same for any font size.
+    // It is applied with sub-pixel accumulation (in 1/64 px), so small values work for small fonts too.
+    // Note: only drawing is affected, not measuring (letters are drawn closer inside the measured width).
+    int compress_step64 = 0;
+    if (!noSpaceCompress) {
+        int compress_percent = fontMan->GetCharSpaceCompress();
+        if (compress_percent > 0)
+            compress_step64 = (_size * compress_percent * 64 + 50) / 100;
+    }
+    int compress_acc64 = 0;
+    auto nextCharCompress = [&compress_step64, &compress_acc64]() -> int {
+        if (compress_step64 <= 0)
+            return 0;
+        compress_acc64 += compress_step64;
+        int px = compress_acc64 >> 6;
+        compress_acc64 &= 63;
+        return px;
+    };
     lvRect clip;
     buf->GetClipRect(&clip);
     updateTransform(); // no-op
@@ -2909,8 +2940,8 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
     bool isHyphen = false;
     int x0 = x;
 #if USE_HARFBUZZ == 1
-    if (_shapingMode == SHAPING_MODE_HARFBUZZ) {
-        // Full HarfBuzz text shaping
+    if (useFullShaping(text, len)) {
+        // Full HarfBuzz text shaping (or complex script text in light mode)
 
         // See measureText() for more comments on how to work with Harfbuzz,
         // as we do and must work the same way here.
@@ -2967,15 +2998,17 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
         }
 
         // See measureText() for details
-        if ( letter_spacing_w != 0 ) {
-            // Don't apply letter-spacing if the script is cursive
+        if ( letter_spacing_w != 0 || compress_step64 != 0 ) {
+            // Don't apply letter-spacing (and char space compress) if the script is cursive
             hb_script_t script = hb_buffer_get_script(_hb_buffer);
-            if ( isHBScriptCursive(script) )
+            if ( isHBScriptCursive(script) ) {
                 letter_spacing_w = 0;
+                compress_step64 = 0;
+            }
         }
 
         // Shape
-        hb_shape(_hb_font, _hb_buffer, _hb_features.ptr(), (unsigned int)_hb_features.length());
+        hb_shape(_hb_font, _hb_buffer, fullShapingFeatures().ptr(), (unsigned int)fullShapingFeatures().length());
 
         // If direction is RTL, hb_shape() has reversed the order of the glyphs, so
         // they are in visual order and ready to be iterated and drawn. So,
@@ -3189,7 +3222,7 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
                     // But only if this cluster has some advance
                     // (e.g. a soft-hyphen makes its own cluster, that
                     // draws a space glyph, but with no advance)
-                    x += letter_spacing_w;
+                    x += letter_spacing_w - nextCharCompress();
                 }
             }
             hg = hg2;
@@ -3279,7 +3312,7 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
                         // Assume zero advance means it's a diacritic, and we should not apply
                         // any letter spacing on this char (now, and when justifying)
                     } else {
-                        x += posInfo.advance + letter_spacing_w;
+                        x += posInfo.advance + letter_spacing_w - nextCharCompress();
                     }
                 }
             }
@@ -3344,7 +3377,7 @@ int LVFreeTypeFace::DrawTextString(LVDrawBuf *buf, int x, int y, const lChar32 *
                     // Assume zero advance means it's a diacritic, and we should not apply
                     // any letter spacing on this char (now, and when justifying)
                 } else {
-                    x  += w + letter_spacing_w;
+                    x  += w + letter_spacing_w - nextCharCompress();
                 }
             }
             previous = ch_glyph_index;

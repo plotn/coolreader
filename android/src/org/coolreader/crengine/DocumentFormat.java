@@ -49,6 +49,9 @@ public enum DocumentFormat {
 	ODT("docx.css", R.raw.docx, R.drawable.icons8_odt, true, false, 7,
 			new String[] {".odt"},
 			new String[] {"application/vnd.oasis.opendocument.text"}), // doc_format_odt,
+	MD("markdown.css", R.raw.markdown, R.drawable.icons8_txt_2, false, false, 3,
+			new String[] {".md", ".markdown"},
+			new String[] {"text/markdown", "text/x-markdown"}), // doc_format_md,
 	;
 	// don't forget update getDocFormatName() when changing this enum
 	// Add new types of formats only at the end of this enum to save the correct format number in the history file/database!
@@ -219,6 +222,8 @@ public enum DocumentFormat {
 		if (stype.equals("image/*")) sExt = "png";
 		if (stype.equals("application/x-pilot-prc")) sExt = "azw";
 		if (stype.equals("application/vnd.oasis.opendocument.text")) sExt = "odt";
+		if (stype.equals("text/markdown")) sExt = "md";
+		if (stype.equals("text/x-markdown")) sExt = "md";
 		if (stype.equals("application/vnd.oasis.opendocument.spreadsheet")) sExt = "ods";
 		if (stype.equals("application/vnd.oasis.opendocument.presentation")) sExt = "odp";
 		return sExt;
@@ -248,6 +253,8 @@ public enum DocumentFormat {
 		if (sname.toLowerCase().endsWith(".png")) sExt = "png";
 		if (sname.toLowerCase().endsWith(".azw")) sExt = "azw";
 		if (sname.toLowerCase().endsWith(".odt")) sExt = "odt";
+		if (sname.toLowerCase().endsWith(".md")) sExt = "md";
+		if (sname.toLowerCase().endsWith(".markdown")) sExt = "markdown";
 		if (sname.toLowerCase().endsWith(".ods")) sExt = "ods";
 		if (sname.toLowerCase().endsWith(".odp")) sExt = "odp";
 		return sExt;

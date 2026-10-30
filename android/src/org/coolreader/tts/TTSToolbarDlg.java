@@ -21,6 +21,7 @@ import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.SentenceInfo;
 import org.coolreader.crengine.SentenceInfoCache;
+import org.coolreader.crengine.SentenceTiming;
 import org.coolreader.crengine.TextSeekBarDrawable;
 import org.coolreader.crengine.WordTimingAudiobookMatcher;
 import org.coolreader.options.OptionsDialog;
@@ -151,6 +152,7 @@ public class TTSToolbarDlg implements Settings {
 
 	private File wordTimingFile;
 	private File sentenceInfoCacheFile;
+	private File sentenceTimingCacheFile;
 	private WordTimingAudiobookMatcher wordTimingAudiobookMatcher;
 	private SentenceInfo currentSentenceInfo;
 
@@ -282,9 +284,31 @@ public class TTSToolbarDlg implements Settings {
 
 	private SentenceInfo fetchSelectedSentenceInfo() {
 		if(wordTimingAudiobookMatcher != null && mCurrentSelection != null){
-			return wordTimingAudiobookMatcher.getSentence(mCurrentSelection.startPos);
+			SentenceInfo cur = wordTimingAudiobookMatcher.getSentence(mCurrentSelection.startPos);
+			if (cur == null) {
+				// current selection is not in sentenceinfo: use the previous one
+				log.i("WARNING: reusing previous sentenceinfo for missing selection");
+				cur = currentSentenceInfo;
+			}
+			currentSentenceInfo = cur;
+		} else {
+			currentSentenceInfo = null;
 		}
-		return null;
+		return currentSentenceInfo;
+	}
+
+	private static String formatDurationHMMSS(double duration) {
+		int d = (int) duration;
+		return String.format(Locale.getDefault(), "%d:%02d:%02d", d / 3600, d / 60 % 60, d % 60);
+	}
+
+	/// audio file name and position in the whole audiobook
+	private static String getAudioBookProgressText(SentenceInfo sentenceInfo) {
+		SentenceTiming t = sentenceInfo.sentenceTiming;
+		String s = t.audioFile.getName();
+		if (t.totalBookDuration > 0)
+			s += " · " + formatDurationHMMSS(t.startTimeInBook) + " / " + formatDurationHMMSS(t.totalBookDuration);
+		return s;
 	}
 
 	/**
@@ -339,11 +363,10 @@ public class TTSToolbarDlg implements Settings {
 				mCurrentSelection = selection;
 				if (allowUseAudiobook) {
 					SentenceInfo sentenceInfo = fetchSelectedSentenceInfo();
-					if(sentenceInfo != null && sentenceInfo.audioFile != null) {
+					if(sentenceInfo != null && sentenceInfo.sentenceTiming.audioFile != null) {
 						mTTSControl.bind(ttsbinder -> {
-							ttsbinder.setAudioFile(sentenceInfo.audioFile, sentenceInfo.startTime);
-							if (lblAudioFile != null) lblAudioFile.setText(
-								sentenceInfo.audioFile.getName());
+							ttsbinder.setAudioFile(sentenceInfo.sentenceTiming.audioFile, sentenceInfo.sentenceTiming.startTime);
+							if (lblAudioFile != null) lblAudioFile.setText(getAudioBookProgressText(sentenceInfo));
 						});
 					}
 				}
@@ -552,7 +575,7 @@ public class TTSToolbarDlg implements Settings {
 					ttsbinder.stop(null);
 					SentenceInfo sentenceInfo = fetchSelectedSentenceInfo();
 					if(sentenceInfo != null){
-						ttsbinder.setAudioFile(sentenceInfo.audioFile, sentenceInfo.startTime);
+						ttsbinder.setAudioFile(sentenceInfo.sentenceTiming.audioFile, sentenceInfo.sentenceTiming.startTime);
 					}
 					initAudiobookWordTimings(null);
 					selectFirstSentence();
@@ -982,8 +1005,10 @@ public class TTSToolbarDlg implements Settings {
 		mPlayPauseButton.setOnClickListener(
 				v -> mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_PAUSE)));
 		mPlayLockButton.setBackground(c);
-		mPlayLockButton.setOnClickListener(
-				v -> mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_LOCK)));
+		mPlayLockButton.setOnClickListener(v -> {
+			mCoolReader.ensurePhoneStateHandler(true);
+			mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_LOCK));
+		});
 		mBackButton.setBackground(c);
 		mBackButton.setOnClickListener(
 				v -> mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PREV)));
@@ -1295,6 +1320,16 @@ public class TTSToolbarDlg implements Settings {
 		}
 		mWindow.setContentView(mPanel);
 
+		// A focusable popup window brings back system bars, hidden by the fullscreen activity
+		// (from teleshoes/coolreader fork): use the same system UI flags, as the activity has now
+		if (mCoolReader.isFullscreen() && mCoolReader.getWindow() != null) {
+			try {
+				mPanel.setSystemUiVisibility(mCoolReader.getWindow().getDecorView().getSystemUiVisibility());
+			} catch (Exception e) {
+				log.e("failed to apply system ui visibility to TTS panel: " + e);
+			}
+		}
+
 		int [] location = new int[2];
 		anchor.getLocationOnScreen(location);
 
@@ -1329,6 +1364,7 @@ public class TTSToolbarDlg implements Settings {
 		BookInfo bookInfo = mReaderView.getBookInfo();
 		wordTimingFile = null;
 		sentenceInfoCacheFile = null;
+		sentenceTimingCacheFile = null;
 		if (null != bookInfo) {
 			FileInfo fileInfo = bookInfo.getFileInfo();
 			if (null != fileInfo) {
@@ -1344,6 +1380,7 @@ public class TTSToolbarDlg implements Settings {
 				if (wordTimingPath.matches(".*\\.wordtiming$")) {
 					wordTimingFile = new File(wordTimingPath);
 					sentenceInfoCacheFile = new File(sentenceInfoPath);
+					sentenceTimingCacheFile = new File(pathName.replaceAll("\\.\\w+$", ".sentencetimingcache"));
 					if (!wordTimingFile.exists()) Utils.removeView(llAudioFile);
 				} else {
 					Utils.removeView(llAudioFile);
@@ -1393,8 +1430,10 @@ public class TTSToolbarDlg implements Settings {
 		BackgroundThread.instance().postGUI(() -> {
 			if (mAutoStartMode == 1)
 				mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_PAUSE));
-			if (mAutoStartMode == 2)
+			if (mAutoStartMode == 2) {
+				mCoolReader.ensurePhoneStateHandler(true);
 				mCoolReader.sendBroadcast(new Intent(TTSControlService.TTS_CONTROL_ACTION_PLAY_LOCK));
+			}
 		}, 500);
 	}
 
@@ -1429,8 +1468,12 @@ public class TTSToolbarDlg implements Settings {
 					}
 					wordTimingAudiobookMatcher = new WordTimingAudiobookMatcher(wordTimingFile, allSentences);
 
-					//can be very long
-					wordTimingAudiobookMatcher.parseWordTimingsFile();
+					wordTimingAudiobookMatcher.maybeReadSentenceTimingCache(sentenceTimingCacheFile);
+					if (!wordTimingAudiobookMatcher.isSentenceTimingReady()) {
+						//can be very long
+						wordTimingAudiobookMatcher.parseWordTimingsFile();
+						wordTimingAudiobookMatcher.maybeWriteSentenceTimingCache(sentenceTimingCacheFile);
+					}
 
 					selectFirstSentence();
 					audioBookPosHandler.postDelayed(audioBookPosRunnable, 500);

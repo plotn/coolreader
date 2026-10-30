@@ -1,13 +1,20 @@
 package org.coolreader.crengine;
 
+import android.media.MediaMetadataRetriever;
+
+import org.coolreader.utils.Utils;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// Matches *.wordtiming (vosk) with book sentences. Timing calculation, sentence timing cache
+// and audiobook position/duration are from teleshoes/coolreader fork (Elliot Wolk)
 public class WordTimingAudiobookMatcher {
     public static final Logger log = L.create("wordtiming");
 
@@ -24,59 +31,45 @@ public class WordTimingAudiobookMatcher {
     }
 
     private final File wordTimingsFile;
+    private final String audioFileRelativeDir;
     private final List<SentenceInfo> allSentences;
     private final Map<String, SentenceInfo> sentencesByStartPos = new HashMap<>();
-    private final Map<String, File> fileCache = new HashMap<>();
-    private String wordTimingsDir;
-    private List<WordTiming> wordTimings;
+    // two-way unique map: audio file name (as in wordtiming file) <=> File
+    private final Map<String, File> audioFilesByAudioFileName = new HashMap<>();
+    private final Map<File, String> audioFileNamesByAudioFile = new HashMap<>();
+
+    private boolean sentenceTimingReady = false;
 
     public WordTimingAudiobookMatcher(File wordTimingsFile, List<SentenceInfo> allSentences) {
         this.wordTimingsFile = wordTimingsFile;
+        this.audioFileRelativeDir = wordTimingsFile.getAbsoluteFile().getParent();
         this.allSentences = allSentences;
         for(SentenceInfo s : allSentences){
             sentencesByStartPos.put(s.startPos, s);
         }
     }
 
+    /// can be very long - must not be called from GUI thread
     public void parseWordTimingsFile() {
-        List<String> lines = new ArrayList<>();
+        List<WordTiming> wordTimings = new ArrayList<>();
         try(
                 BufferedReader br = new BufferedReader(new FileReader(wordTimingsFile));
         ) {
+            // lines are parsed on the fly, not stored
             String line;
             while ((line = br.readLine()) != null) {
-                lines.add(line);
+                WordTiming wordTiming = parseWordTimingsLine(line);
+                if (wordTiming == null)
+                    log.d("ERROR: could not parse word timings line: " + line);
+                else
+                    wordTimings.add(wordTiming);
             }
         } catch (Exception e) {
-            log.d("ERROR: could not read  word timings file: " + wordTimingsFile + " " + e);
-            lines = new ArrayList<>();
+            log.d("ERROR: could not read word timings file: " + wordTimingsFile + " " + e);
+            wordTimings = new ArrayList<>();
         }
 
-        this.wordTimingsDir = wordTimingsFile.getAbsoluteFile().getParent();
-
-        wordTimings = new ArrayList<>();
-        for (String line : lines) {
-            WordTiming wordTiming = parseWordTimingsLine(line);
-            if(wordTiming == null){
-                log.d("ERROR: could not parse word timings line: " + line);
-            }
-            wordTimings.add(wordTiming);
-        }
-
-        for (int i=0; i<allSentences.size(); i++) {
-            SentenceInfo s = allSentences.get(i);
-            SentenceInfo nextSentence;
-            if(i+1<allSentences.size()){
-                nextSentence = allSentences.get(i+1);
-            }else{
-                nextSentence = null;
-            }
-            s.nextSentence = nextSentence;
-        }
-
-        for (SentenceInfo s : allSentences) {
-            s.words = splitSentenceIntoWords(s.text);
-        }
+        updateSentenceInfoNextSentence();
 
         if (wordTimings.size() == 0) {
             return;
@@ -86,24 +79,27 @@ public class WordTimingAudiobookMatcher {
         double prevStartTime = 0;
         File prevAudioFile = wordTimings.get(0).audioFile;
         for (SentenceInfo s : allSentences) {
-            if (s.words.size() == 0) {
-                s.startTime = prevStartTime;
-                s.audioFile = prevAudioFile;
+            SentenceTiming t = new SentenceTiming();
+            s.sentenceTiming = t;
+
+            List<String> words = splitSentenceIntoWords(s.text);
+            if (words.size() == 0) {
+                t.startTime = prevStartTime;
+                t.audioFile = prevAudioFile;
                 continue;
             }
             boolean matchFailed = false;
             WordTiming firstWordTiming = null;
             int sentenceWtIndex = wtIndex;
-            for (String wordInSentence : s.words) {
+            for (String wordInSentence : words) {
                 int wordWtIndex = sentenceWtIndex;
                 boolean wordFound = false;
-                while (wordWtIndex <= wordTimings.size()) {
+                while (wordWtIndex < wordTimings.size()) {
                     if (wordsMatch(wordInSentence, wordTimings.get(wordWtIndex).word)) {
                         wordFound = true;
                         break;
-                    } else
-                        if (wordWtIndex - sentenceWtIndex > 20) {
-                            break;
+                    } else if (wordWtIndex - sentenceWtIndex > 20) {
+                        break;
                     } else {
                         wordWtIndex++;
                     }
@@ -119,31 +115,162 @@ public class WordTimingAudiobookMatcher {
                 }
             }
             if (matchFailed) {
-                s.startTime = prevStartTime;
-                s.audioFile = prevAudioFile;
+                t.startTime = prevStartTime;
+                t.audioFile = prevAudioFile;
             } else {
                 wtIndex = sentenceWtIndex;
-                s.startTime = firstWordTiming.startTime;
-                s.audioFile = firstWordTiming.audioFile;
-                prevStartTime = s.startTime;
-                prevAudioFile = s.audioFile;
+                t.startTime = firstWordTiming.startTime;
+                t.audioFile = firstWordTiming.audioFile;
+                prevStartTime = t.startTime;
+                prevAudioFile = t.audioFile;
             }
         }
 
         //start first sentence of all audio files at 0.0
         // prevents skipping intros
         File curAudioFile = null;
+        double prevTotalAudioFileDurations = 0;
         for(SentenceInfo s : allSentences) {
-            if(curAudioFile == null || s.audioFile != curAudioFile) {
-                s.isFirstSentenceInAudioFile = true;
-                s.startTime = 0;
-                curAudioFile = s.audioFile;
+            SentenceTiming t = s.sentenceTiming;
+            if(curAudioFile == null || t.audioFile != curAudioFile) {
+                t.isFirstSentenceInAudioFile = true;
+                t.startTime = 0;
+                if (curAudioFile != null)
+                    prevTotalAudioFileDurations += getAudioFileDuration(curAudioFile);
+                curAudioFile = t.audioFile;
             }
+            t.startTimeInBook = t.startTime + prevTotalAudioFileDurations;
+        }
+
+        double totalBookDuration = prevTotalAudioFileDurations;
+        if (curAudioFile != null)
+            totalBookDuration += getAudioFileDuration(curAudioFile);
+        for (SentenceInfo s : allSentences)
+            s.sentenceTiming.totalBookDuration = totalBookDuration;
+
+        sentenceTimingReady = true;
+    }
+
+    /// Reads sentence timings, calculated by parseWordTimingsFile() earlier.
+    /// The cache is ignored if it is older than wordtiming file or does not match the sentences.
+    public void maybeReadSentenceTimingCache(File sentenceTimingCacheFile) {
+        if (sentenceTimingCacheFile == null || !sentenceTimingCacheFile.exists())
+            return;
+        if (sentenceTimingCacheFile.lastModified() < wordTimingsFile.lastModified()) {
+            log.i("sentence timing cache is older than word timings, ignored: " + sentenceTimingCacheFile);
+            return;
+        }
+        Map<SentenceInfo, SentenceTiming> timings = new HashMap<>();
+        try(
+                BufferedReader br = new BufferedReader(new FileReader(sentenceTimingCacheFile));
+        ) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                String[] cols = line.split(",", 6);
+                if (cols.length != 6) {
+                    log.d("ERROR: could not parse sentence timing line: " + line);
+                    return;
+                }
+                SentenceInfo s = sentencesByStartPos.get(cols[0]);
+                if (s == null) {
+                    log.i("sentence timing cache does not match the book sentences, ignored");
+                    return;
+                }
+                SentenceTiming t = new SentenceTiming();
+                t.startTime = Double.parseDouble(cols[1]);
+                t.startTimeInBook = Double.parseDouble(cols[2]);
+                t.totalBookDuration = Double.parseDouble(cols[3]);
+                t.isFirstSentenceInAudioFile = Boolean.parseBoolean(cols[4]);
+                t.audioFile = getAudioFileByName(cols[5]);
+                timings.put(s, t);
+            }
+        } catch (Exception e) {
+            log.d("ERROR: could not read timing cache file: " + sentenceTimingCacheFile + " " + e);
+            return;
+        }
+        if (timings.size() != allSentences.size()) {
+            log.i("sentence timing cache is incomplete, ignored");
+            return;
+        }
+        for (Map.Entry<SentenceInfo, SentenceTiming> e : timings.entrySet())
+            e.getKey().sentenceTiming = e.getValue();
+        updateSentenceInfoNextSentence();
+        sentenceTimingReady = true;
+    }
+
+    public void maybeWriteSentenceTimingCache(File sentenceTimingCacheFile) {
+        if (!sentenceTimingReady || sentenceTimingCacheFile == null)
+            return;
+        try(
+                FileWriter fw = new FileWriter(sentenceTimingCacheFile);
+        ) {
+            for (SentenceInfo s : allSentences) {
+                SentenceTiming t = s.sentenceTiming;
+                fw.write(s.startPos
+                        + "," + t.startTime
+                        + "," + t.startTimeInBook
+                        + "," + t.totalBookDuration
+                        + "," + t.isFirstSentenceInAudioFile
+                        + "," + audioFileNamesByAudioFile.get(t.audioFile)
+                        + "\n");
+            }
+        } catch (Exception e) {
+            log.d("ERROR: could not write timing cache file: " + sentenceTimingCacheFile + " " + e);
         }
     }
 
+    public boolean isSentenceTimingReady() {
+        return sentenceTimingReady;
+    }
+
     public SentenceInfo getSentence(String startPos) {
-        return sentencesByStartPos.get(startPos);
+        if (startPos == null)
+            return null;
+        SentenceInfo s = sentencesByStartPos.get(startPos);
+        if (s == null && startPos.contains("autoBoxing")) {
+            String noAutoBoxingStartPos = startPos.replaceAll("/autoBoxing[^/]*/", "/");
+            s = sentencesByStartPos.get(noAutoBoxingStartPos);
+            if (s != null)
+                log.i("WARNING: using '" + noAutoBoxingStartPos + "' instead of '" + startPos + "'");
+            else
+                log.i("WARNING: missing sentenceinfo for startPos '" + startPos + "'");
+        }
+        return s;
+    }
+
+    private void updateSentenceInfoNextSentence() {
+        for (int i=0; i<allSentences.size(); i++) {
+            allSentences.get(i).nextSentence = (i+1 < allSentences.size()) ? allSentences.get(i+1) : null;
+        }
+    }
+
+    private double getAudioFileDuration(File file) {
+        File f = Utils.getAlternativeFile(file, Utils.AUDIO_FILE_EXTS);
+        if (f == null)
+            return 0.0;
+        MediaMetadataRetriever m = new MediaMetadataRetriever();
+        try {
+            m.setDataSource(f.getAbsolutePath());
+            String durationStr = m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            return Long.parseLong(durationStr) / 1000.0;
+        } catch (Exception e) {
+            log.d("ERROR: could not get audio file duration for " + f + " " + e);
+            return 0.0;
+        } finally {
+            try {
+                m.release();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private File getAudioFileByName(String audioFileName) {
+        File audioFile = audioFilesByAudioFileName.get(audioFileName);
+        if (audioFile == null) {
+            audioFile = new File(audioFileRelativeDir + "/" + audioFileName);
+            audioFilesByAudioFileName.put(audioFileName, audioFile);
+            audioFileNamesByAudioFile.put(audioFile, audioFileName);
+        }
+        return audioFile;
     }
 
     private WordTiming parseWordTimingsLine(String line) {
@@ -153,13 +280,13 @@ public class WordTimingAudiobookMatcher {
             return null;
         }
         String word = line.substring(sep1+1, sep2);
-        Double startTime = Double.parseDouble(line.substring(0, sep1));
-        String audioFileName = line.substring(sep2+1);
-        if(!fileCache.containsKey(audioFileName)){
-            fileCache.put(audioFileName, new File(wordTimingsDir + "/" + audioFileName));
+        Double startTime;
+        try {
+            startTime = Double.parseDouble(line.substring(0, sep1));
+        } catch (NumberFormatException e) {
+            return null;
         }
-        File audioFile = fileCache.get(audioFileName);
-        return new WordTiming(word, startTime, audioFile);
+        return new WordTiming(word, startTime, getAudioFileByName(line.substring(sep2+1)));
     }
 
     private boolean wordsMatch(String word1, String word2) {

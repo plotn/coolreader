@@ -9,6 +9,7 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
+import org.coolreader.readerview.ReaderView;
 import org.coolreader.utils.Utils;
 
 import com.onyx.android.sdk.api.device.FrontLightController;
@@ -222,6 +223,7 @@ public class EinkScreenOnyx implements EinkScreen {
 
 	@Override
 	public void prepareController(View view, boolean isPartially) {
+		Log.i("einkonyx", "prepareController");
 		if (mIsAppOptimizationEnabled)
 			return;
 		//if (mSelectionActive) onyxEnableA2Mode(view, true);
@@ -270,6 +272,7 @@ public class EinkScreenOnyx implements EinkScreen {
 
 	@Override
 	public void updateController(View view, boolean isPartially) {
+		Log.i("einkonyx", "updateController");
 		if (mIsAppOptimizationEnabled)
 			return;
 		if (isPartially)
@@ -299,6 +302,7 @@ public class EinkScreenOnyx implements EinkScreen {
 
 	@Override
 	public void refreshScreen(View view) {
+		Log.i("einkonyx", "refreshScreen");
 		onyxRepaintEveryThing(view, true, false);
 		mRefreshNumber = 0;
 	}
@@ -412,7 +416,11 @@ public class EinkScreenOnyx implements EinkScreen {
 	}
 
 	private void onyxRepaintEveryThing(View view, boolean invalidate, boolean needDeep) {
-		Log.i("TAG", "onyxRepaintEveryThing: ");
+		Log.i("einkonyx", "onyxRepaintEveryThing, millis = " + (System.currentTimeMillis() - ReaderView.lastResumeTime));
+//		if (System.currentTimeMillis() - ReaderView.lastResumeTime < 5000) {
+//			Log.i("einkonyx", "skipping repaint");
+//			return;
+//		}
 		switch (com.onyx.android.sdk.device.Device.currentDeviceIndex()) {
 			case Rk31xx:
 			case Rk32xx:

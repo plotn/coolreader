@@ -1,7 +1,7 @@
-diff -urBbN libunibreak-4.3-orig/CMakeLists.txt libunibreak-4.3/CMakeLists.txt
---- libunibreak-4.3-orig/CMakeLists.txt	1970-01-01 04:00:00.000000000 +0400
-+++ libunibreak-4.3/CMakeLists.txt	2021-01-24 18:54:37.740977000 +0400
-@@ -0,0 +1,32 @@
+diff -urBbN libunibreak-7.0-orig/CMakeLists.txt libunibreak-7.0/CMakeLists.txt
+--- libunibreak-7.0-orig/CMakeLists.txt	1970-01-01 04:00:00.000000000 +0400
++++ libunibreak-7.0/CMakeLists.txt	2026-10-29 10:30:00.000000000 +0300
+@@ -0,0 +1,33 @@
 +# Custom lightweight cmake project to compile libunibreak as static library
 +
 +project(libunibreak C)
@@ -28,6 +28,7 @@ diff -urBbN libunibreak-4.3-orig/CMakeLists.txt libunibreak-4.3/CMakeLists.txt
 +	src/linebreak.c
 +	src/linebreakdata.c
 +	src/linebreakdef.c
++	src/eastasianwidthdef.c
 +	src/emojidef.c
 +	src/graphemebreak.c
 +	src/wordbreak.c

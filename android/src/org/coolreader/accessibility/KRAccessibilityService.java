@@ -3,7 +3,6 @@ package org.coolreader.accessibility;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.FingerprintGestureController;
 import android.content.Intent;
-import android.hardware.fingerprint.FingerprintManager;
 import android.os.Build;
 import android.os.Handler;
 import android.util.Log;
@@ -62,13 +61,6 @@ public class KRAccessibilityService extends AccessibilityService {
 	protected void onServiceConnected() {
 		super.onServiceConnected();
 		Log.d(TAG, "KRA:onServiceConnected - KRA");
-
-		FingerprintManager manager = (FingerprintManager) getSystemService(FINGERPRINT_SERVICE);
-
-		if (manager.isHardwareDetected())
-			Log.d(TAG, "KRA:isHardwareDetected");
-		if (manager.hasEnrolledFingerprints())
-			Log.d(TAG, "KRA:hasEnrolledFingerprints");
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 

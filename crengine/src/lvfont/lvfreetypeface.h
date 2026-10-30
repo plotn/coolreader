@@ -160,6 +160,9 @@ protected:
     hb_font_t *_hb_font;
     hb_buffer_t *_hb_buffer;
     LVArray<hb_feature_t> _hb_features;
+    // Full shaping features used with SHAPING_MODE_HARFBUZZ_LIGHT for text
+    // of complex scripts (see lvTextNeedsFullShaping())
+    LVArray<hb_feature_t> _hb_full_features;
     // For use with SHAPING_MODE_HARFBUZZ:
     LVFontLocalGlyphCache _glyph_cache2;
     // For use with SHAPING_MODE_HARFBUZZ_LIGHT:
@@ -178,6 +181,29 @@ public:
     }
 
     /// set fallback font for this font
+    virtual void clearFontRefs(const LVFont * ptr) {
+        if ( _fallbackFont.get() == ptr ) {
+            _fallbackFontIsSet = false;
+            _fallbackFont.Clear();
+        }
+        if ( _DecimalListItemFont.get() == ptr ) {
+            _DecimalListItemFontIsSet = false;
+            _DecimalListItemFont.Clear();
+        }
+        if ( _BulletListItemFont.get() == ptr ) {
+            _BulletListItemFontIsSet = false;
+            _BulletListItemFont.Clear();
+        }
+    }
+    virtual void clearFontRefs() {
+        // (the list item fonts may be this font itself: a reference cycle preventing it from being freed)
+        _fallbackFontIsSet = false;
+        _fallbackFont.Clear();
+        _DecimalListItemFontIsSet = false;
+        _DecimalListItemFont.Clear();
+        _BulletListItemFontIsSet = false;
+        _BulletListItemFont.Clear();
+    }
     virtual void setFallbackFont(LVFontRef font);
 
     /// get fallback font for this font
@@ -418,6 +444,16 @@ protected:
     bool addHBFeature(const char * tag);
     bool delHBFeature(const char * tag);
     void setupHBFeatures();
+    void setupHBFeaturesForMode(shaping_mode_t mode);
+    /// true if text must be shaped with full HarfBuzz (always in SHAPING_MODE_HARFBUZZ,
+    /// for complex scripts only in SHAPING_MODE_HARFBUZZ_LIGHT)
+    bool useFullShaping(const lChar32 * text, int len) const {
+        return _shapingMode == SHAPING_MODE_HARFBUZZ ||
+               (_shapingMode == SHAPING_MODE_HARFBUZZ_LIGHT && lvTextNeedsFullShaping(text, len));
+    }
+    LVArray<hb_feature_t> & fullShapingFeatures() {
+        return _shapingMode == SHAPING_MODE_HARFBUZZ ? _hb_features : _hb_full_features;
+    }
 #endif
 };
 

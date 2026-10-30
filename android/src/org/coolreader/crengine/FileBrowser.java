@@ -676,15 +676,15 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		if (selectedItem == null)
 			return false;
 			
-		switch (item.getItemId()) {
-			case R.id.book_open:
+		int itemId = item.getItemId();
+		if (itemId == R.id.book_open) {
 				log.d("book_open menu item selected");
 				if (selectedItem.isOPDSDir())
 					showOPDSDir(selectedItem, null, "");
 				else
 					mActivity.loadDocument(selectedItem, true);
 				return true;
-			case R.id.bookmarks:
+		} else if (itemId == R.id.bookmarks) {
 				log.d("bookmarks menu item selected");
 				Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), selectedItem, bookInfo -> {
 					BookmarksDlg dlg = new BookmarksDlg(mActivity, mActivity.getReaderView(),
@@ -692,16 +692,16 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					dlg.show();
 				});
 				return true;
-			case R.id.book_sort_order:
+		} else if (itemId == R.id.book_sort_order) {
 				mActivity.showToast("Sorry, sort order selection is not yet implemented");
 				return true;
-			case R.id.book_recent_books:
+		} else if (itemId == R.id.book_recent_books) {
 				showRecentBooks();
 				return true;
-			case R.id.book_opds_root:
+		} else if (itemId == R.id.book_opds_root) {
 				showOPDSRootDirectory();
 				return true;
-			case R.id.mi_opds_fav:
+		} else if (itemId == R.id.mi_opds_fav) {
 				if (selectedItem.isOPDSDir()) {
 					if (!selectedItem.isFav) {
 						addToFavorites(selectedItem);
@@ -729,16 +729,16 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 				mListView.setAdapter(currentListAdapter);
 				currentListAdapter.notifyDataSetChanged();
 				return true;
-			case R.id.book_root:
+		} else if (itemId == R.id.book_root) {
 				showRootDirectory();
 				return true;
-			case R.id.book_back_to_reading:
+		} else if (itemId == R.id.book_back_to_reading) {
 				if (mActivity.isBookOpened())
 					mActivity.showReader();
 				else
 					mActivity.showToast("No book opened");
 				return true;
-			case R.id.book_delete:
+		} else if (itemId == R.id.book_delete) {
 				log.d("book_delete menu item selected");
 				mActivity.askDeleteBook(selectedItem, new FileInfoCallbackExt() {
 					@Override
@@ -762,39 +762,39 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					}
 				});
 				return true;
-			case R.id.book_recent_goto:
+		} else if (itemId == R.id.book_recent_goto) {
 				log.d("book_recent_goto menu item selected");
 				showDirectory(selectedItem, selectedItem, "", null, -1);
 				return true;
-			case R.id.book_recent_remove:
+		} else if (itemId == R.id.book_recent_remove) {
 				log.d("book_recent_remove menu item selected");
 				mActivity.askDeleteRecent(selectedItem);
 				return true;
-			case R.id.catalog_add:
+		} else if (itemId == R.id.catalog_add) {
 				log.d("catalog_add menu item selected");
 				mActivity.editOPDSCatalog(null);
 				return true;
-			case R.id.catalog_delete:
+		} else if (itemId == R.id.catalog_delete) {
 				log.d("catalog_delete menu item selected");
 				mActivity.askDeleteCatalog(selectedItem);
 				return true;
-			case R.id.catalog_edit:
+		} else if (itemId == R.id.catalog_edit) {
 				log.d("catalog_edit menu item selected");
 				mActivity.editOPDSCatalog(selectedItem);
 				return true;
-			case R.id.catalog_open:
+		} else if (itemId == R.id.catalog_open) {
 				log.d("catalog_open menu item selected");
 				showOPDSDir(selectedItem, null, "");
 				return true;
-			case R.id.folder_open:
+		} else if (itemId == R.id.folder_open) {
 				log.d("folder_open menu item selected");
 				showDirectory(selectedItem, null, "", null, -1);
 				return true;
-			case R.id.folder_delete:
+		} else if (itemId == R.id.folder_delete) {
 				log.d("folder_delete menu item selected");
 				mActivity.askDeleteFolder(selectedItem);
 				return true;
-			case R.id.folder_to_favorites:
+		} else if (itemId == R.id.folder_to_favorites) {
 				log.d("folder_to_favorites menu item selected");
 				if (selectedItem!=null) {
 					File ff = new File(selectedItem.pathname);
@@ -805,7 +805,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 				}
 				addToFavorites(selectedItem);
 				return true;
-			case R.id.book_info:
+		} else if (itemId == R.id.book_info) {
 				log.d("book_info menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), selectedItem, bookInfo -> {
@@ -814,13 +814,13 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					});
 				}
 				return true;
-			case R.id.book_edit:
+		} else if (itemId == R.id.book_edit) {
 				log.d("book_edit menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					mActivity.editBookInfo(currDirectory, selectedItem);
 				}
 				return true;
-			case R.id.book_tags:
+		} else if (itemId == R.id.book_tags) {
 				log.d("book_tags menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					TagsEditDialog dlgTagsEditDialog = new TagsEditDialog(mActivity, selectedItem, true,
@@ -848,7 +848,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					dlgTagsEditDialog.show();
 				}
 				return true;
-			case R.id.move_to_books:
+		} else if (itemId == R.id.move_to_books) {
 				log.d("move_to_books menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					mActivity.askMoveBook(selectedItem, new FileInfoCallbackExt() {
@@ -874,7 +874,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					});
 				}
 				return true;
-			case R.id.book_set_custom_cover:
+		} else if (itemId == R.id.book_set_custom_cover) {
 				log.d("book_set_custom_cover menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					if (mActivity.picReceived!=null) {
@@ -889,7 +889,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					}
 				}
 				return true;
-			case R.id.book_delete_custom_cover:
+		} else if (itemId == R.id.book_delete_custom_cover) {
 				log.d("book_delete_custom_cover menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 						BookInfo bi = new BookInfo(selectedItem);
@@ -898,7 +898,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 						dlg.deleteBookPicture(selectedItem);
 				}
 				return true;
-			case R.id.book_shortcut:
+		} else if (itemId == R.id.book_shortcut) {
 				log.d("book_shortcut menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					DisplayMetrics outMetrics = new DisplayMetrics();
@@ -911,19 +911,19 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 							(file, bitmap) -> mActivity.createBookShortcut(selectedItem,bitmap));
 				}
 				return true;
-			case R.id.book_to_gd:
+		} else if (itemId == R.id.book_to_gd) {
 				log.d("book_to_cloud menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					CloudAction.yndOpenBookDialog(mActivity, selectedItem,true);
 				}
 				return true;
-			case R.id.book_to_email:
+		} else if (itemId == R.id.book_to_email) {
 				log.d("book_to_email menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					CloudAction.emailSendBook((CoolReader) mActivity, new BookInfo(selectedItem));
 				}
 				return true;
-			case R.id.book_no_mark:
+		} else if (itemId == R.id.book_no_mark) {
 				log.d("book_no_mark menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int state = selectedItem.getReadingState();
@@ -934,7 +934,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_to_read:
+		} else if (itemId == R.id.book_to_read) {
 				log.d("book_to_read menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int state = selectedItem.getReadingState();
@@ -945,7 +945,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_reading:
+		} else if (itemId == R.id.book_reading) {
 				log.d("book_reading menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int state = selectedItem.getReadingState();
@@ -956,7 +956,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_finished:
+		} else if (itemId == R.id.book_finished) {
 				log.d("book_finished menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int state = selectedItem.getReadingState();
@@ -967,7 +967,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_5:
+		} else if (itemId == R.id.book_rate_5) {
 				log.d("book_rate_5 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -978,7 +978,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_4:
+		} else if (itemId == R.id.book_rate_4) {
 				log.d("book_rate_4 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -989,7 +989,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_3:
+		} else if (itemId == R.id.book_rate_3) {
 				log.d("book_rate_3 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -1000,7 +1000,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_2:
+		} else if (itemId == R.id.book_rate_2) {
 				log.d("book_rate_2 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -1011,7 +1011,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_1:
+		} else if (itemId == R.id.book_rate_1) {
 				log.d("book_rate_1 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -1022,7 +1022,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.book_rate_0:
+		} else if (itemId == R.id.book_rate_0) {
 				log.d("book_rate_0 menu item selected");
 				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					int rate = selectedItem.getRate();
@@ -1033,7 +1033,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mListView.invalidateViews();
 				}
 				return true;
-			case R.id.folder_series_authors:
+		} else if (itemId == R.id.folder_series_authors) {
 				log.d("folder_series_authors menu item selected");
 				if (selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					String sItem = selectedItem.pathname.replace(FileInfo.SERIES_PREFIX, "");
@@ -1046,7 +1046,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mActivity.showDirectory(dir, "seriesId:"+sItem);
 				}
 				return true;
-			case R.id.folder_authors_series:
+		} else if (itemId == R.id.folder_authors_series) {
 				log.d("folder_authors_series menu item selected");
 				if (selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
 					String sItem = selectedItem.pathname.replace(FileInfo.AUTHOR_PREFIX, "");
@@ -1059,47 +1059,47 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					mActivity.showDirectory(dir, "authorId:"+sItem);
 				}
 				return true;
-			case R.id.show_group_books_by_author:
+		} else if (itemId == R.id.show_group_books_by_author) {
 				log.d("show_group_books_by_author menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_AUTHOR);
 				return true;
-			case R.id.show_group_books_by_series:
+		} else if (itemId == R.id.show_group_books_by_series) {
 				log.d("show_group_books_by_series menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_SERIES);
 				return true;
-			case R.id.show_group_books_by_genre:
+		} else if (itemId == R.id.show_group_books_by_genre) {
 				log.d("show_group_books_by_genre menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_GENRE);
 				return true;
-			case R.id.show_group_books_by_tag:
+		} else if (itemId == R.id.show_group_books_by_tag) {
 				log.d("show_group_books_by_tag menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_TAG);
 				return true;
-			case R.id.show_group_books_by_bookdate:
+		} else if (itemId == R.id.show_group_books_by_bookdate) {
 				log.d("show_group_books_by_bookdate menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_BOOK_DATE);
 				return true;
-			case R.id.show_group_books_by_docdate:
+		} else if (itemId == R.id.show_group_books_by_docdate) {
 				log.d("show_group_books_by_docdate menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_DOC_DATE);
 				return true;
-			case R.id.show_group_books_by_publyear:
+		} else if (itemId == R.id.show_group_books_by_publyear) {
 				log.d("show_group_books_by_publyear menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_PUBL_YEAR);
 				return true;
-			case R.id.show_group_books_by_filedate:
+		} else if (itemId == R.id.show_group_books_by_filedate) {
 				log.d("show_group_books_by_filedate menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_FILE_CREATE_DATE);
 				return true;
-			case R.id.show_group_books_by_rating:
+		} else if (itemId == R.id.show_group_books_by_rating) {
 				log.d("show_group_books_by_rating menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_RATING);
 				return true;
-			case R.id.show_group_books_by_state:
+		} else if (itemId == R.id.show_group_books_by_state) {
 				log.d("show_group_books_by_state menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_STATE);
 				return true;
-			case R.id.show_group_books_by_title:
+		} else if (itemId == R.id.show_group_books_by_title) {
 				log.d("show_group_books_by_title menu item selected");
 				showDirectory(selectedItem, null, "", null, SEC_GROUP_TITLE);
 				return true;

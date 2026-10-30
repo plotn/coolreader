@@ -2085,6 +2085,12 @@ JNIEXPORT jobject JNICALL Java_org_coolreader_crengine_DocView_getPositionPropsI
     CRIntField(v,"pageNumber").set(p->_docview->getCurPage());
     CRIntField(v,"pageCount").set(p->_docview->getPageCount());
     CRIntField(v,"pageMode").set(p->_docview->getViewMode()==DVM_PAGES ? p->_docview->getVisiblePageCount() : 0);
+    {
+        lvRect textRc;
+        p->_docview->getScrollModeTextRect(textRc);
+        CRIntField(v,"scrollTextTop").set(textRc.top);
+        CRIntField(v,"scrollTextHeight").set(textRc.height());
+    }
     if (precise) {
         // In some cases, function LVDocView::getPageDocumentRange() is rather slow,
         // so if we don't need these fields 'charCount', 'imageCount' and 'pageText'

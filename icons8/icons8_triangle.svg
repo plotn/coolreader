@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="104pt"
+   height="104pt"
+   viewBox="0 0 104 104"
+   version="1.1"
+   id="svg5"
+   sodipodi:docname="icons8_triangle.svg"
+   inkscape:version="1.1.2 (0a00cf5339, 2022-02-04)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs9" />
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:document-units="pt"
+     showgrid="false"
+     inkscape:zoom="5.6394231"
+     inkscape:cx="69.244671"
+     inkscape:cy="70.397272"
+     inkscape:window-width="1920"
+     inkscape:window-height="989"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg5" />
+  <g
+     id="surface1"
+     transform="rotate(90,54.24268,51.698241)"
+     style="fill:#808080">
+    <path
+       id="path2"
+       style="fill:#808080;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:0.93369"
+       d="m 20.461663,16.349639 c -4.438493,-0.0407 -8.487708,3.536016 -9.178534,7.886034 -0.429785,2.25366 0.209055,4.593426 1.467872,6.478839 13.753899,25.223972 19.661031,35.415874 33.527865,63.831656 0.807366,1.108275 1.624289,2.268485 2.805452,3.027164 3.664672,2.617438 9.225474,2.070041 12.213825,-1.336675 1.66213,-2.010979 2.864712,-4.351443 4.279774,-6.542295 11.872887,-23.541408 13.652819,-27.332669 30.305881,-59.476145 1.55057,-2.460399 1.78534,-5.697617 0.56413,-8.351571 -1.40794,-3.336767 -4.922535,-5.674304 -8.56541,-5.518831 -26.552028,0.0012 -40.868936,-0.0024 -67.420855,0.0019 z M 89.257418,24.909432 54.43224,91.351954 19.740055,24.909432 Z"
+       sodipodi:nodetypes="cccccccccccccccc" />
+  </g>
+</svg>

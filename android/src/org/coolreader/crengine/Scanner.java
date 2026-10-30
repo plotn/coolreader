@@ -187,6 +187,9 @@ public class Scanner extends FileInfoChangeSource {
 								if (mZipScan == 1) isArc = FileUtils.isArchive(f); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
 								else
 									if (mZipScan == 2) isArc = Engine.isArchive(pathName); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
+						// EPUB, DOCX, etc. have a zip signature, but they are books, not archives
+						if (isArc && (mZipScan != 0) && FileUtils.isZipBasedBookFormat(pathName))
+							isArc = false;
 						FileInfo item = !rrescan ? mFileList.get(pathName) : null;
 						boolean isNew = false;
 						if (item == null) {
@@ -213,7 +216,7 @@ public class Scanner extends FileInfoChangeSource {
 							} else {
 								// fix for archives - maybe it should be done in proper way
 								if (isArc && (!scanzip)) {
-									knownItems.remove(pathName);
+									if (knownItems != null) knownItems.remove(pathName);
 								}
 							}
 							isNew = true;

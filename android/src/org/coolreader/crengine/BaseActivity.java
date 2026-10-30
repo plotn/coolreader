@@ -23,6 +23,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.text.ClipboardManager;
+import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Display;
@@ -75,7 +76,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -92,6 +92,7 @@ public class BaseActivity extends Activity implements Settings {
 	private View mDecorView;
 
 	private String setLang = ""; // last language set
+	private float setFontScale = 0F; // last UI font scale
 
 	protected CRDBServiceAccessor mCRDBService;
 	public Dictionaries mDictionaries;
@@ -1014,7 +1015,17 @@ public class BaseActivity extends Activity implements Settings {
 	public int getOrientationFromSensor() {
 		return orientationFromSensor;
 	}
-	
+
+	public void adjustFontScale(Configuration configuration, float scale) {
+		configuration.fontScale = scale;
+		DisplayMetrics metrics = getResources().getDisplayMetrics();
+		WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+		wm.getDefaultDisplay().getMetrics(metrics);
+		metrics.scaledDensity = configuration.fontScale * metrics.density;
+		getBaseContext().getResources().updateConfiguration(configuration, metrics);
+		setFontScale = scale;
+	}
+
 	@Override
 	public void onConfigurationChanged(Configuration newConfig) {
 		// pass
@@ -1048,6 +1059,8 @@ public class BaseActivity extends Activity implements Settings {
 		super.onConfigurationChanged(newConfig);
 		if (!StrUtils.isEmptyStr(setLang))
 			setLanguage(setLang);
+		if (setFontScale != 0F)
+			adjustFontScale(getResources().getConfiguration(), setFontScale);
 	}
 
 	protected void onScreenRotationChanged(int rotation) {
@@ -1709,7 +1722,7 @@ public class BaseActivity extends Activity implements Settings {
 	private int mEinkOnyxScreenFullUpdateMethod = 0;
 	private int mEinkOnyxExtraDelayFullRefresh = -1;
 	public boolean mOnyxDontUpdateLibrary = false;
-	public boolean mOnyxSwitchToA2 = true;
+	public boolean mOnyxSwitchToA2 = false;
 
 	public EinkScreen.EinkUpdateMode getScreenUpdateMode() {
 		return mScreenUpdateMode;
@@ -3140,6 +3153,21 @@ public class BaseActivity extends Activity implements Settings {
 			return changed;
 		}
 
+		// Fallback fonts for scripts not covered by the main font (system Noto fonts names)
+		private static final String DEF_FALLBACK_FONT_FACES = "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; " +
+				"Noto Naskh Arabic; Noto Sans Arabic UI; Noto Sans Hebrew; Noto Sans Devanagari UI; Noto Sans Thai; " +
+				"Noto Sans Armenian; Noto Sans Georgian; Noto Sans Ethiopic; Noto Sans Bengali; Noto Sans Tamil; " +
+				"Noto Sans Telugu; Noto Sans Kannada; Noto Sans Malayalam; Noto Sans Gujarati; Noto Sans Gurmukhi; " +
+				"Noto Sans Oriya; Noto Sans Sinhala; Noto Sans Khmer; Noto Sans Lao; Noto Sans Myanmar; Noto Serif Tibetan; " +
+				"Roboto; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS";
+		// Script fonts which were missing in DEF_FALLBACK_FONT_FACES of older versions,
+		// they are added once to the end of the user's existing fallback list
+		private static final String ADDED_SCRIPT_FALLBACK_FONT_FACES = "Noto Naskh Arabic; Noto Sans Hebrew; Noto Sans Thai; " +
+				"Noto Sans Armenian; Noto Sans Georgian; Noto Sans Ethiopic; Noto Sans Bengali; Noto Sans Tamil; " +
+				"Noto Sans Telugu; Noto Sans Kannada; Noto Sans Malayalam; Noto Sans Gujarati; Noto Sans Gurmukhi; " +
+				"Noto Sans Oriya; Noto Sans Sinhala; Noto Sans Khmer; Noto Sans Lao; Noto Sans Myanmar; Noto Serif Tibetan";
+		private static final String PROP_FALLBACK_SCRIPT_FONTS_ADDED = "app.fallback.fonts.scripts.added";
+
 		private boolean applyDefaultFallbackFontList(Properties props, String propName, String defFontList) {
 			String currentValue = props.getProperty(propName);
 			boolean changed = false;
@@ -3147,23 +3175,28 @@ public class BaseActivity extends Activity implements Settings {
 				currentValue = defFontList;
 				changed = true;
 			}
-			List<String> faces = Arrays.asList(currentValue.split(";"));
-			StringBuilder allowedFaces = new StringBuilder();
-			Iterator<String> it = faces.iterator();
-			while (it.hasNext()) {
-				String face = it.next().trim();
-				if (isValidFontFace(face)) {
-					allowedFaces.append(face);
-					if (it.hasNext())
-						allowedFaces.append("; ");
+			ArrayList<String> faces = new ArrayList<>();
+			for (String face : currentValue.split(";"))
+				if (!face.trim().isEmpty())
+					faces.add(face.trim());
+			if (!"1".equals(props.getProperty(PROP_FALLBACK_SCRIPT_FONTS_ADDED))) {
+				for (String face : ADDED_SCRIPT_FALLBACK_FONT_FACES.split(";")) {
+					if (!faces.contains(face.trim()))
+						faces.add(face.trim());
 				}
+				props.setProperty(PROP_FALLBACK_SCRIPT_FONTS_ADDED, "1");
+				changed = true;
 			}
+			ArrayList<String> allowedFaces = new ArrayList<>();
+			for (String face : faces) {
+				if (isValidFontFace(face))
+					allowedFaces.add(face);
+			}
+			String newValue = TextUtils.join("; ", allowedFaces);
 			if (!changed)
-				changed = !allowedFaces.toString().equals(currentValue);
-			if (changed) {
-				currentValue = allowedFaces.toString();
-				props.setProperty(propName, currentValue);
-			}
+				changed = !newValue.equals(currentValue);
+			if (changed)
+				props.setProperty(propName, newValue);
 			return changed;
 		}
 
@@ -3171,7 +3204,7 @@ public class BaseActivity extends Activity implements Settings {
 			boolean res = false;
 			res = applyDefaultFont(props, ReaderView.PROP_FONT_FACE, DeviceInfo.DEF_FONT_FACE) || res;
 			res = applyDefaultFont(props, ReaderView.PROP_STATUS_FONT_FACE, DeviceInfo.DEF_FONT_FACE) || res;
-			res = applyDefaultFallbackFontList(props, ReaderView.PROP_FALLBACK_FONT_FACES, "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; Noto Sans Arabic UI; Noto Sans Devanagari UI; Roboto; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS") || res;
+			res = applyDefaultFallbackFontList(props, ReaderView.PROP_FALLBACK_FONT_FACES, DEF_FALLBACK_FONT_FACES) || res;
 			return res;
 		}
 
@@ -3197,6 +3230,21 @@ public class BaseActivity extends Activity implements Settings {
 				boolean flg = "1".equals(oldEmbolden);
 				props.applyDefault(ReaderView.PROP_FONT_BASE_WEIGHT, flg ? 700 : 400);
 				props.remove(PROP_FONT_WEIGHT_EMBOLDEN_OBSOLETED);
+			}
+			// char space compress was in pixels, now it is in percent of the font size
+			String oldCompress = props.getProperty(PROP_FONT_CHAR_SPACE_COMPRESS_OBSOLETED);
+			if (null != oldCompress && oldCompress.length() > 0) {
+				if (null == props.getProperty(PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT)) {
+					int px = props.getInt(PROP_FONT_CHAR_SPACE_COMPRESS_OBSOLETED, 0);
+					int fontSize = props.getInt(PROP_FONT_SIZE, 30);
+					if (fontSize <= 0)
+						fontSize = 30;
+					int percent = 0;
+					if (px > 0) // keep it non zero, if it was set
+						percent = Math.min(30, Math.max(1, Math.round(px * 100f / fontSize)));
+					props.setInt(PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT, percent);
+				}
+				props.remove(PROP_FONT_CHAR_SPACE_COMPRESS_OBSOLETED);
 			}
 		}
 		
@@ -3328,14 +3376,17 @@ public class BaseActivity extends Activity implements Settings {
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_WARM_BACKLIGHT, "-1"); //CR
 			props.applyDefault(ReaderView.PROP_APP_USE_EINK_FRONTLIGHT, "0");
 			props.applyDefault(ReaderView.PROP_SHOW_BATTERY, "1");
+			props.applyDefault(ReaderView.PROP_SHOW_BATTERY_2, "0");
 			props.applyDefault(ReaderView.PROP_SHOW_POS_PERCENT, "0"); 
 			props.applyDefault(ReaderView.PROP_SHOW_PAGE_COUNT, "1");
 			props.applyDefault(ReaderView.PROP_SHOW_PAGES_TO_CHAPTER, "1");
 			props.applyDefault(ReaderView.PROP_SHOW_TIME_LEFT, "1");
 			props.applyDefault(ReaderView.PROP_SHOW_TIME_LEFT_TO_CHAPTER, "1");
+			props.applyDefault(ReaderView.PROP_SHOW_CHAPTER_TITLE, "0");
 			props.applyDefault(ReaderView.PROP_FONT_KERNING_ENABLED, "0");		// by default disabled
 			props.applyDefault(ReaderView.PROP_FONT_SHAPING, "1");				// by default 'Light (HarfBuzz without ligatures)'
 			props.applyDefault(ReaderView.PROP_SHOW_TIME, "1");
+			props.applyDefault(ReaderView.PROP_SHOW_TIME_2, "0");
 			props.applyDefault(ReaderView.PROP_FONT_ANTIALIASING, "2");
 			props.applyDefault(ReaderView.PROP_APP_GESTURE_PAGE_FLIPPING, "1");
 			props.applyDefault(ReaderView.PROP_APP_GESTURE_PAGE_FLIPPING_NEW, "1");

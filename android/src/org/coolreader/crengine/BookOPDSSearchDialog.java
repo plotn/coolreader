@@ -8,7 +8,12 @@ import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.utils.StrUtils;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+
 public class BookOPDSSearchDialog extends BaseDialog {
+
+	public static final Logger log = L.create("bosd");
 
 	private final CoolReader mCoolReader;
 	private final LayoutInflater mInflater;
@@ -34,7 +39,16 @@ public class BookOPDSSearchDialog extends BaseDialog {
 	protected void onPositiveButtonClick() {
 		super.onPositiveButtonClick();
 		FileInfo fi2 = new FileInfo(fInfo);
-		fi2.pathname = fi2.pathname.replace("{searchTerms}", StrUtils.getNonEmptyStr(termsEdit.getText().toString(),true));
+		String encoded = "";
+		try {
+			encoded = URLEncoder.encode(StrUtils.getNonEmptyStr(termsEdit.getText().toString(), true), "UTF-8");
+		} catch (UnsupportedEncodingException e) {
+			log.e("Failed to urlencode: " + termsEdit.getText().toString() + " : " + e.toString());
+		}
+		if (fi2.pathname.contains("{searchTerms}"))
+			fi2.pathname = fi2.pathname.replace("{searchTerms}", encoded);
+		else
+			fi2.pathname = fi2.pathname + encoded;
 		fi2.setFilename(mActivity.getString( R.string.dlg_book_search) + ": " + StrUtils.getNonEmptyStr(termsEdit.getText().toString(), true));
 		FileInfo[] arrFi = {fi2};
 		callback.done(arrFi);

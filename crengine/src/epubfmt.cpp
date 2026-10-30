@@ -6,6 +6,9 @@
 #include "../include/lvhtmlparser.h"
 #include "../include/lvxmlutils.h"
 
+#if (USE_ZLIB==1)
+#include <zlib.h>
+#endif
 
 class EpubItem {
 public:
@@ -13,11 +16,12 @@ public:
     lString32 mediaType;
     lString32 id;
     lString32 title;
+    bool is_xhtml;
     bool nonlinear;
     EpubItem()
     { }
     EpubItem( const EpubItem & v )
-        : href(v.href), mediaType(v.mediaType), id(v.id)
+            : href(v.href), mediaType(v.mediaType), id(v.id), is_xhtml(v.is_xhtml)
     { }
     EpubItem & operator = ( const EpubItem & v )
     {
@@ -28,18 +32,87 @@ public:
     }
 };
 
-class EpubItems : public LVPtrVector<EpubItem> {
+class EpubItems {
+    LVPtrVector<EpubItem> _list;
+    LVHashTable<lString32, int> _id2index;
 public:
+    EpubItems() : _id2index(16) {}
+    int length() const {
+        return _list.length();
+    }
+    void add( EpubItem * item ) {
+        _list.add(item);
+        // Keep indexed the first one met if we get a duplicated id
+        int index;
+        if ( ! _id2index.get(item->id, index) ) {
+            _id2index.set(item->id, _list.length()-1);
+        }
+    }
     EpubItem * findById( const lString32 & id )
     {
         if ( id.empty() )
             return NULL;
-        for ( int i=0; i<length(); i++ )
-            if ( get(i)->id == id )
-                return get(i);
+        int index;
+        if ( _id2index.get(id, index) )
+            return _list[index];
         return NULL;
     }
 };
+
+/* Attempt to decompress the whole buffer, return the original data on error. */
+static LVByteArrayRef try_buffer_decompress(LVByteArrayRef packed) {
+#if (USE_ZLIB==1)
+    if (!packed)
+        return packed;
+
+    const unsigned MINIMAL_CHUNK_SIZE = 1024;
+
+    LVByteArrayRef unpacked(new LVByteArray());
+    unpacked->reserve(MINIMAL_CHUNK_SIZE);
+
+    z_stream_s zstrm;
+    int        zerr;
+
+    memset(&zstrm, 0, sizeof (zstrm));
+    zstrm.avail_in = packed->length();
+    zstrm.next_in = packed->get();
+    zstrm.avail_out = unpacked->size();
+    zstrm.next_out = unpacked->get();
+
+    zerr = inflateInit2(&zstrm, -15);
+    for (;;) {
+        switch (zerr) {
+            case Z_OK:
+                break;
+            case Z_BUF_ERROR:
+                /* Not enough space in the output buffer. */
+                break;
+            case Z_STREAM_END:
+                /* The end… */
+                if (zstrm.total_out > (unsigned)unpacked->length())
+                    unpacked->addSpace(zstrm.total_out - unpacked->length());
+                assert(zstrm.total_in == (unsigned)packed->length());
+                packed = unpacked;
+                [[fallthrough]];
+            default:
+                // The data was not compressed or is corrupted.
+                goto end;
+        }
+        if (Z_BUF_ERROR == zerr || zstrm.avail_out < MINIMAL_CHUNK_SIZE) {
+            if (zstrm.total_out > (unsigned)unpacked->length())
+                unpacked->addSpace(zstrm.total_out - unpacked->length());
+            unpacked->reserve(MINIMAL_CHUNK_SIZE + zstrm.total_out + 2 * zstrm.avail_in);
+            zstrm.avail_out = unpacked->size() - zstrm.total_out;
+            zstrm.next_out = unpacked->get() + zstrm.total_out;
+        }
+        zerr = inflate(&zstrm, Z_FINISH);
+    }
+
+    end:
+    inflateEnd(&zstrm);
+#endif
+    return packed;
+}
 
 //static void dumpZip( LVContainerRef arc ) {
 //    lString32 arcName = LVExtractFilenameWithoutExtension( arc->GetName() );
@@ -361,13 +434,18 @@ public:
     virtual lverror_t Read( void * buf, lvsize_t count, lvsize_t * nBytesRead ) {
         lvpos_t pos = _base->GetPos();
         lverror_t res = _base->Read(buf, count, nBytesRead);
-        if (pos < 1024 && _key.length() == 16) {
-            for (int i=0; i + pos < 1024; i++) {
-                int keyPos = (i + pos) & 15;
-                ((lUInt8*)buf)[i] ^= _key[keyPos];
-            }
-        }
-        return res;
+        if (res != LVERR_OK)
+            return res;
+        if (_key.length() != 16)
+            return LVERR_OK;
+        int obfuscated_size = 1024 - pos;
+        if (obfuscated_size <= 0)
+            return LVERR_OK;
+        if (obfuscated_size > count)
+            obfuscated_size = count;
+        for (unsigned i = 0; i < obfuscated_size; ++i)
+            ((lUInt8*)buf)[i] ^= _key[(i + pos) % 16];
+        return LVERR_OK;
     }
 
 };
@@ -639,10 +717,14 @@ LVStreamRef GetEpubCoverpage(LVContainerRef arc)
         if ( !doc )
             return LVStreamRef();
 
-        for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
-            ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/meta[") << fmt::decimal(i) << "]");
-            if ( !item )
-                break;
+        // Iterate all package/metadata/meta
+        ldomNode * metadata = doc->nodeFromXPath(lString32("package/metadata"));
+        int nb_metadata_items = (metadata && metadata->isElement()) ? metadata->getChildCount() : 0;
+        lUInt16 meta_id = doc->getElementNameIndex(U"meta");
+        for (int i=0; i<nb_metadata_items; i++) {
+            ldomNode * item = metadata->getChildNode(i);
+            if ( item->getNodeId() != meta_id )
+                continue;
             lString32 name = item->getAttributeValue("name");
             if (name == "cover") {
                 lString32 content = item->getAttributeValue("content");
@@ -652,11 +734,14 @@ LVStreamRef GetEpubCoverpage(LVContainerRef arc)
             }
         }
 
-        // items
-        for ( size_t i=1; i<=EPUB_ITEM_MAX_ITER; i++ ) {
-            ldomNode * item = doc->nodeFromXPath(lString32("package/manifest/item[") << fmt::decimal(i) << "]");
-            if ( !item )
-                break;
+        // Iterate all package/manifest/item
+        ldomNode * manifest = doc->nodeFromXPath(lString32("package/manifest"));
+        int nb_manifest_items = (manifest && manifest->isElement()) ? manifest->getChildCount() : 0;
+        lUInt16 item_id = doc->getElementNameIndex(U"item");
+        for (int i=0; i<nb_manifest_items; i++) {
+            ldomNode * item = manifest->getChildNode(i);
+            if ( item->getNodeId() != item_id )
+                continue;
             lString32 href = item->getAttributeValue("href");
             lString32 id = item->getAttributeValue("id");
             if ( !href.empty() && !id.empty() ) {
@@ -889,17 +974,24 @@ public:
         lString8 css_ = deletecomment(css);
         for (int i=0; i<css_.length(); i++) {
             char ch = css_[i];
-            if (insideQuotes || _state == 13) {
-                if (ch == insideQuotes || (_state == 13 && ch == ')')) {
+            if (insideQuotes) {
+                if (ch == insideQuotes) {
                     onQuotedText(token);
-                    insideQuotes =  0;
-                    if (_state == 13)
-                        onToken(ch);
+                    insideQuotes = 0;
                 } else {
-                    if (_state == 13 && token.empty() && (ch == '\'' || ch=='\"')) {
-                        insideQuotes = ch;
-                    } else if (ch != ' ' || _state != 13)
                         token << ch;
+                    }
+                    continue;
+                }
+                else if (_state == 13) {
+                    if (ch == ')') {
+                        onQuotedText(token);
+                    } else {
+                        if (token.empty() && (ch == '\'' || ch=='\"')) {
+                            insideQuotes = ch;
+                    } else if (ch != ' ') {
+                        token << ch;
+                    }
                 }
                 continue;
             }
@@ -1078,6 +1170,37 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
 #endif
 
         CRLog::info("Authors: %s Title: %s", LCSTR(authors), LCSTR(title));
+        // Return possibly multiple <dc:identifier> (identifiers)
+        // as a single doc_props string with values in a key-value format (scheme:identifier) separated by ;
+        bool identifiers_set = false;
+        lString32 identifiers;
+        // Iterate all package/metadata/identifier
+        ldomNode * metadata = doc->nodeFromXPath(lString32("package/metadata"));
+        int nb_metadata_items = (metadata && metadata->isElement()) ? metadata->getChildCount() : 0;
+        lUInt16 identifier_id = doc->getElementNameIndex(U"identifier");
+        for (size_t i=0; i<nb_metadata_items; i++) {
+            ldomNode * item = metadata->getChildNode(i);
+            if ( item->getNodeId() != identifier_id )
+                continue;
+            lString32 scheme = item->getAttributeValue(U"scheme");
+            lString32 identifier;
+            // In version 3, scheme is not set but the type is rather included in the text itself
+            if (scheme.empty()) {
+                identifier = item->getText().trim();
+            }
+            else {
+                // In version 2, the scheme is only found as attribute
+                identifier << scheme << ":" << item->getText().trim();
+            }
+            if (identifiers_set) {
+                identifiers << "\n" << identifier;
+            }
+            else {
+                identifiers << identifier;
+                identifiers_set = true;
+            }
+        }
+        m_doc_props->setString(DOC_PROP_IDENTIFIERS, identifiers);
         bool hasSeriesMeta = false;
         bool hasSeriesIdMeta = false;
         for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
@@ -1580,14 +1703,15 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
 
     if ( fontList.length() != fontList_nb_before_head_parsing ) {
         // New fonts met when parsing <head><style> of some DocFragments
+        // Drop styles (before unregistering fonts, as they may reference them)
+        m_doc->forceReinitStyles();
+        // todo: we could avoid forceReinitStyles() when embedded fonts are disabled
+        // (but being here is quite rare - and having embedded font disabled even more)
         m_doc->unregisterEmbeddedFonts();
         // set document font list, and register fonts
         m_doc->getEmbeddedFontList().set(fontList);
         m_doc->registerEmbeddedFonts();
         printf("CRE: document loaded, but styles re-init needed (cause: embedded fonts)\n");
-        m_doc->forceReinitStyles();
-        // todo: we could avoid forceReinitStyles() when embedded fonts are disabled
-        // (but being here is quite rare - and having embedded font disabled even more)
     }
 
     if ( fragmentCount==0 )

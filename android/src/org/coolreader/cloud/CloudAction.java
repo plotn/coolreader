@@ -534,6 +534,9 @@ public class CloudAction {
             final String sPercCur = sPercCur1.replace(",", ".");
             if (iCurPos > bmk.getPercent())
                 BackgroundThread.instance().postGUI(() -> {
+                    // listing is asynchronous - the user could open another book meanwhile
+                    if (!CloudSync.isJsonForCurrentBook(cr, cfi.name))
+                        return;
                     ArrayList<String> sButtons = new ArrayList<String>();
                     sButtons.add("*"+sPercF+"% "+cr.getString(R.string.rpos_from)+" "+
                             sAddF+" ("+cr.getString(R.string.rpos_now_at)+" "+sPercCur+")");
@@ -545,10 +548,10 @@ public class CloudAction {
                             sButtons, yndFiles, (o22, btnPressed) -> {
                                 YNDListFiles o112 = (YNDListFiles) o22;
                                 if (o112.fileList.size()>0) {
-                                    CloudFileInfo cfi1 = o112.fileList.get(0);
                                     if (btnPressed.equals(cr.getString(R.string.rpos_restore))) {
-                                        CloudSync.loadFromJsonInfoFile(cr, CloudSync.CLOUD_SAVE_READING_POS, cfi1.path, false,
-                                                cfi1.name, Settings.CLOUD_SYNC_VARIANT_YANDEX);
+                                        // restore exactly the file described in the dialog (latest from another device)
+                                        CloudSync.loadFromJsonInfoFile(cr, CloudSync.CLOUD_SAVE_READING_POS, cfi.path, false,
+                                                cfi.name, Settings.CLOUD_SYNC_VARIANT_YANDEX);
                                     }
                                     if (btnPressed.equals(cr.getString(R.string.rpos_list))) {
                                         BackgroundThread.instance().postGUI(() -> {

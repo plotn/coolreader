@@ -37,8 +37,9 @@ public class SpacingOption extends SubmenuOption {
 			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text, R.string.option_add_info_empty_text, R.string.option_add_info_empty_text
 	};
 
+	// in percent of the font size
 	int[] mCharCompress = new int[] {
-			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+			0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30
 	};
 
 	int[] mSpaceWidthScalePercent = new int[] {
@@ -80,9 +81,9 @@ public class SpacingOption extends SubmenuOption {
 				.setDefaultValue("0")
 				.noIcon()
 		);
-		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_char_space_compress), Settings.PROP_FONT_CHAR_SPACE_COMPRESS,
+		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_char_space_compress), Settings.PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT,
 				mActivity.getString(R.string.options_char_space_compress_add_info), this.lastFilteredValue).
-				add(mCharCompress)
+				addPercents(mCharCompress)
 				.setDefaultValue("0")
 				.noIcon()
 		);

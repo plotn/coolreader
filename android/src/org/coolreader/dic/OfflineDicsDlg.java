@@ -815,7 +815,31 @@ public class OfflineDicsDlg extends BaseDialog {
 		ViewGroup body = mDialogView.findViewById(R.id.dict_list);
 		mList = new DictList(mActivity, false);
 		body.addView(mList);
+		updateEmptyHint();
 		mCoolReader.tintViewIcons(mDialogView);
+	}
+
+	// When no dictionaries are found, explain to the user where to put them
+	private void updateEmptyHint() {
+		TextView tvEmpty = mDialogView.findViewById(R.id.dict_list_empty);
+		if (tvEmpty == null)
+			return;
+		if (!mDics.isEmpty()) {
+			tvEmpty.setVisibility(View.GONE);
+			return;
+		}
+		StringBuilder dirs = new StringBuilder();
+		for (String dir : Engine.getDataDirsExt(Engine.DataDirType.OfflineDicsDirs, true)) {
+			if (dir.endsWith("[not found]"))
+				continue;
+			if (dirs.length() > 0)
+				dirs.append("\n");
+			dirs.append(dir);
+		}
+		if (dirs.length() == 0)
+			dirs.append("KnownReader/dics");
+		tvEmpty.setText(mActivity.getString(R.string.offline_dics_empty, dirs.toString()));
+		tvEmpty.setVisibility(View.VISIBLE);
 	}
 
 	@Override

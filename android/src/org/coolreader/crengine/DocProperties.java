@@ -7,6 +7,7 @@ public interface DocProperties {
 	String DOC_PROP_LANGUAGE = "doc.language";
 	String DOC_PROP_DESCRIPTION = "doc.description";
 	String DOC_PROP_KEYWORDS = "doc.keywords";
+	String DOC_PROP_IDENTIFIERS = "doc.identifiers";
 	String DOC_PROP_SERIES_NAME = "doc.series.name";
 	String DOC_PROP_SERIES_NUMBER = "doc.series.number";
 	String DOC_PROP_ARC_NAME = "doc.archive.name";

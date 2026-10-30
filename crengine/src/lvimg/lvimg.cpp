@@ -20,6 +20,12 @@
 #if (USE_LIBPNG==1)
 #include "lvpngimagesource.h"
 #endif
+#if (USE_LIBWEBP==1)
+#include "lvwebpimagesource.h"
+#endif
+#if (USE_LIBJXL==1)
+#include "lvjxlimagesource.h"
+#endif
 #include "lvdummyimagesource.h"
 #if (USE_GIF==1)
 #include "lvgifimagesource.h"
@@ -60,7 +66,7 @@ LVImageSourceRef LVCreateStreamImageSource( ldomNode * node, LVStreamRef stream 
     if ( stream->Read( hdr, 256, &bytesRead )!=LVERR_OK )
         return ref;
     stream->SetPos( 0 );
-
+    //CRLog::debug("LVCreateStreamImageSource stream size=%s", (long)stream->GetSize());
 
     LVImageSource * img = NULL;
 #if (USE_LIBPNG==1)
@@ -71,6 +77,16 @@ LVImageSourceRef LVCreateStreamImageSource( ldomNode * node, LVStreamRef stream 
 #if (USE_LIBJPEG==1)
     if ( LVJpegImageSource::CheckPattern( hdr, (lUInt32)bytesRead ) )
         img = new LVJpegImageSource( node, stream );
+    else
+#endif
+#if (USE_LIBWEBP==1)
+    if ( LVWebPImageSource::CheckPattern( hdr, (lUInt32)bytesRead ) )
+        img = new LVWebPImageSource( node, stream );
+    else
+#endif
+#if (USE_LIBJXL==1)
+    if ( LVJxlImageSource::CheckPattern( hdr, (lUInt32)bytesRead ) )
+        img = new LVJxlImageSource( node, stream );
     else
 #endif
 #if (USE_GIF==1)

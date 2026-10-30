@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
-        package="org.coolreader"
         android:installLocation="auto">
 
     <supports-screens
@@ -22,7 +21,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" /> <!-- Api Level 30 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.READ_PHONE_STATE" /> <!-- Hide Android3 soft buttons on Archos -->
+    <!-- Pause TTS on incoming call in "play with lock" mode (audio focus is ignored there); requested only when that mode is used -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- foreground TTS control service, for API >= 28 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <!-- uses-permission android:name="archos.permission.FULLSCREEN.FULL"/ -->
@@ -896,6 +896,14 @@
                 <data android:pathPattern="/.*\\.TXT" />
                 <data android:pathPattern=".*\\.txt" />
                 <data android:pathPattern="/.*\\.txt" />
+                <data android:pathPattern="/.*\\.md" />
+                <data android:pathPattern="/.*\\..*\\.md" />
+                <data android:pathPattern="/.*\\..*\\..*\\.md" />
+                <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\.MD" />
+                <data android:pathPattern="/.*\\.MD" />
+                <data android:pathPattern=".*\\.markdown" />
+                <data android:pathPattern="/.*\\.markdown" />
             </intent-filter>
             <!-- intent-filter with recognized extensions and null mimeType -->
             <intent-filter>
@@ -921,6 +929,14 @@
                 <data android:pathPattern="/.*\\.TXT" />
                 <data android:pathPattern=".*\\.txt" />
                 <data android:pathPattern="/.*\\.txt" />
+                <data android:pathPattern="/.*\\.md" />
+                <data android:pathPattern="/.*\\..*\\.md" />
+                <data android:pathPattern="/.*\\..*\\..*\\.md" />
+                <data android:pathPattern=".*\\.md" />
+                <data android:pathPattern=".*\\.MD" />
+                <data android:pathPattern="/.*\\.MD" />
+                <data android:pathPattern=".*\\.markdown" />
+                <data android:pathPattern="/.*\\.markdown" />
             </intent-filter>
             <!-- intent-filter with no extensions and recognized mime-types -->
             <intent-filter>
@@ -934,6 +950,8 @@
                 <data android:scheme="file" />
                 <data android:scheme="content" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

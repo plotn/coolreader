@@ -12,58 +12,66 @@ import org.coolreader.utils.Utils;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class RingBuffer {
-	private long[] mArray;
-	private long mSum;
+	private final long[] mArray;
+	private final long[] mSortBuf;
 	private long mAvg;
+	private boolean mAvgDirty;
+	private boolean mChanged;
 	private int mPos;
 	private int mCount;
 	private final int mSize;
-	private ReaderView mReaderView;
-	public int mUpdCnt = 0;
+	private final ReaderView mReaderView;
 
 	public static final Logger log = L.create("rvrb", Log.VERBOSE);
 
 	public RingBuffer(ReaderView rv, int size, long initialAvg) {
 		mSize = size;
 		mArray = new long[size];
+		mSortBuf = new long[size];
 		mPos = 0;
 		mCount = 0;
-		mAvg = initialAvg;
-		mSum = 0;
+		mAvg = Math.max(1, initialAvg);
+		mAvgDirty = false;
 		mReaderView = rv;
 	}
 
-	public long average() {
+	// Median of collected values: single slow frames (GC, texture upload, first frame of a flip)
+	// do not shift it, unlike the plain mean
+	public synchronized long average() {
+		if (mAvgDirty) {
+			System.arraycopy(mArray, 0, mSortBuf, 0, mCount);
+			Arrays.sort(mSortBuf, 0, mCount);
+			long median = (mCount % 2 == 1) ? mSortBuf[mCount / 2] :
+					(mSortBuf[mCount / 2 - 1] + mSortBuf[mCount / 2]) / 2;
+			mAvg = Math.max(1, median);
+			mAvgDirty = false;
+		}
 		return mAvg;
 	}
 
-	public void add(long val) {
+	public synchronized void add(long val) {
+		if (val <= 0)
+			return;
+		mArray[mPos] = val;
 		if (mCount < mSize)
 			mCount++;
-		else							// array is full
-			mSum -= mArray[mPos];		// subtract from sum the value to replace
-		mArray[mPos] = val;				// write new value
-		mSum += val;					// update sum
-		mAvg = mSum /mCount;			// calculate average value
 		mPos++;
 		if (mPos >= mSize)
 			mPos = 0;
-		if (mUpdCnt > 30) { // every 30 pages we'll save the stats
-			saveRingBuffer();
-			mUpdCnt = 0;
-		}
+		mAvgDirty = true;
+		mChanged = true;
 	}
 
-	public boolean isEmpty() {
+	public synchronized boolean isEmpty() {
 		return 0 == mCount;
 	}
 
-	public void fill(long value) {
+	public synchronized void fill(long value) {
 		mPos = 0;
 		mCount = 0;
-		mSum = 0;
 		for (int i = 0; i < mSize; i++) {
 			add(value);
 		}
@@ -80,40 +88,51 @@ public class RingBuffer {
 				fullRecalc(new ArrayList<>(StrUtils.stringToArray(rb, Long[].class)));
 			}
 		} catch (Exception e) {
+			log.e("readRingBuffer: " + e);
 		}
 	}
 
+	// Saves only when new values were added since the last save; must not be called from the draw path
 	public void saveRingBuffer()
 	{
+		final ArrayList<Long> buf;
+		synchronized (this) {
+			if (!mChanged || mCount == 0)
+				return;
+			buf = getBuffer();
+			mChanged = false;
+		}
 		log.d("Starting save rbuf.json");
 		try {
 			final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-			final String prettyJson = gson.toJson(getBuffer());
+			final String prettyJson = gson.toJson(buf);
 			Utils.saveStringToFileSafe(prettyJson,mReaderView.getActivity().getSettingsFileF(0).getParent() + "/rbuf.json");
 		} catch (Exception e) {
+			log.e("saveRingBuffer: " + e);
 		}
 	}
 
-	public void fullRecalc(ArrayList<Long> newArray) {
-		if (newArray.size() > 0) {
-			mArray = new long[mSize];
-			mSum = 0L;
-			mCount = 0;
-			for (int i = 0; i < newArray.size(); i++) {
-				if (i < mSize)
-					mArray[i] = newArray.get(i);
-				mSum += mArray[i];
-				mCount++;
-			}
-			mAvg = mSum / mCount;
-			log.d("Ring buffer fullRecalc, cnt = " + mCount);
+	// Values are expected in chronological order (oldest first), as written by getBuffer();
+	// non-positive values (empty slots saved by older versions) are skipped
+	public synchronized void fullRecalc(ArrayList<Long> newArray) {
+		mPos = 0;
+		mCount = 0;
+		int start = Math.max(0, newArray.size() - mSize);
+		for (int i = start; i < newArray.size(); i++) {
+			Long v = newArray.get(i);
+			if (v != null && v > 0 && v <= 1000)
+				add(v);
 		}
+		mChanged = false;
+		log.d("Ring buffer fullRecalc, cnt = " + mCount);
 	}
 
-	public ArrayList<Long> getBuffer() {
-		ArrayList<Long> res = new ArrayList<>();
-		for (int i = 0; i < mArray.length; i++) {
-			res.add(mArray[i]);
+	// Only filled slots, oldest first
+	public synchronized ArrayList<Long> getBuffer() {
+		ArrayList<Long> res = new ArrayList<>(mCount);
+		int first = mCount < mSize ? 0 : mPos;
+		for (int i = 0; i < mCount; i++) {
+			res.add(mArray[(first + i) % mSize]);
 		}
 		return res;
 	}

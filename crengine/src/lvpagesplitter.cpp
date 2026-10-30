@@ -53,7 +53,7 @@ LVRendPageContext::LVRendPageContext(LVRendPageList * pageList, int pageHeight, 
     : callback(NULL), totalFinalBlocks(0)
     , renderedFinalBlocks(0), lastPercent(-1), page_list(pageList), page_h(pageHeight)
     , doc_font_size(docFontSize), gather_lines(gatherLines), footNotes(64), curr_note(NULL)
-    , current_flow(0), max_flow(0)
+    , current_flow(0), max_flow(0), current_flow_empty(false)
 {
     if ( callback ) {
         callback->OnFormatStart();
@@ -147,10 +147,19 @@ void LVRendPageContext::newFlow( bool nonlinear )
 {
     /// A new non-linear flow gets the next number
     /// A new linear flow simply gets appended to flow 0
+    if ( current_flow > 0 && current_flow_empty ) {
+        // We created a flow but didn't fill it: have it like it never happened
+        max_flow--;
+        if ( page_list )
+            page_list->setHasNonLinearFlows(max_flow > 0);
+        current_flow_empty = false;
+    }
     if (nonlinear) {
-       max_flow++;
-       current_flow = max_flow;
-       page_list->setHasNonLinearFlows();
+        max_flow++;
+        current_flow = max_flow;
+        current_flow_empty = true;
+        if ( page_list )
+            page_list->setHasNonLinearFlows(max_flow > 0);
     } else {
        current_flow = 0;
     }
@@ -166,6 +175,7 @@ void LVRendPageContext::AddLine( int starty, int endy, int flags )
         flags |= RN_SPLIT_FOOT_NOTE;
     LVRendLineInfo * line = new LVRendLineInfo(starty, endy, flags, current_flow);
     lines.add( line );
+    current_flow_empty = false;
     if ( curr_note != NULL ) {
         //CRLog::trace("adding line to note (%d)", line->start);
         curr_note->addLine( line );
@@ -919,6 +929,23 @@ public:
             }
             if ( !has_footnotes && lines[i]->getLinks() ) {
                 has_footnotes = true;
+            }
+        }
+        // Handle a rare edge case
+        if ( cur_page_nb_lines == 0 && start_if_new_page >= 0 && (cur_page_nb_footnotes_lines>0 || !delayed_footnotes.empty()) ) {
+            // Empty page, but with footnotes or delayed footnotes not yet added.
+            // These footnotes are associated to the previous page's flow.
+            // If the lines we are about to add are from a different flow, we don't want
+            // these footnotes to be with them (or they could get hidden and skipped).
+            // If that's the case, add any delayed footnotes to this empty page, before
+            // creating a new page for these lines from another flow.
+            LVRendLineInfo * line = lines[start_if_new_page];
+            if ( line->flow != prev_page_flow ) {
+                pushDelayedFootnotes();
+                flushCurrentPage(false);
+                // and call us again
+                addLinesToPage(start, end);
+                return;
             }
         }
         #ifdef DEBUG_PAGESPLIT

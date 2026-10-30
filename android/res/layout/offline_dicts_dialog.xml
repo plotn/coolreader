@@ -17,6 +17,16 @@
 		>
 	</LinearLayout>
 
+	<TextView
+		android:id="@+id/dict_list_empty"
+		android:layout_width="fill_parent"
+		android:layout_height="wrap_content"
+		android:layout_margin="8dip"
+		android:padding="8dip"
+		android:textAppearance="?android:attr/textAppearanceMedium"
+		android:textIsSelectable="true"
+		android:visibility="gone" />
+
 	<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 		android:id="@+id/dict_list"
 		android:orientation="vertical"

@@ -735,6 +735,21 @@ public class CloudSync {
         }
     }
 
+    // Json file names contain CRC32 of the book file name: 2020-03-30_222303_rpos_635942216_36b928e773055c4a_0.16.json
+    // (name may also be a full path). Loading is asynchronous (cloud listing, user choice, download),
+    // so meanwhile another book can be opened - this checks that the file belongs to the currently opened book.
+    public static boolean isJsonForCurrentBook(CoolReader cr, String name) {
+        final ReaderView rv = cr.getReaderView();
+        if (rv == null || rv.getBookInfo() == null || rv.getBookInfo().getFileInfo() == null)
+            return false;
+        String[] arrS = Utils.getLastSlashSegment(StrUtils.getNonEmptyStr(name, true)).split("_");
+        if (arrS.length < 4)
+            return true; // unknown name format, nothing to check
+        CRC32 crc = new CRC32();
+        crc.update(rv.getBookInfo().getFileInfo().getFilename().getBytes());
+        return String.valueOf(crc.getValue()).equals(arrS[3]);
+    }
+
     public static void applyRPosOrBookmarks(CoolReader cr, int iSaveType, String sContent,
                                             String name, boolean bQuiet) {
         final ReaderView rv = cr.getReaderView();
@@ -743,6 +758,13 @@ public class CloudSync {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) +
                     (cr.activityIsRunning? "": " (not running)") +
                     ": "+cr.getString(R.string.book_was_not_found),true);
+            return;
+        }
+
+        if (!isJsonForCurrentBook(cr, name)) {
+            Log.w(TAG, "Skip applying " + name + ": another book is opened now");
+            if (cr.activityIsRunning)
+                cr.showToast(cr.getString(R.string.rpos_other_book_opened));
             return;
         }
 

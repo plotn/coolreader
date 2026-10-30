@@ -2,15 +2,16 @@
 # Metadata for deploy script
 
 PN="libpng"
-PV="1.6.37"
+PV="1.6.59"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
 REV="1"
 SRCFILE="${PN}-${PV}.tar.xz"
-SHA512="59e8c1059013497ae616a14c3abbe239322d3873c6ded0912403fc62fb260561768230b6ab997e2cccc3b868c09f539fd13635616b9fa0dd6279a3f63ec7e074"
+SHA512="e7d9d1b5f7648213ff5daf20789eda9400da7a23af9c9b0a6668e72dae69bd8944fc71c76a5ff2ed70dcb2cb74bb680020763a0a5914120ee5a3910df575fbf6"
 
 URL="https://download.sourceforge.net/${PN}/${PN}-${PV}.tar.xz"
 
 SOURCESDIR="${PN}-${PV}"
 
-PATCHES="01-cmake-static-r1.patch"
+# 01-cmake-static-r1.patch (desktop cmake build only) does not apply to 1.6.59 and needs rework
+PATCHES="02-zlib-vernum-warning.patch"

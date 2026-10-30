@@ -242,20 +242,8 @@ public class PageViewAnimation extends ViewAnimationBase {
 
 	@Override
 	public void move(int duration, boolean accelerated) {
-		if (duration > 0 && mReaderView.getPageFlipAnimationSpeedMs() != 0) {
-			int steps = (int)(duration / mReaderView.getAvgAnimationDrawDuration()) + 2;
-			//log.i("STEPS: " + steps);
-			int x0 = currShift;
-			int x1 = destShift;
-			if ((x0 - x1) < 10 && (x0 - x1) > -10)
-				steps = 2;
-			for (int i = 1; i < steps; i++) {
-				int x = x0 + (x1 - x0) * i / steps;
-				currShift = accelerated ? mReaderView.accelerate( x0, x1, x ) : x;
-				//log.i("CURRSHIFT: "+currShift);
-				draw();
-			}
-		}
+		if (mReaderView.getPageFlipAnimationSpeedMs() != 0)
+			moveTimed(currShift, destShift, duration, accelerated, x -> currShift = x);
 		currShift = destShift;
 		draw();
 	}

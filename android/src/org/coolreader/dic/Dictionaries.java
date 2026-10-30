@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.BuildConfig;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BaseActivity;
@@ -51,6 +52,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 
 import okhttp3.OkHttpClient;
+import okhttp3.Request;
 
 public class Dictionaries {
 
@@ -87,7 +89,24 @@ public class Dictionaries {
 	public static OnyxapiTranslate onyxapiTranslate = null;
 	public static ReversoTranslate reversoTranslate = null;
 
+	// Honest app user agent. Wikimedia sites reject generic library user agents (like "okhttp/3.12.3")
+	// with HTTP 403 (see https://meta.wikimedia.org/wiki/User-Agent_policy), and Glosbe rejects
+	// the jsoup default one, which pretends to be a desktop browser.
+	public static final String APP_USER_AGENT = "KnownReader/" + BuildConfig.VERSION_NAME +
+			" (https://github.com/plotn/coolreader) okhttp/3";
+
+	private static boolean isWikimediaHost(String host) {
+		return host.endsWith("wikipedia.org") || host.endsWith("wikimedia.org") ||
+				host.endsWith("wiktionary.org") || host.endsWith("wikidata.org");
+	}
+
 	public static OkHttpClient client = new OkHttpClient.Builder().
+		addInterceptor(chain -> {
+			Request request = chain.request();
+			if (isWikimediaHost(request.url().host()))
+				request = request.newBuilder().header("User-Agent", APP_USER_AGENT).build();
+			return chain.proceed(request);
+		}).
 		connectTimeout(20,TimeUnit.SECONDS).
 		writeTimeout(40, TimeUnit.SECONDS).
 		readTimeout(40, TimeUnit.SECONDS).

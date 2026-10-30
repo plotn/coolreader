@@ -36,10 +36,12 @@ public class StatusBarOption extends SubmenuOption {
 	int[] mScreenMod = new int[] {
 			0, 1, 2
 	};
+
 	int[] mScreenModAddInfos = new int[] {
 			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text,
 			R.string.option_add_info_empty_text,
 	};
+
 	int[] mScreenModTitles = new int[] {
 			R.string.screen_mod_0, R.string.screen_mod_1,
 			R.string.screen_mod_2,
@@ -52,10 +54,12 @@ public class StatusBarOption extends SubmenuOption {
 	int[] mRoundedCornersMarginPos = new int[] {
 			0, 1, 2
 	};
+
 	int[] mRoundedCornersMarginPosAddInfos = new int[] {
 			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text,
 			R.string.option_add_info_empty_text,
 	};
+
 	int[] mRoundedCornersMarginPosTitles = new int[] {
 			R.string.rounded_corners_margin_pos_0, R.string.rounded_corners_margin_pos_1,
 			R.string.rounded_corners_margin_pos_2,
@@ -64,6 +68,7 @@ public class StatusBarOption extends SubmenuOption {
 	int[] mExtFullscreenMargin = new int[] {
 			0, 1, 2, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100
 	};
+
 	int[] mExtFullscreenMarginAddInfos = new int[] {
 			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text,
 			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text,
@@ -83,6 +88,20 @@ public class StatusBarOption extends SubmenuOption {
 			-5, -10, -15, -20, -25, -30, -35, -40, -45, -50, -55, -60, -65, -70, -80, -90, -100
 	};
 
+	int[] mShowBatteryAndTimeMode = new int[] {
+			0, 1, 2
+	};
+
+	int[] mShowBatteryAndTimeModeTitles = new int[] {
+			R.string.battery_and_time_mode_0, R.string.battery_and_time_mode_1,
+			R.string.battery_and_time_mode_2
+	};
+
+	int[] mShowBatteryAndTimeModeAddInfos = new int[] {
+			R.string.option_add_info_empty_text, R.string.option_add_info_empty_text,
+			R.string.option_add_info_empty_text
+	};
+
 	final OptionsDialog mOptionsDialog;
 
 	public StatusBarOption(OptionsDialog od, OptionOwner owner, String label, String property, String addInfo, String filter ) {
@@ -98,10 +117,9 @@ public class StatusBarOption extends SubmenuOption {
 		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar), Settings.PROP_STATUS_LOCATION, mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue).add(mStatusPositions,
 				mStatusPositionsTitles, mStatusPositionsAddInfos).setDefaultValue("1").setIconIdByAttr(R.attr.attr_icons8_document_r_title,
 				R.drawable.icons8_document_r_title));
-		//Still to many bugs
-		//listView.add(new BoolOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar_in_scroll_mode), Settings.PROP_STATUS_HEADER_IN_SCROLL_MODE,
-		//		mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue, false).setDefaultValue("0").setIconIdByAttr(R.attr.attr_icons8_document_r_title,
-		//		R.drawable.icons8_document_r_title));
+		listView.add(new BoolOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar_in_scroll_mode), Settings.PROP_STATUS_HEADER_IN_SCROLL_MODE,
+				mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue, false).setDefaultValue("0").setIconIdByAttr(R.attr.attr_icons8_document_r_title,
+				R.drawable.icons8_document_r_title));
 		listView.add(new FontSelectOption(mOwner, mActivity.getString(R.string.options_page_titlebar_font_face), Settings.PROP_STATUS_FONT_FACE,
 				mActivity.getString(R.string.option_add_info_empty_text), false, this.lastFilteredValue).setIconIdByAttr(R.attr.cr3_option_font_face_drawable,
 				R.drawable.cr3_option_font_face));
@@ -151,6 +169,16 @@ public class StatusBarOption extends SubmenuOption {
 		listView.add(new BoolOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar_battery_percent), Settings.PROP_SHOW_BATTERY_PERCENT, mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue, false).
 				setDefaultValue("1").setIconIdByAttr(R.attr.attr_icons8_battery_percent,
 				R.drawable.icons8_battery_percent));
+		listView.add(new BoolOption(mOwner, mActivity.getString(R.string.options_page_show_chapter_title), Settings.PROP_SHOW_CHAPTER_TITLE, mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue, false).
+				setDefaultValue("0").noIcon());
+		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar_battery), Settings.PROP_SHOW_BATTERY_2,
+				mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue).add(mShowBatteryAndTimeMode,
+						mShowBatteryAndTimeModeTitles, mShowBatteryAndTimeModeAddInfos).
+				setDefaultValue("0").noIcon());
+		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_page_show_titlebar_time), Settings.PROP_SHOW_TIME_2,
+				mActivity.getString(R.string.option_add_info_empty_text), this.lastFilteredValue).add(mShowBatteryAndTimeMode,
+						mShowBatteryAndTimeModeTitles, mShowBatteryAndTimeModeAddInfos).
+				setDefaultValue("0").noIcon());
 		listView.add(new ListOption(mOwner, mActivity.getString(R.string.options_rounded_corners_margin), Settings.PROP_ROUNDED_CORNERS_MARGIN,
 				mActivity.getString(R.string.options_rounded_corners_margin_add_info), this.lastFilteredValue).add(mRoundedCornersMargins).setDefaultValue("0")
 				.setIconIdByAttr(R.attr.attr_icons8_rounded_corners_margin, R.drawable.icons8_rounded_corners_margin));
@@ -201,6 +229,15 @@ public class StatusBarOption extends SubmenuOption {
 				mActivity.getString(R.string.option_add_info_empty_text));
 		this.updateFilteredMark(mActivity.getString(R.string.options_page_show_titlebar_battery_percent), Settings.PROP_SHOW_BATTERY_PERCENT,
 				mActivity.getString(R.string.option_add_info_empty_text));
+		this.updateFilteredMark(mActivity.getString(R.string.options_page_show_titlebar_battery), Settings.PROP_SHOW_BATTERY_2,
+				mActivity.getString(R.string.option_add_info_empty_text));
+		this.updateFilteredMark(mActivity.getString(R.string.options_page_show_chapter_title), Settings.PROP_SHOW_CHAPTER_TITLE,
+				mActivity.getString(R.string.option_add_info_empty_text));
+		this.updateFilteredMark(mActivity.getString(R.string.options_page_show_titlebar_time), Settings.PROP_SHOW_TIME_2,
+				mActivity.getString(R.string.option_add_info_empty_text));
+		this.updateFilteredMark(mActivity.getString(R.string.battery_and_time_mode_0),
+				mActivity.getString(R.string.battery_and_time_mode_0),
+				mActivity.getString(R.string.battery_and_time_mode_0));
 		this.updateFilteredMark(mActivity.getString(R.string.ext_fullscreen_margin_text), Settings.PROP_EXT_FULLSCREEN_MARGIN,
 				mActivity.getString(R.string.ext_fullscreen_margin_add_info));
 		this.updateFilteredMark(mActivity.getString(R.string.ext_fullscreen_margin_mod), Settings.PROP_EXT_FULLSCREEN_MOD,

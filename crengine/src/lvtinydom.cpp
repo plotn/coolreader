@@ -87,7 +87,7 @@ extern const int gDOMVersionCurrent = DOM_VERSION_CURRENT;
 // increment to force complete reload/reparsing of old file
 #define CACHE_FILE_FORMAT_VERSION "3.12.85"
 /// increment following value to force re-formatting of old book after load
-#define FORMATTING_VERSION_ID 0x002E
+#define FORMATTING_VERSION_ID 0x002F
 
 #ifndef DOC_DATA_COMPRESSION_LEVEL
 /// data compression level (0=no compression, 1=fast compressions, 3=normal compression)
@@ -411,6 +411,12 @@ lUInt32 calcGlobalSettingsHash(int documentId, bool already_rendered)
     hash = hash * 31 + (int)fontMan->GetHintingMode();
     hash = hash * 31 + LVRendGetBaseFontWeight();
     hash = hash * 31 + fontMan->GetFallbackFontFaces().getHash();
+    for (int ff = css_ff_serif; ff <= css_ff_monospace; ff++) {
+        // only when set, to keep the hash (and existing caches) unchanged otherwise
+        lString8 face = getGenericFontFamilyFace((css_font_family_t)ff);
+        if (!face.empty())
+            hash = hash * 31 + face.getHash();
+    }
     hash = hash * 31 + gRenderDPI;
     // If not yet rendered (initial loading with XML parsing), we can
     // ignore some global flags that have not yet produced any effect,
@@ -2666,6 +2672,7 @@ tinyNodeCollection::tinyNodeCollection( tinyNodeCollection & v )
 , _styleStorage(this, 's', (lUInt32)(STYLE_CACHE_UNPACKED_SPACE*_storageMaxUncompressedSizeFactor), STYLE_CACHE_CHUNK_SIZE ) // element style info storage
 ,_docProps(LVCreatePropsContainer())
 ,_docFlags(v._docFlags)
+,_ua_stylesheet(v._ua_stylesheet)
 ,_stylesheet(v._stylesheet)
 ,_fontMap(113)
 ,_hangingPunctuationEnabled(v._hangingPunctuationEnabled)
@@ -3297,6 +3304,7 @@ bool ldomDataStorageManager::load()
     if (n > 10000)
         return false; // invalid
     _recentChunk = NULL;
+    _activeChunk = NULL;
     _chunks.clear();
     lUInt32 compsize = 0;
     lUInt32 uncompsize = 0;
@@ -4017,6 +4025,7 @@ _elementNameTable(MAX_ELEMENT_TYPE_ID)
 #endif
 {
     // create and add one data buffer
+    _ua_stylesheet.setDocument( this );
     _stylesheet.setDocument( this );
 }
 
@@ -5596,8 +5605,11 @@ ldomElementWriter::ldomElementWriter(ldomDocument * document, lUInt16 nsid, lUIn
     _flags = 0;
     if ( (_typeDef && _typeDef->white_space >= css_ws_pre_line) || (_parent && _parent->getFlags()&TXTFLG_PRE) )
         _flags |= TXTFLG_PRE; // Parse as PRE: pre-line, pre, pre-wrap and break-spaces
-        // This will be updated in ldomElementWriter::onBodyEnter() after we have
-        // set styles to this node, so we'll get the real white_space value to use.
+    if ( _typeDef )
+        _isBlock = _typeDef->display > css_d_inline && _typeDef->display != css_d_none;
+        // These will be updated in ldomElementWriter::onBodyEnter() after we have
+        // set styles to this node, so we'll get the real white_space and display
+        // values to use for parsing any children text node.
 
     _isSection = (id==el_section);
 
@@ -6506,6 +6518,7 @@ int initTableRendMethods( ldomNode * enode, int state )
                         }
                     }
                 }
+                tbox->persist();
             }
             // If tbox is NULL, all unproper have been removed, and no element added
             if (is_last)
@@ -6772,6 +6785,7 @@ void ldomNode::initNodeRendMethod()
                         ibox->setAttributeValue(LXML_NS_NONE, attr_T, U"EmbeddedBlock");
                         setNodeStyle( ibox, getStyle(), getFont() );
                         ibox->setRendMethod( erm_inline );
+                        ibox->persist();
                     }
                 }
             }
@@ -7265,6 +7279,7 @@ void ldomNode::initNodeRendMethod()
                         tbox->initNodeStyle();
                         tbox->setRendMethod( erm_table );
                         initTableRendMethods( tbox, 0 );
+                        tbox->persist();
                     }
                     did_wrap = true;
                 }
@@ -7665,9 +7680,12 @@ void ldomNode::initNodeRendMethod()
                                     }
                                     // We let <rp> be invisible like other unexpected elements
                                 }
+                                rbox3->persist();
                             }
                         }
+                        rbox2->persist();
                     }
+                    rbox1->persist();
                 }
             }
         }
@@ -8221,7 +8239,7 @@ void ldomDocumentWriter::OnTagBody()
     }
 
     #if MATHML_SUPPORT==1
-        if ( _currNode->_insideMathML ) {
+        if ( _currNode && _currNode->_insideMathML ) {
             // At this point, the style for this node has been applied.
             // Check if the <math> element (or any of its parent) is display:none,
             // in which case we don't need to spend time handling MathML that
@@ -8347,6 +8365,10 @@ void ldomDocumentWriter::OnTagClose( const lChar32 *, const lChar32 * tagname, b
     // handle. So, here below, we check that both id and curNodeId match the
     // element id we check for.
 
+    // <STYLE> content may come in several OnText() calls: stop accumulating only here
+    if ( id == el_style && curNodeId == el_style )
+        _inHeadStyle = false;
+
     // Parse <link rel="stylesheet">, put the css file link in _stylesheetLinks.
     // They will be added to <body><stylesheet> when we meet <BODY>
     // (duplicated in ldomDocumentWriterFilter::OnTagClose)
@@ -8458,7 +8480,6 @@ void ldomDocumentWriter::OnText( const lChar32 * text, int len, lUInt32 flags )
     // Accumulate <HEAD><STYLE> content
     if (_inHeadStyle) {
         _headStyleText << lString32(text, len);
-        _inHeadStyle = false;
         return;
     }
 
@@ -8636,6 +8657,7 @@ private:
         while ( FindNextNode( m_curr_node, m_elem ) ) {
             if ( m_curr_node->isText() ) {
                 m_curr_text = m_curr_node->getText();
+                //CRLog::debug("m_curr_node->getText(): ", LCSTR(m_curr_text));
                 m_text_pos = 0;
                 return true;
             }
@@ -9163,10 +9185,16 @@ ldomXPointer ldomDocument::createXPointer( lvPoint pt, int direction, bool stric
                 return ldomXPointer(node, 0);
             }
             // It is a word
-            if ( find_first ) // return xpointer to logical start of word
+            if ( find_first ) { // return xpointer to logical start of word
+                if ( node->isElement() ) // (see comment about <br/><br/> below)
+                    return ldomXPointer(node, 0);
                 return ldomXPointer( node, src->t.offset + word->t.start );
-            else // return xpointer to logical end of word
+            }
+            else { // return xpointer to logical end of word
+                if ( node->isElement() )
+                    return ldomXPointer(node, 0);
                 return ldomXPointer( node, src->t.offset + word->t.start + word->t.len );
+            }
         }
 
         // Found line, searching for word (words are in visual order)
@@ -9247,25 +9275,36 @@ ldomXPointer ldomDocument::createXPointer( lvPoint pt, int direction, bool stric
                     font->measureText( str.c_str()+word->t.start, word->t.len, width, flg, word->width+50, '?',
                                 src->lang_cfg, src->letter_spacing + word->added_letter_spacing, false, hints);
                 }
-
+                // In some special cases, node may be an element and not a text node (ie. on a blank
+                // line caused by <br/><br/> where our word is a space generated by lvrend): below,
+                // we must return node with an offset of 0 (to avoid getting xpointer like p[2]/br[3].1
+                // which may fail being resolved back to the br node).
                 bool word_is_rtl = word->flags & LTEXT_WORD_DIRECTION_IS_RTL;
                 if ( word_is_rtl ) {
                     for ( int i=word->t.len-1; i>=0; i-- ) {
                         int xx = ( i>0 ) ? (width[i-1] + width[i])/2 : width[i]/2;
                         xx = word->width - xx;
                         if ( x < word->x + xx ) {
+                            if ( node->isElement() )
+                                return ldomXPointer(node, 0);
                             return ldomXPointer( node, src->t.offset + word->t.start + i );
                         }
                     }
+                    if ( node->isElement() )
+                        return ldomXPointer(node, 0);
                     return ldomXPointer( node, src->t.offset + word->t.start );
                 }
                 else {
                     for ( int i=0; i<word->t.len; i++ ) {
                         int xx = ( i>0 ) ? (width[i-1] + width[i])/2 : width[i]/2;
                         if ( x < word->x + xx ) {
+                            if ( node->isElement() )
+                                return ldomXPointer( node, 0 );
                             return ldomXPointer( node, src->t.offset + word->t.start + i );
                         }
                     }
+                    if ( node->isElement() )
+                        return ldomXPointer( node, 0 );
                     return ldomXPointer( node, src->t.offset + word->t.start + word->t.len );
                 }
             }
@@ -9862,6 +9901,16 @@ bool ldomXPointer::getRect(lvRect & rect, bool extended, bool adjusted) const
                         return true;
                     }
                 }
+            }
+            if ( frmline->word_count == 0 && l == txtform->GetLineCount() - 1 && frmline->height == 0 ) {
+                // Handle a special case: we may end up setting the last added line a height of
+                // zero when we realize no word would be added. We don't want to return the full
+                // final node.
+                rect.left = rc.left;
+                rect.top = rc.top + frmline->y;
+                rect.right = rect.left + 1; // not the right word: no char width
+                rect.bottom = rect.top + frmline->height + 1;
+                return true;
             }
         }
         // return false;
@@ -11700,6 +11749,7 @@ void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
     if (!curPos.isText()) // we only deal with text nodes: get the first
         go_on = curPos.nextText();
 
+    bool is_whitespace_pre = false;
     while (go_on) { // new line or new/continued text node
         // We may have (empty or not if not yet pushed) from previous iteration:
         // lineStartRect : char rect for first char of line, even if from another text node
@@ -11739,10 +11789,12 @@ void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
                 continue;
             }
         }
+        ldomNode * parent = curPos.getNode()->getParentNode();
+        is_whitespace_pre = !parent->getStyle().isNull() && parent->getStyle()->white_space >= css_ws_pre_line;
         // Skip space at start of node or at start of new line
         // (the XML parser made sure we always have a single space
         // at boundaries)
-        if (nodeText[startOffset] == ' ') {
+        if (nodeText[startOffset] == ' ' && !is_whitespace_pre) {
             startOffset += 1;
             nodeStartRect = lvRect(); // reset
         }
@@ -11811,7 +11863,7 @@ void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
 
         // 2) Look if the full text node is contained on the line
         // Ignore (possibly collapsed) space at end of text node
-        curPos.setOffset(nodeText[textLen-1] == ' ' ? textLen-2 : textLen-1 );
+        curPos.setOffset(nodeText[textLen-1] == ' ' && !is_whitespace_pre ? textLen-2 : textLen-1);
         curCharRect = lvRect();
         if (!curPos.getRectEx(curCharRect, true)) {
             // printf("#### curPos.getRectEx(textLen=%d) failed\n", textLen);
@@ -11840,6 +11892,9 @@ void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
             if (c == ' ') // || c == 0x00AD)
                 continue;
             curPos.setOffset(i);
+            if (c == ' ' && !is_whitespace_pre) { // || c == 0x00AD)
+                continue;
+            }
             curCharRect = lvRect(); // reset
             if (!curPos.getRectEx(curCharRect, true)) {
                 // printf("#### curPos.getRectEx(char=%d) failed\n", i);
@@ -12986,6 +13041,70 @@ bool ldomXPointerEx::isFirstVisibleTextInBlock()
 }
 
 // sentence navigation
+// Sentence boundary rules are partially based on teleshoes/coolreader fork (Elliot Wolk):
+// sequences of end marks like ". . ." are one sentence end, end marks never start a sentence.
+
+static inline lChar32 sentGetChar(const lString32 & text, int idx) {
+    return (0 <= idx && idx < text.length()) ? text[idx] : 0;
+}
+
+/// index of the non-space char before idx (skipping skipCount of them), or -1
+static int sentPrevNonSpaceIdx(const lString32 & text, int idx, int skipCount) {
+    for (int i = idx - 1; i >= 0; i--) {
+        if (!IsUnicodeSpace(text[i])) {
+            if (skipCount > 0)
+                skipCount--;
+            else
+                return i;
+        }
+    }
+    return -1;
+}
+
+static lChar32 sentNextNonSpaceChar(const lString32 & text, int idx) {
+    for (int i = idx + 1; i < text.length(); i++) {
+        if (!IsUnicodeSpace(text[i]))
+            return text[i];
+    }
+    return 0;
+}
+
+static inline bool sentIsEndMark(lChar32 ch) {
+    switch (ch) {
+        case '.':
+        case '?':
+        case '!':
+        case U'\x2026': // horizontal ellipsis
+            return true;
+        default:
+            return false;
+    }
+}
+
+static inline bool sentIsDoubleQuoteEnd(lChar32 ch) {
+    return ch == '"' || ch == U'\x201d'; // QUOTATION MARK, RIGHT DOUBLE QUOTATION MARK
+}
+
+/// Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
+static bool sentIsTitleAbbrevDot(const lString32 & text, int dotIdx) {
+    if (sentGetChar(text, dotIdx) != '.')
+        return false;
+    int wordStart;
+    if (sentGetChar(text, dotIdx - 1) == 's' && sentGetChar(text, dotIdx - 2) == 'r' && sentGetChar(text, dotIdx - 3) == 'M')
+        wordStart = dotIdx - 3; // Mrs.
+    else if ((sentGetChar(text, dotIdx - 1) == 'r' || sentGetChar(text, dotIdx - 1) == 's') && sentGetChar(text, dotIdx - 2) == 'M')
+        wordStart = dotIdx - 2; // Mr. Ms.
+    else
+        return false;
+    // must be a whole word
+    lChar32 before = sentGetChar(text, wordStart - 1);
+    return before == 0 || !((before >= 'a' && before <= 'z') || (before >= 'A' && before <= 'Z'));
+}
+
+/// true if char at idx is a sentence end punctuation (but not a dot of "Mr.")
+static bool sentIsEndMarkAt(const lString32 & text, int idx) {
+    return sentIsEndMark(sentGetChar(text, idx)) && !sentIsTitleAbbrevDot(text, idx);
+}
 
 /// returns true if points to beginning of sentence
 bool ldomXPointerEx::isSentenceStart()
@@ -12996,99 +13115,33 @@ bool ldomXPointerEx::isSentenceStart()
         return false;
     ldomNode * node = getNode();
     lString32 text = node->getText();
-    int textLen = text.length();
     int i = _data->getOffset();
-    lChar32 currCh = i<textLen ? text[i] : 0;
-    lChar32 prevCh = i>0 ? text[i-1] : 0;
-    //
-    lChar32 prevCh1 = 0;
-    lChar32 prevCh2 = 0;
-    lChar32 prevCh3 = 0;
-    lChar32 prevCh4 = 0;
-    lChar32 prevPrevNonSpace = 0;
-    lChar32 prevNonSpace = 0;
-    int prevNonSpace_i = -1;
-    for ( ;i>0; i-- ) {
-        lChar32 ch = text[i-1];
-        prevCh2 = i>2 ? text[i-3] : 0;
-        prevCh3 = i>3 ? text[i-4] : 0;
-        prevCh4 = i>4 ? text[i-5] : 0;
-        if ( !IsUnicodeSpace(ch) ) {
-            prevNonSpace = ch;
-            prevNonSpace_i = i - 1;
-            break;
-        }
-    }
-    if (prevNonSpace) {
-        for (i = prevNonSpace_i; i>0; i-- ) {
-            lChar32 ch = text[i-1];
-            if ( !IsUnicodeSpace(ch) ) {
-                prevPrevNonSpace = ch;
-                break;
-            }
-        }
-    }
-    if ( !prevNonSpace ) {
+    lChar32 currCh = sentGetChar(text, i);
+    lChar32 prevCh = sentGetChar(text, i-1);
+
+    if ( sentIsEndMark(currCh) || IsUnicodeSpace(currCh) )
+        return false; // end punctuation or space never starts a sentence
+    if ( prevCh != 0 && !IsUnicodeSpace(prevCh) )
+        return false; // not a start of word
+
+    // previous non-space char, looking into previous text nodes if necessary
+    lString32 prevText = text;
+    int p = sentPrevNonSpaceIdx(prevText, i, 0);
+    if ( p < 0 ) {
         ldomXPointerEx pos(*this);
-        while ( !prevNonSpace && pos.prevVisibleText(true) ) {
-            lString32 prevText = pos.getText();
-            for ( int j=prevText.length()-1; j>=0; j-- ) {
-                lChar32 ch = prevText[j];
-                if ( !IsUnicodeSpace(ch) ) {
-                    prevNonSpace = ch;
-                    for (int k = j; k > 0; k--) {
-                        ch = prevText[k-1];
-                        if (!IsUnicodeSpace(ch)) {
-                            prevPrevNonSpace = ch;
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+        while ( p < 0 && pos.prevVisibleText(true) ) {
+            prevText = pos.getText();
+            p = sentPrevNonSpaceIdx(prevText, prevText.length(), 0);
         }
     }
-
-    // skip separated separator.
-    if (1 == textLen) {
-        switch (currCh) {
-            case '.':
-                // Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
-                if ((prevCh2 == 's') && (prevCh3 == 'r')  && (prevCh4 == 'M')) return false;
-                if ((prevCh2 == 'r')  && (prevCh3 == 'M')) return false;
-                if ((prevCh2 == 's')  && (prevCh3 == 'M')) return false;
-            case '?':
-            case '!':
-            case U'\x2026': // horizontal ellipsis
-                return false;
-        }
-    }
-
-    if ( !IsUnicodeSpace(currCh) && IsUnicodeSpaceOrNull(prevCh) ) {
-        switch (prevNonSpace) {
-        case 0:
-        case '.':
-            // Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
-            if ((prevCh2 == 's') && (prevCh3 == 'r')  && (prevCh4 == 'M')) return false;
-            if ((prevCh2 == 'r')  && (prevCh3 == 'M')) return false;
-            if ((prevCh2 == 's')  && (prevCh3 == 'M')) return false;
-        case '?':
-        case '!':
-        case U'\x2026': // horizontal ellipsis
-            return true;
-        case '"':       // QUOTATION MARK
-        case U'\x201d': // RIGHT DOUBLE QUOTATION MARK
-            switch (prevPrevNonSpace) {
-            case '.':
-            case '?':
-            case '!':
-            case U'\x2026': // horizontal ellipsis
-                return true;
-            }
-            break;
-        default:
-            return false;
-        }
+    if ( p < 0 )
+        return true; // nothing before
+    if ( sentIsEndMarkAt(prevText, p) )
+        return true;
+    if ( sentIsDoubleQuoteEnd(prevText[p]) ) {
+        // end mark followed by double quote
+        int pp = sentPrevNonSpaceIdx(prevText, p, 0);
+        return pp >= 0 && sentIsEndMarkAt(prevText, pp);
     }
     return false;
 }
@@ -13102,79 +13155,27 @@ bool ldomXPointerEx::isSentenceEnd()
         return false;
     ldomNode * node = getNode();
     lString32 text = node->getText();
-    int textLen = text.length();
     int i = _data->getOffset();
-    lChar32 nextCh = (i+1)<textLen ? text[i+1] : 0;
-    lChar32 currCh = i<textLen ? text[i] : 0;
-    lChar32 prevCh = i>0 ? text[i-1] : 0;
-    lChar32 prevCh2 = i>1 ? text[i-2] : 0;
-    lChar32 prevCh3 = i>2 ? text[i-3] : 0;
-    lChar32 prevCh4 = i>3 ? text[i-4] : 0;
-    //lChar32 nextCh = (i+1)<textLen ? text[i+1] : 0;
-    lChar32 prevPrevCh = i>1 ? text[i-2] : 0;
-    if ( IsUnicodeSpaceOrNull(currCh) ) {
-        switch (prevCh) {
-        case 0:
-        case '.':
-            if ((prevCh2 == 's') && (prevCh3 == 'r')  && (prevCh4 == 'M')) return false;
-            if ((prevCh2 == 'r')  && (prevCh3 == 'M')) return false;
-            if ((prevCh2 == 's')  && (prevCh3 == 'M')) return false;
-        case '?':
-        case '!':
-        case U'\x2026': // horizontal ellipsis
-            return true;
-        case '"':
-        case U'\x201d': // RIGHT DOUBLE QUOTATION MARK
-            switch (prevPrevCh) {
-            case '.':
-            case '?':
-            case '!':
-            case U'\x2026': // horizontal ellipsis
-                return true;
-            }
-            break;
-        default:
-            break;
-        }
-        //plotn
-//        switch (currCh) {
-//            case 0:
-//            case '.':
-//                // Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
-//                if ((prevCh == 's') && (prevCh2 == 'r')  && (prevCh3 == 'M')) return false;
-//                if ((prevCh == 'r')  && (prevCh2 == 'M')) return false;
-//                if ((prevCh == 's')  && (prevCh2 == 'M')) return false;
-//            case '?':
-//            case '!':
-//            case L'\x2026': // horizontal ellypsis
-//                _data->addOffset(1);
-//                return true;
-//            default:
-//                break;
-//        }
-        //plotn
-//        switch (nextCh) {
-//            case 0:
-//            case '.':
-//                // Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
-//                if ((prevCh == 's') && (prevCh2 == 'r')  && (prevCh3 == 'M')) return false;
-//                if ((prevCh == 'r')  && (prevCh2 == 'M')) return false;
-//                if ((prevCh == 's')  && (prevCh2 == 'M')) return false;
-//            case '?':
-//            case '!':
-//            case L'\x2026': // horizontal ellypsis
-//                _data->addOffset(1);
-//                _data->addOffset(1);
-//                return true;
-//            default:
-//                break;
-//        }
+    lChar32 currCh = sentGetChar(text, i);
+    lChar32 prevCh = sentGetChar(text, i-1);
+
+    if ( !IsUnicodeSpaceOrNull(currCh) )
+        return false; // sentence ends with whitespace (or the end of the node)
+    if ( prevCh == 0 && currCh == 0 )
+        return false; // empty sentence
+    if ( sentIsEndMark(sentNextNonSpaceChar(text, i)) ) {
+        // next non-space char is end punctuation, so the sentence cannot end before that
+        // e.g.: "S1 . . . S2" => ["S1 . . . ", "S2"] instead of ["S1 . ", ". ", ". ", "S2"]
+        return false;
     }
+    if ( sentIsEndMarkAt(text, i-1) )
+        return true;
+    if ( sentIsDoubleQuoteEnd(prevCh) && sentIsEndMarkAt(text, i-2) )
+        return true; // end mark followed by double quote
     // word is not ended with . ! ?
     // check whether it's last word of block
     ldomXPointerEx pos(*this);
     return !pos.nextVisibleWordStartInSentence(false);
-    //return !pos.thisVisibleWordEndInSentence();
 }
 
 /// move to beginning of current visible text sentence
@@ -15231,6 +15232,10 @@ void ldomDocumentWriterFilter::OnTagClose( const lChar32 * /*nsname*/, const lCh
         }
     }
 
+    // <STYLE> content may come in several OnText() calls: stop accumulating only here
+    if ( id == el_style && curNodeId == el_style )
+        _inHeadStyle = false;
+
     // Parse <link rel="stylesheet">, put the css file link in _stylesheetLinks,
     // they will be added to <body><stylesheet> when we meet <BODY>
     // (duplicated in ldomDocumentWriter::OnTagClose)
@@ -15320,7 +15325,6 @@ void ldomDocumentWriterFilter::OnText( const lChar32 * text, int len, lUInt32 fl
     // Accumulate <HEAD><STYLE> content
     if (_inHeadStyle) {
         _headStyleText << lString32(text, len);
-        _inHeadStyle = false;
         return;
     }
 
@@ -15405,9 +15409,9 @@ void ldomDocumentWriterFilter::OnText( const lChar32 * text, int len, lUInt32 fl
             bool isHr = false;
             if ( autoPara ) {
                 while ( (*text==' ' || *text=='\t' || *text==160) && len > 0 ) {
+                    leftSpace += (*text == '\t') ? 8 : 1;
                     text++;
                     len--;
-                    leftSpace += (*text == '\t') ? 8 : 1;
                 }
                 paraTag = leftSpace > 8 ? U"h2" : U"p";
                 lChar32 ch = 0;
@@ -15640,10 +15644,24 @@ bool ldomDocument::loadCacheFileContent(CacheLoadingCallback * formatCallback, L
             CRLog::error("Error while reading props data");
             return false;
         }
+        // The file may have been moved (or a copy opened from another path) since
+        // the cache was created: keep the current file location properties
+        // instead of the outdated ones stored in the cache.
+        static const char * const fileLocationProps[] = {
+            DOC_PROP_ARC_NAME, DOC_PROP_ARC_PATH, DOC_PROP_ARC_SIZE,
+            DOC_PROP_FILE_NAME, DOC_PROP_FILE_PATH, NULL
+        };
+        lString32 currentLocation[5];
+        for ( int i = 0; fileLocationProps[i]; i++ )
+            currentLocation[i] = getProps()->getStringDef(fileLocationProps[i], "");
         getProps()->deserialize( propsbuf );
         if ( propsbuf.error() ) {
             CRLog::error("Cannot decode property table for document");
             return false;
+        }
+        for ( int i = 0; fileLocationProps[i]; i++ ) {
+            if ( !currentLocation[i].empty() )
+                getProps()->setString(fileLocationProps[i], currentLocation[i]);
         }
 
         if ( formatCallback ) {
@@ -16065,7 +16083,7 @@ bool ldomDocument::saveChanges()
 bool tinyNodeCollection::saveStylesData()
 {
     SerialBuf stylebuf(0, true);
-    lUInt32 stHash = _stylesheet.getHash();
+    lUInt32 stHash = _ua_stylesheet.getHash();
     LVArray<css_style_ref_t> * list = _styles.getIndex();
     stylebuf.putMagic(styles_magic);
     stylebuf << stHash;
@@ -16654,7 +16672,7 @@ public:
     bool clear()
     {
         for ( int i=0; i<_files.length(); i++ )
-            LVDeleteFile( _files[i]->filename );
+            LVDeleteFile( _cacheDir + _files[i]->filename );
         _files.clear();
         return writeIndex();
     }
@@ -16886,7 +16904,7 @@ void ldomDocument::updateRenderContext()
     int dy = _page_height;
     _nodeStyleHash = 0; // force recalculation by calcStyleHash()
     lUInt32 styleHash = calcStyleHash(_rendered);
-    lUInt32 stylesheetHash = (((_stylesheet.getHash() * 31) + calcHash(_def_style))*31 + calcHash(_def_font));
+    lUInt32 stylesheetHash = (((_ua_stylesheet.getHash() * 31) + calcHash(_def_style))*31 + calcHash(_def_font));
     //calcStyleHash( getRootNode(), styleHash );
     _hdr.render_style_hash = styleHash;
     _hdr.stylesheet_hash = stylesheetHash;
@@ -16921,7 +16939,7 @@ bool ldomDocument::checkRenderContext()
     int dx = _page_width;
     int dy = _page_height;
     lUInt32 styleHash = calcStyleHash(_rendered);
-    lUInt32 stylesheetHash = (((_stylesheet.getHash() * 31) + calcHash(_def_style))*31 + calcHash(_def_font));
+    lUInt32 stylesheetHash = (((_ua_stylesheet.getHash() * 31) + calcHash(_def_style))*31 + calcHash(_def_font));
     //calcStyleHash( getRootNode(), styleHash );
     if ( styleHash != _hdr.render_style_hash ) {
         CRLog::info("checkRenderContext: Style hash doesn't match %x!=%x", styleHash, _hdr.render_style_hash);
@@ -16978,23 +16996,20 @@ void lxmlDocBase::setStyleSheet( const char * css, bool replace )
     lString8 s(css);
 
     //CRLog::trace("lxmlDocBase::setStyleSheet(length:%d replace:%s css text hash: %x)", strlen(css), replace ? "yes" : "no", s.getHash());
-    lUInt32 oldHash = _stylesheet.getHash();
+    lUInt32 oldHash = _ua_stylesheet.getHash();
     if ( replace ) {
         //CRLog::debug("cleaning stylesheet contents");
-        _stylesheet.clear();
+        _ua_stylesheet.clear();
     }
     if ( css && *css ) {
         //CRLog::debug("appending stylesheet contents: \n%s", css);
-        _stylesheet.parse( css, true );
-        // We use override_important=true: we are the only code
-        // that sets the main CSS (including style tweaks). We allow
-        // any !important to override any previous !important.
-        // Other calls to _stylesheet.parse() elsewhere are used to
-        // include document embedded or inline CSS, with the default
-        // of override_important=false, so they won't override
-        // the ones we set here.
+        _ua_stylesheet.parse( css, true );
+        // We provide useragent_sheet=true: we are the only code
+        // that sets the main CSS (including style tweaks).
+        // This will allow any !important to not be overridden
+        // by !important from authors stylesheets.
     }
-    lUInt32 newHash = _stylesheet.getHash();
+    lUInt32 newHash = _ua_stylesheet.getHash();
     if (oldHash != newHash) {
         CRLog::debug("New stylesheet hash: %08x", newHash);
     }
@@ -17871,7 +17886,7 @@ lString8 ldomNode::getText8( lChar8 blockDelimiter, int maxSize ) const
                 if (i >= getChildCount() - 1)
                     break;
                 if ( blockDelimiter && child->isElement() ) {
-                    if ( child->getStyle()->display == css_d_block )
+                    if ( !child->getStyle().isNull() && child->getStyle()->display == css_d_block )
                         txt << blockDelimiter;
                 }
             }
@@ -18295,9 +18310,17 @@ ldomNode * ldomNode::elementFromPoint( lvPoint pt, int direction, bool strict_bo
             }
             if ( pt.y >= fmt.getY() + fmt.getHeight() ) { // pt.y is inside the box bottom overflow
                 // Get back absolute coordinates of pt
-                lvRect rc;
-                getParentNode()->getAbsRect( rc );
-                lvPoint pt0 = lvPoint(rc.left+pt.x, rc.top+pt.y );
+                lvPoint pt0;
+                ldomNode * parentNode = getParentNode();
+                if ( parentNode ) {
+                    lvRect rc;
+                    parentNode->getAbsRect( rc );
+                    pt0 = lvPoint(rc.left+pt.x, rc.top+pt.y );
+                }
+                else {
+                    // No parent node: we are the root node (and the origin of absolute coordinates)
+                    pt0 = pt;
+                }
                 // Check each of this element's children if pt is inside it (so, we'll
                 // go by here for each of them that has some overflow too, and that
                 // contributed to making this element's overflow.)

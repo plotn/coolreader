@@ -22,6 +22,11 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm" OR
      on: turn on unconditionally.")
   set_property(CACHE PNG_ARM_NEON PROPERTY STRINGS
      ${PNG_ARM_NEON_POSSIBLE_VALUES})
+  # NEON is always enabled by NDK (arm64-v8a and armeabi-v7a),
+  # libpng >= 1.6.4x forbids the runtime check in that case
+  if(${PNG_ARM_NEON} STREQUAL "check")
+    set(PNG_ARM_NEON "on")
+  endif()
   list(FIND PNG_ARM_NEON_POSSIBLE_VALUES ${PNG_ARM_NEON} index)
   if(index EQUAL -1)
     message(FATAL_ERROR

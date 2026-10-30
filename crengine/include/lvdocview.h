@@ -242,7 +242,8 @@ enum {
     PGHDR_PERCENT = 128,                // show current posistion in percent
     PGHDR_PAGES_TO_CHAPTER=256,         // show pages left to chapter end
     PGHDR_TIME_LEFT=512,                // show time left to book end
-    PGHDR_TIME_LEFT_TO_CHAPTER=1024     // show time left to book end
+    PGHDR_TIME_LEFT_TO_CHAPTER=1024,    // show time left to book end
+    PGHDR_CHAPTER_TITLE=2048            // show chapter title
 };
 
 
@@ -447,7 +448,8 @@ public:
     void setStatusMode( int pos, bool showClock, bool showTitle,
             bool showBattery, bool showChapterMarks, bool showPercent,
             bool showPageNumber, bool showPageCount, bool showPagesToChapter,
-            bool showTimeLeft, bool showTimeLeftToChapter);
+            bool showTimeLeft, bool showTimeLeftToChapter,
+            bool showChapterTitle);
     /// draw to specified buffer by either Y pos or page number (unused param should be -1)
     void Draw( LVDrawBuf & drawbuf, int pageTopPosition, int pageNumber, bool rotate, bool autoresize = true);
     /// ensure current position is set to current bookmark value
@@ -812,6 +814,8 @@ public:
     lString32 getDescription() const { return m_doc_props->getStringDef(DOC_PROP_DESCRIPTION); }
     /// returns book keywords (separated by "; ")
     lString32 getKeywords() const { return m_doc_props->getStringDef(DOC_PROP_KEYWORDS); }
+    /// returns book identifiers (scheme:identifier separated by "\n")
+    lString32 getIdentifiers() { return m_doc_props->getStringDef(DOC_PROP_IDENTIFIERS); }
     /// returns book series name and number (series name #1)
     lString32 getSeries() const
     {
@@ -909,6 +913,11 @@ public:
     /// sets new status bar font size
     void setStatusFontSize( int newSize );
     void setStatusHeaderInScrollMode( bool statusHeaderInScrollMode );
+    /// scroll mode: window rectangle where the document text is drawn
+    /// (without page header and top/bottom margins, when the header is shown in scroll mode; else whole window)
+    void getScrollModeTextRect( lvRect & rc ) const;
+    /// scroll mode: height of the document text area (the window height, when the header is not shown in scroll mode)
+    int getScrollModeTextHeight() const { lvRect rc; getScrollModeTextRect(rc); return rc.height(); }
 
 #if USE_LIMITED_FONT_SIZES_SET
     /// sets posible base font sizes (for ZoomFont)

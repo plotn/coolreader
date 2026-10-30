@@ -237,13 +237,8 @@ LVFontRef LVFreeTypeFontManager::GetFallbackFont(int size, int index) {
         return LVFontRef();
     if ( index < 0 || index >= _fallbackFontFaces.length() )
         return LVFontRef();
-    // reduce number of possible distinct sizes for fallback font
-    if (size > 40)
-        size &= 0xFFF8;
-    else if (size > 28)
-        size &= 0xFFFC;
-    else if (size > 16)
-        size &= 0xFFFE;
+    // Don't reduce number of possible distinct sizes for fallback font:
+    // the fallback glyphs must have the same size as the main font ones.
     LVFontCacheItem *item = _cache.findFallback(_fallbackFontFaces[index], size);
     lUInt32 fallbackMask = 1 << index;
     if (!item->getFont().isNull()) {
@@ -263,13 +258,8 @@ LVFontRef LVFreeTypeFontManager::GetFallbackFont(int size, int weight, bool ital
         return LVFontRef();
     if ( index < 0 || index >= _fallbackFontFaces.length() )
         return LVFontRef();
-    // reduce number of possible distinct sizes for fallback font
-    if ( size>40 )
-        size &= 0xFFF8;
-    else if ( size>28 )
-        size &= 0xFFFC;
-    else if ( size>16 )
-        size &= 0xFFFE;
+    // Don't reduce number of possible distinct sizes for fallback font:
+    // the fallback glyphs must have the same size as the main font ones.
     // We don't use/extend findFallback(), which was made to work
     // assuming the fallback font is a standalone regular font
     // without any bold/italic sibling.
@@ -1182,6 +1172,8 @@ bool LVFreeTypeFontManager::RegisterDocumentFont(int documentId, LVContainerRef 
         return false;
     }
     LVStreamRef stream = container->OpenStream(name.c_str(), LVOM_READ);
+    if (stream.isNull()) // Try again in case it is percent-encoded
+        stream = container->OpenStream(DecodeHTMLUrlString(name).c_str(), LVOM_READ);
     if (stream.isNull())
         return false;
     lUInt32 size = (lUInt32) stream->GetSize();

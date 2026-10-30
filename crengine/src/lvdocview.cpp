@@ -39,6 +39,7 @@
 #include "../include/fb3fmt.h"
 #include "../include/docxfmt.h"
 #include "../include/odtfmt.h"
+#include "../include/mdfmt.h"
 
 /// to show page bounds rectangles
 //#define SHOW_PAGE_RECT
@@ -170,6 +171,7 @@ LVDocView::LVDocView(int bitsPerPixel, bool noDefaultDocument) :
 			, m_requested_font_size(24)
 #endif
 			, m_status_font_size(INFO_FONT_SIZE),
+			m_status_header_in_scroll_mode(false),
 			m_def_interline_space(100),
 #if USE_LIMITED_FONT_SIZES_SET
 			m_font_sizes(def_font_sizes, sizeof(def_font_sizes) / sizeof(int)),
@@ -196,14 +198,13 @@ LVDocView::LVDocView(int bitsPerPixel, bool noDefaultDocument) :
 					DEFAULT_PAGE_MARGIN / 2 /*+ INFO_FONT_SIZE + 4 */,
 					DEFAULT_PAGE_MARGIN, DEFAULT_PAGE_MARGIN / 2),
             m_pagesVisible(2), m_pagesVisibleOverride(0), m_pageHeaderPos(PAGE_HEADER_POS_TOP), m_pageHeaderInfo(PGHDR_PAGE_NUMBER
-#ifndef LBOOK
 					| PGHDR_CLOCK
-#endif
 					| PGHDR_BATTERY | PGHDR_PAGE_COUNT | PGHDR_AUTHOR
 					| PGHDR_TITLE
 					| PGHDR_PAGES_TO_CHAPTER
 					| PGHDR_TIME_LEFT
-				    | PGHDR_TIME_LEFT_TO_CHAPTER), m_showCover(true)
+				    | PGHDR_TIME_LEFT_TO_CHAPTER
+                    | PGHDR_CHAPTER_TITLE), m_showCover(true)
 #if CR_INTERNAL_PAGE_ORIENTATION==1
 			, m_rotateAngle(CR_ROTATE_ANGLE_0)
 #endif
@@ -1476,6 +1477,31 @@ void LVDocView::getPageHeaderRectangle(int pageIndex, lvRect & headerRc) const {
 	}
 }
 
+/// scroll mode: window rectangle where the document text is drawn
+void LVDocView::getScrollModeTextRect(lvRect & rc) const {
+	rc.left = 0;
+	rc.top = 0;
+	rc.right = m_dx;
+	rc.bottom = m_dy;
+	if (!m_status_header_in_scroll_mode)
+		return;
+	// the same header height as in pages mode (see getPageHeaderRectangle() for non-cover page)
+	int headerH = 0;
+	if (m_pageHeaderPos != PAGE_HEADER_POS_NONE) {
+		headerH = getPageHeaderHeight() - HEADER_MARGIN;
+		if (headerH < 0)
+			headerH = 0;
+	}
+	rc.top = m_pageMargins.top;
+	rc.bottom = m_dy - m_pageMargins.bottom;
+	if ((PAGE_HEADER_POS_TOP == m_pageHeaderPos) || (PAGE_HEADER_POS_TOP_2LINES == m_pageHeaderPos))
+		rc.top += headerH;
+	else if ((PAGE_HEADER_POS_BOTTOM == m_pageHeaderPos) || (PAGE_HEADER_POS_BOTTOM_2LINES == m_pageHeaderPos))
+		rc.bottom -= headerH;
+	if (rc.bottom < rc.top + 1)
+		rc.bottom = rc.top + 1;
+}
+
 /// returns current time representation string
 lString32 LVDocView::getTimeString() const {
 	time_t t = (time_t) time(0);
@@ -2332,10 +2358,11 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
                 //pageinfo += lString32::itoa(percent/100)+U"%"; //+U"."+lString32::itoa(percent/10%10)+U"%";
                 pageinfo += fmt::decimal(percent/100);
                 pageinfo += "%";
-                int pp = percent%100;
-                if ( pp<10 )
-					pageinfoPerc << "0";
-				pageinfoPerc << fmt::decimal(pp) << "%";
+                // possibly this code is a bug - shows fractions of percent
+//                int pp = percent%100;
+//                if ( pp<10 )
+//					pageinfoPerc << "0";
+//				pageinfoPerc << fmt::decimal(pp) << "%";
             }
 			if (batteryPercentNormalFont) {
 				lString32 chmark;
@@ -2396,14 +2423,26 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
 			authors = getAuthorsShort();
 		int titlew = 0;
 		lString32 title;
+        lString32 chapterName;
+        int chapterNamew = 0;
 		if (phi & PGHDR_TITLE) {
 			title = getTitle();
 			if (title.empty() && authors.empty())
 				title = m_doc_props->getStringDef(DOC_PROP_FILE_NAME);
 			if (!title.empty())
-				titlew
-						= m_infoFont->getTextWidth(title.c_str(),
+				titlew = m_infoFont->getTextWidth(title.c_str(),
 								title.length());
+            LVPtrVector<LVTocItem, false> items;
+            if (getFlatToc(items)) {
+                for (int i = 0; i < items.length(); i++) {
+                    LVTocItem *item = items[i];
+                    if (item->getPage() <= pageIndex)
+                        chapterName = item->getName();
+                }
+            }
+            if (!chapterName.empty())
+                chapterNamew = m_infoFont->getTextWidth(chapterName.c_str(),
+                                                        chapterName.length());
 		}
 		if (phi & PGHDR_AUTHOR && !authors.empty()) {
 			if (!title.empty())
@@ -2413,22 +2452,44 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
 		}
 		int w = info.width() - 10;
 		text2 = "";
-		if (authorsw + titlew + 10 > w) {
-			if ((pageIndex & 1))
-				text = title;
-			else {
-				text = authors;
-				if (!text.empty() && text[text.length() - 1] == '.')
-					text = text.substr(0, text.length() - 1);
-			}
-		} else {
-            text = authors + "  " + title;
-		}
+        if (phi & PGHDR_CHAPTER_TITLE && !chapterName.empty()) {
+            if (authorsw + chapterNamew + titlew + 10 > w) {
+                if ((pageIndex & 1)) {
+                    text = title;
+                    if (pageIndex % 4 == 1) text = chapterName;
+                } else {
+                    text = authors;
+                    if (!text.empty() && text[text.length() - 1] == '.')
+                        text = text.substr(0, text.length() - 1);
+                }
+            } else {
+                text = authors + "  " + chapterName + " " + title;
+            }
+        } else {
+            if (authorsw + titlew + 10 > w) {
+                if ((pageIndex & 1))
+                    text = title;
+                else {
+                    text = authors;
+                    if (!text.empty() && text[text.length() - 1] == '.')
+                        text = text.substr(0, text.length() - 1);
+                }
+            } else {
+                text = authors + "  " + title;
+            }
+        }
 		if (can2lines) {
 			text = authors;
 			if (!text.empty() && text[text.length() - 1] == '.')
 				text = text.substr(0, text.length() - 1);
 			text2 = title;
+            if (phi & PGHDR_CHAPTER_TITLE && !chapterName.empty()) {
+                if (getVisiblePageCount() == 2) {
+                    if ((pageIndex & 2)) text2 = chapterName;
+                } else {
+                    if ((pageIndex & 1)) text2 = chapterName;
+                }
+            }
 		}
 	}
 	lvRect newcr = headerRc;
@@ -2561,6 +2622,7 @@ void LVDocView::drawPageTo(LVDrawBuf * drawbuf, LVRendPageInfo & page,
                 phi &= ~PGHDR_PAGES_TO_CHAPTER;
                 phi &= ~PGHDR_TIME_LEFT;
 				phi &= ~PGHDR_TIME_LEFT_TO_CHAPTER;
+                phi &= ~PGHDR_CHAPTER_TITLE;
             }
         }
         lvRect info;
@@ -2767,8 +2829,9 @@ int LVDocView::SetPos(int pos, bool savePos, bool allowScrollAfterEnd) {
 	//if ( m_posIsSet && m_pos==pos )
 	//    return;
 	if (isScrollMode()) {
-		if (pos > GetFullHeight() - m_dy && !allowScrollAfterEnd)
-			pos = GetFullHeight() - m_dy;
+		int textHeight = getScrollModeTextHeight();
+		if (pos > GetFullHeight() - textHeight && !allowScrollAfterEnd)
+			pos = GetFullHeight() - textHeight;
 		if (pos < 0)
 			pos = 0;
 		_pos = pos;
@@ -2976,20 +3039,42 @@ void LVDocView::Draw(LVDrawBuf & drawbuf, int position, int page, bool rotate, b
 		return;
 	if (isScrollMode()) {
 		drawbuf.SetClipRect(NULL);
-		drawbuf.setHidePartialGlyphs(m_status_header_in_scroll_mode);
+		// partial glyphs are not hidden: a line, cut by the text area boundary, must be visible
+		// at least partially, otherwise it would be lost on page down (with small overlap)
+		drawbuf.setHidePartialGlyphs(false);
 		drawPageBackground(drawbuf, 0, position);
+		lvRect textRc;
+		getScrollModeTextRect(textRc);
+		if (m_status_header_in_scroll_mode) {
+			// page header is not scrolled
+			int curPage = m_pages.FindNearestPage(position, 0);
+			lvRect info;
+			getPageHeaderRectangle(curPage, info);
+			if (info.height() <= 0 && m_pages.length() > 1)
+				getPageHeaderRectangle(1, info); // cover page has no header, use geometry of a normal page
+			drawPageHeader(&drawbuf, info, curPage, m_pageHeaderInfo, m_pages.length());
+			// do not clip left/right (allow partial glyphs to dangle into left/right margins)
+			lvRect clip(0, textRc.top, drawbuf.GetWidth(), textRc.bottom);
+			drawbuf.SetClipRect(&clip);
+		}
         int cover_height = 0;
 		if (m_pages.length() > 0 && (m_pages[0]->flags & RN_PAGE_TYPE_COVER))
 			cover_height = m_pages[0]->height;
 		if (position < cover_height) {
 			lvRect rc;
-			drawbuf.GetClipRect(&rc);
-			rc.top -= position;
-			rc.bottom -= position;
-			rc.top += m_pageMargins.top;
-			rc.bottom -= m_pageMargins.bottom;
-			rc.left += m_pageMargins.left;
-			rc.right -= m_pageMargins.right;
+			if (!m_status_header_in_scroll_mode) {
+				drawbuf.GetClipRect(&rc);
+				rc.top -= position;
+				rc.bottom -= position;
+				rc.top += m_pageMargins.top;
+				rc.bottom -= m_pageMargins.bottom;
+			} else {
+				// cover occupies document rows [0, cover_height), shown in the text area
+				rc.top = textRc.top - position;
+				rc.bottom = rc.top + cover_height;
+			}
+			rc.left = m_pageMargins.left;
+			rc.right = drawbuf.GetWidth() - m_pageMargins.right;
 			drawCoverTo(&drawbuf, rc);
 		}
 		if (!m_status_header_in_scroll_mode) {
@@ -3003,36 +3088,18 @@ void LVDocView::Draw(LVDrawBuf & drawbuf, int position, int page, bool rotate, b
 						 drawbuf.GetHeight(), // page_height
 						 &m_markRanges, &m_bmkRanges);
 		} else {
-			int curPage = m_pages.FindNearestPage(position, 0);
-			int totalPages = m_pages.length();
-
-			lvRect info;
-			getPageHeaderRectangle(curPage, info);
-			drawPageHeader(&drawbuf, info, curPage, m_pageHeaderInfo, totalPages);
-
-			int top = m_pageMargins.top
-					  + (PAGE_HEADER_POS_TOP == m_pageHeaderPos ? info.height() : 0);
-			int left = m_pageMargins.left;
-
-			int contentWidth = drawbuf.GetWidth()
-							   - left
-							   - m_pageMargins.right;
-			int contentHeight = drawbuf.GetHeight()
-								- top
-								- m_pageMargins.bottom;
-
-			lvRect clip;
-			clip.top = top;
-			clip.bottom = top + contentHeight;
-			//do not clip left/right
-			//  (ignore left/right margins, allow partial glyphs to dangle)
-			clip.left = 0;
-			clip.right = drawbuf.GetWidth();
-
+			// text is drawn only in the text area (between page header and top/bottom margins)
+			lvRect clip(0, textRc.top, drawbuf.GetWidth(), textRc.bottom);
 			drawbuf.SetClipRect(&clip);
-
-			DrawDocument(drawbuf, m_doc->getRootNode(), left, top, contentWidth,
-						 contentHeight, 0, -position, m_dy, &m_markRanges, &m_bmkRanges);
+			DrawDocument(drawbuf, m_doc->getRootNode(),
+						 m_pageMargins.left,  // x0
+						 textRc.top,          // y0
+						 drawbuf.GetWidth() - m_pageMargins.left - m_pageMargins.right, // dx
+						 textRc.height(),     // dy
+						 0,                   // doc_x
+						 -position,           // doc_y
+						 textRc.height(),     // page_height
+						 &m_markRanges, &m_bmkRanges);
 		}
 	} else {
 		int pc = getVisiblePageCount();
@@ -3075,12 +3142,10 @@ bool LVDocView::windowToDocPoint(lvPoint & pt) {
 #endif
 	if (getViewMode() == DVM_SCROLL) {
 		// SCROLL mode
-		if (!m_status_header_in_scroll_mode) {
-			pt.y += _pos;
-		} else {
-			int headerHeight = (PAGE_HEADER_POS_TOP == m_pageHeaderPos) ? getPageHeaderHeight() : 0;
-			pt.y += _pos + m_pageMargins.top + headerHeight;
-		}
+		// document row Y is drawn at window row textRc.top + Y - _pos (see Draw())
+		lvRect textRc;
+		getScrollModeTextRect(textRc);
+		pt.y += _pos - textRc.top;
 		pt.x -= m_pageMargins.left;
 		return true;
 	} else {
@@ -3128,12 +3193,9 @@ bool LVDocView::docToWindowPoint(lvPoint & pt, bool isRectBottom, bool fitToPage
 	// TODO: implement coordinate conversion here
 	if (getViewMode() == DVM_SCROLL) {
 		// SCROLL mode
-		if (!m_status_header_in_scroll_mode) {
-			pt.y -= _pos;
-		} else {
-			int headerHeight = (PAGE_HEADER_POS_TOP == m_pageHeaderPos) ? getPageHeaderHeight() : 0;
-			pt.y -= _pos + m_pageMargins.top + headerHeight;
-		}
+		lvRect textRc;
+		getScrollModeTextRect(textRc);
+		pt.y += textRc.top - _pos;
 		pt.x += m_pageMargins.left;
 		return true;
 	} else {
@@ -3304,7 +3366,7 @@ LVRef<ldomXRange> LVDocView::getPageDocumentRange(int pageIndex) {
     if (isScrollMode()) {
         // SCROLL mode
         start_y = _pos;
-        end_y = _pos + m_dy;
+        end_y = _pos + getScrollModeTextHeight();
         int fh = GetFullHeight();
         if (end_y >= fh)
             end_y = fh - 1;
@@ -3350,7 +3412,8 @@ LVRef<ldomXRange> LVDocView::getPageDocumentRange(int pageIndex) {
         // printf("  start (%d=%d): %s\n", start_h, start_y + start_h, UnicodeToLocal(start.toString()).c_str());
         if (!start.isNull()) {
             // Check what we got is really in current page
-            lvPoint pt = start.toPoint();
+            // (extended: account for the vertical padding of the text block)
+            lvPoint pt = start.toPoint(true);
             // printf("start pt.y %d start_y %d end_y %d\n", pt.y, start_y, end_y);
             if (pt.y >= start_y && pt.y <= end_y)
                 break; // we found our start of page xpointer
@@ -3363,7 +3426,7 @@ LVRef<ldomXRange> LVDocView::getPageDocumentRange(int pageIndex) {
         // printf("  end (%d=%d): %s\n", end_h, start_y + end_h, UnicodeToLocal(end.toString()).c_str());
         if (!end.isNull()) {
             // Check what we got is really in current page
-            lvPoint pt = end.toPoint();
+            lvPoint pt = end.toPoint(true);
             // printf("end pt.y %d start_y %d end_y %d\n", pt.y, start_y, end_y);
             if (pt.y >= start_y && pt.y <= end_y)
                 break; // we found our end of page xpointer
@@ -4741,7 +4804,7 @@ bool LVDocView::LoadDocument(const lChar32 * fname, bool metadataOnly) {
 		}
 		// loading document
 		if (loadDocumentInt(stream, metadataOnly)) {
-			m_filename = lString32(fname);
+            m_filename = LVGetAbsolutePath(lString32(fname));
 			m_stream.Clear();
 			if(convertBookmarks) {
 				record->convertBookmarks(m_doc, newDOMVersion);
@@ -4803,7 +4866,7 @@ bool LVDocView::LoadDocument(const lChar32 * fname, bool metadataOnly) {
 	}
 
 	if (loadDocumentInt(stream, metadataOnly)) {
-		m_filename = lString32(fname);
+        m_filename = LVGetAbsolutePath(lString32(fname));
 		m_stream.Clear();
 		if(convertBookmarks) {
 			record->convertBookmarks(m_doc, newDOMVersion);
@@ -4899,7 +4962,7 @@ bool LVDocView::LoadDocument( LVStreamRef stream, const lChar32 * contentPath, b
 	}
 
 	if (loadDocumentInt(stream, metadataOnly)) {
-		m_filename = lString32(contentPath);
+		m_filename = LVGetAbsolutePath(lString32(contentPath));
 		if(convertBookmarks) {
 			record->convertBookmarks(m_doc, newDOMVersion);
 			m_props->setInt(PROP_REQUESTED_DOM_VERSION, newDOMVersion);
@@ -5280,6 +5343,41 @@ bool LVDocView::loadDocumentInt(LVStreamRef stream, bool metadataOnly) {
         }
 #endif
 
+#if USE_MD4C == 1
+        {
+            lString32 mdFileName = m_doc_props->getStringDef(DOC_PROP_FILE_NAME, "");
+            if (DetectMarkdownFormat(m_stream, mdFileName)) {
+                CRLog::info("Markdown format detected");
+                createEmptyDocument();
+                m_doc->setProps(m_doc_props);
+                setRenderProps(0, 0);
+                setDocFormat(doc_format_md);
+                if (m_callback)
+                    m_callback->OnLoadFileFormatDetected(doc_format_md);
+                updateDocStyleSheet();
+                bool res = ImportMarkdownDocument(m_stream, mdFileName, m_doc, m_callback, this);
+                if (!res) {
+                    setDocFormat(doc_format_none);
+                    createDefaultDocument(cs32("ERROR: Error reading Markdown format"), cs32("Cannot open document"));
+                    if (m_callback) {
+                        m_callback->OnLoadFileError(cs32("Error reading Markdown document"));
+                    }
+                    return false;
+                } else {
+                    setRenderProps(0, 0);
+                    REQUEST_RENDER("loadDocument")
+                    if (m_callback) {
+                        m_callback->OnLoadFileEnd();
+                        //m_doc->compact();
+                        m_doc->dumpStatistics();
+                    }
+                    m_arc = m_doc->getContainer();
+                    return true;
+                }
+            }
+        }
+#endif
+
 		bool repeat_recursively = false;
         m_arc = LVOpenArchieve( m_stream );
 		if (!m_arc.isNull())
@@ -5457,8 +5555,12 @@ const lChar32 * getDocFormatName(doc_format_t fmt) {
 		return U"DOC";
 	case doc_format_docx:
 		return U"DOCX";
+	case doc_format_pdb:
+		return U"PDB";
     case doc_format_odt:
         return U"OpenDocument (ODT)";
+    case doc_format_md:
+        return U"Markdown";
 	default:
 		return U"Unknown format";
 	}
@@ -5616,6 +5718,10 @@ bool LVDocView::ParseDocument() {
 		CRLog::info("Cannot get document from cache, parsing...");
 	}
 
+	// Note: createDefaultDocument() must not be called while the writers below
+	// are alive (they reference the old m_doc): use-after-free in their destructors.
+	bool failed = false;
+	lString32 failReason;
 	{
         ldomDocumentWriter writer(m_doc);
         ldomDocumentWriterFilter writerFilter(m_doc, false, HTML_AUTOCLOSE_TABLE);
@@ -5703,99 +5809,106 @@ bool LVDocView::ParseDocument() {
         // unknown format (never reached)
         if (!parser) {
             setDocFormat( doc_format_none);
-            createDefaultDocument(cs32("ERROR: Unknown document format"),
-                    cs32("Cannot open document"));
+            failed = true;
+            failReason = cs32("ERROR: Unknown document format");
             if (m_callback) {
                 m_callback->OnLoadFileError(
                         cs32("Unknown document format"));
             }
-            return false;
         }
 
-		if (m_callback) {
-			m_callback->OnLoadFileFormatDetected(getDocFormat());
-		}
-        updateDocStyleSheet();
-		setRenderProps(0, 0);
+        if (!failed) {
 
-		// set stylesheet
-		//m_doc->getStyleSheet()->clear();
-		//m_doc->getStyleSheet()->parse(m_stylesheet.c_str());
-		//m_doc->setStyleSheet( m_stylesheet.c_str(), true );
+    		if (m_callback) {
+    			m_callback->OnLoadFileFormatDetected(getDocFormat());
+    		}
+            updateDocStyleSheet();
+    		setRenderProps(0, 0);
 
-		// parse
-		parser->setProgressCallback(m_callback);
-		if (!parser->Parse()) {
-			delete parser;
-			if (m_callback) {
-                m_callback->OnLoadFileError(cs32("Bad document format"));
-			}
-            createDefaultDocument(cs32("ERROR: Bad document format"),
-                    cs32("Cannot open document"));
-			return false;
-		}
-		delete parser;
-		_pos = 0;
-		_page = 0;
+    		// set stylesheet
+    		//m_doc->getStyleSheet()->clear();
+    		//m_doc->getStyleSheet()->parse(m_stylesheet.c_str());
+    		//m_doc->setStyleSheet( m_stylesheet.c_str(), true );
 
-		//m_doc->compact();
-		m_doc->dumpStatistics();
-
-		if (m_doc_format == doc_format_html) {
-			static lUInt16 path[] = { el_html, el_head, el_title, 0 };
-			ldomNode * el = NULL;
-			ldomNode * rootNode = m_doc->getRootNode();
-			if (rootNode)
-				el = rootNode->findChildElement(path);
-			if (el != NULL) {
-                lString32 s = el->getText(U' ', 1024);
-				if (!s.empty()) {
-					m_doc_props->setString(DOC_PROP_TITLE, s);
-				}
-			}
-		}
-
-		//        lString32 docstyle = m_doc->createXPointer(U"/FictionBook/stylesheet").getText();
-		//        if ( !docstyle.empty() && m_doc->getDocFlag(DOC_FLAG_ENABLE_INTERNAL_STYLES) ) {
-		//            //m_doc->getStyleSheet()->parse(UnicodeToUtf8(docstyle).c_str());
-		//            m_doc->setStyleSheet( UnicodeToUtf8(docstyle).c_str(), false );
-		//        }
-
-#ifdef SAVE_COPY_OF_LOADED_DOCUMENT //def _DEBUG
-		LVStreamRef ostream = LVOpenFileStream( "test_save_source.xml", LVOM_WRITE );
-		m_doc->saveToStream( ostream, "utf-16" );
-#endif
-#if 0
-		{
-			LVStreamRef ostream = LVOpenFileStream( "test_save.fb2", LVOM_WRITE );
-			m_doc->saveToStream( ostream, "utf-16" );
-			m_doc->getRootNode()->recurseElements( SaveBase64Objects );
-		}
-#endif
-
-		//m_doc->getProps()->clear();
-		if (m_doc_props->getStringDef(DOC_PROP_TITLE, "").empty()) {
-			m_doc_props->setString(DOC_PROP_AUTHORS, extractDocAuthors(m_doc));
-			m_doc_props->setString(DOC_PROP_AUTHORS_SHORT, extractDocAuthors2(m_doc, lString32::empty_str, -1));
-			m_doc_props->setString(DOC_PROP_AUTHORS_ADD_INFO, extractDocAuthorsAddInfo(m_doc));
-			m_doc_props->setString(DOC_PROP_TITLE, extractDocTitle(m_doc));
-			if (txt_autodet_lang.length() > 0)      // true only for doc_format_txt
-				m_doc_props->setString(DOC_PROP_LANGUAGE, txt_autodet_lang);
-			else
-				m_doc_props->setString(DOC_PROP_LANGUAGE, extractDocLanguage(m_doc));
-			m_doc_props->setString(DOC_PROP_KEYWORDS, extractDocKeywords(m_doc));
-			m_doc_props->setString(DOC_PROP_DESCRIPTION, extractDocDescription(m_doc));
-			/* EPUB returns seriesNumber as a string, which can hold numbers with decimal: do the same
-            int seriesNumber = -1;
-            lString32 seriesName = extractDocSeries(m_doc, &seriesNumber);
-            m_doc_props->setString(DOC_PROP_SERIES_NAME, seriesName);
-            m_doc_props->setString(DOC_PROP_SERIES_NUMBER, seriesNumber>0 ? lString32::itoa(seriesNumber) :lString32::empty_str);
-            */
-			lString32 seriesNumber;
-			lString32 seriesName = extractDocSeriesAndNumber(m_doc, seriesNumber);
-			m_doc_props->setString(DOC_PROP_SERIES_NAME, seriesName);
-			m_doc_props->setString(DOC_PROP_SERIES_NUMBER, seriesNumber);
+    		// parse
+    		parser->setProgressCallback(m_callback);
+    		if (!parser->Parse()) {
+    			if (m_callback) {
+                    m_callback->OnLoadFileError(cs32("Bad document format"));
+    			}
+                failed = true;
+                failReason = cs32("ERROR: Bad document format");
+    		}
+    		delete parser;
         }
+
+        if (!failed) {
+    		_pos = 0;
+    		_page = 0;
+
+    		//m_doc->compact();
+    		m_doc->dumpStatistics();
+
+    		if (m_doc_format == doc_format_html) {
+    			static lUInt16 path[] = { el_html, el_head, el_title, 0 };
+    			ldomNode * el = NULL;
+    			ldomNode * rootNode = m_doc->getRootNode();
+    			if (rootNode)
+    				el = rootNode->findChildElement(path);
+    			if (el != NULL) {
+                    lString32 s = el->getText(U' ', 1024);
+    				if (!s.empty()) {
+    					m_doc_props->setString(DOC_PROP_TITLE, s);
+    				}
+    			}
+    		}
+
+    		//        lString32 docstyle = m_doc->createXPointer(U"/FictionBook/stylesheet").getText();
+    		//        if ( !docstyle.empty() && m_doc->getDocFlag(DOC_FLAG_ENABLE_INTERNAL_STYLES) ) {
+    		//            //m_doc->getStyleSheet()->parse(UnicodeToUtf8(docstyle).c_str());
+    		//            m_doc->setStyleSheet( UnicodeToUtf8(docstyle).c_str(), false );
+    		//        }
+
+    #ifdef SAVE_COPY_OF_LOADED_DOCUMENT //def _DEBUG
+    		LVStreamRef ostream = LVOpenFileStream( "test_save_source.xml", LVOM_WRITE );
+    		m_doc->saveToStream( ostream, "utf-16" );
+    #endif
+    #if 0
+    		{
+    			LVStreamRef ostream = LVOpenFileStream( "test_save.fb2", LVOM_WRITE );
+    			m_doc->saveToStream( ostream, "utf-16" );
+    			m_doc->getRootNode()->recurseElements( SaveBase64Objects );
+    		}
+    #endif
+
+    		//m_doc->getProps()->clear();
+    		if (m_doc_props->getStringDef(DOC_PROP_TITLE, "").empty()) {
+    			m_doc_props->setString(DOC_PROP_AUTHORS, extractDocAuthors(m_doc));
+    			m_doc_props->setString(DOC_PROP_AUTHORS_SHORT, extractDocAuthors2(m_doc, lString32::empty_str, -1));
+    			m_doc_props->setString(DOC_PROP_AUTHORS_ADD_INFO, extractDocAuthorsAddInfo(m_doc));
+    			m_doc_props->setString(DOC_PROP_TITLE, extractDocTitle(m_doc));
+    			if (txt_autodet_lang.length() > 0)      // true only for doc_format_txt
+    				m_doc_props->setString(DOC_PROP_LANGUAGE, txt_autodet_lang);
+    			else
+    				m_doc_props->setString(DOC_PROP_LANGUAGE, extractDocLanguage(m_doc));
+    			m_doc_props->setString(DOC_PROP_KEYWORDS, extractDocKeywords(m_doc));
+    			m_doc_props->setString(DOC_PROP_DESCRIPTION, extractDocDescription(m_doc));
+    			/* EPUB returns seriesNumber as a string, which can hold numbers with decimal: do the same
+                int seriesNumber = -1;
+                lString32 seriesName = extractDocSeries(m_doc, &seriesNumber);
+                m_doc_props->setString(DOC_PROP_SERIES_NAME, seriesName);
+                m_doc_props->setString(DOC_PROP_SERIES_NUMBER, seriesNumber>0 ? lString32::itoa(seriesNumber) :lString32::empty_str);
+                */
+    			lString32 seriesNumber;
+    			lString32 seriesName = extractDocSeriesAndNumber(m_doc, seriesNumber);
+    			m_doc_props->setString(DOC_PROP_SERIES_NAME, seriesName);
+    			m_doc_props->setString(DOC_PROP_SERIES_NUMBER, seriesNumber);
+            }
+        }
+	}
+	if (failed) {
+		createDefaultDocument(failReason, cs32("Cannot open document"));
+		return false;
 	}
 	//m_doc->persist();
 
@@ -5902,7 +6015,7 @@ ldomXPointer LVDocView::getCurrentPageMiddleParagraph() {
 	if (getViewMode() == DVM_SCROLL) {
 		// SCROLL mode
 		int starty = _pos;
-		int endy = _pos + m_dy;
+		int endy = _pos + getScrollModeTextHeight();
 		int fh = GetFullHeight();
 		if (endy >= fh)
 			endy = fh - 1;
@@ -6400,7 +6513,7 @@ int LVDocView::getNextPageOffset() {
 	LVLock lock(getMutex());
 	checkPos();
 	if (isScrollMode()) {
-		return GetPos() + m_dy;
+		return GetPos() + getScrollModeTextHeight();
 	} else {
 		int p = getCurPage() + getVisiblePageCount();
 		if (p < m_pages.length())
@@ -6416,7 +6529,7 @@ int LVDocView::getPrevPageOffset() {
 	LVLock lock(getMutex());
 	checkPos();
 	if (m_view_mode == DVM_SCROLL) {
-		return GetPos() - m_dy;
+		return GetPos() - getScrollModeTextHeight();
 	} else {
 		int p = getCurPage();
 		p -= getVisiblePageCount();
@@ -6864,14 +6977,18 @@ int LVDocView::doCommand(LVDocCmd cmd, int param) {
         break;
     case DCMD_SET_REQUESTED_DOM_VERSION:
         CRLog::trace("DCMD_SET_REQUESTED_DOM_VERSION(%d)", param);
-        m_props->setInt(PROP_REQUESTED_DOM_VERSION, param);
-        getDocument()->setDOMVersionRequested(param);
+        // Not only changes the PROP_REQUESTED_DOM_VERSION property, but also applies
+        //  related properties if there is a switch to legacy rendering or vice versa
+        //  (embedded langs, hyphenations)
+        propApply(cs8(PROP_REQUESTED_DOM_VERSION), lString32::itoa(param));
         REQUEST_RENDER("doCommand-set requested dom version")
         break;
     case DCMD_RENDER_BLOCK_RENDERING_FLAGS:
         CRLog::trace("DCMD_RENDER_BLOCK_RENDERING_FLAGS(%d)", param);
-        m_props->setInt(PROP_RENDER_BLOCK_RENDERING_FLAGS, param);
-        getDocument()->setRenderBlockRenderingFlags(param);
+        // Not only changes the PROP_RENDER_BLOCK_RENDERING_FLAGS property, but also applies
+        //  related properties if there is a switch to legacy rendering or vice versa
+        //  (embedded langs, hyphenations)
+        propApply(cs8(PROP_RENDER_BLOCK_RENDERING_FLAGS), lString32::itoa(param));
         REQUEST_RENDER("doCommand-set block rendering flags")
         break;
     case DCMD_REQUEST_RENDER:
@@ -7097,6 +7214,45 @@ int LVDocView::doCommand(LVDocCmd cmd, int param) {
 	return 1;
 }
 
+// Moves to the beginning of the next sentence. Unlike ldomXPointerEx::nextSentenceStart(),
+// doesn't require the end of the current sentence to be found first, so it also works for
+// sentences not terminated by punctuation (list items, headings): the start of the next
+// block is a sentence start.
+static bool selectionBoundToNextSentenceStart(ldomXPointerEx & ptr)
+{
+    ldomXPointerEx pos(ptr);
+    for (;;) {
+        if (!pos.nextVisibleWordStartInSentence(false))
+            return false;
+        if (pos.isSentenceStart()) {
+            ptr = pos;
+            return true;
+        }
+    }
+}
+
+// Moves selection end to the end of the current sentence, or, if it is already there,
+// to the end of the next one. A sentence not terminated by punctuation ends with its block.
+// (Selection end is not left at the start of the next sentence: an end at the start
+// of a block would be normalized back to the end of the previous block.)
+static bool selectionEndToNextSentenceEnd(ldomXPointerEx & ptr)
+{
+    ldomXPointerEx pos(ptr);
+    // thisSentenceEnd() fails for not terminated sentences, but then
+    // leaves the pointer at the end of the last word of the block
+    pos.thisSentenceEnd();
+    if (pos.compare(ptr) > 0) {
+        ptr = pos;
+        return true;
+    }
+    pos = ptr;
+    if (!selectionBoundToNextSentenceStart(pos))
+        return false;
+    pos.thisSentenceEnd();
+    ptr = pos;
+    return true;
+}
+
 int LVDocView::onSelectionCommand( int cmd, int param )
 {
     CHECK_RENDER("onSelectionCommand()")
@@ -7108,10 +7264,17 @@ int LVDocView::onSelectionCommand( int cmd, int param )
     ldomXPointerEx pos( getBookmark() );
     ldomXRangeList & sel = getDocument()->getSelections();
     ldomXRange currSel;
-    if ( sel.length()>0 )
+    if (!sel.empty())
         currSel = *sel[0];
     bool moved = false;
-    bool makeSelStartVisible = true; // true: start, false: end
+    // param may be negative (moving bound backward): the flag is carried by the absolute value,
+    // masking it out of a negative number would turn e.g. -1 into -524289
+    int absParam = param < 0 ? -param : param;
+    bool dontScrollToSelection = (absParam & DCMD_SELECT_FLAG_DONT_CHANGE_POS) != 0;
+    absParam &= ~DCMD_SELECT_FLAG_DONT_CHANGE_POS;
+    param = param < 0 ? -absParam : absParam;
+    bool makeSelStartVisible = !dontScrollToSelection;
+    bool makeSelEndVisible = false;
     if ( !currSel.isNull() && cmd == DCMD_SELECT_FIRST_SENTENCE
             && !pageRange->isInside(currSel.getStart())
             && !pageRange->isInside(currSel.getEnd())
@@ -7138,9 +7301,11 @@ int LVDocView::onSelectionCommand( int cmd, int param )
         }
     }
     if (cmd==DCMD_SELECT_MOVE_LEFT_BOUND_BY_WORDS || cmd==DCMD_SELECT_MOVE_RIGHT_BOUND_BY_WORDS) {
-        if (cmd==DCMD_SELECT_MOVE_RIGHT_BOUND_BY_WORDS)
+        if (cmd == DCMD_SELECT_MOVE_RIGHT_BOUND_BY_WORDS) {
             makeSelStartVisible = false;
-        int dir = param>0 ? 1 : -1;
+            makeSelEndVisible = !dontScrollToSelection;
+        }
+        int dir = param > 0 ? 1 : -1;
         int distance = param>0 ? param : -param;
         CRLog::debug("Changing selection by words: bound=%s dir=%d distance=%d", (cmd==DCMD_SELECT_MOVE_LEFT_BOUND_BY_WORDS?"left":"right"), dir, distance);
         bool res;
@@ -7148,7 +7313,7 @@ int LVDocView::onSelectionCommand( int cmd, int param )
             // DCMD_SELECT_MOVE_LEFT_BOUND_BY_WORDS
             if (distance == 999) {
 				if (dir > 0) {
-					res = currSel.getStart().nextSentenceStart();
+					res = selectionBoundToNextSentenceStart(currSel.getStart());
 				} else {
 					res = currSel.getStart().prevSentenceStart();
 				}
@@ -7170,7 +7335,7 @@ int LVDocView::onSelectionCommand( int cmd, int param )
         } else {
 			if (distance == 999) {
 				if (dir > 0) {
-					res = currSel.getEnd().nextSentenceStart();
+					res = selectionEndToNextSentenceEnd(currSel.getEnd());
 				} else {
 					res = currSel.getEnd().prevSentenceStart();
 				}
@@ -7247,7 +7412,7 @@ int LVDocView::onSelectionCommand( int cmd, int param )
                 SetPos(startPoint.y);
         }
         //goToBookmark(currSel.getStart());
-    } else {
+    } else if (makeSelEndVisible) {
         // make end of selection visible
         if (isScrollMode()) {
             if (endPoint.y > y0 + h * 3/4 - m_font_size * 2)
@@ -7402,7 +7567,12 @@ void LVDocView::propsUpdateDefaults(CRPropRef props) {
 	lString8 defFontFace;
 	static const char * goodFonts[] = { "DejaVu Sans", "FreeSans",
 										"Noto Sans", "Liberation Sans", "Arial", "Verdana", NULL };
-	static const char * fallbackFonts = "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; Noto Sans Arabic UI; Noto Sans Devanagari UI; FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS";
+	static const char * fallbackFonts = "Noto Color Emoji; Droid Sans Fallback; Noto Sans CJK SC; "
+		"Noto Naskh Arabic; Noto Sans Arabic UI; Noto Sans Hebrew; Noto Sans Devanagari UI; Noto Sans Thai; "
+		"Noto Sans Armenian; Noto Sans Georgian; Noto Sans Ethiopic; Noto Sans Bengali; Noto Sans Tamil; "
+		"Noto Sans Telugu; Noto Sans Kannada; Noto Sans Malayalam; Noto Sans Gujarati; Noto Sans Gurmukhi; "
+		"Noto Sans Oriya; Noto Sans Sinhala; Noto Sans Khmer; Noto Sans Lao; Noto Sans Myanmar; Noto Serif Tibetan; "
+		"FreeSans; FreeSerif; Noto Serif; Noto Sans; Arial Unicode MS";
 	for (int i = 0; goodFonts[i]; i++) {
 		if (list.contains(lString32(goodFonts[i]))) {
 			defFontFace = lString8(goodFonts[i]);
@@ -7449,7 +7619,7 @@ void LVDocView::propsUpdateDefaults(CRPropRef props) {
     props->setBoolDef(PROP_TXT_OPTION_PREFORMATTED, false);
 #endif
 	props->limitValueMinMax(PROP_FONT_HINTING, 0, 2, 0);
-	props->limitValueMinMax(PROP_FONT_CHAR_SPACE_COMPRESS, 0, 15, 0);
+	props->limitValueMinMax(PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT, 0, 30, 0);
 	props->limitValueMinMax(PROP_FONT_SHAPING, 0, 2, 1);
 	props->limitValueMinMax(PROP_LANDSCAPE_PAGES, 1, 4, 2);
 	props->setBoolDef(PROP_PAGE_VIEW_MODE, true);
@@ -7476,6 +7646,7 @@ void LVDocView::propsUpdateDefaults(CRPropRef props) {
 	props->setBoolDef(PROP_STATUS_CHAPTER_MARKS, true);
 	props->setBoolDef(PROP_SHOW_TIME_LEFT, true);
 	props->setBoolDef(PROP_SHOW_TIME_LEFT_TO_CHAPTER, true);
+    props->setBoolDef(PROP_SHOW_CHAPTER_TITLE, false);
 
 	static int margin_options[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 20, 23, 25, 28, 30, 35, 40, 45, 50, 55,
 								   60, 70, 80, 90, 100, 110, 120, 130, 150, 200, 300};
@@ -7536,11 +7707,12 @@ void LVDocView::propsUpdateDefaults(CRPropRef props) {
 
 void LVDocView::setStatusMode(int pos, bool showClock, bool showTitle,
         bool showBattery, bool showChapterMarks, bool showPercent, bool showPageNumber, bool showPageCount, bool showPagesToChapter,
-			bool showTimeLeft, bool showTimeLeftToChapter) {
-	CRLog::debug("LVDocView::setStatusMode(%d, %s %s %s %s %s %s)", pos,
+			bool showTimeLeft, bool showTimeLeftToChapter, bool showChapterTitle) {
+	CRLog::debug("LVDocView::setStatusMode(%d, %s %s %s %s %s %s %s)", pos,
 			showClock ? "clock" : "", showTitle ? "title" : "",
 			showBattery ? "battery" : "", showChapterMarks ? "marks" : "",
-			showTimeLeft ? "timeLeft" : "", showTimeLeftToChapter ? "timeLeftToChapter" : "");
+			showTimeLeft ? "timeLeft" : "", showTimeLeftToChapter ? "timeLeftToChapter" : "",
+            showChapterTitle ? "showChapterTitle" : "");
     setPageHeaderPosition(pos);
     setPageHeaderInfo(
         (showPageNumber ? PGHDR_PAGE_NUMBER : 0)
@@ -7554,6 +7726,7 @@ void LVDocView::setStatusMode(int pos, bool showClock, bool showTitle,
 		| (showPagesToChapter ? PGHDR_PAGES_TO_CHAPTER : 0)
 		| (showTimeLeft ? PGHDR_TIME_LEFT : 0)
 	    | (showTimeLeftToChapter ? PGHDR_TIME_LEFT_TO_CHAPTER : 0)
+        | (showChapterTitle ? PGHDR_CHAPTER_TITLE : 0)
     );
 }
 
@@ -7604,11 +7777,11 @@ CRPropRef LVDocView::propsApply(CRPropRef props) {
                     // requestRender() does m_doc->clearRendBlockCache(), which is needed
                     // on hinting mode change
             }
-        } else if (name == PROP_FONT_CHAR_SPACE_COMPRESS) {
-			int compv = props->getIntDef(PROP_FONT_CHAR_SPACE_COMPRESS, 0);
+        } else if (name == PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT) {
+			int compv = props->getIntDef(PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT, 0);
 			fontMan->SetCharSpaceCompress(compv);
 			REQUEST_RENDER("propsApply - font char compress")
-		} else if (name == PROP_HIGHLIGHT_SELECTION_COLOR || name == PROP_HIGHLIGHT_BOOKMARK_COLOR_COMMENT || name == PROP_HIGHLIGHT_BOOKMARK_COLOR_COMMENT) {
+		} else if (name == PROP_HIGHLIGHT_SELECTION_COLOR || name == PROP_HIGHLIGHT_BOOKMARK_COLOR_COMMENT || name == PROP_HIGHLIGHT_BOOKMARK_COLOR_CORRECTION) {
             REQUEST_RENDER("propsApply - highlight")
         } else if (name == PROP_LANDSCAPE_PAGES) {
             int pages = props->getIntDef(PROP_LANDSCAPE_PAGES, 2);
@@ -7713,6 +7886,26 @@ CRPropRef LVDocView::propsApply(CRPropRef props) {
             if ( UnicodeToUtf8(value) != oldFaces ) {
                 REQUEST_RENDER("propsApply  fallback font faces")
             }
+        } else if (name == PROP_GENERIC_SERIF_FONT_FACE) {
+            if (setGenericFontFamilyFace(css_ff_serif, UnicodeToUtf8(value))) {
+                REQUEST_RENDER("propsApply  generic serif font face")
+            }
+        } else if (name == PROP_GENERIC_SANS_SERIF_FONT_FACE) {
+            if (setGenericFontFamilyFace(css_ff_sans_serif, UnicodeToUtf8(value))) {
+                REQUEST_RENDER("propsApply  generic sans-serif font face")
+            }
+        } else if (name == PROP_GENERIC_CURSIVE_FONT_FACE) {
+            if (setGenericFontFamilyFace(css_ff_cursive, UnicodeToUtf8(value))) {
+                REQUEST_RENDER("propsApply  generic cursive font face")
+            }
+        } else if (name == PROP_GENERIC_FANTASY_FONT_FACE) {
+            if (setGenericFontFamilyFace(css_ff_fantasy, UnicodeToUtf8(value))) {
+                REQUEST_RENDER("propsApply  generic fantasy font face")
+            }
+        } else if (name == PROP_GENERIC_MONOSPACE_FONT_FACE) {
+            if (setGenericFontFamilyFace(css_ff_monospace, UnicodeToUtf8(value))) {
+                REQUEST_RENDER("propsApply  generic monospace font face")
+            }
         } else if (name == PROP_STATUS_FONT_FACE) {
             setStatusFontFace(UnicodeToUtf8(value));
         } else if (name == PROP_STATUS_LINE || name == PROP_SHOW_TIME
@@ -7722,6 +7915,7 @@ CRPropRef LVDocView::propsApply(CRPropRef props) {
 				   || name == PROP_SHOW_PAGES_TO_CHAPTER
                    || name == PROP_SHOW_TIME_LEFT
 				   || name == PROP_SHOW_TIME_LEFT_TO_CHAPTER
+                   || name == PROP_SHOW_CHAPTER_TITLE
 				   ) {
             m_props->setString(name.c_str(), value);
             setStatusMode(m_props->getIntDef(PROP_STATUS_LINE, 1),
@@ -7734,7 +7928,8 @@ CRPropRef LVDocView::propsApply(CRPropRef props) {
                           m_props->getBoolDef(PROP_SHOW_PAGE_COUNT, true),
 						  m_props->getBoolDef(PROP_SHOW_PAGES_TO_CHAPTER, true),
                           m_props->getBoolDef(PROP_SHOW_TIME_LEFT, true),
-						  m_props->getBoolDef(PROP_SHOW_TIME_LEFT_TO_CHAPTER, true)
+						  m_props->getBoolDef(PROP_SHOW_TIME_LEFT_TO_CHAPTER, true),
+                          m_props->getBoolDef(PROP_SHOW_CHAPTER_TITLE, false)
                           );
             //} else if ( name==PROP_BOOKMARK_ICONS ) {
             //    enableBookmarkIcons( value==U"1" );

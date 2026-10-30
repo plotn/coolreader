@@ -85,6 +85,8 @@
     int imageCount;
     java.lang.String pageText;
     int pagesLeftToChapter;
+    int scrollTextTop;
+    int scrollTextHeight;
 }
 
 -keep class org.coolreader.crengine.ImageInfo {
@@ -220,6 +222,17 @@
 -dontwarn org.ietf.jgss.GSSManager
 -dontwarn org.ietf.jgss.GSSName
 -dontwarn org.ietf.jgss.Oid
+# OpenDocument.jar: optional SVM->SVG image converter, not bundled
+-dontwarn at.stefl.svm.tosvg.SVGTranslator
+# desktop-only / optional APIs referenced by OpenDocument.jar and onyx SDK dependencies (absent on Android)
+-dontwarn java.awt.**
+-dontwarn javax.swing.**
+-dontwarn java.beans.**
+-dontwarn javax.lang.model.**
+-dontwarn org.joda.convert.**
+-dontwarn org.jspecify.annotations.**
+-dontwarn org.slf4j.impl.**
+-dontwarn org.w3c.dom.bootstrap.DOMImplementationRegistry
 
 # Don't obfuscate anything to make the bug report more readable.
 -dontobfuscate

@@ -13,6 +13,10 @@ public class PositionProperties {
 	public int imageCount;
 	public String pageText;
 	public int pagesLeftToChapter;
+	// scroll mode: window area where document text is drawn (without page header and margins, when
+	// the header is shown in scroll mode; else the whole window). Set by native code.
+	public int scrollTextTop;
+	public int scrollTextHeight;
 	
 	
 	public PositionProperties(PositionProperties v) {
@@ -27,6 +31,13 @@ public class PositionProperties {
 		charCount = v.charCount;
 		imageCount = v.imageCount;
 		pagesLeftToChapter = v.pagesLeftToChapter;
+		scrollTextTop = v.scrollTextTop;
+		scrollTextHeight = v.scrollTextHeight;
+	}
+
+	/// scroll mode: height of the visible document part
+	public int getScrollTextHeight() {
+		return scrollTextHeight > 0 ? scrollTextHeight : pageHeight;
 	}
 
 	public PositionProperties() {
@@ -34,9 +45,10 @@ public class PositionProperties {
 	}
 	
 	public int getPercent() {
-		if (fullHeight - pageHeight <= 0)
+		int visibleHeight = pageMode == 0 ? getScrollTextHeight() : pageHeight;
+		if (fullHeight - visibleHeight <= 0)
 			return 0;
-		int p = 10000 * y / (fullHeight - pageHeight);
+		int p = 10000 * y / (fullHeight - visibleHeight);
 		if (p < 0)
 			p = 0;
 		if (p > 10000)
@@ -51,7 +63,8 @@ public class PositionProperties {
 
 	public boolean canMoveToNextPage() {
 		if (pageMode == 0) {
-			return fullHeight > pageHeight && y < fullHeight - pageHeight;
+			int visibleHeight = getScrollTextHeight();
+			return fullHeight > visibleHeight && y < fullHeight - visibleHeight;
 		}
 		return pageNumber < pageCount - pageMode;
 	}

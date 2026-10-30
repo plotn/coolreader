@@ -6,7 +6,8 @@
 #define PROP_FONT_GAMMA_INDEX        "font.gamma.index" // currently supported: 0..30 ~= 0.65 .. 1.35, see gammatbl.h
 #define PROP_FONT_ANTIALIASING       "font.antialiasing.mode"
 #define PROP_FONT_HINTING            "font.hinting.mode"
-#define PROP_FONT_CHAR_SPACE_COMPRESS "font.char.space.compress"
+// reducing of space between chars, in percent of the font size (old "font.char.space.compress" was in pixels)
+#define PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT "font.char.space.compress.percent"
 #define PROP_FONT_SHAPING            "font.shaping.mode"
 #define PROP_FONT_KERNING_ENABLED    "font.kerning.enabled"
 #define PROP_FONT_COLOR              "font.color.default"
@@ -24,6 +25,13 @@
 #define PROP_LOG_AUTOFLUSH           "crengine.log.autoflush"
 #define PROP_FONT_SIZE               "crengine.font.size"
 #define PROP_FALLBACK_FONT_FACES     "crengine.font.fallback.faces"
+// Font faces used for CSS generic font families (serif, sans-serif, etc.);
+// empty value - no substitution (default behavior)
+#define PROP_GENERIC_SERIF_FONT_FACE      "crengine.generic.serif.font.face"
+#define PROP_GENERIC_SANS_SERIF_FONT_FACE "crengine.generic.sans-serif.font.face"
+#define PROP_GENERIC_CURSIVE_FONT_FACE    "crengine.generic.cursive.font.face"
+#define PROP_GENERIC_FANTASY_FONT_FACE    "crengine.generic.fantasy.font.face"
+#define PROP_GENERIC_MONOSPACE_FONT_FACE  "crengine.generic.monospace.font.face"
 #define PROP_STATUS_FONT_COLOR       "crengine.page.header.font.color"
 #define PROP_STATUS_FONT_FACE        "crengine.page.header.font.face"
 #define PROP_STATUS_FONT_SIZE        "crengine.page.header.font.size"
@@ -67,6 +75,7 @@
 #define PROP_SHOW_BATTERY_PERCENT    "window.status.battery.percent"
 #define PROP_LANDSCAPE_PAGES         "window.landscape.pages"
 #define PROP_AUTOSAVE_BOOKMARKS      "crengine.autosave.bookmarks"
+#define PROP_SHOW_CHAPTER_TITLE      "window.status.chapter.title"
 
 // Obsolete hyph settings:
 #define PROP_HYPHENATION_DICT_VALUE_NONE "@none"

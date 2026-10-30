@@ -56,7 +56,6 @@ import org.coolreader.crengine.BookTag;
 import org.coolreader.crengine.Bookmark;
 import org.coolreader.crengine.BookmarkEditDialog;
 import org.coolreader.crengine.CoverpageManager;
-import org.coolreader.crengine.CustomLog;
 import org.coolreader.crengine.DelayedExecutor;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DeviceOrientation;
@@ -130,6 +129,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public static final Logger alog = L.create("ra", Log.WARN);
 	private static final String TAG = "ReaderView";
 
+	public static long lastResumeTime = 0L;
+
 	public final SurfaceView surface;
 	public final BookView bookView;
 	public SurfaceView getSurface() {
@@ -160,29 +161,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		void onPause();
 		void onResume();
 	}
-
-//	public void CheckAllPagesLoadVisual() {
-//		if (arrAllPages == null) {
-//			showProgress(10000, R.string.progress_please_wait);
-//			CheckAllPagesLoad();
-//			hideProgress();
-//		}
-//	}
-
-//	public void CheckAllPagesLoad() {
-//		if (arrAllPages!=null)
-//			if (arrAllPages.size()>0)
-//				return;
-//		arrAllPages = new ArrayList<String>();
-//		if (getDoc() == null) return;
-//		int iPageCnt = getDoc().getPageCount();
-//		for (int i = 0; i < iPageCnt; i++) {
-//			String sPage = getDoc().getPageText(false, i);
-//			if (sPage == null) sPage = "";
-//			arrAllPages.add(sPage);
-//		}
-//		//getActivity().showToast("load page cnt " + iPageCnt);
-//	}
 
 	void showCenterPopup(String val) {
 		mActivity.showCenterPopup(surface, val, false);
@@ -484,8 +462,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		Bookmark bmk = getCurrentPositionBookmark();
 		if (bmk != null)
 			savePositionBookmark(bmk);
-		if (!mAvgDrawAnimationStats.isEmpty())
+		if (!mAvgDrawAnimationStats.isEmpty()) {
 			setSetting(PROP_APP_VIEW_ANIM_DURATION, String.valueOf(mAvgDrawAnimationStats.average()), false, true, false);
+			BackgroundThread.instance().postBackground(() -> mAvgDrawAnimationStats.saveRingBuffer());
+		}
 		log.i("calling bookView.onPause()");
 		boolean bNeedSave = true;
 		try {
@@ -989,6 +969,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	private long lastTimeKey = 0L;
 
 	public void toggleScreenUpdateModeMode(boolean force) {
+		log.v("toggleScreenUpdateModeMode(" + force + ")");
 		if (!mActivity.mOnyxSwitchToA2) return;
 		if ((force) || (selectionModeActive) || (inspectorModeActive) || (SelectionToolbarDlg.isVisibleNow)) {
 			mEinkScreen.setupController(EinkScreen.EinkUpdateMode.FastA2, 999, surface, true, true);
@@ -1672,7 +1653,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public boolean isHtmlFormat() {
 		if (mOpened && mBookInfo != null) {
 			DocumentFormat fmt = mBookInfo.getFileInfo().format;
-			return fmt == DocumentFormat.EPUB || fmt == DocumentFormat.HTML || fmt == DocumentFormat.PDB || fmt == DocumentFormat.CHM;
+			return fmt == DocumentFormat.EPUB || fmt == DocumentFormat.HTML || fmt == DocumentFormat.PDB || fmt == DocumentFormat.CHM || fmt == DocumentFormat.MD;
 		}
 		return false;
 	}
@@ -2966,9 +2947,27 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		props.remove(PROP_RENDER_BLOCK_RENDERING_FLAGS);
 		BackgroundThread.ensureBackground();
 		log.v("applySettings()");
-		boolean isFullScreen = props.getBool(PROP_APP_FULLSCREEN, false );
-		props.setBool(PROP_SHOW_BATTERY, isFullScreen);
-		props.setBool(PROP_SHOW_TIME, isFullScreen);
+		Properties oldSettings = mSettings;
+		int showBattery2 = 0;
+		if (props.contains(PROP_SHOW_BATTERY_2))
+			showBattery2 = props.getInt(PROP_SHOW_BATTERY_2, 0);
+		else
+			showBattery2 = oldSettings.getInt(PROP_SHOW_BATTERY_2, 0);
+		int showTime2 = 0;
+		if (props.contains(PROP_SHOW_TIME_2))
+			showTime2 = props.getInt(PROP_SHOW_TIME_2, 0);
+		else
+			showTime2 = oldSettings.getInt(PROP_SHOW_TIME_2, 0);
+		boolean isFullScreen = false;
+		if (props.contains(PROP_SHOW_TIME_2))
+			isFullScreen = props.getBool(PROP_APP_FULLSCREEN, false);
+		else
+			isFullScreen = oldSettings.getBool(PROP_APP_FULLSCREEN, false);
+		props.setBool(PROP_SHOW_BATTERY,
+				(showBattery2 == 1) ||
+						(isFullScreen && (showBattery2 == 0)));
+		props.setBool(PROP_SHOW_TIME, (showTime2 == 1) ||
+				(isFullScreen && (showTime2 == 0)));
 		String backgroundImageId = props.getProperty(PROP_PAGE_BACKGROUND_IMAGE);
 		int backgroundColor = props.getColor(PROP_BACKGROUND_COLOR, 0xFFFFFF);
 		setBackgroundTexture(backgroundImageId, backgroundColor);
@@ -3011,11 +3010,11 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			FileInfo fileInfo = mBookInfo.getFileInfo();
 			final String bookLanguage = fileInfo.getLanguage();
 			final String fontFace = props.getProperty(PROP_FONT_FACE);
-			if (null != bookLanguage && bookLanguage.length() > 0) {
+			if ((null != bookLanguage) && (!bookLanguage.isEmpty())) {
 				if (props.getBool(PROP_TEXTLANG_EMBEDDED_LANGS_ENABLED, false))
 					props.setProperty(PROP_TEXTLANG_MAIN_LANG, bookLanguage);
 				final String langDescr = Engine.getHumanReadableLocaleName(bookLanguage);
-				if (null != langDescr && langDescr.length() > 0) {
+				if ((null != langDescr) && (!langDescr.isEmpty())) {
 					Engine.font_lang_compat compat = Engine.checkFontLanguageCompatibility(fontFace, bookLanguage);
 					log.d("Checking font \"" + fontFace + "\" for compatibility with language \"" + bookLanguage + "\" fcLangCode=" + langDescr + ": compat=" + compat);
 					switch (compat) {
@@ -3276,9 +3275,15 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		BackgroundThread.ensureGUI();
 		if (oldSettings == null)
 			oldSettings = mSettings;
+		int showBattery2 = newSettings.getInt(PROP_SHOW_BATTERY_2, -1);
+		if (showBattery2 == -1)
+			showBattery2 = oldSettings.getInt(PROP_SHOW_BATTERY_2, 0);
+		int showTime2 = newSettings.getInt(PROP_SHOW_TIME_2, -1);
+		if (showTime2 == -1)
+			showTime2 = oldSettings.getInt(PROP_SHOW_TIME_2, 0);
 		Properties changedSettings = newSettings.diff(oldSettings);
 		boolean viewModeAutoChanged = false;
-		for ( Map.Entry<Object, Object> entry : changedSettings.entrySet() ) {
+		for (Map.Entry<Object, Object> entry : changedSettings.entrySet()) {
 			String key = (String)entry.getKey();
 			String value = (String)entry.getValue();
 			if (PROP_PAGE_VIEW_MODE_AUTOCHANGED.equals(key)) {
@@ -3291,69 +3296,72 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			String key = (String)entry.getKey();
 			String value = (String)entry.getValue();
 			applyAppSetting(key, value);
-			if (PROP_APP_FULLSCREEN.equals(key)) {
-				boolean flg = mSettings.getBool(PROP_APP_FULLSCREEN, false);
-				newSettings.setBool(PROP_SHOW_BATTERY, flg);
-				newSettings.setBool(PROP_SHOW_TIME, flg);
-			} else if (PROP_PAGE_VIEW_MODE.equals(key)) {
-				boolean flg = "1".equals(value);
-				if (viewModeAutoChanged)
-					viewMode = (!flg) ? ViewMode.PAGES : ViewMode.SCROLL;
-				else viewMode = flg ? ViewMode.PAGES : ViewMode.SCROLL;
-				if (viewModeAutoChanged) {
-					final String sVal = (viewMode == ViewMode.PAGES) ? "1" : "0";
-					BackgroundThread.instance().postGUI(() -> {
-						saveSetting(PROP_PAGE_VIEW_MODE, sVal);
-						saveSetting(PROP_PAGE_VIEW_MODE_AUTOCHANGED, "0");
-					}, 2000);
-				}
-			} else if (PROP_APP_SCREEN_ORIENTATION.equals(key)
-					|| PROP_PAGE_ANIMATION.equals(key)
-					|| PROP_CONTROLS_ENABLE_VOLUME_KEYS.equals(key)
-					|| PROP_APP_SHOW_COVERPAGES.equals(key)
-					|| PROP_APP_COVERPAGE_SIZE.equals(key)
-					|| PROP_APP_SCREEN_BACKLIGHT.equals(key)
-					|| PROP_APP_SCREEN_WARM_BACKLIGHT.equals(key)
-					|| PROP_APP_USE_EINK_FRONTLIGHT.equals(key)
-					|| PROP_APP_BOOK_PROPERTY_SCAN_ENABLED.equals(key)
-					|| PROP_APP_SCREEN_BACKLIGHT_LOCK.equals(key)
-					|| PROP_APP_TAP_ZONE_HILIGHT.equals(key)
-					|| PROP_APP_DICTIONARY.equals(key)
-					|| PROP_APP_DOUBLE_TAP_SELECTION.equals(key)
-					|| PROP_APP_BOUNCE_TAP_INTERVAL.equals(key)
-					|| PROP_APP_FLICK_BACKLIGHT_CONTROL.equals(key)
-//					|| PROP_APP_FLICK_WARMLIGHT_CONTROL.equals(key)
-					|| PROP_APP_FILE_BROWSER_HIDE_EMPTY_FOLDERS.equals(key)
-					|| PROP_APP_FILE_BROWSER_HIDE_EMPTY_GENRES.equals(key)
-					|| PROP_APP_SELECTION_ACTION.equals(key)
-					|| PROP_APP_FILE_BROWSER_ITEM_TYPE.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_AUTHOR.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_SERIES.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_GENRES.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_TAGS.equals(key)
-					|| PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_DATES.equals(key)
-
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_RATING.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_STATE.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_DATES.equals(key)
-					|| PROP_APP_FILE_BROWSER_SEC_GROUP_SEARCH.equals(key)
-
-					|| PROP_APP_GESTURE_PAGE_FLIPPING.equals(key)
-					|| PROP_APP_DISABLE_TWO_POINTER_GESTURES.equals(key)
-					|| PROP_APP_HIGHLIGHT_BOOKMARKS.equals(key)
-					|| PROP_HIGHLIGHT_SELECTION_COLOR.equals(key)
-					|| PROP_HIGHLIGHT_BOOKMARK_COLOR_COMMENT.equals(key)
-					|| PROP_HIGHLIGHT_BOOKMARK_COLOR_CORRECTION.equals(key)
-				// TODO: redesign all this mess!
-			) {
-				newSettings.setProperty(key, value);
-			}
+            switch (key) {
+                case PROP_APP_FULLSCREEN: {
+                    boolean flg = mSettings.getBool(PROP_APP_FULLSCREEN, false);
+                    newSettings.setBool(PROP_SHOW_BATTERY, (showBattery2 == 1) ||
+                            (flg && (showBattery2 == 0)));
+                    newSettings.setBool(PROP_SHOW_TIME, (showTime2 == 1) ||
+                            (flg && (showTime2 == 0)));
+                    break;
+                }
+                case PROP_PAGE_VIEW_MODE: {
+                    boolean flg = "1".equals(value);
+                    if (viewModeAutoChanged)
+                        viewMode = (!flg) ? ViewMode.PAGES : ViewMode.SCROLL;
+                    else viewMode = flg ? ViewMode.PAGES : ViewMode.SCROLL;
+                    if (viewModeAutoChanged) {
+                        final String sVal = (viewMode == ViewMode.PAGES) ? "1" : "0";
+                        BackgroundThread.instance().postGUI(() -> {
+                            saveSetting(PROP_PAGE_VIEW_MODE, sVal);
+                            saveSetting(PROP_PAGE_VIEW_MODE_AUTOCHANGED, "0");
+                        }, 2000);
+                    }
+                    break;
+                }
+                case PROP_APP_SCREEN_ORIENTATION:
+                case PROP_PAGE_ANIMATION:
+                case PROP_CONTROLS_ENABLE_VOLUME_KEYS:
+                case PROP_APP_SHOW_COVERPAGES:
+                case PROP_APP_COVERPAGE_SIZE:
+                case PROP_APP_SCREEN_BACKLIGHT:
+                case PROP_APP_SCREEN_WARM_BACKLIGHT:
+                case PROP_APP_USE_EINK_FRONTLIGHT:
+                case PROP_APP_BOOK_PROPERTY_SCAN_ENABLED:
+                case PROP_APP_SCREEN_BACKLIGHT_LOCK:
+                case PROP_APP_TAP_ZONE_HILIGHT:
+                case PROP_APP_DICTIONARY:
+                case PROP_APP_DOUBLE_TAP_SELECTION:
+                case PROP_APP_BOUNCE_TAP_INTERVAL:
+                case PROP_APP_FLICK_BACKLIGHT_CONTROL:
+                case PROP_APP_FILE_BROWSER_HIDE_EMPTY_FOLDERS:
+                case PROP_APP_FILE_BROWSER_HIDE_EMPTY_GENRES:
+                case PROP_APP_SELECTION_ACTION:
+                case PROP_APP_FILE_BROWSER_ITEM_TYPE:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_AUTHOR:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_SERIES:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_GENRES:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_TAGS:
+                case PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_DATES:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_RATING:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_STATE:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_DATES:
+                case PROP_APP_FILE_BROWSER_SEC_GROUP_SEARCH:
+                case PROP_APP_GESTURE_PAGE_FLIPPING:
+                case PROP_APP_DISABLE_TWO_POINTER_GESTURES:
+                case PROP_APP_HIGHLIGHT_BOOKMARKS:
+                case PROP_HIGHLIGHT_SELECTION_COLOR:
+                case PROP_HIGHLIGHT_BOOKMARK_COLOR_COMMENT:
+                case PROP_HIGHLIGHT_BOOKMARK_COLOR_CORRECTION:
+                    newSettings.setProperty(key, value);
+                    break;
+            }
 		}
 	}
 
@@ -4206,35 +4214,30 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	}
 
 	void checkSize() {
+		log.d("requestedWidth, internalDX, requestedHeight, internalDY = " +
+				requestedWidth + ", " + internalDX + ", " +
+				requestedHeight + ", " + internalDY);
 		boolean changed = (requestedWidth != internalDX) || (requestedHeight != internalDY);
-		log.d("checkSize() : did not change");
-		if (!changed)
+		if (!changed) {
+			log.d("checkSize() : did not change");
 			return;
-		//NB: buggins method of active dialog tracking - possibly not needed for me. Disabled
-//		if (getActivity().isDialogActive()) {
-//			log.d("checkSize() : dialog is active, skipping resize");
-//			return;
-//		}
-//		if (mIsOnFront || !mOpened) {
+		}
 		log.d("checkSize() : calling resize");
-		resize();
-//		} else {
-//			log.d("Skipping resize request");
-//		}
+		// trying to avoid unnessesary refresh
+		if (System.currentTimeMillis() - lastResumeTime > 2000) {
+			resize();
+		} else {
+			BackgroundThread.instance().postGUI(() -> {
+				log.i("Doing delayed resize");
+				resize();
+			}, 500);
+		}
+		//} else
+		//	resize();
 	}
 
 	private void resize() {
 		final int thisId = ++lastResizeTaskId;
-//	    if ( w<h && mActivity.isLandscape() ) {
-//	    	log.i("ignoring size change to portrait since landscape is set");
-//	    	return;
-//	    }
-//		if ( mActivity.isPaused() ) {
-//			log.i("ignoring size change since activity is paused");
-//			return;
-//		}
-		// update size with delay: chance to avoid extra unnecessary resizing
-
 		Runnable task = () -> {
 			if (thisId != lastResizeTaskId) {
 				log.d("skipping duplicate resize request in GUI thread");
@@ -4380,7 +4383,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	private void animatePageFlip(final int dir, final Runnable onFinishHandler) {
 		if (!mOpened)
 			return;
-		if (mAvgDrawAnimationStats != null) mAvgDrawAnimationStats.mUpdCnt++;
 		BackgroundThread.instance().executeBackground(() -> {
 			BackgroundThread.ensureBackground();
 			if (currentAnimation == null) {
@@ -4421,10 +4423,12 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 					//new ScrollViewAnimation(startY, maxY);
 //					int fromY = dir>0 ? h*7/8 : 0;
 //					int toY = dir>0 ? 0 : h*7/8;
+					// scroll by the visible text height (smaller than window, when page header is shown in scroll mode)
+					int th = currPos.getScrollTextHeight();
 					int shift = mSettings.getInt(PROP_FONT_SIZE, 30) / 3;
-					int fromY = dir>0 ? (h - shift) : 0; // plotn - prevent of non full page scroll - just for 1/3 of font height
-					int toY = dir>0 ? 0 : (h - shift);
-					new ScrollViewAnimation(ReaderView.this, fromY, h);
+					int fromY = dir>0 ? (th - shift) : 0; // plotn - prevent of non full page scroll - just for 1/3 of font height
+					int toY = dir>0 ? 0 : (th - shift);
+					new ScrollViewAnimation(ReaderView.this, fromY, th);
 					if (currentAnimation != null) {
 						if (currentAnimation != null) {
 							nextHiliteId++;
@@ -4961,8 +4965,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	{
 		if (!mSurfaceCreated)
 			return;
+		long thisTime = System.currentTimeMillis();
 		//synchronized(surfaceLock) { }
-		//log.v("draw() - in thread " + Thread.currentThread().getName());
+		log.v("draw() - in thread " + Thread.currentThread().getName());
 		final SurfaceHolder holder = surface.getHolder();
 		//log.v("before synchronized(surfaceLock)");
 		if (holder != null)
@@ -4979,7 +4984,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				try {
 					canvas = holder.lockHardwareCanvas();
 				} catch (Exception e) {
-					log.e("drawCallback() -> lockHardwareCanvas(): " + e.toString());
+					log.e("drawCallback() -> lockHardwareCanvas(): " + e);
 				}
 			}
 			try {
@@ -5000,8 +5005,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 						updateAnimationDurationStats(endTs - startTs);
 					}
 					if (DeviceInfo.EINK_SCREEN) {
-						// post draw update
-						mEinkScreen.updateController(surface, isPartially);
+						// post draw update {
+						if (thisTime - lastResumeTime > 2000)
+							mEinkScreen.updateController(surface, isPartially);
 					}
 					//log.v("after unlockCanvasAndPost");
 				}
@@ -5053,13 +5059,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		}
 	}
 
-	private String mLogFileRoot = "";
 
 	RingBuffer mAvgDrawAnimationStats = new RingBuffer(this, 32, 50);
 
 	long getAvgAnimationDrawDuration() {
-		CustomLog.doLog(mLogFileRoot, "log_animation.log",
-				"getAvgAnimationDrawDuration: " + mAvgDrawAnimationStats.average());
 		return mAvgDrawAnimationStats.average();
 	}
 
@@ -5068,8 +5071,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			duration = 1;
 		else if (duration > 1000)
 			return;
-		CustomLog.doLog(mLogFileRoot, "log_animation.log",
-				"mAvgDrawAnimationStats.add: " + duration);
 		mAvgDrawAnimationStats.add(duration);
 	}
 
@@ -5121,8 +5122,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return bNeedRedraw;
 	}
 
-	void drawPage()
-	{
+	void drawPage() {
 		drawPage(null, false);
 	}
 
@@ -6749,7 +6749,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		//super(activity);
 		log.i("Creating normal SurfaceView");
 		this.mActivity = activity;
-		mLogFileRoot = mActivity.getSettingsFileF(0).getParent() + "/";
 		surface = new ReaderSurface(ReaderView.this, activity);
 
 		bookView = (BookView) surface;

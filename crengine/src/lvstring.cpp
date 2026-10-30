@@ -47,6 +47,10 @@ extern "C" {
 // set to 1 to enable debugging
 #define DEBUG_STATIC_STRING_ALLOC 0
 
+// String buffers are allocated in blocks of this size (in chars), to reduce
+// the number of reallocations when adding chars one by one.
+#define STR_BLOCK_SZ 16
+
 
 static lChar8 empty_str_8[] = {0};
 static lstring8_chunk_t empty_chunk_8(empty_str_8);
@@ -886,9 +890,11 @@ void lString32::alloc(int sz)
 #else
     pchunk = (lstring_chunk_t*)::malloc(sizeof(lstring_chunk_t));
 #endif
-    pchunk->buf32 = (lChar32*) ::malloc( sizeof(lChar32) * (sz+1) );
+    // Calculate the minimum buffer size greater than sz + 1 but a multiple of STR_BLOCK_SZ.
+    lInt32 buff_sz = (((sz + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+    pchunk->buf32 = (lChar32*) ::malloc( sizeof(lChar32) * buff_sz );
     assert( pchunk->buf32!=NULL );
-    pchunk->size = sz;
+    pchunk->size = buff_sz;
     pchunk->refCount = 1;
 }
 
@@ -1162,10 +1168,12 @@ void lString32::reserve(size_type n)
 {
     if (refCount()==1)
     {
-        if (pchunk->size < n)
+        if (pchunk->size < n + 1)
         {
-            pchunk->buf32 = (lChar32*) ::realloc( pchunk->buf32, sizeof(lChar32)*(n+1) );
-            pchunk->size = n;
+            // Calculate the minimum buffer size greater than n + 1 but a multiple of STR_BLOCK_SZ.
+            lInt32 buff_sz = (((n + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+            pchunk->buf32 = (lChar32*) ::realloc( pchunk->buf32, sizeof(lChar32)*buff_sz );
+            pchunk->size = buff_sz;
         }
     }
     else
@@ -1567,6 +1575,10 @@ bool lString32::atod( double &d, char dp ) const {
     else if (*s == '+') {
         s++;
     }
+    if (*s == (value_type)dp) {
+        // leading decimal point (".5"): allow further processing
+        res = true;
+    }
     if (*s>='0' && *s<='9') {
         res = true;
         while (*s>='0' && *s<='9') {
@@ -1610,17 +1622,19 @@ bool lString32::atod( double &d, char dp ) const {
         // unprocessed characters left
         res = false;
     }
-    d = (double)intg;
-    if (frac_div > 1)
-        d += ((double)frac)/((double)frac_div);
-    if (exp > 1) {
-        double pwr = exp_sign > 0 ? 10.0 : 0.1;
-        for (unsigned int i = 0; i < exp; i++) {
-            d *= pwr;
+    if (res) {
+        d = (double)intg;
+        if (frac_div > 1)
+            d += ((double)frac)/((double)frac_div);
+        if (exp > 0) {
+            double pwr = exp_sign > 0 ? 10.0 : 0.1;
+            for (unsigned int i = 0; i < exp; i++) {
+                d *= pwr;
+            }
         }
+        if (sign < 0)
+            d = -d;
     }
-    if (sign < 0)
-        d = -d;
     return res;
 }
 
@@ -1687,9 +1701,11 @@ void lString16::alloc(int sz)
 #else
     pchunk = (lstring_chunk_t*)::malloc(sizeof(lstring_chunk_t));
 #endif
-    pchunk->buf16 = (lChar16*) ::malloc( sizeof(lChar16) * (sz+1) );
+    // Calculate the minimum buffer size greater than sz + 1 but a multiple of STR_BLOCK_SZ.
+    lInt32 buff_sz = (((sz + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+    pchunk->buf16 = (lChar16*) ::malloc( sizeof(lChar16) * buff_sz );
     assert( pchunk->buf16!=NULL );
-    pchunk->size = sz;
+    pchunk->size = buff_sz;
     pchunk->refCount = 1;
 }
 
@@ -1965,10 +1981,12 @@ void lString16::reserve(size_type n)
 {
     if (refCount()==1)
     {
-        if (pchunk->size < n)
+        if (pchunk->size < n + 1)
         {
-            pchunk->buf16 = (lChar16*) ::realloc( pchunk->buf16, sizeof(lChar16)*(n+1) );
-            pchunk->size = n;
+            // Calculate the minimum buffer size greater than n + 1 but a multiple of STR_BLOCK_SZ.
+            lInt32 buff_sz = (((n + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+            pchunk->buf16 = (lChar16*) ::realloc( pchunk->buf16, sizeof(lChar16)*buff_sz );
+            pchunk->size = buff_sz;
         }
     }
     else
@@ -2364,9 +2382,11 @@ void lString8::alloc(int sz)
 #else
     pchunk = (lstring_chunk_t*)::malloc(sizeof(lstring_chunk_t));
 #endif
-    pchunk->buf8 = (lChar8*) ::malloc( sizeof(lChar8) * (sz+1) );
+    // Calculate the minimum buffer size greater than sz + 1 but a multiple of STR_BLOCK_SZ.
+    lInt32 buff_sz = (((sz + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+    pchunk->buf8 = (lChar8*) ::malloc( sizeof(lChar8) * buff_sz );
     assert( pchunk->buf8!=NULL );
-    pchunk->size = sz;
+    pchunk->size = buff_sz;
     pchunk->refCount = 1;
 }
 
@@ -2568,10 +2588,12 @@ void lString8::reserve(size_type n)
 {
     if (refCount()==1)
     {
-        if (pchunk->size < n)
+        if (pchunk->size < n + 1)
         {
-            pchunk->buf8 = (lChar8*) ::realloc( pchunk->buf8, sizeof(lChar8)*(n+1) );
-            pchunk->size = n;
+            // Calculate the minimum buffer size greater than n + 1 but a multiple of STR_BLOCK_SZ.
+            lInt32 buff_sz = (((n + 1) + (STR_BLOCK_SZ - 1)) / STR_BLOCK_SZ) * STR_BLOCK_SZ;
+            pchunk->buf8 = (lChar8*) ::realloc( pchunk->buf8, sizeof(lChar8)*buff_sz );
+            pchunk->size = buff_sz;
         }
     }
     else
@@ -4066,28 +4088,25 @@ void Utf8ToUnicode(const lUInt8 * src,  int &srclen, lChar32 * dst, int &dstlen)
     lChar32 * p = dst;
     lChar32 * endp = p + dstlen;
     lUInt32 ch;
-    bool matched;
     while (p < endp && s < ends) {
         ch = *s;
-        matched = false;
         if ( (ch & 0x80) == 0 ) {
-            matched = true;
             *p++ = (char)ch;
             s++;
+            continue;
         } else if ( (ch & 0xE0) == 0xC0 ) {
             if (s + 2 > ends)
                 break;
             if (IS_FOLLOWING(1)) {
-                matched = true;
                 *p++ = ((ch & 0x1F) << 6)
                         | CONT_BYTE(1,0);
                 s += 2;
+                continue;
             }
         } else if ( (ch & 0xF0) == 0xE0 ) {
             if (s + 3 > ends)
                 break;
             if (IS_FOLLOWING(1) && IS_FOLLOWING(2)) {
-                matched = true;
                 *p++ = ((ch & 0x0F) << 12)
                     | CONT_BYTE(1,6)
                     | CONT_BYTE(2,0);
@@ -4119,30 +4138,29 @@ void Utf8ToUnicode(const lUInt8 * src,  int &srclen, lChar32 * dst, int &dstlen)
                         }
                     }
                 }
+                continue;
             }
         } else if ( (ch & 0xF8) == 0xF0 ) {
             if (s + 4 > ends)
                 break;
             if (IS_FOLLOWING(1) && IS_FOLLOWING(2) && IS_FOLLOWING(3)) {
-                matched = true;
                 *p++ = ((ch & 0x07) << 18)
                     | CONT_BYTE(1,12)
                     | CONT_BYTE(2,6)
                     | CONT_BYTE(3,0);
                 s += 4;
+                continue;
             }
         } else {
             // Invalid first byte in UTF-8 sequence
             // Pass with mask 0x7F, to resolve exception around env->NewStringUTF()
             *p++ = (char) (ch & 0x7F);
             s++;
-            matched = true; // just to avoid next if
+            continue;
         }
         // unexpected character
-        if (!matched) {
-            *p++ = '?';
-            s++;
-        }
+        *p++ = '?';
+        s++;
     }
     srclen = (int)(s - src);
     dstlen = (int)(p - dst);
@@ -6626,64 +6644,53 @@ bool lString32::replaceIntParam(int index, int replaceNumber)
     return replaceParam( index, lString32::itoa(replaceNumber));
 }
 
-static int decodeHex( lChar32 ch )
-{
-    if ( ch>='0' && ch<='9' )
-        return ch-'0';
-    else if ( ch>='a' && ch<='f' )
-        return ch-'a'+10;
-    else if ( ch>='A' && ch<='F' )
-        return ch-'A'+10;
-    return -1;
-}
-
-static lChar8 decodeHTMLChar( const lChar32 * s )
-{
-    if (s[0] == '%') {
-        int d1 = decodeHex( s[1] );
-        if (d1 >= 0) {
-            int d2 = decodeHex( s[2] );
-            if (d2 >= 0) {
-                return (lChar8)(d1*16 + d2);
-            }
-        }
-    }
-    return 0;
-}
-
 /// decodes path like "file%20name%C3%A7" to "file nameç"
+/// NOTE: return the original string unchanged on error
+/// (malformed escape sequence, bad UTF-8 encoding, …).
 lString32 DecodeHTMLUrlString( lString32 s )
 {
-    const lChar32 * str = s.c_str();
-    for ( int i=0; str[i]; i++ ) {
-        if ( str[i]=='%'  ) {
-            lChar8 ch = decodeHTMLChar( str + i );
-            if ( ch==0 ) {
+    for (const lChar32 *src = s.c_str(); *src; ++src) {
+        if (*src != '%')
+            continue;
+        lString32 res(s);
+        lChar32 *dst = res.modify() + (src - s.c_str());
+        int continuation = 0;
+        lChar32 c;
+        while (*src) {
+            if (*src != '%') {
+                if (continuation)
+                    return s; // ERROR: truncated UTF-8 sequence.
+                *dst++ = *src++;
                 continue;
             }
-            // HTML encoded char found
-            lString8 res;
-            res.reserve(s.length());
-            res.append(UnicodeToUtf8(str, i));
-            res.append(1, ch);
-            i+=3;
-
-            // continue conversion
-            for ( ; str[i]; i++ ) {
-                if ( str[i]=='%'  ) {
-                    ch = decodeHTMLChar( str + i );
-                    if ( ch==0 ) {
-                        res.append(1, (lChar8)str[i]);
-                        continue;
-                    }
-                    res.append(1, ch);
-                    i+=2;
-                } else {
-                    res.append(1, (lChar8)str[i]);
-                }
+            int hex = decodeHex(src + 1, 2);
+            if (hex <= 0)
+                return s; // ERROR: malformed or invalid escape sequence.
+            src += 3;
+            if (continuation) {
+                if ((hex & 0xc0) != 0x80)
+                    return s; // ERROR: bad UTF-8 continuation byte.
+                c = (c << 6) | (hex & 0x3f);
+                if (!--continuation)
+                    *dst++ = c;
+            } else {
+                if (!(hex & 0x80))
+                    *dst++ = hex;
+                else if ((hex & 0xe0) == 0xc0) {
+                    c = hex & 0x1f;
+                    continuation = 1;
+                } else if ((hex & 0xf0) == 0xe0) {
+                    c = hex & 0x0f;
+                    continuation = 2;
+                } else if ((hex & 0xf8) == 0xf0) {
+                    c = hex & 0x07;
+                    continuation = 3;
+                } else
+                    return s; // ERROR: bad UTF-8 sequence first byte.
             }
-            return Utf8ToUnicode(res);
         }
+        res.erase(dst - res.c_str(), res.length());
+        return res;
     }
     return s;
 }

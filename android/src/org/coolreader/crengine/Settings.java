@@ -24,7 +24,8 @@ public interface Settings {
     String PROP_FONT_ANTIALIASING       ="font.antialiasing.mode";
     String PROP_FONT_FACE               ="font.face.default";
     String PROP_FONT_HINTING            ="font.hinting.mode";
-	String PROP_FONT_CHAR_SPACE_COMPRESS = "font.char.space.compress";
+	String PROP_FONT_CHAR_SPACE_COMPRESS_OBSOLETED = "font.char.space.compress"; // obsoleted, was in pixels
+	String PROP_FONT_CHAR_SPACE_COMPRESS_PERCENT = "font.char.space.compress.percent"; // in percent of the font size
     String PROP_FONT_GAMMA              ="font.gamma";
     String PROP_FONT_GAMMA_DAY          ="font.gamma.day";
     String PROP_FONT_GAMMA_NIGHT        ="font.gamma.night";
@@ -42,6 +43,12 @@ public interface Settings {
     String PROP_FONT_SIZE               ="crengine.font.size";
 	String PROP_FONT_SIZE_USER_DIC      ="crengine.font.size.userdic";
 	String PROP_FALLBACK_FONT_FACES     ="crengine.font.fallback.faces";
+	// font faces used for CSS generic font families, empty - not set (engine default behavior)
+	String PROP_GENERIC_SERIF_FONT_FACE      ="crengine.generic.serif.font.face";
+	String PROP_GENERIC_SANS_SERIF_FONT_FACE ="crengine.generic.sans-serif.font.face";
+	String PROP_GENERIC_CURSIVE_FONT_FACE    ="crengine.generic.cursive.font.face";
+	String PROP_GENERIC_FANTASY_FONT_FACE    ="crengine.generic.fantasy.font.face";
+	String PROP_GENERIC_MONOSPACE_FONT_FACE  ="crengine.generic.monospace.font.face";
 	String PROP_STATUS_FONT_COLOR       ="crengine.page.header.font.color";
     String PROP_STATUS_FONT_COLOR_DAY   ="crengine.page.header.font.color.day";
     String PROP_STATUS_FONT_COLOR_NIGHT ="crengine.page.header.font.color.night";
@@ -93,8 +100,10 @@ public interface Settings {
     String PROP_BOOKMARK_ICONS          ="crengine.bookmarks.icons";
     String PROP_FOOTNOTES               ="crengine.footnotes";
     String PROP_SHOW_TIME               ="window.status.clock";
+	String PROP_SHOW_TIME_2             ="window.status.clock.2";
     String PROP_SHOW_TITLE              ="window.status.title";
     String PROP_SHOW_BATTERY            ="window.status.battery";
+	String PROP_SHOW_BATTERY_2          ="window.status.battery.2";
     String PROP_SHOW_BATTERY_PERCENT    ="window.status.battery.percent";
     String PROP_SHOW_POS_PERCENT        ="window.status.pos.percent";
     String PROP_SHOW_PAGE_COUNT         ="window.status.pos.page.count";
@@ -102,6 +111,7 @@ public interface Settings {
 	String PROP_SHOW_PAGES_TO_CHAPTER   ="window.status.pos.pages.to.chapter";
 	String PROP_SHOW_TIME_LEFT   		="window.status.pos.time.left";
 	String PROP_SHOW_TIME_LEFT_TO_CHAPTER ="window.status.pos.time.left.to.chapter";
+	String PROP_SHOW_CHAPTER_TITLE      ="window.status.chapter.title";
 	String PROP_FONT_SHAPING            ="font.shaping.mode";
     String PROP_FONT_KERNING_ENABLED    ="font.kerning.enabled";
     String PROP_FLOATING_PUNCTUATION    ="crengine.style.floating.punctuation.enabled";
@@ -406,6 +416,7 @@ public interface Settings {
 	String PROP_SELECTION_MODES_TITLE = "window.selection.modes.title";
 	String PROP_PAGEANDORIENTATION_TITLE = "window.pageandorientation.modes.title";
 	String PROP_FONTTWEAKS_TITLE = "window.font.tweaks.title";
+	String PROP_GENERIC_FONTS_TITLE = "window.generic.fonts.title";
 	String PROP_EINKSCREENUPDATE_TITLE = "window.eink.screen.update.title";
 	String PROP_HYPH_REND_TITLE = "window.hyph.rend.title";
 	String PROP_SPACING_TITLE = "window.spacing.title";
@@ -591,6 +602,7 @@ public interface Settings {
 	    PROP_FONT_SIZE,
 		PROP_FONT_SIZE_USER_DIC,
 	    PROP_FALLBACK_FONT_FACES,
+	    "crengine.generic.*",
 	    PROP_INTERLINE_SPACE,
 	    PROP_STATUS_LINE,
 	    PROP_FOOTNOTES,

@@ -21,6 +21,8 @@ public class StatusBar extends LinearLayout implements Settings {
 		private boolean showBookTitle;
 		private boolean showBattery;
 		private boolean showTime;
+		private int showBattery2;
+		private int showTime2;
 		private boolean showPageNumber;
 		private boolean showPosPercent;
 		private boolean fullscreen;
@@ -42,8 +44,11 @@ public class StatusBar extends LinearLayout implements Settings {
 			boolean needRelayout = (textSize != newTextSize);
 			this.textSize = newTextSize;
 			showBookTitle = props.getBool(PROP_SHOW_TITLE, true);
-			showBattery = true; //props.getBool(PROP_SHOW_BATTERY, true);
-			showTime = true; //props.getBool(PROP_SHOW_TIME, true);
+			boolean flg = props.getBool(PROP_APP_FULLSCREEN, false);
+			showBattery2 = props.getInt(PROP_SHOW_BATTERY_2, 0);
+			showTime2 = props.getInt(PROP_SHOW_TIME_2, 0);
+			showBattery = (showBattery2 == 1) || (flg && (showBattery2 == 0));
+			showTime = (showTime2 == 1) || (flg && (showTime2 == 0));
 			showPageNumber = props.getBool(PROP_SHOW_PAGE_NUMBER, true);
 			showPosPercent = props.getBool(PROP_SHOW_POS_PERCENT, true);
 			nightMode = props.getBool(PROP_NIGHT_MODE, false);
@@ -164,10 +169,10 @@ public class StatusBar extends LinearLayout implements Settings {
 //					}
 //				}
 			}
-			if (showTime && fullscreen) {
+			if ((showTime2 == 1) || ((showTime2 == 0) && fullscreen)) {
 				append(pos, Utils.formatTime(activity, System.currentTimeMillis()), " ");
 			}
-			if (showBattery && fullscreen) {
+			if ((showBattery2 == 1) || ((showBattery2 == 0) && fullscreen)) {
 				int batteryLevel = activity.getReaderView() != null ? activity.getReaderView().getBatteryChargeLevel() : 0;
 				append(pos, "[" + (batteryLevel < 10 ? "0" : "") + batteryLevel + "%]", " ");
 			}

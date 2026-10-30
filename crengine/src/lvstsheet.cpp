@@ -498,8 +498,13 @@ static inline bool skip_to_next( const char * & str, char stop_char_to_skip, cha
             if ( *str == closing_paren_ch ) {
                 closing_paren_ch = 0;
             }
+            else if ( *str == '\'' || *str=='\"' ) {
+                quote_ch = *str;
+            }
             // skip closing paren, or anything not this closing paren when
-            // inside parens and not inside quotes (handled above)
+            // inside parens and not inside quotes (handled above);
+            // if we meet a quote, we are now inside quotes and should then ignore
+            // any further closing paren until after we see a closing quote.
         }
         else if ( *str == stop_char_to_skip ) {
             // i.e. ';' after "property:value;" if not inside quotes/parens nor escaped
@@ -1606,12 +1611,12 @@ void update_style_content_property( css_style_rec_t * style, ldomNode * node ) {
     while ( i < parsed_content_len ) {
         lChar32 ctype = parsed_content[i];
         if ( ctype == 's' ) { // literal string: copy as-is
-            lChar32 len = parsed_content[i] - 1; // (remove added +1)
+            lChar32 len = parsed_content[i+1] - 1; // (remove added +1)
             res.append(parsed_content, i, len+2);
             i += len+2;
         }
         else if ( ctype == 'a' ) { // attribute value: copy as-is
-            lChar32 len = parsed_content[i] - 1; // (remove added +1)
+            lChar32 len = parsed_content[i+1] - 1; // (remove added +1)
             res.append(parsed_content, i, len+2);
             i += len+2;
         }
@@ -3332,6 +3337,13 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
                                     // As we browse list from the right, keep replacing
                                     // the generic family name with the left most one
                                     n = nn;
+                                    // Replace generic family name with the font face set
+                                    // for it in settings (if any)
+                                    lString8 genericFontFamilyFace = getGenericFontFamilyFace((css_font_family_t)nn);
+                                    if ( !genericFontFamilyFace.empty() ) {
+                                        list[i] = genericFontFamilyFace;
+                                        continue;
+                                    }
                                 }
                                 // remove generic family name from font list
                                 list.erase( i, 1 );
@@ -4189,8 +4201,8 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
     // store parsed result
     if (buf.pos()) {
         buf<<(lUInt32) cssd_stop; // add end marker
-        int sz = buf.pos()/4;
-        _data = new int[sz];
+        _datalen = buf.pos()/4;
+        _data = new int[_datalen];
         // Could that cause problem with different endianess?
         buf.copyTo( (lUInt8*)_data, buf.pos() );
         // Alternative:
@@ -4520,7 +4532,7 @@ lUInt32 LVCssDeclaration::getHash() {
         return 0;
     int * p = _data;
     lUInt32 hash = 0;
-    for (;*p != cssd_stop;p++)
+    for (lUInt32 i=0; i<_datalen; i++, p++)
         hash = hash * 31 + *p;
     return hash;
 }
@@ -4744,13 +4756,18 @@ bool LVCssSelectorRule::check( const ldomNode * & node )
             lString32 val = node->getAttributeValue(_attrid);
             if (_type == cssrt_attrhas_i)
                 val.lowercase();
-            int p = val.pos( lString32(_value.c_str()) );            
-            if (p<0)
-                return false;
-            if ( (p>0 && val[p-1]!=' ') 
-                    || (p+_value.length()<val.length() && val[p+_value.length()]!=' ') )
-                return false;
-            return true;
+            // The value may appear several times: the first match may be part
+            // of another word (e.g. "a-b b"), check every occurence
+            int val_len = val.length();
+            int value_len = _value.length();
+            int start = 0;
+            int pos;
+            while ((pos = val.pos(_value, start)) >= 0) {
+                if ((pos == 0 || val[pos - 1] == ' ') && (pos + value_len == val_len || val[pos + value_len] == ' '))
+                    return true;
+                start = pos + 1;
+            }
+            return false;
         }
         break;
     case cssrt_attrstarts_word:    // E[foo|="value"]
@@ -5530,7 +5547,7 @@ bool LVCssSelector::parse( const char * &str, lxmlDocBase * doc )
             _id=0;
             continue;
         }
-        else if (css_is_alpha( *str ) || (*str == '.') || (*str == '#') || (*str == '*') )
+        else if (css_is_alpha( *str ) || (*str == '.') || (*str == '#') || (*str == '*') || (*str == '[') || (*str == ':') )
         {
             LVCssSelectorRule * rule = new LVCssSelectorRule(cssrt_ancessor);
             rule->setId(_id);
@@ -5767,7 +5784,7 @@ static void insert_into_selectors(LVCssSelector *item, LVPtrVector<LVCssSelector
     }
 }
 
-bool LVStyleSheet::parseAndAdvance( const char * &str, bool higher_importance, lString32 codeBase )
+bool LVStyleSheet::parseAndAdvance( const char * &str, bool useragent_sheet, lString32 codeBase )
 {
     if ( !_doc ) {
         // We can't parse anything if no _doc to get element name ids from
@@ -5810,8 +5827,11 @@ bool LVStyleSheet::parseAndAdvance( const char * &str, bool higher_importance, l
                 }
             }
             // parse declaration
+            // (If useragent_sheet, we pass higher_importance=true to ensure !important from
+            // the useragent + user (tweaks) sheets are not overridden by authors !important,
+            // as per the CSS cascade specs.)
             LVCssDeclRef decl( new LVCssDeclaration );
-            if ( !decl->parse( str, higher_importance, _doc, codeBase ) )
+            if ( !decl->parse( str, useragent_sheet, _doc, codeBase ) )
             {
                 err = true;
                 err_count++;

@@ -80,6 +80,42 @@ public class Utils {
 	public static final int CONNECT_TIMEOUT = 60000;
 	public static final int READ_TIMEOUT = 60000;
 
+	// audiobook: preferred audio file extensions, when the file from wordtiming does not exist
+	public static final String[] AUDIO_FILE_EXTS = new String[]{"flac", "wav", "m4a", "ogg", "opus", "mp3"};
+
+	/**
+	 * (from teleshoes/coolreader fork)
+	 * @return an existing file, either origFile or a file with the same basename
+	 *         ending in one of allowedExts (in the order of preference), or null
+	 */
+	public static File getAlternativeFile(File origFile, String[] allowedExts) {
+		if (origFile == null)
+			return null;
+		if (origFile.exists())
+			return origFile;
+		String fileNoExt = origFile.toString().replaceAll("\\.\\w+$", "");
+		File dir = origFile.getParentFile();
+		if (dir == null || !dir.isDirectory())
+			return null;
+		File[] files = dir.listFiles();
+		if (files == null)
+			return null;
+		HashMap<String, File> fileByExt = new HashMap<>();
+		for (File file : files) {
+			if (!file.toString().startsWith(fileNoExt + "."))
+				continue;
+			String ext = file.toString().toLowerCase().replaceAll(".*\\.", "");
+			if (!fileByExt.containsKey(ext))
+				fileByExt.put(ext, file);
+		}
+		// only allowed extensions: a file with the same basename may be e.g. book.wordtiming
+		for (String ext : allowedExts) {
+			if (fileByExt.containsKey(ext))
+				return fileByExt.get(ext);
+		}
+		return null;
+	}
+
 	public static long timeStamp() {
 		return android.os.SystemClock.uptimeMillis();
 	}

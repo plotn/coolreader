@@ -132,8 +132,6 @@ int CssPageBreak2Flags( css_page_break_t prop );
 // Uncomment for debugging table rendering:
 // #define DEBUG_TABLE_RENDERING
 
-#define TABLE_BORDER_WIDTH 1
-
 class CCRTableCol;
 class CCRTableRow;
 
@@ -696,6 +694,7 @@ public:
     // (In vim, find divisions with: /\v(\/)@<!(\*)@<!\/(\/)@!(\*)@!.*   )
 
     void PlaceCells() {
+        int rend_flags = elem->getDocument()->getRenderBlockRenderingFlags();
         int i, j;
         // search for max column number
         int maxcols = 0;
@@ -989,7 +988,6 @@ public:
                 // rows[i]->cells contains only real cells made from node elements
                 CCRTableCell * cell = (rows[i]->cells[j]);
                 if ( cell->elem ) { // otherwise might be an empty cell added by MathML tweaks
-                    int rend_flags = cell->elem->getDocument()->getRenderBlockRenderingFlags();
                     getRenderedWidths(cell->elem, cell->max_content_width, cell->min_content_width, cell->direction, true, rend_flags);
                 }
                 #ifdef DEBUG_TABLE_RENDERING
@@ -1308,6 +1306,13 @@ public:
             else if (cols[x]->width_auto && cols[x]->min_width > 0) {
                 dist_nb_cols += 1;      // candidate to get more width
             }
+            else {
+                // Otherwise, not a candidate to get more width:
+                // be sure we don't distribute to it.
+                if ( cols[x]->min_width != 0 ) {
+                    cols[x]->min_width = -1;
+                }
+            }
         }
         #ifdef DEBUG_TABLE_RENDERING
             for (int x=0; x<cols.length(); x++)
@@ -1339,6 +1344,21 @@ public:
                 printf("TABLE WIDTHS step5 (fit): reducing table_width %d -%d -%d > %d\n",
                     table_width+restw+correction, restw, correction, table_width);
             #endif
+            if ( caption ) {
+                // Per-specs, a caption should not be involved in the computation of the table
+                // width, so we did not measure it above. Except for its min width, as to
+                // avoid breaking words. So measure it now.
+                int caption_max_content_width = 0;
+                int caption_min_content_width = 0;
+                getRenderedWidths(caption, caption_max_content_width, caption_min_content_width, caption_direction, true, rend_flags);
+                // Re-use and update table_min_width if the caption would require more min width
+                caption_min_content_width += table_outer_borders_width;
+                if ( table_min_width < caption_min_content_width )
+                    table_min_width = caption_min_content_width;
+                // Note: Firefox would indeed increase the table width to fit the caption min_width,
+                // but it would not increase and update the table column widths to fit in that (which
+                // looks quite ugly, so let's not do that, to keep things simple and nice).
+            }
             if ( table_min_width > table_width && table_min_width <= prev_table_width ) {
                 // The table has a CSS min-width specified that is larger
                 // than the shrinked-to-fit width, and that we can ensure
@@ -1347,7 +1367,7 @@ public:
                 table_paddings_width = 0;
                 if ( !border_collapse ) { // padding were not applied when border-collapse
                     table_paddings_width += lengthToPx(elem, table_style->padding[0], table_width);
-                    table_paddings_width += lengthToPx(elem, table_style->padding[0], table_width);
+                    table_paddings_width += lengthToPx(elem, table_style->padding[1], table_width);
                 }
                 assignable_width = table_width - table_outer_borders_width - table_paddings_width - table_borderspacings_width;
                 restw = assignable_width - min_needed_width;
@@ -1375,6 +1395,8 @@ public:
                         dist_nb_cols += 1;
                     }
                 }
+                // (Not sure what to do if still dist_nb_cols==0 (all empty cols),
+                // should we distribute to all cols, or let them be, or does it matter?
                 #ifdef DEBUG_TABLE_RENDERING
                     printf("TABLE WIDTHS step5: %d to distribute to all %d non empty cols\n",
                         restw, dist_nb_cols);
@@ -1456,6 +1478,7 @@ public:
 
     int renderCells( LVRendPageContext & context )
     {
+        int rend_flags = elem->getDocument()->getRenderBlockRenderingFlags();
         // We should set, for each of the table children and sub-children,
         // its RenderRectAccessor fmt(node) x/y/w/h.
         // x/y of a cell are relative to its own parent node top left corner
@@ -1640,6 +1663,22 @@ public:
                         int padding_right = lengthToPx( cell->elem, elem_style->padding[1], cell->width ) + border_right;
                         int padding_top = lengthToPx( cell->elem, elem_style->padding[2], cell->width ) + measureBorder(cell->elem,0);
                         int padding_bottom = lengthToPx( cell->elem, elem_style->padding[3], cell->width ) + measureBorder(cell->elem,2);
+                        // Deal with negative text-indent, as done in renderBlockElementEnhanced when erm_final
+                        if ( elem_style->text_indent.value < 0 ) {
+                            int indent = - lengthToPx(cell->elem, elem_style->text_indent, cell->width);
+                            if ( !is_rtl ) {
+                                padding_left -= indent;
+                                if ( padding_left < 0 && !BLOCK_RENDERING(rend_flags, ALLOW_HORIZONTAL_BLOCK_OVERFLOW) ) {
+                                    padding_left = 0; // be safe, drop excessive part of indent
+                                }
+                            }
+                            else {
+                                padding_right -= indent;
+                                if ( padding_right < 0 && !BLOCK_RENDERING(rend_flags, ALLOW_HORIZONTAL_BLOCK_OVERFLOW) ) {
+                                    padding_right = 0;
+                                }
+                            }
+                        }
                         RenderRectAccessor fmt( cell->elem );
                         fmt.setWidth( cell->width ); // needed before calling elem->renderFinalBlock
                         if ( is_ruby_table )
@@ -1755,14 +1794,14 @@ public:
                         // Except when table is a single column, and we can just
                         // transfer lines to the upper context.
                         LVRendPageContext * cell_context;
-                        int rend_flags = elem->getDocument()->getRenderBlockRenderingFlags();
+                        int rendflags = rend_flags;
                         if ( is_single_column ) {
                             row->single_col_context = new LVRendPageContext(NULL, context.getPageHeight());
                             cell_context = row->single_col_context;
                             // We want to avoid negative margins (if allowed in global flags) and
                             // going back the flow y, as the transfered lines would not reflect
                             // that, and we could get some small mismatches and glitches.
-                            rend_flags &= ~BLOCK_RENDERING_ALLOW_NEGATIVE_COLLAPSED_MARGINS;
+                            rendflags &= ~BLOCK_RENDERING_ALLOW_NEGATIVE_COLLAPSED_MARGINS;
                         }
                         else {
                             cell_context = new LVRendPageContext( NULL, context.getPageHeight(), 0, false );
@@ -1772,7 +1811,7 @@ public:
                         cell->baseline = REQ_BASELINE_FOR_TABLE;
                         int h = renderBlockElement( *cell_context, cell->elem, 0, 0, cell->width,
                                                     0, 0, // no usable left/right overflow outside cell
-                                                    cell->direction, &cell->baseline, rend_flags);
+                                                    cell->direction, &cell->baseline, rendflags);
                         cell->height = h;
                         // See above about what we store in cell->adjusted_baseline
                         if ( cell->valign == 0 ) { // vertical-align: baseline
@@ -2354,6 +2393,39 @@ bool LVRendGetTrimInitialParSpaces()
     return rend_trim_initial_par_spaces;
 }
 
+static lString8 s_generic_font_family_faces[5]; // css_ff_serif .. css_ff_monospace
+
+static int genericFontFamilyIndex(css_font_family_t family)
+{
+    switch (family) {
+        case css_ff_serif:
+        case css_ff_sans_serif:
+        case css_ff_cursive:
+        case css_ff_fantasy:
+        case css_ff_monospace:
+            return (int)(family - css_ff_serif);
+        default:
+            return -1;
+    }
+}
+
+bool setGenericFontFamilyFace(css_font_family_t family, lString8 face)
+{
+    int idx = genericFontFamilyIndex(family);
+    if (idx < 0 || s_generic_font_family_faces[idx] == face)
+        return false;
+    s_generic_font_family_faces[idx] = face;
+    return true;
+}
+
+lString8 getGenericFontFamilyFace(css_font_family_t family)
+{
+    int idx = genericFontFamilyIndex(family);
+    if (idx < 0)
+        return lString8::empty_str;
+    return s_generic_font_family_faces[idx];
+}
+
 LVFontRef getFont(ldomNode * node, css_style_rec_t * style, int documentId)
 {
     int sz;
@@ -2388,24 +2460,47 @@ LVFontRef getFont(ldomNode * node, css_style_rec_t * style, int documentId)
         fw = 1;
     else if ( fw>999 )
         fw = 999;
-    // printf("cssd_font_family: %d %s", style->font_family, style->font_name.c_str());
+    lString8 font_name = style->font_name;
+    lString8 genericFontFamilyFace = getGenericFontFamilyFace(style->font_family);
+    if ( font_name.empty() )
+        font_name = genericFontFamilyFace;
+    // printf("cssd_font_family: %d %s", style->font_family, font_name.c_str());
     LVFontRef fnt = fontMan->GetFont(
         sz,
         fw,
     style->font_style >= css_fs_italic,
         style->font_family,
-        lString8(style->font_name.c_str()),
+        font_name,
         style->font_features.value, // (.type is always css_val_unspecified after setNodeStyle())
         documentId, true); // useBias=true, so that our preferred font gets used
+    // If none of the fonts from the style list is available, use the font set for
+    // the generic font family (if any), instead of a random closest one.
+    // (Not doing this by adding the generic face to the style list, as a font of
+    // that list without the requested italic variant would then be skipped for the
+    // generic one instead of using synthetic italic.)
+    if ( !genericFontFamilyFace.empty() && font_name != genericFontFamilyFace
+            && ( fnt.isNull() || font_name.pos(fnt->getTypeFace()) < 0 ) ) {
+        fnt = fontMan->GetFont(
+            sz,
+            fw,
+            style->font_style >= css_fs_italic,
+            style->font_family,
+            genericFontFamilyFace,
+            style->font_features.value,
+            documentId, true);
+    }
     return fnt;
 }
 
-inline lUInt32 getBackgroundColor(const css_style_ref_t style)
+// parentBackgroundColor: background color set by some upper inline node, to be
+// used when this node has none (background-color is not inherited per CSS specs,
+// but inner inline nodes must draw it too)
+inline lUInt32 getBackgroundColor(const css_style_ref_t style, lUInt32 parentBackgroundColor=LTEXT_COLOR_CURRENT)
 {
     if ( style->background_color.type == css_val_color ) {
         return LTEXT_COLOR_IS_RESERVED(style->background_color.value) ? LTEXT_COLOR_RESERVED_REPLACE : style->background_color.value;
     }
-    return LTEXT_COLOR_CURRENT;
+    return parentBackgroundColor;
 }
 
 inline lUInt32 getForegroundColor(const css_style_ref_t style)
@@ -3156,7 +3251,9 @@ bool renderAsListStylePositionInside( const css_style_ref_t style, bool is_rtl=f
 // as is to the inline children elements: it is only used to get the width of
 // the container, which is only needed to compute indent (text-indent) values in %,
 // and to get paragraph direction (LTR/RTL/UNSET).
-void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAccessor * fmt, lUInt32 & baseflags, int indent, int line_h, TextLangCfg * lang_cfg, int valign_dy, bool * is_link_start )
+void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAccessor * fmt, lUInt32 & baseflags,
+                       int indent, int line_h, TextLangCfg * lang_cfg, lUInt32 bgcolor, int valign_dy,
+                       bool * is_link_start, lString32 running_bidi_ctrlchars )
 {
     bool legacy_rendering = !BLOCK_RENDERING_N(enode, ENHANCED);
     if ( enode->isElement() ) {
@@ -3247,6 +3344,18 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
         // - flags is provided to this node's children (all inline) (becoming baseflags
         //   for them), and should carry inherited text decoration, vertical alignment
         //   and whitespace-pre state.
+
+        // About background-color:
+        // If erm_final, the background will be drawn by DrawDocument, and should not
+        // be drawn by the LFormattedText txform.
+        // Inline nodes' background color (CSS initial value is 'transparent') can specify
+        // a background-color, that will be passed to txform->AddSourceLine() to be drawn
+        // (if non-transparent) by lvtextfm->Draw().
+        // If some upper inline node has set a background color, it should be passed, to be
+        // drawn by, to its children inline nodes (so, getBackgroundColor() somehow ensures
+        // its inheritance among inline nodes; the CSS specs have it non-inheritable, so
+        // it is not handled by CSS).
+        lUInt32 bgcl = rm == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style, bgcolor);
 
         int width = fmt->getWidth();
         const int em = enode->getFont()->getSize();
@@ -3676,7 +3785,6 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                 css_list_style_position_t sp = style->list_style_position;
                 LVFontRef font = enode->getFont();
                 lUInt32 cl = getForegroundColor(style);
-                lUInt32 bgcl = getBackgroundColor(style);
                 int margin = 0;
                 if ( sp >= css_lsp_outside )
                     margin = -marker_width; // will ensure negative/hanging indent-like rendering
@@ -3729,38 +3837,67 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                 logfile << "+OBJECT ";
             #endif
             bool isBlock = style->display == css_d_block;
-            if ( isBlock ) {
+            // The next bit of code inserting the values of the suptitle/title/subtitle attributes in
+            // the rendering is maybe only expected with FB2 documents (it is not mentionned in the FB2
+            // specs, but see https://github.com/koreader/koreader/issues/11173#issuecomment-1950282867).
+            // We don't want it with other document formats, as this text could interact badly
+            // with any styling of the image (ie. width, border...)
+            int doc_format = enode->getDocument()->getProps()->getIntDef(DOC_PROP_FILE_FORMAT_ID, doc_format_none);
+            bool isFB2 = (doc_format == doc_format_fb2) || (doc_format == doc_format_fb3);
+            if ( isBlock && isFB2 ) {
                 // If block image, forget any current flags and start from baseflags (?)
                 lUInt32 flags = styleToTextFmtFlags( true, enode->getStyle(), baseflags, direction );
-                //txform->AddSourceLine(U"title", 5, 0x000000, 0xffffff, font, baseflags, interval, margin, NULL, 0, 0);
-                LVFontRef font = enode->getFont();
-                lUInt32 cl = getForegroundColor(style);
-                lUInt32 bgcl = LTEXT_COLOR_CURRENT; // erm_final: any background will be drawn by DrawDocument
-                lString32 title;
-                //txform->AddSourceLine( title.c_str(), title.length(), cl, bgcl, font, LTEXT_FLAG_OWNTEXT|LTEXT_FLAG_NEWLINE, line_h, 0, NULL );
-                //baseflags
-                title = enode->getAttributeValue(attr_suptitle);
-                if ( !title.empty() ) {
-                    lString32Collection lines;
-                    lines.parse(title, cs32("\\n"), true);
-                    for ( int i=0; i<lines.length(); i++ )
-                        txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
+                lString32 suptitle = enode->getAttributeValue(attr_suptitle);
+                lString32 subtitle = enode->getAttributeValue(attr_subtitle);
+                lString32 title = enode->getAttributeValue(attr_title);
+                if ( !suptitle.empty() || !subtitle.empty() || !title.empty() ) {
+                    // If any of these exist and are not empty, we add them around the images.
+                    // We can't easily ensure and adequate height to the image so they all fit
+                    // on a page. We then don't need to care about setting a zero strut and line_h
+                    // as done below with standalone block images.
+                    LVFontRef font = enode->getFont();
+                    lUInt32 cl = getForegroundColor(style);
+                    if ( !suptitle.empty() ) {
+                        lString32Collection lines;
+                        lines.parse(suptitle, cs32("\\n"), true);
+                        for ( int i=0; i<lines.length(); i++ )
+                            txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
+                    }
+                    txform->AddSourceObject(flags, LTEXT_OBJECT_IS_IMAGE, line_h, valign_dy, indent, enode, lang_cfg );
+                    if ( !subtitle.empty() ) {
+                        lString32Collection lines;
+                        lines.parse(subtitle, cs32("\\n"), true);
+                        for ( int i=0; i<lines.length(); i++ )
+                            txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
+                    }
+                    if ( !title.empty() ) {
+                        lString32Collection lines;
+                        lines.parse(title, cs32("\\n"), true);
+                        for ( int i=0; i<lines.length(); i++ )
+                            txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
+                    }
                 }
+                else {
+                    if ( rm == erm_final ) {
+                        // Do as just below for non-FB2 images, so a standalone image won't exceed the page height.
+                        txform->setStrut(0, 0);
+                        line_h = 0;
+                        indent = 0;
+                    }
+                    txform->AddSourceObject(flags, LTEXT_OBJECT_IS_IMAGE, line_h, valign_dy, indent, enode, lang_cfg );
+                }
+            } else if ( isBlock ) {
+                // Block image in HTML
+                if ( rm == erm_final ) { // (should probably always be the case)
+                    // If standalone block image, do as done above for floating images
+                    // (Firefox does not ensure the strut and neither text-indent.)
+                    txform->setStrut(0, 0);
+                    line_h = 0;
+                    indent = 0;
+                }
+                // Forget any current flags and start from baseflags
+                lUInt32 flags = styleToTextFmtFlags( true, enode->getStyle(), baseflags, direction );
                 txform->AddSourceObject(flags, LTEXT_OBJECT_IS_IMAGE, line_h, valign_dy, indent, enode, lang_cfg );
-                title = enode->getAttributeValue(attr_subtitle);
-                if ( !title.empty() ) {
-                    lString32Collection lines;
-                    lines.parse(title, cs32("\\n"), true);
-                    for ( int i=0; i<lines.length(); i++ )
-                        txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
-                }
-                title = enode->getAttributeValue(attr_title);
-                if ( !title.empty() ) {
-                    lString32Collection lines;
-                    lines.parse(title, cs32("\\n"), true);
-                    for ( int i=0; i<lines.length(); i++ )
-                        txform->AddSourceLine( lines[i].c_str(), lines[i].length(), cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode );
-                }
             } else { // inline image
                 // We use the flags computed previously (and not baseflags) as they
                 // carry vertical alignment
@@ -3844,16 +3981,14 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                                        nodeElementId == el_pseudoElem;
             bool closeWithPDI = false;
             bool closeWithPDF = false;
-            bool closeWithPDFPDI = false;
+            // bool closeWithPDFPDI = false; // not used
+            int runningBidiCtrlCharsToPop = 0;
             if ( addGeneratedContent ) {
                 // Note: we need to explicitely clear newline flag after
                 // any txform->AddSourceLine(). If we delay that and add another
                 // char before, this other char would generate a new line.
                 LVFontRef font = enode->getFont();
                 lUInt32 cl = getForegroundColor(style);
-                // If erm_final, the background will be drawn by DrawDocument, and should not
-                // be drawn by the LFormattedText txform
-                lUInt32 bgcl = rm == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style);
 
                 // The following is needed for fribidi to do the right thing when the content creator
                 // has provided hints to explicite ambiguous cases.
@@ -3878,6 +4013,8 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                         // txform->AddSourceLine( U"\x2068\x202E", 1, cl, bgcl, font, lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
                         // closeWithPDFPDI = true;
                         txform->AddSourceLine( U"\x202E", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                        running_bidi_ctrlchars << U"\x202E";
+                        runningBidiCtrlCharsToPop = 1;
                         closeWithPDF = true;
                         flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                     }
@@ -3885,6 +4022,8 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                         // txform->AddSourceLine( U"\x2068\x202D", 1, cl, bgcl, font, lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
                         // closeWithPDFPDI = true;
                         txform->AddSourceLine( U"\x202D", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                        running_bidi_ctrlchars << U"\x202D";
+                        runningBidiCtrlCharsToPop = 1;
                         closeWithPDF = true;
                         flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                     }
@@ -3898,16 +4037,22 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                     //  leaving  => PDI     U+2069  POP DIRECTIONAL ISOLATE
                     if ( dir.compare("rtl") == 0 ) {
                         txform->AddSourceLine( U"\x2067", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                        running_bidi_ctrlchars << U"\x2067";
+                        runningBidiCtrlCharsToPop = 1;
                         closeWithPDI = true;
                         flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                     }
                     else if ( dir.compare("ltr") == 0 ) {
                         txform->AddSourceLine( U"\x2066", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                        running_bidi_ctrlchars << U"\x2066";
+                        runningBidiCtrlCharsToPop = 1;
                         closeWithPDI = true;
                         flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                     }
                     else if ( nodeElementId == el_bdi || dir.compare("auto") == 0 ) {
                         txform->AddSourceLine( U"\x2068", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                        running_bidi_ctrlchars << U"\x2068";
+                        runningBidiCtrlCharsToPop = 1;
                         closeWithPDI = true;
                         flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                     }
@@ -3916,6 +4061,19 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                     //  dir=rtl  => RLE     U+202B  RIGHT-TO-LEFT EMBEDDING
                     //  leaving  => PDF     U+202C  POP DIRECTIONAL FORMATTING
                 }
+                // Note: in case we meet a <br/>, we need to report the bidi chars still
+                // active at the start of the new "paragraph": lvtextfm.cpp's processParagraph()
+                // and fribidi only work on a single run of text, and not across newlines. So,
+                // in case of <p><span dir="rtl">text<br/>text<br/>text</span></p>, all the
+                // lines should get started with U+2067 for a correct rendering, thus our
+                // running_bidi_ctrlchars we keep updated with all those meet and still open,
+                // that we push after each newline.
+                // We need to only do that here when handling the above HTML tags and attributes:
+                // if these unicode chars are themselves present in the HTML text nodes content
+                // (ie. <p>&#x2067;text<br/>text<br/>text</p>), Firefox would not ensure them
+                // on the next lines, so we don't need to handle that case (that we would have
+                // to handle in lvtextfm.cpp).
+                //
                 // Note: in lvtextfm, we have to explicitely ignore these (added by us,
                 // or already present in the HTML), in measurement and drawing, as
                 // FreeType could draw some real glyphes for these, when the font
@@ -3953,26 +4111,33 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
             for (int i=0; i<cnt; i++)
             {
                 ldomNode * child = enode->getChildNode( i );
-                renderFinalBlock( child, txform, fmt, flags, indent, line_h, lang_cfg, valign_dy, is_link_start_p );
+                renderFinalBlock( child, txform, fmt, flags, indent, line_h, lang_cfg, bgcl, valign_dy, is_link_start_p, running_bidi_ctrlchars );
             }
 
             if ( addGeneratedContent ) {
                 LVFontRef font = enode->getFont();
                 lUInt32 cl = getForegroundColor(style);
-                lUInt32 bgcl = rm == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style);
                 // See comment above: these are the closing counterpart
                 if ( closeWithPDI ) {
                     txform->AddSourceLine( U"\x2069", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
-                    flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
-                }
-                else if ( closeWithPDFPDI ) {
-                    txform->AddSourceLine( U"\x202C\x2069", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                    if ( runningBidiCtrlCharsToPop )
+                        running_bidi_ctrlchars.limit( running_bidi_ctrlchars.length() - runningBidiCtrlCharsToPop);
                     flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                 }
                 else if ( closeWithPDF ) {
                     txform->AddSourceLine( U"\x202C", 1, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                    if ( runningBidiCtrlCharsToPop )
+                        running_bidi_ctrlchars.limit( running_bidi_ctrlchars.length() - runningBidiCtrlCharsToPop);
                     flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
                 }
+                /* not used
+                else if ( closeWithPDFPDI ) {
+                    txform->AddSourceLine( U"\x202C\x2069", 2, cl, bgcl, font.get(), lang_cfg, flags|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, indent, enode);
+                    if ( runningBidiCtrlCharsToPop )
+                        running_bidi_ctrlchars.limit( running_bidi_ctrlchars.length() - runningBidiCtrlCharsToPop);
+                    flags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
+                }
+                */
             }
 
             if ( isRunIn ) {
@@ -3984,7 +4149,6 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                 LVFontRef font = enode->getFont();
                 css_style_ref_t style = enode->getStyle();
                 lUInt32 cl = getForegroundColor(style);
-                lUInt32 bgcl = rm == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style);
                 txform->AddSourceLine( U" ", 1, cl, bgcl, font.get(), lang_cfg, LTEXT_LOCKED_SPACING|LTEXT_FLAG_OWNTEXT, line_h, valign_dy, 0, enode);
                 /*
                 // We used to specify two UNICODE_NO_BREAK_SPACE (that would not collapse)
@@ -4035,7 +4199,6 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                 // (This makes consecutive and stuck <br><br><br> work)
                 LVFontRef font = enode->getFont();
                 lUInt32 cl = getForegroundColor(style);
-                lUInt32 bgcl = rm == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style);
                 txform->AddSourceLine( U" ", 1, cl, bgcl, font.get(), lang_cfg,
                                         baseflags | LTEXT_FLAG_PREFORMATTED | LTEXT_FLAG_OWNTEXT,
                                         line_h, valign_dy, 0, enode);
@@ -4086,6 +4249,16 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
             default:
                 break;
             }
+            // If we have some bidi control chars to forward, do it now (if this is the last <BR>
+            // and there is no content after, these chars, being ignorable, will be prevented from
+            // generating an empty line - no need to do this in the many places we AddSourceLine())
+            if ( !running_bidi_ctrlchars.empty() && (baseflags & LTEXT_FLAG_NEWLINE)) {
+                LVFontRef font = enode->getFont();
+                lUInt32 cl = getForegroundColor(style);
+                txform->AddSourceLine( running_bidi_ctrlchars.c_str(), running_bidi_ctrlchars.length(), cl, bgcl, font.get(), lang_cfg, baseflags | LTEXT_FLAG_OWNTEXT,
+                    line_h, valign_dy, 0, enode );
+                baseflags &= ~LTEXT_FLAG_NEWLINE & ~LTEXT_SRC_IS_CLEAR_BOTH; // clear newline flag
+            }
         }
         if ( rm == erm_final && (baseflags & LTEXT_SRC_IS_CLEAR_BOTH) ) {
             // We're leaving the top final node with a clear: not consumed
@@ -4096,7 +4269,6 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
             // string to text, and just call floatClearText().
             LVFontRef font = enode->getFont();
             lUInt32 cl = getForegroundColor(style);
-            lUInt32 bgcl = LTEXT_COLOR_CURRENT; // erm_final: any background will be drawn by DrawDocument
             txform->AddSourceLine( U" ", 1, cl, bgcl, font.get(), lang_cfg,
                             baseflags | LTEXT_SRC_IS_CLEAR_LAST | LTEXT_FLAG_PREFORMATTED | LTEXT_FLAG_OWNTEXT,
                             line_h, valign_dy, 0, enode);
@@ -4128,9 +4300,7 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
             css_style_ref_t style = parent->getStyle();
 
             lUInt32 cl = getForegroundColor(style);
-            // If erm_final, the background will be drawn by DrawDocument, and should not
-            // be drawn over each word by the LFormattedText txform
-            lUInt32 bgcl = parent->getRendMethod() == erm_final ? LTEXT_COLOR_CURRENT : getBackgroundColor(style);
+            lUInt32 bgcl = bgcolor; // as provided, from parent node
 
             switch (style->text_transform) {
             case css_tt_uppercase:
@@ -5625,11 +5795,7 @@ public:
         last_split_after_flag = RN_GET_SPLIT_AFTER(flags);
     }
 
-    int addContentLine( int height, int flags, int baseline=NO_BASELINE_UPDATE, bool is_padding=false ) {
-        // As we may push vertical margins, we return the total height moved
-        // (needed when adding bottom padding that may push inner vertical
-        // margins, which should be accounted in the element height).
-        int start_c_y = c_y;
+    void addContentLine( int height, int flags, int baseline=NO_BASELINE_UPDATE, bool is_padding=false ) {
         int line_dir_flag = direction == REND_DIRECTION_RTL ? RN_LINE_IS_RTL : 0;
         // Ensure avoid_pb_inside
         if ( avoid_pb_inside_just_toggled_off ) {
@@ -5707,7 +5873,6 @@ public:
                 }
             }
         }
-        return c_y - start_c_y;
     }
 
     void addContentSpace( int height, int line_h, bool split_avoid_before,
@@ -5843,7 +6008,8 @@ public:
             // then breaking here is not allowed"
             // As it is the target node that will get the margin, if avoid_pb_inside
             // was set for that node, we should avoid a split in that margin.
-            if ( vm_target_avoid_pb_inside )
+            // But any 'always" seen and not yet emited wins.
+            if ( vm_target_avoid_pb_inside && vm_active_pb_flag != RN_SPLIT_ALWAYS )
                 vm_active_pb_flag = RN_SPLIT_AVOID;
         }
 
@@ -7111,6 +7277,8 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
     bool is_boxing_elem = nodeElementId >= EL_BOXING_START && nodeElementId <= EL_BOXING_END;
     // <HR> gets its style width, height and margin:auto no matter flags
     bool is_hr = nodeElementId == el_hr;
+    // Block images (KOReader uses ldomNode::isImage(), which also includes <object>/<embed>)
+    bool is_image = nodeElementId == el_img || nodeElementId == el_image;
     // <EMPTY-LINE> block element with height added for empty lines in txt document
     bool is_empty_line_elem = nodeElementId == el_empty_line;
         // Note: for a short time, we handled <BR> set with "display:block" here
@@ -7545,26 +7713,57 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
     // was no float, and only its text will adjust to be in-between floats,
     // while a HR box does adjust to fit between the floats. Couldn't find
     // any mention of that in the CSS specs...
+    // Block images positionning is also different from regular block or final
+    // elements when floats are involved... (very tedious to understand how
+    // this works in browsers, tried different things until I luckily got
+    // the same rendering with various combinations of floats, margin fixed
+    // or auto, and HTML align=... but it's quite possible this will fail
+    // in other contexts or combinations... Note that Firefox and Edge do
+    // handle some cases differently, so this is quite gray territory...)
     // Let's try to handle that, even if it feels hackish and might not be right.
     int adjusted_container_width = container_width;
-    int adjusted_forced_x_shift = 0;
-    if ( is_hr && flow->hasActiveFloats() ) {
+    int added_margin_left = 0;
+    int added_margin_right = 0;
+    if ( (is_hr || is_image) && flow->hasActiveFloats() ) {
         // <HR> should not be drawn over floats (except if negative
         // margins or larger specified width - its width in % is to
         // stay computed as a % of its container width)
+        // <IMG> margins, if smaller that the float footprint, seem
+        // to be forced to that footprint (for positionning the image,
+        // obviously so it does not overlap with the floats, but also
+        // when used for adjusting these margins when some are "auto"
+        // or HTML align= is involved below).
         int dx_left;
         int dx_right;
         flow->getFloatsCurrentShifts(dx_left, dx_right);
         if ( dx_right > 0 ) {
-            adjusted_container_width -= dx_right;
+            added_margin_right = dx_right;
+            if ( is_image && !margin_right_auto ) {
+                margin_right -= dx_right;
+                if (margin_right < 0)
+                    margin_right = 0;
+            }
         }
         if ( dx_left > 0 ) {
-            adjusted_container_width -= dx_left;
-            adjusted_forced_x_shift = dx_left;
+            added_margin_left = dx_left;
+            if ( is_image && !margin_left_auto ) {
+                margin_left -= dx_left;
+                if (margin_left < 0)
+                    margin_left = 0;
+            }
         }
-        if ( style->width.type == css_val_unspecified ) {
+        adjusted_container_width = adjusted_container_width - dx_right - dx_left;
+        if ( is_hr && style->width.type == css_val_unspecified ) {
             // When no specified width, it is to become the constrained width
             width = adjusted_container_width;
+        }
+        if ( width > adjusted_container_width ) {
+            // If there is not enough width for the image or the HR, it seems
+            // Firefox and Edge clear (all?) floats to get that room.
+            flow->clearFloats( css_c_both );
+            adjusted_container_width = container_width;
+            added_margin_left = 0;
+            added_margin_right = 0;
         }
         // And go again at adjusting this HR position
         auto_width = false;
@@ -7573,10 +7772,11 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
         // printf("fixed width: %d\n", width);
         // For these initial overflow checks, we use the original container_width
         // and not the adjusted one
+        // We need to update margin_left and margin_right to their used values, as
+        // they keep being used below with newBlockLevel() and float_footprint.
         if ( width + margin_left + margin_right > container_width ) {
             if ( is_rtl ) {
                 margin_left = 0; // drop margin_left if RTL
-                dx = 0;
             }
             else {
                 margin_right = 0; // drop margin_right otherwise
@@ -7599,33 +7799,35 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
                 //
                 // (if margin_left_auto, we have until now: dx = margin_left = 0)
                 if ( margin_left_auto && margin_right_auto ) {
-                    dx = (adjusted_container_width - width) / 2;
+                    margin_left = (adjusted_container_width - width) / 2;
+                    margin_right = adjusted_container_width - width - margin_left;
                     margin_auto_ensured = true;
                 }
                 else if ( margin_left_auto ) {
-                    dx = adjusted_container_width - width - margin_right;
+                    margin_left = adjusted_container_width - width - margin_right;
                     margin_auto_ensured = true;
                 }
                 else if ( margin_right_auto ) {
-                    // No dx tweak needed
+                    margin_right = adjusted_container_width - width - margin_left;
                     margin_auto_ensured = true;
                 }
-                if ( is_hr && dx < 0 && margin_auto_ensured ) {
+                if ( is_hr && margin_left < 0 && margin_auto_ensured ) {
                     // With Firefox, when any margin is auto and the HR width
                     // doesn't fit, it is fitted left.
-                    dx = 0;
+                    margin_left = 0;
                 }
+                margin_left += added_margin_left;
+                margin_right += added_margin_right;
             }
             if ( !margin_auto_ensured ) {
                 // Nothing else needed for LTR: stay stuck to the left
                 // For RTL: stick it to the right
                 if (is_rtl) {
-                    dx = adjusted_container_width - width;
+                    margin_left = adjusted_container_width - width;
                 }
             }
         }
-        // Add left shift imposed by left floats to HR
-        dx += adjusted_forced_x_shift;
+        dx = margin_left;
     }
 
     // Prevent overflows if not allowed
@@ -7633,10 +7835,13 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
         if ( width > container_width ) { // width alone is bigger than container
             dx = 0; // drop any left shift
             width = container_width; // adjust to contained width
+            margin_left = margin_right = 0;
         }
         else if ( dx + width > container_width ) {
             // width is smaller that container's, but dx makes it overflow
             dx = container_width - width;
+            margin_left = dx;
+            margin_right = 0;
         }
     }
     if ( ! BLOCK_RENDERING(flags, ALLOW_HORIZONTAL_PAGE_OVERFLOW) ) {
@@ -7651,9 +7856,11 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
         // to renderBlockElementEnhanced() as x).
         if ( abs_x + dx < 0 ) {
             dx = - abs_x; // clip to page left margin
+            margin_left = dx;
         }
         if ( abs_x + dx + width > o_width ) {
             width = o_width - abs_x - dx; // clip width to page right margin
+            margin_right = container_width - width - dx;
         }
     }
 
@@ -8130,9 +8337,24 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
                 // (Firefox, with a float taller than text, both in another
                 // float, applies bottom padding after the inner float)
                 if (padding_bottom>0) {
-                    int padding_bottom_with_inner_pushed_vm = flow->addContentLine(padding_bottom, RN_SPLIT_BEFORE_AVOID, 0, true);
-                    h += padding_bottom_with_inner_pushed_vm;
-                    bottom_overflow -= padding_bottom_with_inner_pushed_vm;
+                    // We may push any inner vertical margin: gather how much we moved
+                    int c_y = flow->getCurrentAbsoluteY();
+                    flow->addContentLine(padding_bottom, RN_SPLIT_BEFORE_AVOID, 0, true);
+                    int padding_bottom_with_inner_pushed_vm = flow->getCurrentAbsoluteY() - c_y;
+                    if (h <= 0) {
+                        // Empty block: any pushed vertical margin can be put outside this block
+                        // Note: this different behaviour seems needed for this bottom padding/border
+                        // to be drawn at the expected position. Not really sure what happens, it
+                        // might be that pushVerticalMargin() shifts or not our node differently if
+                        // it happens to have no content and didn't call other flow methods...
+                        h += padding_bottom;
+                    }
+                    else {
+                        // We have some content/height: any pushed vertical margin
+                        // is inside and part of our block height
+                        h += padding_bottom_with_inner_pushed_vm;
+                        bottom_overflow -= padding_bottom_with_inner_pushed_vm;
+                    }
                 }
 
                 if (h <=0) {
@@ -8929,12 +9151,12 @@ void DrawBorder(ldomNode *enode,LVDrawBuf & drawbuf,int x0,int y0,int doc_x,int 
                                       rightpoint2.y-i+1, shadecolor);}
                     break;
                 case css_border_inset:
-                    for(int i=0;i<=leftpoint1.y-leftpoint3.y;i++)
+                    for(int i=0;i<leftpoint1.y-leftpoint3.y;i++)
                     {drawbuf.DrawLine(leftpoint1.x+i*leftrate, leftpoint1.y-i, rightpoint1.x-i*rightrate+1,
                                       rightpoint1.y-i+1, lightcolor,dot,interval,0);}
                     break;
                 case css_border_outset:
-                    for(int i=0;i<=leftpoint1.y-leftpoint3.y;i++)
+                    for(int i=0;i<leftpoint1.y-leftpoint3.y;i++)
                     {drawbuf.DrawLine(leftpoint1.x+i*leftrate, leftpoint1.y-i, rightpoint1.x-i*rightrate+1,
                                       rightpoint1.y-i+1, shadecolor,dot,interval,0);}
                     break;
@@ -9065,6 +9287,9 @@ void DrawBackgroundImage(ldomNode *enode,LVDrawBuf & drawbuf,int x0,int y0,int d
     if (!style->background_image.empty()) {
         lString32 filepath = lString32(style->background_image.c_str());
         LVImageSourceRef img = enode->getParentNode()->getDocument()->getObjectImageSource(filepath);
+        if (img.isNull()) { // filepath may be url-encoded
+            img = enode->getParentNode()->getDocument()->getObjectImageSource(DecodeHTMLUrlString(filepath));
+        }
         if (!img.isNull()) {
             // Native image size
             int img_w =img->GetWidth();
@@ -10824,10 +11049,12 @@ void getRenderedWidths(ldomNode * node, int &maxWidth, int &minWidth, int direct
                 lastSpaceWidth = 0;
                 int _maxw = 0;
                 int _minw = 0;
-                if ( is_img && img_width > 0) {
-                    // Inline img with a fixed width
-                    _maxw = img_width;
-                    _minw = img_width;
+                if ( is_img ) {
+                    if ( img_width > 0) {
+                        // Inline img with a fixed width
+                        _maxw = img_width;
+                        _minw = img_width;
+                    }
                 }
                 else {
                     // Get the rendered width of the inlineBox
@@ -11209,8 +11436,12 @@ void getRenderedWidths(ldomNode * node, int &maxWidth, int &minWidth, int direct
             // _maxWidth is the max of columns_max_width and caption_max_width (and cumulative_max_width previously)
             if ( _maxWidth < columns_max_width )
                  _maxWidth = columns_max_width;
+            /* But not really: by specs, a caption max_width does not contribute to the size of its table,
+               it should not increase the width of the table from what it would be if no caption (only
+               its min_width should be ensured to avoid word breaking).
             if ( _maxWidth < caption_max_width )
                  _maxWidth = caption_max_width;
+            */
             /* This feels like no longer needed, so let's not use them
             if ( _maxWidth < cumulative_max_width )
                  _maxWidth = cumulative_max_width;
@@ -11342,19 +11573,41 @@ void getRenderedWidths(ldomNode * node, int &maxWidth, int &minWidth, int direct
             }
         }
         if (!ignorePadding) {
+            bool is_rtl = direction == REND_DIRECTION_RTL;
             // padding
+            int padding_left = 0;
             if (style->padding[0].type == css_val_percent) {
                 padPct += style->padding[0].value;
                 padPctNb += 1;
             }
-            else
-                padLeft += lengthToPx( node, style->padding[0], 0 );
+            else {
+                padding_left = lengthToPx( node, style->padding[0], 0 );
+                padLeft += padding_left;
+            }
+            int padding_right = 0;
             if (style->padding[1].type == css_val_percent) {
                 padPct += style->padding[1].value;
                 padPctNb += 1;
             }
-            else
-                padRight += lengthToPx( node, style->padding[1], 0 );
+            else {
+                padding_right = lengthToPx( node, style->padding[1], 0 );
+                padRight += padding_right;
+            }
+            // negative text-indent (as handled in renderBlockElementEnhanced when erm_final)
+            if ( m == erm_final && style->text_indent.value < 0 && !BLOCK_RENDERING(rendFlags, ALLOW_HORIZONTAL_BLOCK_OVERFLOW) ) {
+                // Usually, some negative text-indent is compensated by some equivalent padding-left.
+                // This takes care of increasing the width to avoid overflow when not enough padding-left.
+                // (Note that text-indent being inherited, we have to ensure it only on the erm_final element.)
+                int indent = - lengthToPx(node, style->text_indent, 0);
+                if ( is_rtl ) {
+                    if ( indent > padding_right )
+                        padRight += indent - padding_right;
+                }
+                else {
+                    if ( indent > padding_left )
+                        padLeft += indent - padding_left;
+                }
+            }
             // border (which does not accept units in %)
             padLeft += measureBorder(node,3);
             padRight += measureBorder(node,1);
@@ -11493,9 +11746,11 @@ void getRenderedWidths(ldomNode * node, int &maxWidth, int &minWidth, int direct
         lb_process_next_char(&lbCtx, (utf32_t)(*txt));
         #endif
         while (true) {
+            // Don't measure more than our static buffers can hold
+            int chunk_len = len > MAX_TEXT_CHUNK_SIZE ? MAX_TEXT_CHUNK_SIZE : len;
             int chars_measured = font->measureText(
                     txt + start,
-                    len,
+                    chunk_len,
                     widths, flags,
                     0x7FFF, // very wide width
                     '?',    // replacement char

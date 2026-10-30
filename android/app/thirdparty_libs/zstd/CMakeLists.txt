@@ -9,6 +9,8 @@ add_definitions(-DXXH_NAMESPACE=ZSTD_)
 add_definitions(-DZSTD_LEGACY_SUPPORT=0)
 add_definitions(-UZSTD_MULTITHREAD)
 add_definitions(-DZSTD_NO_TRACE -DZSTD_TRACE=0)
+# huf_decompress_amd64.S is not compiled in
+add_definitions(-DZSTD_DISABLE_ASM)
 
 set(ZSTD_SRC_FILES
     ${ZSTD_SRC_DIR}/lib/common/debug.c
@@ -31,6 +33,7 @@ set(ZSTD_SRC_FILES
     ${ZSTD_SRC_DIR}/lib/compress/zstd_lazy.c
     ${ZSTD_SRC_DIR}/lib/compress/zstd_ldm.c
     ${ZSTD_SRC_DIR}/lib/compress/zstd_opt.c
+    ${ZSTD_SRC_DIR}/lib/compress/zstd_preSplit.c
     ${ZSTD_SRC_DIR}/lib/compress/zstdmt_compress.c
     ${ZSTD_SRC_DIR}/lib/decompress/huf_decompress.c
     ${ZSTD_SRC_DIR}/lib/decompress/zstd_ddict.c

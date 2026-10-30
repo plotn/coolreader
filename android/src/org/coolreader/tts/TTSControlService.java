@@ -55,6 +55,7 @@ import org.coolreader.R;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.SentenceInfo;
+import org.coolreader.utils.Utils;
 import org.coolreader.db.BaseService;
 import org.coolreader.db.Task;
 
@@ -94,6 +95,9 @@ public class TTSControlService extends BaseService {
 	private static final String NOTIFICATION_CHANNEL_ID = "KnownReader TTS C9";
 
 	public static final String TTS_CONTROL_ACTION_PREPARE = "org.knownreader.tts.prepare";
+	// idempotent play / pause (useful for automation, unlike toggling play_pause), from teleshoes/coolreader fork
+	public static final String TTS_CONTROL_ACTION_PLAY = "org.knownreader.tts.tts_play";
+	public static final String TTS_CONTROL_ACTION_PAUSE = "org.knownreader.tts.tts_pause";
 	public static final String TTS_CONTROL_ACTION_PLAY_PAUSE = "org.knownreader.tts.tts_play_pause";
 	public static final String TTS_CONTROL_ACTION_PLAY_LOCK = "org.knownreader.tts.tts_play_lock";
 	public static final String TTS_CONTROL_ACTION_NEXT = "org.knownreader.tts.tts_next";
@@ -147,6 +151,23 @@ public class TTSControlService extends BaseService {
 			log.d("received action: " + action);
 			if (null != action) {
 				switch (action) {
+					case TTSControlService.TTS_CONTROL_ACTION_PLAY:
+						if (State.PLAYING != mState) {
+							mAudioFocusLocked = false;
+							if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+								mMediaSessionCallback.onPlay();
+							else
+								playWrapper_api_less_than_21();
+						}
+						break;
+					case TTSControlService.TTS_CONTROL_ACTION_PAUSE:
+						if (State.PLAYING == mState) {
+							if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+								mMediaSessionCallback.onPause();
+							else
+								pauseWrapper_api_less_than_21();
+						}
+						break;
 					case TTSControlService.TTS_CONTROL_ACTION_PLAY_LOCK:
 						mAudioFocusLocked = true;
 						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -528,6 +549,8 @@ public class TTSControlService extends BaseService {
 			);
 		}
 		IntentFilter filter = new IntentFilter();
+		filter.addAction(TTS_CONTROL_ACTION_PLAY);
+		filter.addAction(TTS_CONTROL_ACTION_PAUSE);
 		filter.addAction(TTS_CONTROL_ACTION_PLAY_PAUSE);
 		filter.addAction(TTS_CONTROL_ACTION_PLAY_LOCK);
 		filter.addAction(TTS_CONTROL_ACTION_NEXT);
@@ -1331,8 +1354,8 @@ public class TTSControlService extends BaseService {
 				boolean isAfterSentence = false;
 				if(sentenceInfo != null && sentenceInfo.nextSentence != null){
 					SentenceInfo nextSentenceInfo = sentenceInfo.nextSentence;
-					if(sentenceInfo.audioFile == TTSControlService.this.audioFile){
-						if(nextSentenceInfo.isFirstSentenceInAudioFile){
+					if(sentenceInfo.sentenceTiming.audioFile == TTSControlService.this.audioFile){
+						if(nextSentenceInfo.sentenceTiming.isFirstSentenceInAudioFile){
 							if(mState == State.PLAYING && (mMediaPlayer == null || !mMediaPlayer.isPlaying())){
 								//this is the last sentence in the file, and the media player ended
 								isAfterSentence = true;
@@ -1340,7 +1363,7 @@ public class TTSControlService extends BaseService {
 						}else{
 							if(mMediaPlayer != null && mMediaPlayer.isPlaying()){
 								double curPos = mMediaPlayer.getCurrentPosition() / 1000.0;
-								if(curPos >= nextSentenceInfo.startTime){
+								if(curPos >= nextSentenceInfo.sentenceTiming.startTime){
 									isAfterSentence = true;
 								}
 							}
@@ -1411,10 +1434,7 @@ public class TTSControlService extends BaseService {
 		if (mMediaPlayer != null && mMediaPlayer.isPlaying()) {
 			return;
 		}
-		File fileToPlay = audioFile;
-		if (fileToPlay != null && !fileToPlay.exists()) {
-			fileToPlay = getAlternativeAudioFile(fileToPlay);
-		}
+		File fileToPlay = Utils.getAlternativeFile(audioFile, Utils.AUDIO_FILE_EXTS);
 
 		if (fileToPlay == null || !fileToPlay.exists()) {
 			return;
@@ -1571,38 +1591,6 @@ public class TTSControlService extends BaseService {
 			notification.contentIntent = pendingIntent;
 		}
 		return notification;
-	}
-
-	private File getAlternativeAudioFile(File origAudioFile) {
-		if(origAudioFile == null) {
-			return null;
-		}
-		String fileNoExt = origAudioFile.toString().replaceAll("\\.\\w+$", "");
-		File dir = origAudioFile.getParentFile();
-		if(dir.exists() && dir.isDirectory()) {
-			Map<String, List<File>> filesByExt = new HashMap<>();
-			File firstFile = null;
-			for(File file : dir.listFiles()) {
-				if(!file.toString().startsWith(fileNoExt + ".")){
-					continue;
-				}
-				String ext = file.toString().toLowerCase().replaceAll(".*\\.", "");
-				if(filesByExt.get(ext) == null) {
-					filesByExt.put(ext, new ArrayList<>());
-				}
-				filesByExt.get(ext).add(file);
-				if(firstFile == null) {
-					firstFile = file;
-				}
-			}
-			for(String ext : new String[]{"flac", "wav", "m4a", "ogg", "mp3"}) {
-				if(filesByExt.get(ext) != null){
-					return filesByExt.get(ext).get(0);
-				}
-			}
-			return firstFile;
-		}
-		return null;
 	}
 
 	private void setupTTSHandlers() {

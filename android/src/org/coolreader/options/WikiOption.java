@@ -27,6 +27,9 @@ public class WikiOption extends ListOption {
 	private Document docJsoup = null;
 	private ArrayList<String[]> wikiLangs = new ArrayList<String[]>();
 
+	// value of the placeholder item, shown while the language list is loading (or on error)
+	private static final String STATUS_ITEM_VALUE = "\u0000wiki_status";
+
 	public WikiOption(OptionOwner owner, String title, String prop, String addInfo, String filter) {
 		super(owner, title, prop, addInfo, filter);
 		this.updateFilteredMark("");
@@ -113,15 +116,38 @@ public class WikiOption extends ListOption {
 		listView.setSelection(selItem);
 	}
 
+	// Shows a single informational item instead of the list (list is empty until it is loaded from the internet)
+	private void setStatusItem(String text) {
+		list.clear();
+		list.add(new OptionsDialog.Three(STATUS_ITEM_VALUE, text, ""));
+		if (listView != null)
+			listUpdated("");
+	}
+
+	private void showLoadError(String details) {
+		String msg = mActivity.getString(R.string.wiki_list_error) + " - " + details;
+		BackgroundThread.instance().postGUI(() -> {
+			setStatusItem(msg);
+			mActivity.showToast(msg);
+		}, 100);
+	}
+
+	@Override
+	public void onClick(OptionsDialog.Three item) {
+		if (STATUS_ITEM_VALUE.equals(item.value))
+			return;
+		super.onClick(item);
+	}
+
 	@Override
 	public void whenOnSelect(){
-		if (wikiLangs.isEmpty())
+		if (wikiLangs.isEmpty()) {
+			setStatusItem(mActivity.getString(R.string.wiki_list_loading));
 			BackgroundThread.instance().postBackground(() -> {
 				try {
 					HttpUrl hurl = HttpUrl.parse(WIKI_ADRESSES);
 					if (hurl == null) {
-						BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
-								() -> mActivity.showToast(mActivity.getString(R.string.wiki_list_error) + " - cannot parse link"), 100));
+						showLoadError("cannot parse link");
 						return;
 					}
 					final HttpUrl.Builder urlBuilder = hurl.newBuilder();
@@ -148,13 +174,13 @@ public class WikiOption extends ListOption {
 						});
 						wikiLangs.add(0, new String[]{"en", "https://en.wikipedia.org"});
 						BackgroundThread.instance().postGUI(() -> fillList(), 100);
-					}
+					} else
+						showLoadError("empty list");
 				} catch (Exception e) {
 					docJsoup = null;
-					BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
-							() -> mActivity.showToast(mActivity.getString(R.string.wiki_list_error) + " - "+
-									e.getClass().getSimpleName()+" "+e.getMessage()), 100));
+					showLoadError(e.getClass().getSimpleName() + " " + e.getMessage());
 				}
 			});
+		}
 	}
 }

@@ -2,16 +2,16 @@
 # Metadata for deploy script
 
 PN="libjpeg"
-PV="9.4.0"
+PV="9.6.0"
 # package revision: when patchset is changed (but not version), increase it
 # when version changed, reset to "1".
 REV="1"
-SRCFILE="jpegsrc.v9d.tar.gz"
-SHA512="c64d3ee269367351211c077a64b2395f2cfa49b9f8257fae62fa1851dc77933a44b436d8c70ceb52b73a5bedff6dbe560cc5d6e3ed5f2997d724e2ede9582bc3"
+SRCFILE="jpegsrc.v9f.tar.gz"
+SHA512="7f733d79cf176c690dcf127352f9aa7ec48000455944f286faae606cdeada6f6865b4a3f9f01bda8947b5b1089bb3e52d2b56879b6e871279ec5cbd1829304dc"
 
-URL="http://www.ijg.org/files/${SRCFILE}"
+URL="https://www.ijg.org/files/${SRCFILE}"
 
-SOURCESDIR="jpeg-9d"
+SOURCESDIR="jpeg-9f"
 
 PATCHES="01-cmake-static.patch
 		02-preconfigured.patch

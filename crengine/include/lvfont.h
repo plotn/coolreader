@@ -45,6 +45,12 @@ enum shaping_mode_t {
     SHAPING_MODE_HARFBUZZ
 };
 
+/// returns true if text contains chars of scripts which can't be rendered correctly
+/// without full text shaping (joining, reordering, conjuncts: Arabic, Hebrew, Indic,
+/// Thai, Tibetan, Myanmar, Khmer...). SHAPING_MODE_HARFBUZZ_LIGHT uses full HarfBuzz
+/// shaping for such text.
+bool lvTextNeedsFullShaping(const lChar32 * text, int len);
+
 // Hint flags for measuring and drawing (some used only with full Harfbuzz)
 // These 4 translate (after mask & shift) from LTEXT_WORD_* equivalents
 // (see lvtextfm.h). Keep them in sync.
@@ -455,6 +461,10 @@ public:
     }
 
     /// set fallback font for this font
+    /// clear internal references to this font pointer (to break reference cycles)
+    virtual void clearFontRefs(const LVFont * ptr) { CR_UNUSED(ptr); }
+    /// clear all internal font references (they are re-resolved when needed)
+    virtual void clearFontRefs() { }
     virtual void setFallbackFont(LVFontRef font) { CR_UNUSED(font); }
 
     /** \brief get fallback font for this font

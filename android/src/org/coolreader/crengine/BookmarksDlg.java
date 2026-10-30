@@ -376,26 +376,26 @@ public class BookmarksDlg extends BaseDialog {
 		selectedItem = selectedItemLong;
 		int shortcut = selectedItem; //mList.getSelectedItemPosition();
 		Bookmark bm = mList.getSelectedBookmark();
+		int itemId = item.getItemId();
 		if ( mList.isShortcutMode() ) {
 			if ( shortcut>=0 && shortcut<SHORTCUT_COUNT ) {
-				switch (item.getItemId()) {
-				case R.id.bookmark_shortcut_add:
+				if (itemId == R.id.bookmark_shortcut_add) {
 					mReaderView.addBookmark(shortcut+1);
 					listUpdated();
 					dismiss();
 					return true;
-				case R.id.bookmark_delete:
+				} else if (itemId == R.id.bookmark_delete) {
 					if (mReaderView.removeBookmark(bm) != null)
 						listUpdated();
 					return true;
-				case R.id.bookmark_delete_all:
+				} else if (itemId == R.id.bookmark_delete_all) {
 					mCoolReader.askQuestion(R.string.mi_bookmark_delete_all, R.string.mi_bookmark_delete_all_q,
 						() -> {
 							mReaderView.removeAllBookmarks();
 							listUpdated();
 						}, null);
 					return true;
-				case R.id.bookmark_shortcut_goto:
+				} else if (itemId == R.id.bookmark_shortcut_goto) {
 					mReaderView.goToBookmark(shortcut+1);
 					dismiss();
 					return true;
@@ -403,44 +403,43 @@ public class BookmarksDlg extends BaseDialog {
 			}
 			return super.onContextItemSelected(item);
 		}
-		switch (item.getItemId()) {
-		case R.id.bookmark_add:
+		if (itemId == R.id.bookmark_add) {
 			mReaderView.addBookmark(0);
 			listUpdated();
 			dismiss();
 			return true;
-		case R.id.bookmark_delete:
+		} else if (itemId == R.id.bookmark_delete) {
 			if (mReaderView.removeBookmark(bm) != null)
 				listUpdated();
 			return true;
-		case R.id.bookmark_delete_all:
+		} else if (itemId == R.id.bookmark_delete_all) {
 			mCoolReader.askQuestion(R.string.mi_bookmark_delete_all, R.string.mi_bookmark_delete_all_q,
 				() -> {
 					mReaderView.removeAllBookmarks();
 					listUpdated();
 				}, null);
 			return true;
-		case R.id.bookmark_goto:
+		} else if (itemId == R.id.bookmark_goto) {
 			if ( bm!=null )
 				mReaderView.goToBookmark(bm);
 			dismiss();
 			return true;
-		case R.id.bookmark_edit:
+		} else if (itemId == R.id.bookmark_edit) {
 			if (bm!=null && (bm.getType()==Bookmark.TYPE_COMMENT || bm.getType()==Bookmark.TYPE_CORRECTION)) {
 				BookmarkEditDialog dlg = new BookmarkEditDialog(mCoolReader, mReaderView, bm, false, Bookmark.TYPE_COMMENT, "");
 				dlg.show();
 			}
 			dismiss();
 			return true;
-		case R.id.bookmark_to_cloud:
+		} else if (itemId == R.id.bookmark_to_cloud) {
 			mReaderView.onCommand(ReaderCommand.DCMD_SAVE_BOOKMARKS, 0, null);
 			dismiss();
 			return true;
-		case R.id.bookmark_from_cloud:
+		} else if (itemId == R.id.bookmark_from_cloud) {
 			mReaderView.onCommand(ReaderCommand.DCMD_LOAD_BOOKMARKS, 0, null);
 			dismiss();
 			return true;
-		case R.id.bookmark_export:
+		} else if (itemId == R.id.bookmark_export) {
 			if (mBookInfo.getBookmarkCount() > 0) {
 				FileInfo fi = mBookInfo.getFileInfo();
 				String s = fi.getPathName();
@@ -472,7 +471,7 @@ public class BookmarksDlg extends BaseDialog {
 			}
 			dismiss();
 			return true;
-		case R.id.bookmark_send:
+		} else if (itemId == R.id.bookmark_send) {
 			if (mBookInfo.getBookmarkCount() > 0) {
 				String s = mBookInfo.getBookmarksExportText();
 				mCoolReader.sendBookFragment(mBookInfo, "", s);

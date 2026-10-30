@@ -19,8 +19,6 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
-import java.net.URL;
-
 import okhttp3.HttpUrl;
 
 public class GlosbeTranslate {
@@ -64,62 +62,87 @@ public class GlosbeTranslate {
 		BackgroundThread.instance().postBackground(() -> {
 			try {
 				if (llc == null) {
-					URL url = new URL(urlBuilder.toString());
-					Document doc = Jsoup.parse(url, 5000);
+					// Glosbe answers 403 to the jsoup default (desktop browser-like) user agent
+					Document doc = Jsoup.connect(urlBuilder.toString())
+							.userAgent(Dictionaries.APP_USER_AGENT)
+							.timeout(10000)
+							.get();
 
 					DicStruct dsl = new DicStruct();
 					dsl.srcText = s;
 
-					Elements phraseTs = doc.select("div.phrase__translation__section");
+					// one section per source phrase (lemma): phrase summary header + list of translations;
+					// fallback to the whole page if markup changes again
+					Elements phraseTs = doc.select("section:has(> div.phrase__translation__summary)");
+					if (phraseTs.isEmpty())
+						phraseTs = new Elements(doc.body());
 
 					for (Element phraseT: phraseTs) {
 						Lemma le = new Lemma();
-						Elements uls = phraseT.select("ul.translations__list");
-						for (Element ul: uls) {
-							Elements lis = ul.select("li");
-							for (Element li: lis) {
-								Elements h3s = li.select("h3.translation");
-								String deText = "";
-								for (Element h3 : h3s) {
-									deText = StrUtils.getNonEmptyStr(h3.text(),true);
-								}
-								Elements spans = li.select("span.phrase__summary__field");
-								String deType = "";
-								for (Element span : spans) {
-									deType = deType + ", " + StrUtils.getNonEmptyStr(span.text(), true);
-								}
-								if (deType.startsWith(", ")) deType = deType.substring(2);
-								if (!StrUtils.isEmptyStr(deText)) {
-									DictEntry de = new DictEntry();
-									de.dictLinkText = deText;
-									de.tagType = deType;
-									le.dictEntries.add(de);
-								}
-								Elements ps = li.select("p.translation__definition");
-								TranslLine lastTL = null;
-								for (Element p : ps) {
-									TranslLine tl = new TranslLine();
-									String langT = "";
-									Elements spansLang = p.select("span.translation__definition__language");
-									for (Element sl: spansLang) langT = sl.text();
-									String def = p.text();
-									if (def.startsWith(langT + " ")) def = def.substring(langT.length()).trim();
-									tl.transText = def;
-									if (!StrUtils.isEmptyStr(langT)) tl.transText = tl.transText + ", " + langT;
-									lastTL = tl;
-									le.translLines.add(tl);
-								}
-								if (lastTL != null) {
-									Elements divExs = li.select("div.translation__example");
-									for (Element divEx : divExs) {
-										ExampleLine el = new ExampleLine(StrUtils.getNonEmptyStr(divEx.text(), true));
-										lastTL.exampleLines.add(el);
+						for (Element li: phraseT.select("li[data-element=translation]")) {
+							String deText = StrUtils.getNonEmptyStr(li.select("h3.translation__item__pharse").text(), true);
+							// grammar info: noun, masculine...
+							String deType = "";
+							for (Element span : li.select("span.text-xxs > span")) {
+								String t = StrUtils.getNonEmptyStr(span.text(), true);
+								if (!StrUtils.isEmptyStr(t))
+									deType = deType.isEmpty() ? t : deType + ", " + t;
+							}
+							if (!StrUtils.isEmptyStr(deText)) {
+								DictEntry de = new DictEntry();
+								de.dictLinkText = deText;
+								de.tagType = deType;
+								le.dictEntries.add(de);
+							}
+							TranslLine lastTL = null;
+							for (Element p : li.select("p.translation__definition")) {
+								String def = StrUtils.getNonEmptyStr(p.text().replace("[..]", ""), true);
+								if (StrUtils.isEmptyStr(def))
+									continue;
+								TranslLine tl = new TranslLine();
+								tl.transText = StrUtils.isEmptyStr(deText) ? def : deText + ": " + def;
+								lastTL = tl;
+								le.translLines.add(tl);
+							}
+							Elements divExs = li.select("div.translation__example");
+							if ((lastTL == null) && (!divExs.isEmpty()) && (!StrUtils.isEmptyStr(deText))) {
+								// no definition - attach examples to the translation itself
+								lastTL = new TranslLine();
+								lastTL.transText = deText;
+								le.translLines.add(lastTL);
+							}
+							if (lastTL != null) {
+								for (Element divEx : divExs) {
+									// two paragraphs: source sentence and its translation
+									StringBuilder ex = new StringBuilder();
+									for (Element p : divEx.select("p")) {
+										String t = StrUtils.getNonEmptyStr(p.text(), true);
+										if (t.isEmpty()) continue;
+										if (ex.length() > 0) ex.append(" — ");
+										ex.append(t);
 									}
+									if (ex.length() > 0)
+										lastTL.exampleLines.add(new ExampleLine(ex.toString()));
 								}
 							}
 						}
+						// less frequent translations: just a list of words
+						StringBuilder lessFreq = new StringBuilder();
+						for (Element li: phraseT.select("ul[id^=less-frequent-translations-container] ul li")) {
+							String t = StrUtils.getNonEmptyStr(li.text(), true);
+							if (t.isEmpty()) continue;
+							if (lessFreq.length() > 0) lessFreq.append(", ");
+							lessFreq.append(t);
+						}
+						if (lessFreq.length() > 0) {
+							TranslLine tl = new TranslLine();
+							tl.transText = lessFreq.toString();
+							le.translLines.add(tl);
+						}
 						if ((le.translLines.size()>0) || (le.dictEntries.size()>0)) dsl.lemmas.add(le);
 					}
+					// sentence examples (translation memory) - in the current markup they are loaded by a script,
+					// so usually there is nothing here; left for the case when they are in the page
 					Elements examples = doc.select("div#examples");
 					for (Element example: examples) {
 						Elements exLs = example.select("div[class~=w-1.*pr-2.*]");

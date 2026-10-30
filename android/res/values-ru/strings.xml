@@ -212,6 +212,8 @@
     <string name="options_page_titlebar_new">Колонтитул и полноэкранный режим</string>
     <string name="options_page_show_titlebar_chapter_marks">Метки глав</string>
     <string name="options_page_show_titlebar_battery_percent">Заряд батареи в %</string>
+    <string name="options_page_show_titlebar_battery">Показывать батарею</string>
+    <string name="options_page_show_titlebar_time">Показывать часы</string>
     <string name="options_page_titlebar_font_size">Размер шрифта</string>
     <string name="options_page_titlebar_font_face">Шрифт</string>
     <string name="options_page_titlebar_font_color">Цвет текста</string>
@@ -220,6 +222,7 @@
     <string name="options_page_animation_paperbook">Листание</string>
     <string name="options_page_animation_none">Без анимации</string>
     <string name="options_page_animation_slide">Сдвиг</string>
+    <string name="options_page_show_chapter_title">Показывать название главы</string>
     <string name="options_app_key_long_press">(длинное нажатие)</string>
     <string name="options_app_key_double_press">(двойное нажатие)</string>
     <string name="options_app_double_tap_selection">Выделение текста по двойному тапу</string>
@@ -327,9 +330,9 @@
     <string name="book_info_action_download2">Нажмите на обложку, чтобы открыть книгу</string>
     <string name="book_info_action_unavailable">Сначала вы должны скачать книгу</string>
     <string name="mi_book_styles_enable">Книга: Разрешить встроенные стили документа</string>
-    <string name="mi_book_styles_enable_add_info">Эта настройка - для открытой в данный момент книги</string>
+    <string name="mi_book_styles_enable_add_info">Только для открытой сейчас книги, действует сразу. Для книг, открываемых впервые, значение задаёт «По умолчанию: Разрешить встроенные стили документа»</string>
     <string name="mi_book_styles_enable_def">По умолчанию: Разрешить встроенные стили документа</string>
-    <string name="mi_book_styles_enable_def_add_info">Это настройка по умолчанию для новых книг</string>
+    <string name="mi_book_styles_enable_def_add_info">Применяется только к книгам, которые открываются впервые. Уже открытые книги не меняет: для текущей книги используйте «Книга: Разрешить встроенные стили документа»</string>
     <string name="mi_book_styles_disable">Запретить встроенные стили документа</string>
     <string name="mi_night_mode_disable">Дневной режим</string>
     <string name="mi_night_mode_enable">Ночной режим</string>
@@ -652,6 +655,14 @@
     <string name="win_title_confirm_catalog_delete">Вы действительно хотите удалить этот каталог / библиотеку ?</string>
     <string name="options_font_fallback_face_num">Резервный шрифт №%s</string>
     <string name="options_font_fallback_faces">Резервные шрифты</string>
+    <string name="options_generic_font_families">Шрифты для общих семейств</string>
+    <string name="options_generic_font_families_add_info">Шрифты, которые используются, когда стиль книги задаёт общее семейство (serif, sans-serif и т.п.) или нужных шрифтов нет. Не задано - поведение по умолчанию</string>
+    <string name="options_generic_font_serif">С засечками (serif)</string>
+    <string name="options_generic_font_sans_serif">Без засечек (sans-serif)</string>
+    <string name="options_generic_font_monospace">Моноширинный (monospace)</string>
+    <string name="options_generic_font_cursive">Рукописный (cursive)</string>
+    <string name="options_generic_font_fantasy">Декоративный (fantasy)</string>
+    <string name="options_generic_font_not_set">[Не задано]</string>
     <string name="win_title_confirm_history_record_delete">Вы действительно хотите удалить эту книгу из списка последних книг?</string>
     <string name="win_title_confirm_book_delete">Вы действительно хотите удалить эту книгу / архив ?</string>
     <string name="win_title_confirm_folder_delete">Вы действительно хотите удалить эту папку вместе со всеми книгами?</string>
@@ -1331,6 +1342,7 @@
     <string name="rpos_current_device">этого устройства</string>
     <string name="rpos_found">Найдена сохраненная позиция (в облаке)</string>
     <string name="rpos_restore">Восстановить</string>
+    <string name="rpos_other_book_opened">Во время загрузки была открыта другая книга - позиция чтения (закладки) не применена</string>
     <string name="rpos_list">Открыть список сохраненных позиций</string>
     <string name="rpos_cancel">Отмена</string>
     <string name="rpos_now_at">сейчас вы на</string>
@@ -1472,6 +1484,7 @@
     <string name="options_word_spacing_scaling">Расстояния между словами: % масштаба</string>
     <string name="options_word_spacing_condensing">Расстояния между словами: % сжатия</string>
     <string name="wiki_list_error">Ошибка загрузки списка языков Википедии</string>
+    <string name="wiki_list_loading">Загружается список языков Википедии, подождите…\n(нужно подключение к интернету)</string>
     <string name="not_found">Не найдено</string>
     <string name="more">еще...</string>
     <string name="close">закрыть</string>
@@ -1843,7 +1856,7 @@
     <string name="cannot_move">Невозможно переместить - открытие из исходного местоположения</string>
     <string name="language_pair_not_supported">Эта языковая пара не поддерживается</string>
     <string name="options_char_space_compress">Сжатие расстояний между символами</string>
-    <string name="options_char_space_compress_add_info">Можно уменьшить расстояния между символами - используйте осторожно</string>
+    <string name="options_char_space_compress_add_info">Можно уменьшить расстояния между символами (в процентах от размера шрифта) - используйте осторожно</string>
     <string name="save_brightness">Сохранить значение</string>
     <string name="load_brightness">Загрузить значение</string>
     <string name="dic_common">Обычные</string>
@@ -1980,6 +1993,7 @@
     <string name="add_author_folder">Добавить подпапку автора</string>
     <string name="do_not_move">Не перемещать</string>
     <string name="offline_dics">Оффлайновые словари</string>
+    <string name="offline_dics_empty">Оффлайновые словари не найдены.\n\nЧтобы добавить словарь, скопируйте его файлы в отдельную подпапку папки:\n%1$s\n\nПоддерживаемые форматы:\n• StarDict: .ifo + .idx + .dict (или .dict.dz)\n• Lingvo DSL: .dsl (или .dsl.dz), а также, при наличии, .ann и _abrv.dsl\n\nЗатем снова откройте это окно, нажмите «преобразовать» у нового словаря (будет построен индекс для быстрого поиска) и включите его.</string>
     <string name="dic_article_dlg">Словарная статья</string>
     <string name="dic_article_dlg2">Перевод</string>
     <string name="found_dics">Найденные словари</string>
@@ -2140,5 +2154,8 @@
     <string name="cannot_open_file">Невозможно открыть файл</string>
     <string name="initial_name">Начальное</string>
     <string name="name_from_metadata">Метаданные</string>
+    <string name="battery_and_time_mode_0">Показывать в полноэкранном режиме</string>
+    <string name="battery_and_time_mode_1">Показывать всегда</string>
+    <string name="battery_and_time_mode_2">Спрятать</string>
 </resources>
 

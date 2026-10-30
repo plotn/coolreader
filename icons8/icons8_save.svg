@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="104pt"
+   height="104pt"
+   viewBox="0 0 104 104"
+   version="1.1"
+   id="svg5"
+   sodipodi:docname="icons8_save.svg"
+   inkscape:version="1.1.2 (0a00cf5339, 2022-02-04)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs9" />
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:document-units="pt"
+     showgrid="false"
+     inkscape:zoom="5.6394231"
+     inkscape:cx="69.244672"
+     inkscape:cy="69.333333"
+     inkscape:window-width="1920"
+     inkscape:window-height="989"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg5" />
+  <g
+     id="surface1"
+     style="fill:#808080">
+    <path
+       style="stroke:none;fill-rule:nonzero;fill:#808080;fill-opacity:1"
+       d="M 70.910156 35.453125 L 59.089844 35.453125 L 59.089844 7.878906 L 70.910156 7.878906 Z M 102.425781 23.636719 L 102.425781 90.605469 C 102.425781 97.128906 97.128906 102.425781 90.605469 102.425781 L 11.816406 102.425781 C 5.292969 102.425781 0 97.128906 0 90.605469 L 0 11.816406 C 0 5.292969 5.292969 0 11.816406 0 L 78.789063 0 C 82.050781 0 83.851563 0.167969 93.054688 9.371094 C 102.253906 18.574219 102.425781 20.375 102.425781 23.636719 Z M 19.695313 35.453125 C 19.695313 37.625 21.464844 39.394531 23.636719 39.394531 L 74.847656 39.394531 C 77.019531 39.394531 78.789063 37.625 78.789063 35.453125 L 78.789063 7.878906 C 78.789063 5.710938 77.019531 3.9375 74.847656 3.9375 L 23.636719 3.9375 C 21.464844 3.9375 19.695313 5.710938 19.695313 7.878906 Z M 90.605469 55.152344 C 90.605469 52.980469 88.835938 51.210938 86.667969 51.210938 L 15.757813 51.210938 C 13.585938 51.210938 11.816406 52.980469 11.816406 55.152344 L 11.816406 94.546875 C 11.816406 96.714844 13.585938 98.484375 15.757813 98.484375 L 86.667969 98.484375 C 88.835938 98.484375 90.605469 96.714844 90.605469 94.546875 Z "
+       id="path2" />
+  </g>
+</svg>

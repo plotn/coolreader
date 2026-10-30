@@ -124,7 +124,7 @@ int LVFontDef::CalcMatch(const LVFontDef &def, bool useBias) const {
         + (italic_match   * 5)
         + (features_match * 1000)
         + (family_match   * 100)
-        + (typeface_match * 1000);
+        + (typeface_match * 10000);
 
     return score;
 }

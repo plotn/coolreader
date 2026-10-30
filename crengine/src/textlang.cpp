@@ -185,7 +185,7 @@ HyphMethod * TextLangMan::getHyphMethodForLang( lString32 lang_tag ) {
     lang_tag.lowercase();
     int left_hyphen_min = 2;
     int right_hyphen_min = 3;
-    for (int i = 0; i < dictList->length(); i++) {
+    for (int i = 0; dictList && i < dictList->length(); i++) {
         dict = dictList->get(i);
         if (dict) {
             if (dict->getType() == HDT_DICT_ALAN || dict->getType() == HDT_DICT_TEX)
@@ -210,7 +210,7 @@ HyphMethod * TextLangMan::getHyphMethodForLang( lString32 lang_tag ) {
     if ( m_pos > 0 ) {
         lString32 lang_tag2 = lang_tag.substr(0, m_pos);
         lang_tag2.lowercase();
-        for (int i = 0; i < dictList->length(); i++) {
+        for (int i = 0; dictList && i < dictList->length(); i++) {
             dict = dictList->get(i);
             if (dict) {
                 if (dict->getType() == HDT_DICT_ALAN || dict->getType() == HDT_DICT_TEX)
@@ -698,6 +698,34 @@ lChar32 lb_char_sub_func_czech_slovak(struct LineBreakContext *lbpCtx, const lCh
     return text[pos];
 }
 
+lChar32 lb_char_sub_func_russian(struct LineBreakContext *lbpCtx, const lChar32 * text, int pos, int next_usable) {
+    // Russian typography doesn't recommend one letter prepositions and conjunctions at the end of the line.
+    // https://www.artlebedev.ru/kovodstvo/sections/62/
+    if ( pos >= 1 && text[pos-1] == ' ' ) {
+        switch ( text[pos] ) {
+            case 0x0410: // "А"
+            case 0x0412: // "В"
+            case 0x0418: // "И"
+            case 0x041a: // "К"
+            case 0x041e: // "О"
+            case 0x0421: // "С"
+            case 0x0423: // "У" (Meaning in English:)
+            case 0x0430: // "а" ("but")
+            case 0x0432: // "в" ("in")
+            case 0x0438: // "и" ("and")
+            case 0x043a: // "к" ("towards")
+            case 0x043e: // "о" ("about")
+            case 0x0441: // "с" ("with")
+            case 0x0443: // "у" ("at")
+                return '(';
+                break;
+            default:
+                break;
+        }
+    }
+    return text[pos];
+}
+
 // (Mostly) non-language specific char substitution to ensure CSS line-break and word-break properties
 //
 // Note: the (hardcoded in many places) default behaviour (without these tweaks) in crengine
@@ -968,7 +996,9 @@ TextLangCfg::TextLangCfg( lString32 lang_tag ) {
         */
     }
     else if ( LANG_STARTS_WITH(("ru")) ) { // Russian
-        has_left_double_quotation_mark_closing = true;
+        // The following rule is disabled because Russian texts often
+        // use quotation marks from Word (“”)
+        // has_left_double_quotation_mark_closing = true;
         has_left_double_angle_quotation_mark_opening = true;
         has_right_double_angle_quotation_mark_closing = true;
     }
@@ -1029,6 +1059,9 @@ TextLangCfg::TextLangCfg( lString32 lang_tag ) {
     }
     else if ( LANG_STARTS_WITH(("pt") ("sr")) ) { // Portuguese, Serbian
         _duplicate_real_hyphen_on_next_line = true;
+    }
+    else if ( langStartsWith(lang_tag, "ru") ) { // Russian
+        _lb_char_sub_func = &lb_char_sub_func_russian;
     }
 #endif
 

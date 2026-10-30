@@ -230,10 +230,13 @@
     <string name="options_page_titlebar_new">Title bar and fullscreen</string>
     <string name="options_page_show_titlebar_chapter_marks">Chapter bound marks</string>
     <string name="options_page_show_titlebar_battery_percent">Battery charge as percent</string>
+    <string name="options_page_show_titlebar_battery">Show battery</string>
+    <string name="options_page_show_titlebar_time">Show time</string>
     <string name="options_page_titlebar_font_size">Font size</string>
     <string name="options_page_titlebar_font_face">Font face</string>
     <string name="options_page_titlebar_font_color">Font color</string>
     <string name="options_page_show_titlebar_title">Show book title</string>
+    <string name="options_page_show_chapter_title">Show chapter title</string>
     <string name="options_app_tapzone_hilite">Highlight tap zone on tap</string>
     <string name="options_page_animation_paperbook">Paperbook</string>
     <string name="options_page_animation_none">No animation</string>
@@ -344,9 +347,9 @@
     <string name="book_info_action_downloading">Book is downloading...</string>
     <string name="book_info_action_unavailable">First you should download the book</string>
     <string name="mi_book_styles_enable">Book: Enable document internal styles</string>
-    <string name="mi_book_styles_enable_add_info">This option is for currently opened book</string>
+    <string name="mi_book_styles_enable_add_info">Only for the currently opened book, takes effect immediately. The setting for books opened for the first time is “Default: Enable document internal styles”</string>
     <string name="mi_book_styles_enable_def">Default: Enable document internal styles</string>
-    <string name="mi_book_styles_enable_def_add_info">This option will be default for new books</string>
+    <string name="mi_book_styles_enable_def_add_info">Applied only to books opened for the first time. It does not change already opened books: for the current book use “Book: Enable document internal styles”</string>
     <string name="mi_book_styles_disable">Disable document internal styles</string>
     <string name="mi_night_mode_disable">Day mode</string>
     <string name="mi_night_mode_enable">Night mode</string>
@@ -676,6 +679,14 @@
     <string name="win_title_confirm_catalog_delete">Do you really want to delete this catalog / library ?</string>
     <string name="options_font_fallback_face_num">Fallback font #%s</string>
     <string name="options_font_fallback_faces">Fallback fonts</string>
+    <string name="options_generic_font_families">Generic font families</string>
+    <string name="options_generic_font_families_add_info">Fonts used when the book style asks for a generic font family (serif, sans-serif, etc.) or when the requested fonts are missing. Not set - default behavior</string>
+    <string name="options_generic_font_serif">Serif</string>
+    <string name="options_generic_font_sans_serif">Sans-serif</string>
+    <string name="options_generic_font_monospace">Monospace</string>
+    <string name="options_generic_font_cursive">Cursive</string>
+    <string name="options_generic_font_fantasy">Fantasy</string>
+    <string name="options_generic_font_not_set">[Not set]</string>
     <string name="win_title_confirm_history_record_delete">Do you really want to remove this book from recent list?</string>
     <string name="win_title_confirm_book_delete">Do you really want to delete this book / archive ?</string>
     <string name="win_title_confirm_folder_delete">Do you really want to delete this folder along with all the books?</string>
@@ -1364,6 +1375,7 @@
     <string name="rpos_current_device">current device</string>
     <string name="rpos_found">Saved position found (in cloud)</string>
     <string name="rpos_restore">Restore</string>
+    <string name="rpos_other_book_opened">Another book was opened while loading - the reading position (bookmarks) was not applied</string>
     <string name="rpos_list">Open saved position list</string>
     <string name="rpos_cancel">Cancel</string>
     <string name="rpos_now_at">now you at</string>
@@ -1508,6 +1520,7 @@
     <string name="options_word_spacing_condensing">Word spacing: condensing %</string>
     <string name="options_word_spacing_condensing_add_info">Min space condensing percent (how much we can additionally decrease a space width to make text fit on a line)</string>
     <string name="wiki_list_error">Wikipedia language list download error</string>
+    <string name="wiki_list_loading">Loading the list of Wikipedia languages, please wait…\n(an internet connection is required)</string>
     <string name="not_found">Not found</string>
     <string name="more">more...</string>
     <string name="close">close</string>
@@ -1883,7 +1896,7 @@
     <string name="cannot_move">Cannot move - open from existing location</string>
     <string name="language_pair_not_supported">This language pair is not supported</string>
     <string name="options_char_space_compress">Char space compress</string>
-    <string name="options_char_space_compress_add_info">You can reduce space between chars - use carefully</string>
+    <string name="options_char_space_compress_add_info">You can reduce space between chars (in percent of the font size) - use carefully</string>
     <string name="save_brightness">Save value</string>
     <string name="load_brightness">Load value</string>
     <string name="dic_common">Common</string>
@@ -2020,6 +2033,7 @@
     <string name="add_author_folder">Add author\'s subfolder</string>
     <string name="do_not_move">Do not move</string>
     <string name="offline_dics">Offline dics</string>
+    <string name="offline_dics_empty">No offline dictionaries found.\n\nTo add a dictionary, copy its files to a separate subfolder of:\n%1$s\n\nSupported formats:\n• StarDict: .ifo + .idx + .dict (or .dict.dz)\n• Lingvo DSL: .dsl (or .dsl.dz), optionally .ann and _abrv.dsl\n\nThen open this dialog again, press \"convert dic\" for the new dictionary (it builds an index for fast search) and enable it.</string>
     <string name="dic_article_dlg">Dictionary article</string>
     <string name="dic_article_dlg2">Translation</string>
     <string name="found_dics">Found dics</string>
@@ -2180,4 +2194,7 @@
     <string name="cannot_open_file">Cannot open file</string>
     <string name="initial_name">Initial</string>
     <string name="name_from_metadata">Metadata</string>
+    <string name="battery_and_time_mode_0">Show in fullscreen mode</string>
+    <string name="battery_and_time_mode_1">Show always</string>
+    <string name="battery_and_time_mode_2">Hide</string>
 </resources>
