@@ -174,6 +174,16 @@
 #define USE_ZLIB    0
 #endif
 
+#ifndef USE_LIBWEBP
+///allow WebP support via libwebp
+#define USE_LIBWEBP 0
+#endif
+
+#ifndef USE_LIBJXL
+///allow JPEG XL support via libjxl
+#define USE_LIBJXL 0
+#endif
+
 #ifndef USE_GIF
 ///allow GIF support via embedded decoder
 #define USE_GIF 1
