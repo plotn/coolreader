@@ -262,6 +262,9 @@ public class FileInfo implements Parcelable {
 	public static final int DONT_USE_DOCUMENT_STYLES_FLAG = 1;
 	public static final int DONT_REFLOW_TXT_FILES_FLAG = 2;
 	public static final int USE_DOCUMENT_FONTS_FLAG = 4;
+	// set once the document flags above got their initial (default) values: a book with
+	// all document flags off (e.g. internal styles enabled) also has 0 in these bits
+	public static final int DOC_FLAGS_INITIALIZED_FLAG = 8;
 	
 	// bits 16..19 - reading state (0..15 max)
 	public static final int READING_STATE_SHIFT = 16;

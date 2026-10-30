@@ -73,10 +73,17 @@ public class LoadDocumentTask extends Task {
 		this.errorHandler = errorHandler;
 		//FileInfo fileInfo = new FileInfo(filename);
 		disableInternalStyles = mReaderView.mBookInfo.getFileInfo().getFlag(FileInfo.DONT_USE_DOCUMENT_STYLES_FLAG);
-		if (mReaderView.mBookInfo.getFileInfo().getFlags() == 0) {
-			boolean embed = mReaderView.mSettings.getBool(Settings.PROP_EMBEDDED_STYLES_DEF, false);
-			disableInternalStyles = !embed;
-			mReaderView.mBookInfo.getFileInfo().setFlag(FileInfo.DONT_USE_DOCUMENT_STYLES_FLAG, disableInternalStyles);
+		// Apply the default only the first time the book is opened. (flags == 0 was used
+		// before as "first time", but it is also the value of a book with internal styles
+		// enabled, which then got the default re-applied on each opening.)
+		FileInfo bookFileInfo = mReaderView.mBookInfo.getFileInfo();
+		if (!bookFileInfo.getFlag(FileInfo.DOC_FLAGS_INITIALIZED_FLAG)) {
+			if (bookFileInfo.getFlags() == 0) {
+				boolean embed = mReaderView.mSettings.getBool(Settings.PROP_EMBEDDED_STYLES_DEF, false);
+				disableInternalStyles = !embed;
+				bookFileInfo.setFlag(FileInfo.DONT_USE_DOCUMENT_STYLES_FLAG, disableInternalStyles);
+			}
+			bookFileInfo.setFlag(FileInfo.DOC_FLAGS_INITIALIZED_FLAG, true);
 		}
 		disableTextAutoformat = mReaderView.mBookInfo.getFileInfo().getFlag(FileInfo.DONT_REFLOW_TXT_FILES_FLAG);
 		profileNumber = mReaderView.mBookInfo.getFileInfo().getProfileId();

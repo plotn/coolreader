@@ -1155,6 +1155,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		mOldProperties = new Properties(mProperties);
 		if (mode == Mode.READER) {
 			if (mReaderView != null) {
+				mBookPathAtOpen = getOpenedBookPath();
 				mProperties.setBool(PROP_TXT_OPTION_PREFORMATTED, mReaderView.isTextAutoformatEnabled());
 				mProperties.setBool(PROP_EMBEDDED_STYLES, mReaderView.getDocumentStylesEnabled());
 				mProperties.setBool(PROP_EMBEDDED_FONTS, mReaderView.getDocumentFontsEnabled());
@@ -1264,6 +1265,11 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		//mProperties.setBool(PROP_TXT_OPTION_PREFORMATTED, mReaderView.isTextAutoformatEnabled());
 		//mProperties.setBool(PROP_EMBEDDED_STYLES, mReaderView.getDocumentStylesEnabled());
 		mOptionsCSS.add(getOption(PROP_EMBEDDED_STYLES_DEF, filter));
+		// The default above applies only to books opened for the first time:
+		// show the current book setting next to it (same as in hyphenation & rendering submenu)
+		if (mReaderView != null)
+			mOptionsCSS.add(new BoolOption(this, getString(R.string.mi_book_styles_enable), PROP_EMBEDDED_STYLES,
+					getString(R.string.mi_book_styles_enable_add_info), filter, false).setDefaultValue("0").noIcon());
 		mOptionsCSS.add(getOption(PROP_TRIM_INITIAL_PAR_SPACES, filter));
 		for (int i=0; i<styleCodes.length; i++) {
 			StyleEditorOption seO = (StyleEditorOption) createStyleEditor(styleCodes[i], styleTitles[i], styleAddInfos[i], filter);
@@ -1680,6 +1686,11 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 			.setIconIdByAttr(R.attr.cr3_option_font_face_drawable, R.drawable.cr3_option_font_face);
 		sbFFO.updateFilterEnd();
 		mOptionsStyles.add(sbFFO);
+		GenericFontFamiliesOption gffo = (GenericFontFamiliesOption) new GenericFontFamiliesOption(this.mActivity, getContext(), this,
+				getString(R.string.options_generic_font_families), getString(R.string.options_generic_font_families_add_info), filter)
+			.setIconIdByAttr(R.attr.cr3_option_font_face_drawable, R.drawable.cr3_option_font_face);
+		gffo.updateFilterEnd();
+		mOptionsStyles.add(gffo);
 		mOptionsStyles.add(new ListOption(this, getString(R.string.options_font_antialias), PROP_FONT_ANTIALIASING,
 				getString(R.string.option_add_info_empty_text), filter).add(mAntialias, mAntialiasTitles, mAntialiasAddInfos).setDefaultValue("2").setIconIdByAttr(R.attr.cr3_option_text_antialias_drawable, R.drawable.cr3_option_text_antialias));
 		mOptionsStyles.add(getOption(PROP_FLOATING_PUNCTUATION, filter));
@@ -2155,11 +2166,26 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 //		}
 //	}
 
+	// Book that was opened when this dialog was created: the book settings
+	// (styles, fonts, txt autoformat, DOM version, rendering preset) shown here are its own
+	private String mBookPathAtOpen = null;
+
+	private String getOpenedBookPath() {
+		if (mReaderView == null || mReaderView.getBookInfo() == null || mReaderView.getBookInfo().getFileInfo() == null)
+			return null;
+		return mReaderView.getBookInfo().getFileInfo().getPathName();
+	}
+
 	public void apply() {
 		if (mode == Mode.READER) {
 			int domVersion = mProperties.getInt(PROP_REQUESTED_DOM_VERSION, Engine.DOM_VERSION_CURRENT);
 			int rendFlags = mProperties.getInt(PROP_RENDER_BLOCK_RENDERING_FLAGS, Engine.BLOCK_RENDERING_FLAGS_WEB);
-			if (mReaderView != null) {
+			// Another book may have been opened while this dialog was shown (e.g. from a
+			// file manager): don't apply the previous book settings to it
+			boolean sameBook = mBookPathAtOpen != null && mBookPathAtOpen.equals(getOpenedBookPath());
+			if (mReaderView != null && !sameBook)
+				L.w("OptionsDialog.apply(): the opened book has changed, book settings are not applied");
+			if (mReaderView != null && sameBook) {
 				if (mProperties.getBool(PROP_TXT_OPTION_PREFORMATTED, true) != mReaderView.isTextAutoformatEnabled()) {
 					mReaderView.toggleTextFormat();
 				}
