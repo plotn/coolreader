@@ -162,3 +162,6 @@ deploy_package fribidi
 deploy_package zlib
 deploy_package zstd
 deploy_package utf8proc
+deploy_package libwebp
+deploy_package highway
+deploy_package libjxl
