@@ -127,6 +127,7 @@ import org.coolreader.db.CalendarStats;
 import org.coolreader.db.MainDB;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.Dictionaries.DictionaryException;
+import org.coolreader.dic.DictionaryController;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.dic.TranslationDirectionDialog;
 import org.coolreader.eink.sony.android.ebookdownloader.SonyBookSelector;
@@ -3067,75 +3068,29 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		void fail(Exception e, String msg);
 	}
 
+	private DictionaryController dictionaryController;
+
+	private DictionaryController dictionaryController() {
+		if (dictionaryController == null)
+			dictionaryController = new DictionaryController(this, mDictionaries);
+		return dictionaryController;
+	}
+
 	public void findInDictionary(String s, boolean fullScreen, View view) {
-		findInDictionary(s, fullScreen, view, null);
+		dictionaryController().findInDictionary(s, fullScreen, view);
 	}
 
 	public void findInDictionary(String s, boolean fullScreen, View view, DictionaryCallback dcb) {
-		if (s != null && s.length() != 0) {
-			int start,end;
-
-			// Skip over non-letter characters at the beginning and end of the search string
-			for (start = 0 ;start<s.length(); start++)
-				if (Character.isLetterOrDigit(s.charAt(start)))
- 					break;
-			for (end = s.length()-1; end >= start; end--)
-				if (Character.isLetterOrDigit(s.charAt(end)))
- 					break;
-
-			if (end > start) {
-    			final String pattern = s.substring(start,end+1);
-
-				// a plate at the bottom of the screen, so the user sees that the
-				// lookup is in progress (online and slow dictionaries)
-				showDicSearchIndicator();
-				BackgroundThread.instance().postBackground(() ->
-						BackgroundThread.instance().postGUI(() ->
-								findInDictionaryInternal(pattern, fullScreen, view, dcb), 100));
-			}
-		}
+		dictionaryController().findInDictionary(s, fullScreen, view, dcb);
 	}
 
-	private void findInDictionaryInternal(String s, boolean fullScreen,  View view, DictionaryCallback dcb) {
-		log.d("lookup in dictionary: " + s);
-		// hide the "searching" plate as soon as the result is delivered
-		final DictionaryCallback callback = dcb == null ? null : new DictionaryCallback() {
-			public boolean showDicToast() { return dcb.showDicToast(); }
-			public boolean saveToHist() { return dcb.saveToHist(); }
-			public void done(String result, String dslStruct) {
-				hideDicSearchIndicator();
-				dcb.done(result, dslStruct);
-			}
-			public void fail(Exception e, String msg) {
-				hideDicSearchIndicator();
-				dcb.fail(e, msg);
-			}
-		};
-		try {
-			mDictionaries.findInDictionary(s, fullScreen, view, false, callback);
-		} catch (DictionaryException e) {
-			if (e.getMessage().contains("is not installed")) {
-				optionsFilter = "";
-				showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_DICTIONARY_TITLE);
-			}
-			hideDicSearchIndicator();
-			showToast(e.getMessage());
-		}
-	}
 
 	public Dictionaries.DictInfo getCurOrFirstOnlineDic() {
-		Dictionaries.DictInfo di1 = mDictionaries.getCurDict();
-		if (di1 != null)
-			if (di1.isOnline()) return di1;
-		for (final Dictionaries.DictInfo di: mDictionaries.getAddDicts()) {
-			if (di.isOnline()) return di;
-		}
-		return null;
+		return dictionaryController().getCurOrFirstOnlineDic();
 	}
 
 	public void showDictionary(boolean fullScreen) {
-		findInDictionaryInternal(null, fullScreen, null, null);
-
+		dictionaryController().showDictionary(fullScreen);
 	}
 
 	@Override
@@ -3263,39 +3218,39 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void setDict(String id) {
-		mDictionaries.setDict(id, this);
+		dictionaryController().setDict(id);
 	}
 
 	public void setDict2(String id) {
-		mDictionaries.setDict2(id, this);
+		dictionaryController().setDict2(id);
 	}
 
 	public void setDict3(String id) {
-		mDictionaries.setDict3(id, this);
+		dictionaryController().setDict3(id);
 	}
 
 	public void setDict4(String id) {
-		mDictionaries.setDict4(id, this);
+		dictionaryController().setDict4(id);
 	}
 
 	public void setDict5(String id) {
-		mDictionaries.setDict5(id, this);
+		dictionaryController().setDict5(id);
 	}
 
 	public void setDict6(String id) {
-		mDictionaries.setDict6(id, this);
+		dictionaryController().setDict6(id);
 	}
 
 	public void setDict7(String id) {
-		mDictionaries.setDict7(id, this);
+		dictionaryController().setDict7(id);
 	}
 
 	public void setDict8(String id) {
-		mDictionaries.setDict8(id, this);
+		dictionaryController().setDict8(id);
 	}
 
 	public void setDict9(String id) {
-		mDictionaries.setDict9(id, this);
+		dictionaryController().setDict9(id);
 	}
 
 	public void setDict10(String id) {

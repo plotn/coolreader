@@ -1,0 +1,146 @@
+package org.coolreader.dic;
+
+import android.view.View;
+
+import org.coolreader.CoolReader;
+import org.coolreader.crengine.BackgroundThread;
+import org.coolreader.dic.Dictionaries.DictionaryException;
+import org.coolreader.crengine.L;
+import org.coolreader.crengine.Logger;
+import org.coolreader.crengine.Settings;
+import org.coolreader.options.OptionsDialog;
+
+/**
+ * Dictionary lookup entry point.
+ *
+ * Extracted from CoolReader (phase B1 of the refactoring): word trimming,
+ * the "searching in dictionary" indicator, dispatching to the current
+ * dictionary and the dictionary selection setters. CoolReader keeps the
+ * public methods as thin delegates, so all call sites are unchanged.
+ */
+public class DictionaryController {
+
+	private static final Logger log = L.create("cr");
+
+	private final CoolReader cr;
+	private final Dictionaries dictionaries;
+
+	public DictionaryController(CoolReader cr, Dictionaries dictionaries) {
+		this.cr = cr;
+		this.dictionaries = dictionaries;
+	}
+
+	public void findInDictionary(String s, boolean fullScreen, View view) {
+		findInDictionary(s, fullScreen, view, null);
+	}
+
+	public void findInDictionary(String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
+		if (s != null && s.length() != 0) {
+			int start, end;
+
+			// Skip over non-letter characters at the beginning and end of the search string
+			for (start = 0; start < s.length(); start++)
+				if (Character.isLetterOrDigit(s.charAt(start)))
+					break;
+			for (end = s.length() - 1; end >= start; end--)
+				if (Character.isLetterOrDigit(s.charAt(end)))
+					break;
+
+			if (end > start) {
+				final String pattern = s.substring(start, end + 1);
+
+				// a plate at the bottom of the screen, so the user sees that the
+				// lookup is in progress (online and slow dictionaries)
+				cr.showDicSearchIndicator();
+				BackgroundThread.instance().postBackground(() ->
+						BackgroundThread.instance().postGUI(() ->
+								findInDictionaryInternal(pattern, fullScreen, view, dcb), 100));
+			}
+		}
+	}
+
+	private void findInDictionaryInternal(String s, boolean fullScreen, View view,
+										  CoolReader.DictionaryCallback dcb) {
+		log.d("lookup in dictionary: " + s);
+		// hide the "searching" plate as soon as the result is delivered
+		final CoolReader.DictionaryCallback callback = dcb == null ? null : new CoolReader.DictionaryCallback() {
+			public boolean showDicToast() {
+				return dcb.showDicToast();
+			}
+
+			public boolean saveToHist() {
+				return dcb.saveToHist();
+			}
+
+			public void done(String result, String dslStruct) {
+				cr.hideDicSearchIndicator();
+				dcb.done(result, dslStruct);
+			}
+
+			public void fail(Exception e, String msg) {
+				cr.hideDicSearchIndicator();
+				dcb.fail(e, msg);
+			}
+		};
+		try {
+			dictionaries.findInDictionary(s, fullScreen, view, false, callback);
+		} catch (DictionaryException e) {
+			if (e.getMessage().contains("is not installed")) {
+				cr.optionsFilter = "";
+				cr.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_DICTIONARY_TITLE);
+			}
+			cr.hideDicSearchIndicator();
+			cr.showToast(e.getMessage());
+		}
+	}
+
+	public Dictionaries.DictInfo getCurOrFirstOnlineDic() {
+		Dictionaries.DictInfo di1 = dictionaries.getCurDict();
+		if (di1 != null)
+			if (di1.isOnline()) return di1;
+		for (final Dictionaries.DictInfo di : dictionaries.getAddDicts()) {
+			if (di.isOnline()) return di;
+		}
+		return null;
+	}
+
+	public void showDictionary(boolean fullScreen) {
+		findInDictionaryInternal(null, fullScreen, null, null);
+	}
+
+	public void setDict(String id) {
+		dictionaries.setDict(id, cr);
+	}
+
+	public void setDict2(String id) {
+		dictionaries.setDict2(id, cr);
+	}
+
+	public void setDict3(String id) {
+		dictionaries.setDict3(id, cr);
+	}
+
+	public void setDict4(String id) {
+		dictionaries.setDict4(id, cr);
+	}
+
+	public void setDict5(String id) {
+		dictionaries.setDict5(id, cr);
+	}
+
+	public void setDict6(String id) {
+		dictionaries.setDict6(id, cr);
+	}
+
+	public void setDict7(String id) {
+		dictionaries.setDict7(id, cr);
+	}
+
+	public void setDict8(String id) {
+		dictionaries.setDict8(id, cr);
+	}
+
+	public void setDict9(String id) {
+		dictionaries.setDict9(id, cr);
+	}
+}
