@@ -166,8 +166,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Timer;
-import java.util.TimerTask;
 
 public class CoolReader extends BaseActivity implements SensorEventListener
 {
@@ -432,7 +430,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	boolean mSyncGoogleDriveEnabledPrev = false;
 	int mSyncGoogleDriveErrorsCount = 0;
 	Synchronizer mGoogleDriveSync = null;
-	private Timer mGoogleDriveAutoSaveTimer = null;
 	SyncServiceAccessor syncServiceAccessor = null;
 	// can be add more synchronizers
 	boolean mSuppressSettingsCopyToCloud;
@@ -1012,38 +1009,38 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mSyncGoogleDriveEnabledPrev = mGoogleDriveSyncOpts.Enabled;
 				mGoogleDriveSyncOpts.Enabled = flg;
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_CONFIRMATIONS)) {
 			mGoogleDriveSyncOpts.AskConfirmations = flg;
 		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_SETTINGS)) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mGoogleDriveSyncOpts.SyncSettings = flg;
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_BOOKMARKS)) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mGoogleDriveSyncOpts.SyncBookmarks = flg;
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_CURRENTBOOK_INFO)) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mGoogleDriveSyncOpts.SyncCurrentBookInfo = flg;
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_CURRENTBOOK_BODY)) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mGoogleDriveSyncOpts.SyncCurrentBookBody = flg;
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_AUTOSAVEPERIOD)) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 				mGoogleDriveSyncOpts.AutoSavePeriod = Utils.parseInt(value, 0, 0, 30);
-				updateGoogleDriveSynchronizer();
+				cloudSync().updateGoogleDriveSynchronizer();
 			}
 		} else if (key.equals(PROP_APP_CLOUDSYNC_DATA_KEEPALIVE)) {
 			mGoogleDriveSyncOpts.DataKeepAlive = Utils.parseInt(value, 14, 0, 365);
-			updateGoogleDriveSynchronizer();
+			cloudSync().updateGoogleDriveSynchronizer();
 		} else if (key.equals(PROP_APP_FILE_BROWSER_HIDE_EMPTY_FOLDERS)) {
 			// already in super method:
 			// Services.getScanner().setHideEmptyDirs(flg);
@@ -1101,81 +1098,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	void checkNinitSyncService() {
 		cloudSync().checkInitSyncService();
-	}
-
-	private void updateGoogleDriveSynchronizer() {
-		if (!BuildConfig.GSUITE_AVAILABLE)
-			return;
-		// DeviceInfo.getSDKLevel() not applicable here -> lint error about Android API compatibility
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (mGoogleDriveSyncOpts.Enabled) {
-				if (null == mGoogleDriveSync) {
-					log.d("Google Drive sync is enabled.");
-					cloudSync().buildGoogleDriveSynchronizer();
-				}
-				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.SETTINGS, mGoogleDriveSyncOpts.SyncSettings);
-				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.BOOKMARKS, mGoogleDriveSyncOpts.SyncBookmarks);
-				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.CURRENTBOOKINFO, mGoogleDriveSyncOpts.SyncCurrentBookInfo);
-				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.CURRENTBOOKBODY, mGoogleDriveSyncOpts.SyncCurrentBookBody);
-				mGoogleDriveSync.setBookmarksKeepAlive(mGoogleDriveSyncOpts.DataKeepAlive);
-				if (null != mGoogleDriveAutoSaveTimer) {
-					mGoogleDriveAutoSaveTimer.cancel();
-					mGoogleDriveAutoSaveTimer = null;
-				}
-				if (mGoogleDriveSyncOpts.AutoSavePeriod > 0) {
-					mGoogleDriveAutoSaveTimer = new Timer();
-					mGoogleDriveAutoSaveTimer.schedule(new TimerTask() {
-						@Override
-						public void run() {
-							if (activityIsRunning && null != mGoogleDriveSync) {
-								//mGoogleDriveSync.startSyncTo(getCurrentBookInfo(), Synchronizer.SYNC_FLAG_QUIETLY);
-								checkNinitSyncService();
-								Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO, Uri.EMPTY, CoolReader.this, SyncService.class);
-								Bundle data = new Bundle();
-								data.putParcelable("bookInfo", getCurrentBookInfo());
-								data.putInt("flags", Synchronizer.SYNC_FLAG_QUIETLY);
-								syncIntent.putExtras(data);
-								startService(syncIntent);
-							}
-						}
-					}, mGoogleDriveSyncOpts.AutoSavePeriod * 60000L, mGoogleDriveSyncOpts.AutoSavePeriod * 60000L);
-				}
-			} else {
-				if (null != mGoogleDriveAutoSaveTimer) {
-					mGoogleDriveAutoSaveTimer.cancel();
-					mGoogleDriveAutoSaveTimer = null;
-				}
-				if (mSyncGoogleDriveEnabledPrev && null != mGoogleDriveSync) {
-					log.d("Google Drive autosync is disabled.");
-					if (false) {
-						// TODO: Don't remove authorization on Google Account here, move this into OptionsDialog
-						// ask user: cleanup & sign out
-						askConfirmation(R.string.googledrive_disabled_cleanup_question,
-								() -> {
-									if (null != mGoogleDriveSync) {
-										mGoogleDriveSync.abort(() -> {
-											if (null != mGoogleDriveSync) {
-												mGoogleDriveSync.cleanupAndSignOut();
-												mGoogleDriveSync = null;
-											}
-										});
-									}
-								},
-								() -> {
-									if (null != mGoogleDriveSync) {
-										mGoogleDriveSync.abort(() -> {
-											if (null != mGoogleDriveSync) {
-												mGoogleDriveSync.signOut();
-												mGoogleDriveSync = null;
-											}
-										});
-									}
-								}
-						);
-					}
-				}
-			}
-		}
 	}
 
 	public void forceSyncToGoogleDrive() {

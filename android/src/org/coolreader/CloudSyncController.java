@@ -18,11 +18,15 @@ import org.coolreader.sync2.SyncServiceAccessor;
 import org.coolreader.sync2.Synchronizer;
 import org.coolreader.sync2.googledrive.GoogleDriveRemoteAccess;
 
+import java.util.Timer;
+import java.util.TimerTask;
+
 /**
  * Google Drive / cloud sync: build the synchronizer with its status listener,
- * init the sync service and start background sync-to/sync-from work.
+ * init the sync service, start background sync-to/sync-from work and keep the
+ * autosave timer in sync with the sync options.
  *
- * Phase B3b of the refactoring; CoolReader keeps thin delegates. The
+ * Phase B3c of the refactoring; CoolReader keeps thin delegates. The
  * controller lives in the same package as CoolReader, so the synchronizer,
  * its options and the sync listener state are shared without getters.
  */
@@ -33,6 +37,7 @@ public class CloudSyncController {
 	private final CoolReader cr;
 
 	private OnSyncStatusListener mSyncStatusListener = null;
+	private Timer mGoogleDriveAutoSaveTimer = null;
 
 	public CloudSyncController(CoolReader cr) {
 		this.cr = cr;
@@ -207,6 +212,81 @@ public class CloudSyncController {
 					cr.showToast(R.string.sync_info_no_such_document, docInfo);
 				}
 			};
+		}
+	}
+
+	public void updateGoogleDriveSynchronizer() {
+		if (!BuildConfig.GSUITE_AVAILABLE)
+			return;
+		// DeviceInfo.getSDKLevel() not applicable here -> lint error about Android API compatibility
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+			if (cr.mGoogleDriveSyncOpts.Enabled) {
+				if (null == cr.mGoogleDriveSync) {
+					log.d("Google Drive sync is enabled.");
+					buildGoogleDriveSynchronizer();
+				}
+				cr.mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.SETTINGS, cr.mGoogleDriveSyncOpts.SyncSettings);
+				cr.mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.BOOKMARKS, cr.mGoogleDriveSyncOpts.SyncBookmarks);
+				cr.mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.CURRENTBOOKINFO, cr.mGoogleDriveSyncOpts.SyncCurrentBookInfo);
+				cr.mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.CURRENTBOOKBODY, cr.mGoogleDriveSyncOpts.SyncCurrentBookBody);
+				cr.mGoogleDriveSync.setBookmarksKeepAlive(cr.mGoogleDriveSyncOpts.DataKeepAlive);
+				if (null != mGoogleDriveAutoSaveTimer) {
+					mGoogleDriveAutoSaveTimer.cancel();
+					mGoogleDriveAutoSaveTimer = null;
+				}
+				if (cr.mGoogleDriveSyncOpts.AutoSavePeriod > 0) {
+					mGoogleDriveAutoSaveTimer = new Timer();
+					mGoogleDriveAutoSaveTimer.schedule(new TimerTask() {
+						@Override
+						public void run() {
+							if (cr.activityIsRunning && null != cr.mGoogleDriveSync) {
+								//cr.mGoogleDriveSync.startSyncTo(cr.getCurrentBookInfo(), Synchronizer.SYNC_FLAG_QUIETLY);
+								checkInitSyncService();
+								Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO, Uri.EMPTY, cr, SyncService.class);
+								Bundle data = new Bundle();
+								data.putParcelable("bookInfo", cr.getCurrentBookInfo());
+								data.putInt("flags", Synchronizer.SYNC_FLAG_QUIETLY);
+								syncIntent.putExtras(data);
+								cr.startService(syncIntent);
+							}
+						}
+					}, cr.mGoogleDriveSyncOpts.AutoSavePeriod * 60000L, cr.mGoogleDriveSyncOpts.AutoSavePeriod * 60000L);
+				}
+			} else {
+				if (null != mGoogleDriveAutoSaveTimer) {
+					mGoogleDriveAutoSaveTimer.cancel();
+					mGoogleDriveAutoSaveTimer = null;
+				}
+				if (cr.mSyncGoogleDriveEnabledPrev && null != cr.mGoogleDriveSync) {
+					log.d("Google Drive autosync is disabled.");
+					if (false) {
+						// TODO: Don't remove authorization on Google Account here, move this into OptionsDialog
+						// ask user: cleanup & sign out
+						cr.askConfirmation(R.string.googledrive_disabled_cleanup_question,
+								() -> {
+									if (null != cr.mGoogleDriveSync) {
+										cr.mGoogleDriveSync.abort(() -> {
+											if (null != cr.mGoogleDriveSync) {
+												cr.mGoogleDriveSync.cleanupAndSignOut();
+												cr.mGoogleDriveSync = null;
+											}
+										});
+									}
+								},
+								() -> {
+									if (null != cr.mGoogleDriveSync) {
+										cr.mGoogleDriveSync.abort(() -> {
+											if (null != cr.mGoogleDriveSync) {
+												cr.mGoogleDriveSync.signOut();
+												cr.mGoogleDriveSync = null;
+											}
+										});
+									}
+								}
+						);
+					}
+				}
+			}
 		}
 	}
 
