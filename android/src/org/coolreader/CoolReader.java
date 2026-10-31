@@ -119,6 +119,7 @@ import org.coolreader.crengine.ReaderAction;
 import org.coolreader.crengine.ReaderCommand;
 import org.coolreader.crengine.ReadingStatRes;
 import org.coolreader.crengine.ResizeHistory;
+import org.coolreader.crengine.BookStatusController;
 import org.coolreader.crengine.Services;
 import org.coolreader.crengine.Settings;
 import org.coolreader.crengine.SomeButtonsToolbarDlg;
@@ -3069,6 +3070,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	private DictionaryController dictionaryController;
+	private BookStatusController bookStatusController;
+
+	private BookStatusController bookStatusController() {
+		if (bookStatusController == null)
+			bookStatusController = new BookStatusController(this);
+		return bookStatusController;
+	}
 
 	private DictionaryController dictionaryController() {
 		if (dictionaryController == null)
@@ -3434,39 +3442,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void AskBookStars(FileInfo book) {
-		BackgroundThread.instance().postGUI(() -> {
-			ArrayList<String> sButtons = new ArrayList<String>();
-			sButtons.add("*" + getString(R.string.book_info_rating));
-			sButtons.add(getString(R.string.mi_book_rate_5));
-			sButtons.add(getString(R.string.mi_book_rate_4));
-			sButtons.add(getString(R.string.mi_book_rate_3));
-			sButtons.add(getString(R.string.mi_book_rate_2));
-			sButtons.add(getString(R.string.mi_book_rate_1));
-			sButtons.add(getString(R.string.mi_book_rate_0));
-			sButtons.add(getString(R.string.str_cancel));
-			SomeButtonsToolbarDlg.showDialog(this, getReaderView().getSurface(), 10, true,
-					"",
-				sButtons, null, (o22, btnPressed) -> {
-					if (btnPressed.equals(getString(R.string.mi_book_rate_5))) {
-						setBookRate(book, 5);
-					}
-					if (btnPressed.equals(getString(R.string.mi_book_rate_4))) {
-						setBookRate(book, 4);
-					}
-					if (btnPressed.equals(getString(R.string.mi_book_rate_3))) {
-						setBookRate(book, 3);
-					}
-					if (btnPressed.equals(getString(R.string.mi_book_rate_2))) {
-						setBookRate(book, 2);
-					}
-					if (btnPressed.equals(getString(R.string.mi_book_rate_1))) {
-						setBookRate(book, 1);
-					}
-					if (btnPressed.equals(getString(R.string.mi_book_rate_0))) {
-						setBookRate(book, 0);
-					}
-				});
-		}, 200);
+		bookStatusController().askBookStars(book);
 	}
 
 	public void updateCurrentPositionStatus(FileInfo book, Bookmark position, PositionProperties props) {
@@ -3509,108 +3485,23 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void setBookState(FileInfo book1, int state) {
-		Services.getHistory().getOrCreateBookInfo(getDB(), book1, bookInfo -> {
-			book1.setReadingState(state);
-			BookInfo bi = new BookInfo(book1);
-			getDB().saveBookInfo(bi);
-			getDB().flush();
-			if (bookInfo.getFileInfo() != null) {
-				bookInfo.getFileInfo().setReadingState(state);
-				if (bookInfo.getFileInfo().parent != null)
-					directoryUpdated(bookInfo.getFileInfo().parent, bookInfo.getFileInfo());
-			}
-			BookInfo bi2 = Services.getHistory().getBookInfo(book1);
-			if (bi2 != null)
-				bi2.getFileInfo().setFileProperties(book1);
-		});
+		bookStatusController().setBookState(book1, state);
 	}
 
 	public void setBookRate(FileInfo book1, int rate) {
-		Services.getHistory().getOrCreateBookInfo(getDB(), book1, bookInfo -> {
-			book1.setRate(rate);
-			BookInfo bi = new BookInfo(book1);
-			getDB().saveBookInfo(bi);
-			getDB().flush();
-			if (bookInfo.getFileInfo() != null) {
-				bookInfo.getFileInfo().setRate(rate);
-				if (bookInfo.getFileInfo().parent != null)
-					directoryUpdated(bookInfo.getFileInfo().parent, bookInfo.getFileInfo());
-			}
-			BookInfo bi2 = Services.getHistory().getBookInfo(book1);
-			if (bi2 != null)
-				bi2.getFileInfo().setFileProperties(book1);
-		});
+		bookStatusController().setBookRate(book1, rate);
 	}
 
 	public void setBookRateAndReadingState(FileInfo book1, int rate, int state) {
-		Services.getHistory().getOrCreateBookInfo(getDB(), book1, bookInfo -> {
-			book1.setRate(rate);
-			book1.setReadingState(state);
-			BookInfo bi = new BookInfo(book1);
-			getDB().saveBookInfo(bi);
-			getDB().flush();
-			if (bookInfo.getFileInfo() != null) {
-				bookInfo.getFileInfo().setRate(rate);
-				bookInfo.getFileInfo().setReadingState(state);
-				if (bookInfo.getFileInfo().parent != null)
-					directoryUpdated(bookInfo.getFileInfo().parent, bookInfo.getFileInfo());
-			}
-			BookInfo bi2 = Services.getHistory().getBookInfo(book1);
-			if (bi2 != null)
-				bi2.getFileInfo().setFileProperties(book1);
-		});
+		bookStatusController().setBookRateAndReadingState(book1, rate, state);
 	}
 
 	public boolean willBeCheckAskReading(FileInfo book, PositionProperties props, int pagesCnt) {
-		if ((!book.askedMarkReading) && (book.getReadingState() != FileInfo.STATE_READING) && (props.pageNumber + 1 < 15)) {
-			if (!book.arrReadBeg.contains(props.pageNumber)) book.arrReadBeg.add(props.pageNumber);
-			if (book.arrReadBeg.size() > pagesCnt) {
-				return true;
-			}
-		}
-		return false;
+		return bookStatusController().willBeCheckAskReading(book, props, pagesCnt);
 	}
 
 	public void checkAskReading(FileInfo book, PositionProperties props, int pagesCnt, final boolean openBrowser) {
-		if ((!book.askedMarkReading)&&(book.getReadingState()!=FileInfo.STATE_READING) && (props.pageNumber+1<15)) {
-			if (!book.arrReadBeg.contains(props.pageNumber)) book.arrReadBeg.add(props.pageNumber);
-			boolean bDontAsk = settings().getBool(Settings.PROP_APP_HIDE_STATE_DIALOGS, false);
-			if ((book.arrReadBeg.size()>pagesCnt) && (!bDontAsk)) {
-				book.askedMarkReading = true;
-				final FileInfo book1=book;
-				BackgroundThread.instance().postGUI(() -> {
-					ArrayList<String> sButtons = new ArrayList<String>();
-					sButtons.add("*" + getString(R.string.mark_book_as_reading));
-					sButtons.add(getString(R.string.str_yes));
-					sButtons.add(getString(R.string.str_no));
-					SomeButtonsToolbarDlg.showDialog(this, getReaderView().getSurface(), 10, true,
-							"",
-							sButtons, null, (o22, btnPressed) -> {
-								if (btnPressed.equals(getString(R.string.str_yes))) {
-									Services.getHistory().getOrCreateBookInfo(getDB(), book1, bookInfo -> {
-										book1.setReadingState(FileInfo.STATE_READING);
-										BookInfo bi = new BookInfo(book1);
-										getDB().saveBookInfo(bi);
-										getDB().flush();
-										if (bookInfo.getFileInfo() != null) {
-											bookInfo.getFileInfo().setReadingState(FileInfo.STATE_READING);
-											if (bookInfo.getFileInfo().parent != null)
-												directoryUpdated(bookInfo.getFileInfo().parent, bookInfo.getFileInfo());
-										}
-										BookInfo bi2 = Services.getHistory().getBookInfo(book1);
-										if (bi2 != null)
-											bi2.getFileInfo().setFileProperties(book1);
-										if (openBrowser)
-											showBrowser(!isBrowserCreated() ? getReaderView().getOpenedFileInfo() : null, "");
-									});
-								} else {
-									if (openBrowser)
-										showBrowser(!isBrowserCreated() ? getReaderView().getOpenedFileInfo() : null, "");
-								}
-							});
-				}, 200);
-			}
-		}
+		bookStatusController().checkAskReading(book, props, pagesCnt, openBrowser);
 	}
 
 
