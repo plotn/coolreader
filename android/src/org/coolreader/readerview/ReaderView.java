@@ -3568,41 +3568,14 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 //		log.i("bLeftWarm = " + bLeftWarm);
 //		log.i("bRightWarm = " + bRightWarm);
 
-		List<Integer> levelListCold = null;
-		int countCold = 0;
-		List<Integer> levelListWarm = null;
-		int countWarm = 0;
-		if ((!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) || (!DeviceInfo.EINK_ONYX)) {
-			countCold = BacklightOption.mBacklightLevels.length;
-			log.i("updateBrightnessControl: device is not onyx or not eink, count = " + countCold);
-		} else {
-			log.i("updateBrightnessControl: device is onyx");
-			if (DeviceInfo.EINK_HAVE_FRONTLIGHT) {
-				log.i("updateBrightnessControl: device is onyx, have frontlight");
-				bOnyxLight = true;
-				if (null != mEinkScreen)
-					levelListCold = mEinkScreen.getFrontLightLevels(mActivity);
-				if (null != levelListCold) {
-					countCold = levelListCold.size();
-				}
-			}
-			if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT) {
-				log.i("updateBrightnessControl: device is onyx, have naturallight");
-				bOnyxWarmLight = true;
-				if (null != mEinkScreen)
-					levelListWarm = mEinkScreen.getWarmLightLevels(mActivity);
-				if (null != levelListWarm) {
-					countWarm = levelListWarm.size();
-				}
-			}
-		}
-		// plotn: added 1.3 koef so it was very slow change - through all the screen height
-		int sens = mSettings.getInt(PROP_APP_BACKLIGHT_SWIPE_SENSIVITY, 0);
-		float koef = 1.4f;
-		if (sens == 1) koef = 1.0f;
-		if (sens == 2) koef = 1.2f;
-		if (sens == 3) koef = 1.7f;
-		if (sens == 4) koef = 2.0f;
+		BrightnessPanel panel = detectBrightnessPanel();
+		bOnyxLight = panel.onyxLight;
+		bOnyxWarmLight = panel.onyxWarmLight;
+		int countCold = panel.countCold;
+		int countWarm = panel.countWarm;
+		List<Integer> levelListCold = panel.levelListCold;
+		List<Integer> levelListWarm = panel.levelListWarm;
+		float koef = computeBacklightSwipeKoef();
 
 		int diffCold = (int) koef * countCold * (currentBrightnessPrevYPos - y)/surface.getHeight();
 		int diffWarm = (int) koef * countWarm * (currentBrightnessPrevYPos - y)/surface.getHeight();
@@ -3723,6 +3696,60 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			// showBottomPopup(sVal);
 		}
 	}
+
+	private static class BrightnessPanel {
+		boolean onyxLight;
+		boolean onyxWarmLight;
+		int countCold;
+		int countWarm;
+		List<Integer> levelListCold;
+		List<Integer> levelListWarm;
+	}
+
+	private BrightnessPanel detectBrightnessPanel() {
+		BrightnessPanel panel = new BrightnessPanel();
+		List<Integer> levelListCold = null;
+		int countCold = 0;
+		List<Integer> levelListWarm = null;
+		int countWarm = 0;
+		if ((!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) || (!DeviceInfo.EINK_ONYX)) {
+			panel.countCold = BacklightOption.mBacklightLevels.length;
+			log.i("updateBrightnessControl: device is not onyx or not eink, count = " + panel.countCold);
+		} else {
+			log.i("updateBrightnessControl: device is onyx");
+			if (DeviceInfo.EINK_HAVE_FRONTLIGHT) {
+				log.i("updateBrightnessControl: device is onyx, have frontlight");
+				panel.onyxLight = true;
+				if (null != mEinkScreen)
+					panel.levelListCold = mEinkScreen.getFrontLightLevels(mActivity);
+				if (null != panel.levelListCold) {
+					panel.countCold = panel.levelListCold.size();
+				}
+			}
+			if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT) {
+				log.i("updateBrightnessControl: device is onyx, have naturallight");
+				panel.onyxWarmLight = true;
+				if (null != mEinkScreen)
+					panel.levelListWarm = mEinkScreen.getWarmLightLevels(mActivity);
+				if (null != panel.levelListWarm) {
+					panel.countWarm = panel.levelListWarm.size();
+				}
+			}
+		}
+		return panel;
+	}
+
+	private float computeBacklightSwipeKoef() {
+		// plotn: added 1.3 koef so it was very slow change - through all the screen height
+		int sens = mSettings.getInt(PROP_APP_BACKLIGHT_SWIPE_SENSIVITY, 0);
+		float koef = 1.4f;
+		if (sens == 1) koef = 1.0f;
+		if (sens == 2) koef = 1.2f;
+		if (sens == 3) koef = 1.7f;
+		if (sens == 4) koef = 2.0f;
+		return koef;
+	}
+
 
 	void stopBrightnessControl(final int x, final int y, int type) {
 		if (
