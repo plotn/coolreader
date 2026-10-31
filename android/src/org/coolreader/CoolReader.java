@@ -3371,7 +3371,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	/**
 	 * Runs action immediately, or explains why notifications are needed and
 	 * asks for the permission first (Android 13+). If the user declines, the
-	 * action is not executed, so the system dialog does not appear later.
+	 * action is still executed - Read aloud works without the notification,
+	 * it is only less convenient.
 	 */
 	public void runWithNotificationPermission(Runnable action) {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
@@ -3410,9 +3411,12 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 					}
 				},
 				() -> {
-					// user declined - do not start the TTS session, so the system
-					// permission dialog does not pop up unexpectedly either
+					// user declined notifications - start the TTS session anyway:
+					// playback works without the notification, it is only less handy
+					Runnable pending = pendingNotificationPermAction;
 					pendingNotificationPermAction = null;
+					if (pending != null)
+						pending.run();
 				});
 	}
 
