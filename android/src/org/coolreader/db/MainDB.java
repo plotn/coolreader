@@ -66,7 +66,7 @@ public class MainDB extends BaseDB {
 	public static int iMaxGroupSizeDates = 0;
 
 	private boolean pathCorrectionRequired = false;
-	public static final int DB_VERSION = 63;
+	public static final int DB_VERSION = 64;
 
 	@Override
 	protected boolean upgradeSchema() {
@@ -815,6 +815,9 @@ public class MainDB extends BaseDB {
 				removeOPDSCatalogsByURLs(DEAD_OPDS_URLS);
 				addOPDSCatalogs(DEF_OPDS_URLS_2026);
 			}
+			if (currentVersion < 64) {
+				addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD);
+			}
 			//==============================================================
 			// add more updates above this line
 
@@ -1022,6 +1025,12 @@ public class MainDB extends BaseDB {
 			"https://dimonvideo.ru/lib.xml", "DimonVideo.ru",
 			"http://www.ebooksgratuits.com/opds/", "Ebooks libres et gratuits (fr)",
 			"https://wolnelektury.pl/opds/", "Wolne Lektury (pl)",
+			"https://opds.openedition.org/", "OpenEdition (fr)",
+	};
+
+	// Catalogs added after the version 63 update.
+	private final static String[] DEF_OPDS_URLS_2026_ADD = {
+			"https://opds.openedition.org/", "OpenEdition (fr)",
 	};
 
 	// Built-in catalogs that are dead or don't open in the app anymore.
