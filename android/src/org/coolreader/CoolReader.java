@@ -88,7 +88,6 @@ import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.ErrorDialog;
 import org.coolreader.crengine.FileBrowser;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.FileInfoOperationListener;
 import org.coolreader.crengine.FlavourConstants;
 import org.coolreader.crengine.FolderSelectedCallback;
 import org.coolreader.crengine.GenreSAXElem;
@@ -447,8 +446,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	// open document tree activity commands
 	public static final int ODT_CMD_NO_SPEC = -1;
-	private static final int ODT_CMD_DEL_FILE = 1;
-	private static final int ODT_CMD_DEL_FOLDER = 2;
+	static final int ODT_CMD_DEL_FILE = 1;
+	static final int ODT_CMD_DEL_FOLDER = 2;
 	private static final int ODT_CMD_SAVE_LOGCAT = 3;
 	public static final int ODT_CMD_SELECT_OTG = 4;
 	public static final int ODT_CMD_OPEN_FILE = 5;
@@ -1948,6 +1947,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private CloudSyncController cloudSync;
 	private StorageAccessController storageAccess;
 	private IntentController intentController;
+	private BookActionsController bookActions;
 	private FrameController frameController;
 	private TtsLauncher ttsLauncher;
 
@@ -1979,6 +1979,12 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		if (intentController == null)
 			intentController = new IntentController(this);
 		return intentController;
+	}
+
+	private BookActionsController bookActions() {
+		if (bookActions == null)
+			bookActions = new BookActionsController(this);
+		return bookActions;
 	}
 	private BookInfoController bookInfoController;
 
@@ -2060,7 +2066,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 								if (null != documentFile) {
 									if (documentFile.exists()) {
 										updateExtSDURI(mOpenDocumentTreeArg, sdCardUri);
-										deleteFolder(mOpenDocumentTreeArg);
+										bookActions().deleteFolder(mOpenDocumentTreeArg);
 									}
 								} else {
 									showToast(R.string.could_not_delete_on_sd);
@@ -2459,101 +2465,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void askDeleteBook(final FileInfo item, FileBrowser.FileInfoCallbackExt cb) {
-		askConfirmation(R.string.win_title_confirm_book_delete, () -> {
-			closeBookIfOpened(item);
-			FileInfo file = Services.getScanner().findFileInTree(item);
-			if (file == null)
-				file = item;
-			final FileInfo finalFile = file;
-			if (file.deleteFile()) {
-				waitForCRDBService(() -> {
-					Services.getHistory().removeBookInfo(getDB(), finalFile, true, true);
-					BackgroundThread.instance().postGUI(() -> {
-						if (cb != null)
-							cb.onComplete(finalFile);
-						else
-							directoryUpdated(finalFile.parent, null);
-					}
-					, 500);
-				});
-			} else {
-				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-					DocumentFile documentFile = null;
-					Uri sdCardUri = getExtSDURIByFileInfo(file);
-					if (sdCardUri != null)
-						documentFile = Utils.getDocumentFile(file, this, sdCardUri);
-					if (null != documentFile) {
-						if (documentFile.delete()) {
-							waitForCRDBService(() -> {
-								Services.getHistory().removeBookInfo(getDB(), finalFile, true, true);
-								BackgroundThread.instance().postGUI(() ->
-								{
-									if (cb != null)
-										cb.onComplete(finalFile);
-									else
-										directoryUpdated(finalFile.parent);
-								}, 500);
-							});
-						} else {
-							showToast(R.string.could_not_delete_file, file);
-						}
-					} else {
-						showToast(R.string.choose_root_sd);
-						mOpenDocumentTreeArg = file;
-						mOpenDocumentTreeCommand = ODT_CMD_DEL_FILE;
-						Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-						startActivityForResult(intent, REQUEST_CODE_OPEN_DOCUMENT_TREE);
-					}
-				} else {
-					if (cb != null) cb.onError(item, null);
-					showToast(R.string.could_not_delete_file, file);
-				}
-			}
-		});
+		bookActions().askDeleteBook(item, cb);
 	}
 
 	public void askMoveBook(final FileInfo item, FileBrowser.FileInfoCallbackExt cb) {
-		askConfirmation(R.string.move_to_books, () -> {
-			closeBookIfOpened(item);
-			FileInfo downloadDir = Services.getScanner().getDownloadDirectory();
-			String subdir = null;
-			if (!StrUtils.isEmptyStr(item.getAuthors())) {
-				int naming = settings().getInt(Settings.PROP_APP_CLOUD_SAVE_FOLDER_NAMING, 0);
-				subdir = Utils.transcribeFileName(item.getAuthors(), naming);
-				if (subdir.length() > FileBrowser.MAX_SUBDIR_LEN)
-					subdir = subdir.substring(0, FileBrowser.MAX_SUBDIR_LEN);
-			} else {
-				subdir = "NoAuthor";
-			}
-			File resultDir = new File(downloadDir.getPathName());
-			resultDir = new File(resultDir, subdir);
-			resultDir.mkdirs();
-			String bookFolder = resultDir.getAbsolutePath();
-			waitForCRDBService(() -> {
-				getDB().moveBookToFolder(item, bookFolder, false, o -> {
-					if ((boolean) o)
-						BackgroundThread.instance().postGUI(() -> {
-							showToast(R.string.moved_to_books);
-							{
-								if (cb != null)
-									cb.onComplete(item);
-								else
-									directoryUpdated(item.parent);
-							}
-						}, 500);
-					else
-						BackgroundThread.instance().postGUI(() -> {
-							showToast(R.string.cannot_move_to_books);
-							{
-								if (cb != null)
-									cb.onError(item, null);
-								else
-									directoryUpdated(item.parent);
-							}
-						}, 500);
-				});
-			});
-		});
+		bookActions().askMoveBook(item, cb);
 	}
 
 	public void DeleteRecursive(File dir, FileInfo fi)
@@ -2628,62 +2544,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		});
 	}
 
-	int mFolderDeleteRetryCount = 0;
 	public void askDeleteFolder(final FileInfo item) {
-		askConfirmation(R.string.win_title_confirm_folder_delete, () -> {
-			mFolderDeleteRetryCount = 0;
-			deleteFolder(item);
-		});
-	}
-
-	private void deleteFolder(final FileInfo item) {
-		if (mFolderDeleteRetryCount > 3)
-			return;
-		if (item != null && item.isDirectory && !item.isOPDSDir() && !item.isOnlineCatalogPluginDir()) {
-			FileInfoOperationListener bookDeleteCallback = (fileInfo, errorStatus) -> {
-				if (0 == errorStatus && null != fileInfo.format) {
-					BackgroundThread.instance().executeGUI(() -> {
-						waitForCRDBService(() -> Services.getHistory().removeBookInfo(getDB(), fileInfo, true, true));
-					});
-				}
-			};
-			BackgroundThread.instance().postBackground(() -> Utils.deleteFolder(item, bookDeleteCallback, (fileInfo, errorStatus) -> {
-				if (0 == errorStatus) {
-					BackgroundThread.instance().executeGUI(() -> directoryUpdated(fileInfo.parent));
-				} else {
-					// Can't be deleted using standard Java I/O,
-					// Try DocumentFile interface...
-					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-						Uri sdCardUri = getExtSDURIByFileInfo(item);
-						if (null != sdCardUri) {
-							Utils.deleteFolderDocTree(item, this, sdCardUri, bookDeleteCallback, (fileInfo2, errorStatus2) -> {
-								BackgroundThread.instance().executeGUI(() -> {
-									if (0 == errorStatus2) {
-										directoryUpdated(fileInfo2.parent);
-									} else {
-										showToast(R.string.choose_root_sd);
-										mFolderDeleteRetryCount++;
-										mOpenDocumentTreeCommand = ODT_CMD_DEL_FOLDER;
-										mOpenDocumentTreeArg = item;
-										Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-										startActivityForResult(intent, REQUEST_CODE_OPEN_DOCUMENT_TREE);
-									}
-								});
-							});
-						} else {
-							BackgroundThread.instance().executeGUI(() -> {
-								showToast(R.string.choose_root_sd);
-								mFolderDeleteRetryCount++;
-								mOpenDocumentTreeCommand = ODT_CMD_DEL_FOLDER;
-								mOpenDocumentTreeArg = item;
-								Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-								startActivityForResult(intent, REQUEST_CODE_OPEN_DOCUMENT_TREE);
-							});
-						}
-					}
-				}
-			}));
-		}
+		bookActions().askDeleteFolder(item);
 	}
 
 	public void createLogcatFile() {
@@ -3413,7 +3275,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		return false;
 	}
 
-	private Uri getExtSDURIByFileInfo(FileInfo fi) {
+	Uri getExtSDURIByFileInfo(FileInfo fi) {
 		Uri uri = null;
 		String prefKey = null;
 		String filePath = null;
@@ -3617,61 +3479,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		return res;
 	}
 
-	@TargetApi(23)
 	public boolean createBookShortcut(FileInfo item, Bitmap bmp) {
-
-		if (DeviceInfo.getSDKLevel() < 26) {
-			this.showToast("Shortcut creation cannot be guaranteed on systems below API26 (Android 8.0)");
-		}
-		final String sPathName = item.pathname;
-		final String sPathName2 = item.isArchive && item.arcname != null
-				? new File(item.arcname).getPath() : null;
-		String sPathNameF = sPathName2 == null ? sPathName : sPathName2;
-		Intent shortcutIntent;
-
-		if (DeviceInfo.getSDKLevel() >= 26) {
-			shortcutIntent = new Intent(getApplicationContext(), CoolReader.class);
-		} else {
-			shortcutIntent = new Intent();
-			shortcutIntent.setClassName(this, this.getLocalClassName());
-		}
-		shortcutIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-		shortcutIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-		shortcutIntent.setAction(Intent.ACTION_VIEW);
-
-		if (DeviceInfo.getSDKLevel() >= 19) {
-			shortcutIntent.setData(Uri.parse("coolreader://" + sPathNameF));
-		} else {
-			shortcutIntent.setData(Uri.parse("file://" + sPathNameF));
-		}
-
-		Intent addIntent = new Intent();
-		addIntent.putExtra(Intent.EXTRA_SHORTCUT_INTENT, shortcutIntent);
-		addIntent.putExtra(Intent.EXTRA_SHORTCUT_NAME, item.title);
-
-		addIntent.putExtra(Intent.EXTRA_SHORTCUT_ICON_RESOURCE,
-					Intent.ShortcutIconResource.fromContext(getApplicationContext(),
-							Utils.resolveResourceIdByAttr(this, R.attr.attr_icons8_book, R.drawable.icons8_book)
-					//		R.drawable.cr3_browser_book_hc
-					));
-
-		if (DeviceInfo.getSDKLevel() >= 26) {
-			Icon icon = Icon.createWithResource(getApplicationContext(),
-					Utils.resolveResourceIdByAttr(this, R.attr.attr_icons8_book, R.drawable.icons8_book)
-					//R.drawable.cr3_browser_book_hc
-			);
-			if (bmp!=null) icon = Icon.createWithBitmap(bmp);
-			String shTitle = (StrUtils.isEmptyStr(item.title)?item.getFilename().trim():item.title.trim());
-			boolean res = addShortCut(this, shortcutIntent, icon, shTitle);
-			if (res) this.showToast(R.string.shortcut_created);
-			return res;
-		} else {
-			addIntent.setAction("com.android.launcher.action.INSTALL_SHORTCUT");
-			this.sendBroadcast(addIntent);
-			return true;
-		}
+		return bookActions().createBookShortcut(item, bmp);
 	}
-
     @TargetApi(25) 
     public void createDynShortcuts() {
 		try {
