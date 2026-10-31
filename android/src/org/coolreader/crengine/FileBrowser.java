@@ -1597,6 +1597,26 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		if (url != null) {
 			try {
 				final URL uri = new URL(url);
+				DownloadCallback callback = createOPDSDownloadCallback(fileOrDir, myCurrDirectory, annot);
+				String fileMimeType = fileOrDir.format!=null ? fileOrDir.format.getMimeFormat() : null;
+				String defFileName = Utils.transcribeFileName( fileOrDir.title!=null ? fileOrDir.title : fileOrDir.getFilename());
+				if (fileOrDir.format != null)
+					defFileName = defFileName + fileOrDir.format.getExtensions()[0];
+				final OPDSUtil.DownloadTask downloadTask = OPDSUtil.create(lastOPDScatalogURL,
+						mActivity, uri, defFileName, fileOrDir.isDirectory?"application/atom+xml":fileMimeType,
+						myCurrDirectory.getOPDSUrl(), callback, fileOrDir.username, fileOrDir.password,
+						fileOrDir.proxy_addr, fileOrDir.proxy_port,
+						fileOrDir.proxy_uname, fileOrDir.proxy_passw,
+						fileOrDir.onion_def_proxy);
+				downloadTask.run();
+			} catch (MalformedURLException e) {
+				log.e("MalformedURLException: " + url);
+				mActivity.showToast("Wrong URI: " + url);
+			}
+		}
+	}
+
+	private DownloadCallback createOPDSDownloadCallback(final FileInfo fileOrDir, final FileInfo myCurrDirectory, final String annot) {
 				DownloadCallback callback = new DownloadCallback() {
 
 					private boolean processNewEntries(DocInfo doc,
@@ -1606,121 +1626,8 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 							log.w("current directory has been changed: ignore downloaded items");
 							return false;
 						}
-						ArrayList<FileInfo> items = new ArrayList<>();
-						if ((doc.searchLink != null) && (fileOrDir.parent == null)) {
-							FileInfo file = new FileInfo();
-							file.isDirectory = true;
-							file.pathname = FileInfo.OPDS_DIR_PREFIX + "search:"+ doc.searchLink.href;
-							file.title = doc.searchLink.href;
-							file.setFilename(mActivity.getString(R.string.opds_search));
-							file.isListed = true;
-							file.isScanned = true;
-							file.tag = doc.searchLink;
-							file.parent = fileOrDir;
-							items.add(file);
-						}
-						ArrayList<FileInfo> itemsF = new ArrayList<>();
-						if (mfavFolders != null)
-						for (FileInfo fi: mfavFolders) {
-							if ((fi.isOPDSDir())&&(fileOrDir.parent == null)) {
-								FileInfo fi2 = new FileInfo(fi);
-								fi2.parent = fileOrDir;
-								fi2.isFav = true;
-								if (fi2.pathname.startsWith(fileOrDir.pathname)) itemsF.add(fi2);
-							}
-						}
-						ArrayList<FileInfo> itemsE = new ArrayList<>();
-						for (EntryInfo entry : entries) {
-							OPDSUtil.LinkInfo acquisition = entry.getBestAcquisitionLink();
-							if (acquisition != null) {
-								final FileInfo file = new FileInfo();
-								file.isDirectory = false;
-								file.pathname = FileInfo.OPDS_DIR_PREFIX + acquisition.href;
-								file.annotation = entry.summary;
-								file.setFilename(Utils.cleanupHtmlTags(entry.content));
-								file.name_crc32 = FileInfo.getFNameCRC(file.getFilename());
-								file.title = entry.title;
-								file.format = DocumentFormat.byMimeType(acquisition.type);
-								file.setAuthors(entry.getAuthors());
-								file.setAuthorsLFM(entry.getAuthors());
-								file.isListed = true;
-								file.isScanned = true;
-								file.parent = fileOrDir;
-								file.tag = entry;
-								file.links = entry.links;
-								itemsE.add(file);
-								final String sLink = acquisition.href;
-								Services.getHistory().getFileInfoByOPDSLink(mActivity.getDB(), acquisition.href, false,
-										new History.FileInfo1LoadedCallback() {
-
-											@Override
-											public void onFileInfoLoadBegin() {
-
-											}
-
-											@Override
-											public void onFileInfoLoaded(final FileInfo fileInfo) {
-												if (fileInfo!=null) {
-													if (fileInfo.exists()) {
-														file.pathnameR = fileInfo.pathname;
-														file.arcnameR = fileInfo.arcname;
-														file.pathR = fileInfo.path;
-														file.opdsLinkR = sLink;
-													}
-												}
-											}
-										}
-								);
-							} else if (entry.link.type!=null && entry.link.type.startsWith("application/atom+xml")) {
-								FileInfo file = new FileInfo();
-								file.isDirectory = true;
-								file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;
-								file.title = Utils.cleanupHtmlTags(entry.content);
-								file.setFilename(entry.title);
-								file.isListed = true;
-								file.isScanned = true;
-								file.tag = entry;
-								file.links = entry.links;
-								file.parent = fileOrDir;
-								itemsE.add(file);
-							}
-						}
-						for (FileInfo fiF: itemsF) {
-							boolean bExists = false;
-							for (FileInfo fiE: itemsE) {
-								if (fiE.pathname.equals(fiF.pathname)) {
-									bExists = true;
-									break;
-								}
-							}
-							for (FileInfo fi: items) {
-								if (fi.pathname.equals(fiF.pathname)) {
-									bExists = true;
-									break;
-								}
-							}
-							if (!bExists) items.add(fiF);
-						}
-						for (FileInfo fiE: itemsE) {
-							boolean bExists = false;
-							for (FileInfo fi: items) {
-								if (fi.pathname.equals(fiE.pathname)) {
-									bExists = true;
-									break;
-								}
-							}
-							if (!bExists) items.add(fiE);
-						}
-						if (items.size() > 0) {
-							fileOrDir.replaceItems(items);
-							if (currDirectory == fileOrDir)
-								currentListAdapter.notifyDataSetChanged();
-							else
-								showDirectoryInternal(fileOrDir, null);
-						} else {
-							if (notifyNoEntries)
-								mActivity.showToast(R.string.no_entries_found);
-						}
+						ArrayList<FileInfo> items = collectOPDSEntries(fileOrDir, doc, entries);
+						applyOPDSEntries(fileOrDir, items, notifyNoEntries);
 						return true;
 					}
 
@@ -1796,21 +1703,128 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					}
 
 				};
-				String fileMimeType = fileOrDir.format!=null ? fileOrDir.format.getMimeFormat() : null;
-				String defFileName = Utils.transcribeFileName( fileOrDir.title!=null ? fileOrDir.title : fileOrDir.getFilename());
-				if (fileOrDir.format != null)
-					defFileName = defFileName + fileOrDir.format.getExtensions()[0];
-				final OPDSUtil.DownloadTask downloadTask = OPDSUtil.create(lastOPDScatalogURL,
-						mActivity, uri, defFileName, fileOrDir.isDirectory?"application/atom+xml":fileMimeType,
-						myCurrDirectory.getOPDSUrl(), callback, fileOrDir.username, fileOrDir.password,
-						fileOrDir.proxy_addr, fileOrDir.proxy_port,
-						fileOrDir.proxy_uname, fileOrDir.proxy_passw,
-						fileOrDir.onion_def_proxy);
-				downloadTask.run();
-			} catch (MalformedURLException e) {
-				log.e("MalformedURLException: " + url);
-				mActivity.showToast("Wrong URI: " + url);
+		return callback;
+	}
+
+	private ArrayList<FileInfo> collectOPDSEntries(final FileInfo fileOrDir, DocInfo doc, Collection<EntryInfo> entries) {
+		ArrayList<FileInfo> items = new ArrayList<>();
+		if ((doc.searchLink != null) && (fileOrDir.parent == null)) {
+			FileInfo file = new FileInfo();
+			file.isDirectory = true;
+			file.pathname = FileInfo.OPDS_DIR_PREFIX + "search:"+ doc.searchLink.href;
+			file.title = doc.searchLink.href;
+			file.setFilename(mActivity.getString(R.string.opds_search));
+			file.isListed = true;
+			file.isScanned = true;
+			file.tag = doc.searchLink;
+			file.parent = fileOrDir;
+			items.add(file);
+		}
+		ArrayList<FileInfo> itemsF = new ArrayList<>();
+		if (mfavFolders != null)
+		for (FileInfo fi: mfavFolders) {
+			if ((fi.isOPDSDir())&&(fileOrDir.parent == null)) {
+				FileInfo fi2 = new FileInfo(fi);
+				fi2.parent = fileOrDir;
+				fi2.isFav = true;
+				if (fi2.pathname.startsWith(fileOrDir.pathname)) itemsF.add(fi2);
 			}
+		}
+		ArrayList<FileInfo> itemsE = new ArrayList<>();
+		for (EntryInfo entry : entries) {
+			OPDSUtil.LinkInfo acquisition = entry.getBestAcquisitionLink();
+			if (acquisition != null) {
+				final FileInfo file = new FileInfo();
+				file.isDirectory = false;
+				file.pathname = FileInfo.OPDS_DIR_PREFIX + acquisition.href;
+				file.annotation = entry.summary;
+				file.setFilename(Utils.cleanupHtmlTags(entry.content));
+				file.name_crc32 = FileInfo.getFNameCRC(file.getFilename());
+				file.title = entry.title;
+				file.format = DocumentFormat.byMimeType(acquisition.type);
+				file.setAuthors(entry.getAuthors());
+				file.setAuthorsLFM(entry.getAuthors());
+				file.isListed = true;
+				file.isScanned = true;
+				file.parent = fileOrDir;
+				file.tag = entry;
+				file.links = entry.links;
+				itemsE.add(file);
+				final String sLink = acquisition.href;
+				Services.getHistory().getFileInfoByOPDSLink(mActivity.getDB(), acquisition.href, false,
+						new History.FileInfo1LoadedCallback() {
+
+							@Override
+							public void onFileInfoLoadBegin() {
+
+							}
+
+							@Override
+							public void onFileInfoLoaded(final FileInfo fileInfo) {
+								if (fileInfo!=null) {
+									if (fileInfo.exists()) {
+										file.pathnameR = fileInfo.pathname;
+										file.arcnameR = fileInfo.arcname;
+										file.pathR = fileInfo.path;
+										file.opdsLinkR = sLink;
+									}
+								}
+							}
+						}
+				);
+			} else if (entry.link.type!=null && entry.link.type.startsWith("application/atom+xml")) {
+				FileInfo file = new FileInfo();
+				file.isDirectory = true;
+				file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;
+				file.title = Utils.cleanupHtmlTags(entry.content);
+				file.setFilename(entry.title);
+				file.isListed = true;
+				file.isScanned = true;
+				file.tag = entry;
+				file.links = entry.links;
+				file.parent = fileOrDir;
+				itemsE.add(file);
+			}
+		}
+		for (FileInfo fiF: itemsF) {
+			boolean bExists = false;
+			for (FileInfo fiE: itemsE) {
+				if (fiE.pathname.equals(fiF.pathname)) {
+					bExists = true;
+					break;
+				}
+			}
+			for (FileInfo fi: items) {
+				if (fi.pathname.equals(fiF.pathname)) {
+					bExists = true;
+					break;
+				}
+			}
+			if (!bExists) items.add(fiF);
+		}
+		for (FileInfo fiE: itemsE) {
+			boolean bExists = false;
+			for (FileInfo fi: items) {
+				if (fi.pathname.equals(fiE.pathname)) {
+					bExists = true;
+					break;
+				}
+			}
+			if (!bExists) items.add(fiE);
+		}
+		return items;
+	}
+
+	private void applyOPDSEntries(final FileInfo fileOrDir, ArrayList<FileInfo> items, boolean notifyNoEntries) {
+		if (items.size() > 0) {
+			fileOrDir.replaceItems(items);
+			if (currDirectory == fileOrDir)
+				currentListAdapter.notifyDataSetChanged();
+			else
+				showDirectoryInternal(fileOrDir, null);
+		} else {
+			if (notifyNoEntries)
+				mActivity.showToast(R.string.no_entries_found);
 		}
 	}
 
