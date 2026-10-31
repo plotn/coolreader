@@ -137,8 +137,6 @@ import org.coolreader.geo.GeoLastData;
 import org.coolreader.options.OptionsDialog;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.readerview.ReaderViewLayout;
-import org.coolreader.sync2.SyncOptions;
-import org.coolreader.sync2.Synchronizer;
 import org.coolreader.tts.OnTTSCreatedListener;
 import org.coolreader.tts.TTSControlBinder;
 import org.coolreader.tts.TTSControlService;
@@ -423,13 +421,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	//CRDB mDB;
 	public ViewGroup mCurrentFrame;
 	public ViewGroup mPreviousFrame;
-
-	final SyncOptions mGoogleDriveSyncOpts = new SyncOptions();
-	boolean mSyncGoogleDriveEnabledPrev = false;
-	int mSyncGoogleDriveErrorsCount = 0;
-	Synchronizer mGoogleDriveSync = null;
-	// can be add more synchronizers
-	boolean mSuppressSettingsCopyToCloud;
 
 	public boolean mAppUseEinkFrontlight = false;
 
@@ -953,6 +944,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	{
 		super.applyAppSetting(key, value);
 		boolean flg = "1".equals(value);
+		if (cloudSync().applySetting(key, value))
+			return;
         if (key.equals(PROP_APP_DICTIONARY)) {
         	setDict(value);
         } else if (key.equals(PROP_APP_DICTIONARY_2)) {
@@ -998,43 +991,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
         } else if (key.equals(PROP_APP_FILE_BROWSER_ITEM_TYPE)) {
         	if (mBrowser != null)
         		mBrowser.setFileBrowserModeSelected(Utils.parseInt(value, 0, 0, 4));
-        } else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_ENABLED)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mSyncGoogleDriveEnabledPrev = mGoogleDriveSyncOpts.Enabled;
-				mGoogleDriveSyncOpts.Enabled = flg;
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_CONFIRMATIONS)) {
-			mGoogleDriveSyncOpts.AskConfirmations = flg;
-		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_SETTINGS)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mGoogleDriveSyncOpts.SyncSettings = flg;
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_BOOKMARKS)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mGoogleDriveSyncOpts.SyncBookmarks = flg;
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_CURRENTBOOK_INFO)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mGoogleDriveSyncOpts.SyncCurrentBookInfo = flg;
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_CURRENTBOOK_BODY)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mGoogleDriveSyncOpts.SyncCurrentBookBody = flg;
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_GOOGLEDRIVE_AUTOSAVEPERIOD)) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				mGoogleDriveSyncOpts.AutoSavePeriod = Utils.parseInt(value, 0, 0, 30);
-				cloudSync().updateGoogleDriveSynchronizer();
-			}
-		} else if (key.equals(PROP_APP_CLOUDSYNC_DATA_KEEPALIVE)) {
-			mGoogleDriveSyncOpts.DataKeepAlive = Utils.parseInt(value, 14, 0, 365);
-			cloudSync().updateGoogleDriveSynchronizer();
-		} else if (key.equals(PROP_APP_FILE_BROWSER_HIDE_EMPTY_FOLDERS)) {
+        } else if (key.equals(PROP_APP_FILE_BROWSER_HIDE_EMPTY_FOLDERS)) {
 			// already in super method:
 			// Services.getScanner().setHideEmptyDirs(flg);
 			// Here only refresh the file browser
@@ -1089,8 +1046,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 	}
 
-	void checkNinitSyncService() {
-		cloudSync().checkInitSyncService();
+	void syncBookmarksOnHome() {
+		cloudSync().syncBookmarksOnHome();
 	}
 
 	public void forceSyncToGoogleDrive() {
