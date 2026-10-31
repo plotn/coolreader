@@ -822,55 +822,69 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 
 	public void filterUpdated(String text) {
 		if (currDirectory == null) return;
- 		boolean bStateDir = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_DIR, true);
+		boolean bStateDir = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_DIR, true);
 		boolean bStateNoMark = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_NO_MARK, true);
 		boolean bStateToRead = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_TO_READ, true);
 		boolean bStateReading = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_READING, true);
 		boolean bStateFinished = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_FINISHED, true);
-		if ((StrUtils.isEmptyStr(text))
-				&& (bStateDir) && (bStateNoMark) && (bStateToRead) && (bStateReading) && (bStateFinished)) {
+		if (isEmptyFilter(text, bStateDir, bStateNoMark, bStateToRead, bStateReading, bStateFinished)) {
 			currDirectoryFiltered = currDirectory;
 		} else {
-			ArrayList<FileInfo> filesN = new ArrayList<FileInfo>();// files
-			ArrayList<FileInfo> dirsN = new ArrayList<FileInfo>(); // directories
 			currDirectoryFiltered = new FileInfo(currDirectory);
-			if (currDirectory.dirs != null)
-				for (FileInfo dir: currDirectory.dirs) {
-					boolean bOk = false;
-					if (!StrUtils.isEmptyStr(text)) {
-						if (dir.contains(text)) bOk = true;
-					} else bOk = true;
-					if (bOk)
-						if (bStateDir)
-							dirsN.add(dir);
-				}
-			if (currDirectory.files != null)
-				for (FileInfo file: currDirectory.files) {
-					boolean bOk = true;
-					if (!StrUtils.isEmptyStr(text))
-						if (!file.contains(text)) bOk = false;
-					if (bOk) {
-						bOk = false;
-						int rs = file.getReadingState();
-						if (
-						    ((rs == 0) && (bStateNoMark))
-							||
-						    ((rs == FileInfo.STATE_TO_READ) && (bStateToRead))
-						    ||
-						    ((rs == FileInfo.STATE_READING) && (bStateReading))
-						    ||
-						    ((rs == FileInfo.STATE_FINISHED) && (bStateFinished))
-						) bOk = true;
-					}
-					if (bOk) filesN.add(file);
-				}
+			currDirectoryFiltered.dirs = filterDirectories(text, bStateDir);
+			currDirectoryFiltered.files = filterFiles(text, bStateNoMark, bStateToRead, bStateReading, bStateFinished);
 			log.i("finding: "+text);
-			log.i("dir_cnt "+dirsN.size());
-			log.i("files_cnt "+filesN.size());
-			currDirectoryFiltered.dirs = dirsN;
-			currDirectoryFiltered.files = filesN;
+			log.i("dir_cnt "+currDirectoryFiltered.dirs.size());
+			log.i("files_cnt "+currDirectoryFiltered.files.size());
 		}
 		invalidateAdapter(currentListAdapter);
+	}
+
+	private boolean isEmptyFilter(String text, boolean bStateDir, boolean bStateNoMark,
+			boolean bStateToRead, boolean bStateReading, boolean bStateFinished) {
+		return StrUtils.isEmptyStr(text)
+				&& bStateDir && bStateNoMark && bStateToRead && bStateReading && bStateFinished;
+	}
+
+	private ArrayList<FileInfo> filterDirectories(String text, boolean bStateDir) {
+		ArrayList<FileInfo> dirsN = new ArrayList<FileInfo>(); // directories
+		if (currDirectory.dirs != null)
+			for (FileInfo dir: currDirectory.dirs) {
+				boolean bOk = false;
+				if (!StrUtils.isEmptyStr(text)) {
+					if (dir.contains(text)) bOk = true;
+				} else bOk = true;
+				if (bOk)
+					if (bStateDir)
+						dirsN.add(dir);
+			}
+		return dirsN;
+	}
+
+	private ArrayList<FileInfo> filterFiles(String text, boolean bStateNoMark, boolean bStateToRead,
+			boolean bStateReading, boolean bStateFinished) {
+		ArrayList<FileInfo> filesN = new ArrayList<FileInfo>(); // files
+		if (currDirectory.files != null)
+			for (FileInfo file: currDirectory.files) {
+				boolean bOk = true;
+				if (!StrUtils.isEmptyStr(text))
+					if (!file.contains(text)) bOk = false;
+				if (bOk) {
+					bOk = false;
+					int rs = file.getReadingState();
+					if (
+					    ((rs == 0) && (bStateNoMark))
+						||
+					    ((rs == FileInfo.STATE_TO_READ) && (bStateToRead))
+					    ||
+					    ((rs == FileInfo.STATE_READING) && (bStateReading))
+					    ||
+					    ((rs == FileInfo.STATE_FINISHED) && (bStateFinished))
+					) bOk = true;
+				}
+				if (bOk) filesN.add(file);
+			}
+		return filesN;
 	}
 
 	public boolean isRootDir()
@@ -947,6 +961,50 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		if (etype == 7) return new MainDB.ItemGroupTitleExtractor();
 		if (etype == 8) return new MainDB.ItemGroupTagsExtractor();
 		return new MainDB.ItemGroupAuthorExtractor();
+	}
+
+	MainDB.ItemGroupExtractor chooseGroupExtractor(String prefix, int secGroup) {
+		MainDB.ItemGroupExtractor extractor;
+		if (secGroup >= 0) {
+			extractor = getExtractor(secGroup);
+		} else {
+			int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
+			extractor = getExtractor(sett0);
+			if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.AUTHOR_GROUP_PREFIX)) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.SERIES_GROUP_PREFIX)) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			} else if (
+					(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.GENRE_GROUP_PREFIX)) ||
+							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.LITRES_GENRE_GROUP_PREFIX))
+			) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			}  else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.TAG_GROUP_PREFIX)
+			) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.RATING_TAG)) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_RATING, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.STATE_TAG)) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_STATE, 0);
+				if (sett != 0) extractor = getExtractor2(sett);
+			} else if (
+					(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.BOOK_DATE_GROUP_PREFIX)) ||
+							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.DOC_DATE_GROUP_PREFIX)) ||
+							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.PUBL_YEAR_GROUP_PREFIX)) ||
+							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.FILE_DATE_GROUP_PREFIX))
+			) {
+				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_DATES, 0);
+				if (sett != 0)
+					extractor = getExtractor3(sett, StrUtils.getNonEmptyStr(prefix, true));
+			}
+		}
+		if (extractor == null) extractor = new MainDB.ItemGroupAuthorExtractor();
+		return extractor;
 	}
 
 	public void showSearchResult(FileInfo[] books) {
@@ -1423,46 +1481,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		public void onFileInfoListLoaded(ArrayList<FileInfo> list, String prefix) {
 			//baseDir.setItems(list);
 			baseDir.clear();
-			MainDB.ItemGroupExtractor extractor;
-			if (secGroup >= 0) {
-				extractor = getExtractor(secGroup);
-			} else {
-				int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
-				extractor = getExtractor(sett0);
-				if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.AUTHOR_GROUP_PREFIX)) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.SERIES_GROUP_PREFIX)) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				} else if (
-						(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.GENRE_GROUP_PREFIX)) ||
-								(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.LITRES_GENRE_GROUP_PREFIX))
-				) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				}  else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.TAG_GROUP_PREFIX)
-				) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.RATING_TAG)) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_RATING, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.STATE_TAG)) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_STATE, 0);
-					if (sett != 0) extractor = getExtractor2(sett);
-				} else if (
-						(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.BOOK_DATE_GROUP_PREFIX)) ||
-								(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.DOC_DATE_GROUP_PREFIX)) ||
-								(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.PUBL_YEAR_GROUP_PREFIX)) ||
-								(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.FILE_DATE_GROUP_PREFIX))
-				) {
-					int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_DATES, 0);
-					if (sett != 0)
-						extractor = getExtractor3(sett, StrUtils.getNonEmptyStr(prefix, true));
-				}
-			}
-			if (extractor == null) extractor = new MainDB.ItemGroupAuthorExtractor();
+			MainDB.ItemGroupExtractor extractor = chooseGroupExtractor(prefix, secGroup);
 			MainDB.addGroupedItems2(baseDir, "", list, prefix, extractor, 1);
 			//plotn - very experimental
 			baseDir.sort(mSortOrder);
