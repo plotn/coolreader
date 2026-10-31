@@ -1629,99 +1629,35 @@ public class BaseActivity extends Activity implements Settings {
 		}
 	}
 	
-	private Runnable backlightTimerTask = null;
-	private static long lastUserActivityTime;
 	public static final int DEF_SCREEN_BACKLIGHT_TIMER_INTERVAL = 3 * 60 * 1000;
 	private int screenBacklightDuration = DEF_SCREEN_BACKLIGHT_TIMER_INTERVAL;
-
-	private class ScreenBacklightControl {
-		PowerManager.WakeLock wl = null;
-
-		public ScreenBacklightControl() {
-		}
-
-		long lastUpdateTimeStamp;
-		
-		public void onUserActivity() {
-			lastUserActivityTime = Utils.timeStamp();
-			if (Utils.timeInterval(lastUpdateTimeStamp) < 5000)
-				return;
-			lastUpdateTimeStamp = android.os.SystemClock.uptimeMillis();
-			if (!isWakeLockEnabled())
-				return;
-			if (wl == null) {
-				PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-				wl = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK
-				/* | PowerManager.ON_AFTER_RELEASE */, "cr3:wakelock");
-				log.d("ScreenBacklightControl: WakeLock created");
-			}
-			if (!isStarted()) {
-				log.d("ScreenBacklightControl: user activity while not started");
-				release();
-				return;
-			}
-
-			if (!isHeld()) {
-				log.d("ScreenBacklightControl: acquiring WakeLock");
-				wl.acquire();
-			}
-
-			if (backlightTimerTask == null) {
-				log.v("ScreenBacklightControl: timer task started");
-				backlightTimerTask = new BacklightTimerTask();
-				BackgroundThread.instance().postGUI(backlightTimerTask,
-						screenBacklightDuration / 10);
-			}
-		}
-
-		public boolean isHeld() {
-			return wl != null && wl.isHeld();
-		}
-
-		public void release() {
-			if (wl != null && wl.isHeld()) {
-				log.d("ScreenBacklightControl: wl.release()");
-				wl.release();
-			}
-			backlightTimerTask = null;
-			lastUpdateTimeStamp = 0;
-		}
-
-		private class BacklightTimerTask implements Runnable {
-
-			@Override
-			public void run() {
-				if (backlightTimerTask == null)
-					return;
-				long interval = Utils.timeInterval(lastUserActivityTime);
-//				log.v("ScreenBacklightControl: timer task, lastActivityMillis = "
-//						+ interval);
-				int nextTimerInterval = screenBacklightDuration / 20;
-				boolean dim = false;
-				if (interval > screenBacklightDuration * 8 / 10) {
-					nextTimerInterval = nextTimerInterval / 8;
-					dim = true;
-				}
-				if (interval > screenBacklightDuration) {
-					log.v("ScreenBacklightControl: interval is expired");
-					release();
-				} else {
-					BackgroundThread.instance().postGUI(backlightTimerTask, nextTimerInterval);
-					if (dim) {
-						updateBacklightBrightness(-0.9f); // reduce by 9%
-					}
-				}
-			}
-
-		};
-
-	}
 
 	public void releaseBacklightControl() {
 		backlightControl.release();
 	}
 
-	ScreenBacklightControl backlightControl = new ScreenBacklightControl();
+	ScreenBacklightControl backlightControl = new ScreenBacklightControl(
+			new ScreenBacklightControl.Host() {
+				public Context getContext() {
+					return BaseActivity.this;
+				}
+
+				public boolean isWakeLockEnabled() {
+					return BaseActivity.this.isWakeLockEnabled();
+				}
+
+				public boolean isStarted() {
+					return BaseActivity.this.isStarted();
+				}
+
+				public int getScreenBacklightDuration() {
+					return screenBacklightDuration;
+				}
+
+				public void dimBacklight(float factor) {
+					updateBacklightBrightness(factor);
+				}
+			});
 
 
 
