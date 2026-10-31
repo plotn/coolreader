@@ -3378,6 +3378,11 @@ public class BaseActivity extends Activity implements Settings {
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT1, "30");
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT2, "60");
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT3, "100");
+			// The warm light part is restored together with the brightness,
+			// so give it the same initial values
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_WARM_BACKLIGHT1, "30");
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_WARM_BACKLIGHT2, "60");
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_WARM_BACKLIGHT3, "100");
 			props.applyDefault(ReaderView.PROP_APP_USE_EINK_FRONTLIGHT, "0");
 			props.applyDefault(ReaderView.PROP_SHOW_BATTERY, "1");
 			props.applyDefault(ReaderView.PROP_SHOW_BATTERY_2, "0");
