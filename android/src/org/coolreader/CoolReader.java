@@ -184,7 +184,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public YNDInputTokenDialog yndInputTokenDialog = null;
 	public LitresCredentialsDialog litresCredentialsDialog = null;
 
-	private ReaderView mReaderView;
+	ReaderView mReaderView;
 
 	private CoverpageManager.CoverpageReadyListener mCoverpageListener;
 
@@ -380,7 +380,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public ReaderViewLayout mReaderFrame;
-	private FileBrowser mBrowser;
+	FileBrowser mBrowser;
 	private View mBrowserTitleBar;
 	private CRToolBar mBrowserToolBar;
 	public BrowserViewLayout mBrowserFrame;
@@ -463,7 +463,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private boolean justCreated = false;
 	public boolean activityIsRunning = false;
-	private boolean isInterfaceCreated = false;
+	boolean isInterfaceCreated = false;
 
 	private boolean dataDirIsRemoved = false;
 
@@ -1274,7 +1274,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 	}
 
-	private void checkNinitSyncService() {
+	void checkNinitSyncService() {
 		cloudSync().checkInitSyncService();
 	}
 
@@ -2597,7 +2597,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	@SuppressWarnings("unchecked")
-	private void setCurrentFrame(ViewGroup newFrame) {
+	void setCurrentFrame(ViewGroup newFrame) {
 		if (newFrame == mReaderFrame)
 			setCutoutMode(this.iCutoutMode);
 		else
@@ -2650,59 +2650,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void showReader() {
-		runInReader(() -> {
-			// do nothing
-		});
+		frameController().showReader();
 	}
 
 	public void showRootWindow() {
-		showRootWindow(true);
+		frameController().showRootWindow();
 	}
 
 	public void showRootWindow(boolean setFrame) {
-		if (null != mBrowser)
-			mBrowser.stopCurrentScan();
-		if ((mCurrentFrame != mReaderFrame) || (mReaderFrame == null) ||
-				(DeviceInfo.isEinkScreen(getScreenForceEink())) || (!setFrame)) {
-			if (setFrame) {
-				setCurrentFrame(mHomeFrame);
-			}
-		} else {
-			// this hack (with empty window) was needed for some phone - root window was black
-			ArrayList<String[]> vl = new ArrayList<String[]>();
-			final AskSomeValuesDialog dlgA = new AskSomeValuesDialog(
-					this,
-					"",
-					"",
-					vl, results -> {
-			});
-			dlgA.show();
-			BackgroundThread.instance().postGUI(() -> {
-				if (dlgA != null)
-					if (dlgA.isShowing()) {
-						dlgA.dismiss();
-					}
-				if (setFrame) {
-					setCurrentFrame(mHomeFrame);
-				}
-			}, 200);
-		}
-		if (isInterfaceCreated) {
-			if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				// Save bookmarks and current reading position on the cloud
-				if (mGoogleDriveSyncOpts.Enabled && null != mGoogleDriveSync) {
-					//mGoogleDriveSync.startSyncToOnly(getCurrentBookInfo(), Synchronizer.SYNC_FLAG_QUIETLY, Synchronizer.SyncTarget.BOOKMARKS);
-					checkNinitSyncService();
-					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO_ONLY, Uri.EMPTY, CoolReader.this, SyncService.class);
-					Bundle data = new Bundle();
-					data.putParcelable("bookInfo", getCurrentBookInfo());
-					data.putInt("flags", Synchronizer.SYNC_FLAG_QUIETLY);
-					data.putIntArray("targets", new int[]{ Synchronizer.SyncTarget.BOOKMARKS.ordinal() });
-					syncIntent.putExtras(data);
-					startService(syncIntent);
-				}
-			}
-		}
+		frameController().showRootWindow(setFrame);
 	}
 
 	public void runInReader(final Runnable task) {
@@ -3038,6 +2994,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private DictionaryController dictionaryController;
 	private BookStatusController bookStatusController;
 	private CloudSyncController cloudSync;
+	private FrameController frameController;
+
+	private FrameController frameController() {
+		if (frameController == null)
+			frameController = new FrameController(this);
+		return frameController;
+	}
 
 	private CloudSyncController cloudSync() {
 		if (cloudSync == null)
