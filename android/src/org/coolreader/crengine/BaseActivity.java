@@ -3653,22 +3653,9 @@ public class BaseActivity extends Activity implements Settings {
 		return hasHardwareMenuKey;
 	}
 
+
 	public ArrayList<View> getAllChildren(View v) {
-		if (!(v instanceof ViewGroup)) {
-			ArrayList<View> viewArrayList = new ArrayList<View>();
-			viewArrayList.add(v);
-			return viewArrayList;
-		}
-		ArrayList<View> result = new ArrayList<View>();
-		ViewGroup vg = (ViewGroup) v;
-		for (int i = 0; i < vg.getChildCount(); i++) {
-			View child = vg.getChildAt(i);
-			ArrayList<View> viewArrayList = new ArrayList<View>();
-			viewArrayList.add(v);
-			viewArrayList.addAll(getAllChildren(child));
-			result.addAll(viewArrayList);
-		}
-		return result;
+		return ThemeTint.getAllChildren(v);
 	}
 
 	public void tintViewIcons(View v) {
@@ -3699,16 +3686,7 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public int getTextColor(int setColor) {
-		Boolean custIcons = settings().getBool(PROP_APP_ICONS_IS_CUSTOM_COLOR, false);
-		if (DeviceInfo.isForceHCTheme(getScreenTypeForce())) custIcons = false;
-		int custColor = settings().getColor(PROP_APP_ICONS_CUSTOM_COLOR, 0x000000);
-		TypedArray a = this.getTheme().obtainStyledAttributes(new int[]
-				{R.attr.isTintedIcons, R.attr.colorIcon});
-		int isTintedIcons = a.getInt(0, 0);
-		int colorIcon = a.getColor(1, Color.argb(255, 128, 128, 128));
-		a.recycle();
-		if (custIcons) return custColor;
-		return setColor;
+		return ThemeTint.getTextColor(this, setColor);
 	}
 
 	public void tintViewIcons(Object o, PorterDuff.Mode mode, boolean forceTint, boolean doSetColor, int setColor) {
@@ -3717,64 +3695,7 @@ public class BaseActivity extends Activity implements Settings {
 
 	public void tintViewIcons(Object o, PorterDuff.Mode mode, boolean forceTint, boolean doSetColor, int setColor,
 							  boolean nightEInk) {
-		if (o == null) return;
-		Boolean custIcons = settings().getBool(PROP_APP_ICONS_IS_CUSTOM_COLOR, false);
-		if (DeviceInfo.isForceHCTheme(getScreenTypeForce())) custIcons = false;
-		//Boolean nightEInk = settings().getBool(BaseActivity.PROP_NIGHT_MODE, false) && getScreenForceEink();
-		int custColor = settings().getColor(PROP_APP_ICONS_CUSTOM_COLOR, 0x000000);
-		if (nightEInk) {
-			custIcons = true;
-			custColor = Color.WHITE;
-		}
-		TypedArray a = this.getTheme().obtainStyledAttributes(new int[]
-				{R.attr.isTintedIcons, R.attr.colorIcon});
-		int isTintedIcons = a.getInt(0, 0);
-		int colorIcon = a.getColor(1, Color.argb(255,128,128,128));
-		if (custIcons) colorIcon = custColor;
-		if (doSetColor) colorIcon = setColor;
-		a.recycle();
-		if (isTintedIcons == 1) {
-			if (o instanceof View) {
-				View v = (View) o;
-				ArrayList<View> ch = getAllChildren(v);
-				for (View vc : ch) {
-					Object tag = vc.getTag();
-					String stag = "";
-					if (tag != null) stag = tag.toString();
-					if ((stag.contains("tint")) || forceTint) {
-						//int col = Color.argb(200,200,50,50);
-						if (vc instanceof ImageView) ((ImageView) vc).setColorFilter(colorIcon);
-						if (vc instanceof ImageButton) ((ImageButton) vc).setColorFilter(colorIcon);
-						if (vc instanceof Button) {
-							for (Drawable d: ((Button) vc).getCompoundDrawables()) {
-								if (d instanceof BitmapDrawable) ((BitmapDrawable) d).setColorFilter(colorIcon, mode);
-							}
-						}
-					}
-					// we'll paint texts always
-					if (vc instanceof TextView) {
-						TextView tv = ((TextView) vc);
-						String ttag = "";
-						if (tv.getTag() != null) ttag = StrUtils.getNonEmptyStr(tv.getTag().toString(), true);
-						if (!ttag.contains("notint"))
-							tv.setTextColor(getTextColor(colorIcon));
-					}
-					if (vc instanceof Button) {
-						Button b = ((Button) vc);
-						String ttag = "";
-						if (b.getTag() != null) ttag = StrUtils.getNonEmptyStr(b.getTag().toString(), true);
-						if (!ttag.contains("notint"))
-							b.setTextColor(getTextColor(colorIcon));
-					}
-				}
-			}
-			if (o instanceof Drawable) {
-				Drawable d = (Drawable) o;
-				if (forceTint) {
-					d.setColorFilter(colorIcon, PorterDuff.Mode.SRC_ATOP);
-				}
-			}
-		}
+		ThemeTint.tintViewIcons(this, o, mode, forceTint, doSetColor, setColor, nightEInk);
 	}
 
 }
