@@ -913,11 +913,15 @@ public class CRRootView extends ViewGroup {
 		LayoutInflater inflater = LayoutInflater.from(mActivity);
 		mLibraryContainer.removeAllViews();
 		for (final FileInfo item : dirs) {
-			final View view = inflater.inflate(itemLayout, null);
-			ImageView image = view.findViewById(R.id.item_icon);
-			TextView label = view.findViewById(R.id.item_name);
-			setImageResource(image,Utils.resolveResourceIdByAttr(mActivity, R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors),
-					libType == 2);
+			View view = createLibraryItem(inflater, item, itemLayout, libType, colorIcon);
+			mLibraryContainer.addView(view);
+			addTextViewSpacing(mLibraryContainer);
+		}
+		mLibraryContainer.invalidate();
+		applyLibraryHiddenState(readSetting, libType);
+	}
+
+	private void applyLibraryItemIcon(ImageView image, FileInfo item, int libType) {
 			if (item.isRescanShortcut())
 				setImageResource(image,Utils.resolveResourceIdByAttr(mActivity, R.attr.attr_icons8_folder_scan, R.drawable.icons8_folder_scan),
 						libType == 2);
@@ -951,6 +955,15 @@ public class CRRootView extends ViewGroup {
 					item.isBooksByPublyearRoot() || item.isBooksByFiledateRoot())
 				setImageResource(image, Utils.resolveResourceIdByAttr(mActivity, R.attr.attr_icons8_folder_year, R.drawable.icons8_folder_year),
 						libType == 2);
+	}
+
+	private View createLibraryItem(LayoutInflater inflater, final FileInfo item, int itemLayout, int libType, int colorIcon) {
+			final View view = inflater.inflate(itemLayout, null);
+			ImageView image = view.findViewById(R.id.item_icon);
+			TextView label = view.findViewById(R.id.item_name);
+			setImageResource(image,Utils.resolveResourceIdByAttr(mActivity, R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors),
+					libType == 2);
+			applyLibraryItemIcon(image, item, libType);
             mActivity.tintViewIcons(image,true);
 			if (label != null) {
 				label.setText(item.getFilename());
@@ -976,10 +989,10 @@ public class CRRootView extends ViewGroup {
 					dlg1.show();
 					return true;
 				});
-			mLibraryContainer.addView(view);
-			addTextViewSpacing(mLibraryContainer);
-		}
-		mLibraryContainer.invalidate();
+		return view;
+	}
+
+	private void applyLibraryHiddenState(boolean readSetting, int libType) {
 		bLibraryHidden = false;
 		if (libType == 1)
 			if (readSetting) bLibraryHidden = mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_LIB_SECTION_HIDE, false);
@@ -990,6 +1003,7 @@ public class CRRootView extends ViewGroup {
 			mActivity.tintViewIcons(mImgLibrary);
 		}
 	}
+
 	
 	private void updateDelimiterTheme(int viewId) {
 		View view = mView.findViewById(viewId);
@@ -1009,24 +1023,18 @@ public class CRRootView extends ViewGroup {
 		int colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
 		int colorGrayCT=Color.argb(30,Color.red(colorGrayC),Color.green(colorGrayC),Color.blue(colorGrayC));
 		int colorGrayCT2=Color.argb(200,Color.red(colorGrayC),Color.green(colorGrayC),Color.blue(colorGrayC));
-		mActivity.tintViewIcons(btnRecentToRead, PorterDuff.Mode.CLEAR,true);
-		mActivity.tintViewIcons(btnRecentReading, PorterDuff.Mode.CLEAR,true);
-		mActivity.tintViewIcons(btnRecentFinished, PorterDuff.Mode.CLEAR,true);
-		if (bRecentToRead) {
-			btnRecentToRead.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(btnRecentToRead,true);
-			if (isEInk) Utils.setSolidButtonEink(btnRecentToRead);
-		} else btnRecentToRead.setBackgroundColor(colorGrayCT);
-		if (bRecentReading) {
-			btnRecentReading.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(btnRecentReading,true);
-			if (isEInk) Utils.setSolidButtonEink(btnRecentReading);
-		} else btnRecentReading.setBackgroundColor(colorGrayCT);
-		if (bRecentFinished) {
-			btnRecentFinished.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(btnRecentFinished,true);
-			if (isEInk) Utils.setSolidButtonEink(btnRecentFinished);
-		} else btnRecentFinished.setBackgroundColor(colorGrayCT);
+		paintRecentButton(btnRecentToRead, bRecentToRead, colorGrayCT, colorGrayCT2);
+		paintRecentButton(btnRecentReading, bRecentReading, colorGrayCT, colorGrayCT2);
+		paintRecentButton(btnRecentFinished, bRecentFinished, colorGrayCT, colorGrayCT2);
+	}
+
+	private void paintRecentButton(Button btn, boolean active, int colorGrayCT, int colorGrayCT2) {
+		mActivity.tintViewIcons(btn, PorterDuff.Mode.CLEAR,true);
+		if (active) {
+			btn.setBackgroundColor(colorGrayCT2);
+			mActivity.tintViewIcons(btn,true);
+			if (isEInk) Utils.setSolidButtonEink(btn);
+		} else btn.setBackgroundColor(colorGrayCT);
 	}
 
 	public void createViews() {
