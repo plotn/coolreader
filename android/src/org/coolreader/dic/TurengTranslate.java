@@ -20,6 +20,17 @@ import org.jsoup.select.Elements;
 
 import okhttp3.HttpUrl;
 
+/**
+ * Tureng dictionary implementation.
+ *
+ * NOTE: the dictionary is intentionally removed from the list of available
+ * dictionaries (see the commented out DictInfo in Dictionaries). tureng.com
+ * is protected by Cloudflare and returns HTTP 403 "Just a moment..." to
+ * non-browser clients, so Jsoup cannot fetch the pages (checked 2026-10-31
+ * with Jsoup, OkHttp and directly from the device). The implementation is
+ * kept intact - the DictInfo entry can be re-enabled if Tureng starts
+ * serving plain HTTP clients again.
+ */
 public class TurengTranslate {
 
 	public String getTurengLangPair(String langf, String lang) {

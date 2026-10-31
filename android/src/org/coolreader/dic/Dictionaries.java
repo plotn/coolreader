@@ -401,16 +401,28 @@ public class Dictionaries {
 				Intent.ACTION_SEND, 15, R.drawable.gramotaru, null, GRAMOTA_RU_ONLINE, true, "GramotaO"),
 		new DictInfo("Glosbe (online)", "Glosbe (online)", "", "",
 				Intent.ACTION_SEND, 16, R.drawable.glosbe, null, GLOSBE_ONLINE, true, "GlosbeO"),
-		new DictInfo("Tureng (online)", "Tureng (online)", "", "",
-				Intent.ACTION_SEND, 17, R.drawable.tureng, null, TURENG_ONLINE, true, "TurengO"),
+		// Tureng (online) is excluded from the dictionary list for the same reason
+		// as Reverso: tureng.com is protected by Cloudflare and answers HTTP 403
+		// "Just a moment..." to non-browser clients (checked 2026-10-31 with Jsoup,
+		// OkHttp over HTTP/1.1 and HTTP/2, and directly from the device). The
+		// implementation (TurengTranslate) is kept, so the entry can be
+		// re-enabled if Tureng allows plain HTTP clients again.
+//		new DictInfo("Tureng (online)", "Tureng (online)", "", "",
+//				Intent.ACTION_SEND, 17, R.drawable.tureng, null, TURENG_ONLINE, true, "TurengO"),
 		new DictInfo("Urban dictionary (online)", "Urban dictionary (online)", "", "",
 				Intent.ACTION_SEND, 18, R.drawable.urban_dict, null, URBAN_ONLINE, true, "UrbanO"),
 		new DictInfo("Offline dictionaries", "Offline dictionaries", "", "",
 				Intent.ACTION_SEND, 19, R.drawable.icons8_offline_dics2, null, "", true, "Offline"),
 		new DictInfo("OnyxDictAPI", "OnyxDict API", "", "",
 				Intent.ACTION_SEND, 20, R.drawable.onyx_dictionary, null, "", true, "OnyxApi"),
-		new DictInfo("Reveso context (online)", "Reverso context (online)", "", "",
-				Intent.ACTION_SEND, 21, R.drawable.reverso_context, null, REVERSO_DIC_ONLINE, true, "ReversoO"),
+		// Reverso (online) is excluded from the dictionary list on purpose: its
+		// site is protected by Cloudflare and answers HTTP 403 "Just a moment..."
+		// to any non-browser client, so the HTML cannot be fetched with Jsoup
+		// (checked 2026-10-31 from the host, from the device and in the app).
+		// The implementation (ReversoTranslate) is kept as is, so the entry below
+		// can be re-enabled if Reverso starts serving plain HTTP clients again.
+//		new DictInfo("Reveso context (online)", "Reverso context (online)", "", "",
+//				Intent.ACTION_SEND, 21, R.drawable.reverso_context, null, REVERSO_DIC_ONLINE, true, "ReversoO"),
 	};
 
 	public static List<DictInfo> dictsSendTo = new ArrayList<>();

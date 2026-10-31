@@ -28,6 +28,17 @@ import java.util.Map;
 
 import okhttp3.HttpUrl;
 
+/**
+ * Reverso Context dictionary implementation.
+ *
+ * NOTE: the dictionary is intentionally removed from the list of available
+ * dictionaries (see the commented out DictInfo in Dictionaries). Since 2025
+ * the Reverso site is protected by Cloudflare and returns HTTP 403
+ * "Just a moment..." to any non-browser client, so Jsoup cannot fetch the
+ * pages and lookups always fail. The implementation is kept intact - the
+ * DictInfo entry can be re-enabled if Reverso starts serving plain HTTP
+ * clients again (decision taken 2026-10-31).
+ */
 public class ReversoTranslate {
 
 	public static final Logger log = L.create("cr3dict_reverso");
