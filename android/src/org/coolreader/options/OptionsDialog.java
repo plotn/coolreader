@@ -52,6 +52,7 @@ import android.widget.TabHost.TabContentFactory;
 import android.widget.TextView;
 
 public class OptionsDialog extends BaseDialog implements TabContentFactory, OptionOwner, Settings {
+	private FontWeightController fontWeights;
 
 	public static int toastShowCnt = 0;
 	ReaderView mReaderView;
@@ -91,7 +92,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		return curSize;
 	}
 
-	int[] mSynthWeights;
 	public static int findBacklightSettingIndex(int value) {
 		int bestIndex = 0;
 		int bestDiff = -1;
@@ -1166,9 +1166,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 			}
 		}
 		showIcons = mProperties.getBool(PROP_APP_SETTINGS_SHOW_ICONS, true);
-		mSynthWeights = Engine.getAvailableSynthFontWeight();
-		if (null == mSynthWeights)
-			mSynthWeights = new int[] {};
 		this.mode = mode;
 	}
 
@@ -1525,101 +1522,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		setView(view);
 	}
 
-	private String getWeightName(int weight) {
-		String name = "";
-		switch (weight) {
-			case 100:
-				name = getString(R.string.font_weight_thin);
-				break;
-			case 200:
-				name = getString(R.string.font_weight_extralight);
-				break;
-			case 300:
-				name = getString(R.string.font_weight_light);
-				break;
-			case 350:
-				name = getString(R.string.font_weight_book);
-				break;
-			case 400:
-				name = getString(R.string.font_weight_regular);
-				break;
-			case 500:
-				name = getString(R.string.font_weight_medium);
-				break;
-			case 600:
-				name = getString(R.string.font_weight_semibold);
-				break;
-			case 700:
-				name = getString(R.string.font_weight_bold);
-				break;
-			case 800:
-				name = getString(R.string.font_weight_extrabold);
-				break;
-			case 900:
-				name = getString(R.string.font_weight_black);
-				break;
-			case 950:
-				name = getString(R.string.font_weight_extrablack);
-				break;
-		}
-		return name;
-	}
 
-	private void updateFontWeightValues(ListOption option, String faceName) {
-		// get available weight for font faceName
-		int[] nativeWeights = Engine.getAvailableFontWeight(faceName);
-		if (null == nativeWeights || 0 == nativeWeights.length) {
-			// invalid font
-			option.clear();
-			return;
-		}
-		ArrayList<Integer> nativeWeightsArray = new ArrayList<>();	// for search
-		for (int w : nativeWeights)
-			nativeWeightsArray.add(w);
-		// combine with synthetic weights
-		ArrayList<Integer> weights = new ArrayList<>();
-		int synth_idx = 0;
-		int i, j;
-		int weight = 0, prev_weight = 0;
-		for (i = 0; i < nativeWeights.length; i++) {
-			weight = nativeWeights[i];
-			for (j = synth_idx; j < mSynthWeights.length; j++) {
-				int synth_weight = mSynthWeights[j];
-				if (synth_weight < weight) {
-					if (synth_weight > prev_weight)
-						weights.add(synth_weight);
-				}
-				else
-					break;
-			}
-			synth_idx = j;
-			weights.add(weight);
-			prev_weight = weight;
-		}
-		for (j = synth_idx; j < mSynthWeights.length; j++) {
-			if (mSynthWeights[j] > weight)
-				weights.add(mSynthWeights[j]);
-		}
-		// fill items
-		option.clear();
-		for (i = 0; i < weights.size(); i++) {
-			weight = weights.get(i);
-			String label = String.valueOf(weight);
-			String descr = getWeightName(weight);
-			if (!nativeWeightsArray.contains(weight)) {
-				if (descr.length() > 0)
-					descr += ", " + getString(R.string.font_weight_fake);
-				else
-					descr = getString(R.string.font_weight_fake);
-			}
-			// if (descr.length() > 0)
-			//	label += " (" + descr + ")"; - better put it to addinfo
-			option.add(weight, label, descr);
-		}
-		// enable/disable font hinting option
-		//int base_weight = mProperties.getInt(PROP_FONT_BASE_WEIGHT, 400);
-		//mFontHintingOption.setEnabled(nativeWeightsArray.contains(base_weight));
-	}
 
 	private void setupReaderOptions(String filter)
 	{
@@ -1673,11 +1576,11 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		mFontWeightOption = (ListOption) new ListOption(this,
 				getString(R.string.options_font_weight), PROP_FONT_BASE_WEIGHT, getString(R.string.option_add_info_empty_text), filter).
 				setIconIdByAttr(R.attr.cr3_option_text_bold_drawable, R.drawable.cr3_option_text_bold);
-		updateFontWeightValues(mFontWeightOption, mProperties.getProperty(PROP_FONT_FACE, ""));
+		fontWeights().updateFontWeightValues(mFontWeightOption, mProperties.getProperty(PROP_FONT_FACE, ""));
 		mOptionsStyles.add(mFontWeightOption);
 		fontOption.setOnChangeHandler(() -> {
 			String faceName = mProperties.getProperty(PROP_FONT_FACE, "");
-			updateFontWeightValues(mFontWeightOption, faceName);
+			fontWeights().updateFontWeightValues(mFontWeightOption, faceName);
 		});
 		FallbackFontsOptions sbFFO = (FallbackFontsOptions) new FallbackFontsOptions(this.mActivity, OptionsDialog.this,
 				this, getString(R.string.options_font_fallback_faces), getString(R.string.option_add_info_empty_text), filter)
@@ -2280,5 +2183,11 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 			return true;
 		}
 		return super.onKeyUp(keyCode, event);
+	}
+
+	FontWeightController fontWeights() {
+		if (fontWeights == null)
+			fontWeights = new FontWeightController(this);
+		return fontWeights;
 	}
 }
