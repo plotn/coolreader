@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
@@ -68,7 +69,6 @@ import org.coolreader.crengine.FlavourConstants;
 import org.coolreader.crengine.GotoPageDialog;
 import org.coolreader.crengine.HelpFileGenerator;
 import org.coolreader.crengine.ImageInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.OrientationToolbarDlg;
 import org.coolreader.crengine.PositionProperties;

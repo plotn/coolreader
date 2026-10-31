@@ -1,6 +1,7 @@
 // Main Class
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import static android.os.Build.VERSION.SDK_INT;
 import static android.os.Build.VERSION_CODES.JELLY_BEAN_MR1;
 import static android.os.Build.VERSION_CODES.KITKAT;
@@ -91,7 +92,6 @@ import org.coolreader.crengine.FolderSelectedCallback;
 import org.coolreader.crengine.GenreSAXElem;
 import org.coolreader.crengine.InputDialog;
 import org.coolreader.crengine.InterfaceTheme;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.LogcatSaver;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.N2EpdController;
@@ -3010,7 +3010,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			res = true;
 			//res = shortcutManager.setDynamicShortcuts(Arrays.asList(shortcut));
 		} catch (Exception e) {
-			e.printStackTrace();
+			L.e("exception", e);
 			res = false;
 		}
 		return res;

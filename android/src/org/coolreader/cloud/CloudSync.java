@@ -1,5 +1,6 @@
 package org.coolreader.cloud;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
 import com.google.gson.Gson;
@@ -344,7 +345,7 @@ public class CloudSync {
                     }
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                L.e("exception", e);
             }
             File fSett = cr.getSettingsFileF(profileNum);
             String sFName = fSett.getPath();

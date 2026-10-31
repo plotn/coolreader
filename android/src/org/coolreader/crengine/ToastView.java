@@ -84,7 +84,7 @@ public class ToastView {
         try {
             queue.put(new Toast(anchor, msg, duration, word));
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
         if (showing.compareAndSet(false, true)) {
             show();

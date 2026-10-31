@@ -19,6 +19,7 @@
 
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.Scanner;
@@ -33,7 +34,7 @@ public class IfoFileReader {
         try {
             scanner = new Scanner(file, "UTF-8");
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            L.e("exception", e);
             return;
         }
 

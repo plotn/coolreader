@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.view.View;
 import android.widget.Toast;
 
@@ -7,7 +8,6 @@ import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.FlavourConstants;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.StrUtils;
 import org.json.JSONArray;

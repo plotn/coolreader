@@ -19,6 +19,7 @@
 
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import org.coolreader.utils.StrUtils;
 
 import java.io.*;
@@ -52,7 +53,7 @@ public abstract class FileBytesLoader {
             fileIn = new FileInputStream(file);
             readNextBuffer();
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 
@@ -63,7 +64,7 @@ public abstract class FileBytesLoader {
             } else
                 bytesCount = 0;
         } catch (IOException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 
@@ -71,7 +72,7 @@ public abstract class FileBytesLoader {
         try {
             fileIn.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 

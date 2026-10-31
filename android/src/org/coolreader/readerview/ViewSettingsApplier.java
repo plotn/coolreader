@@ -1,12 +1,12 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.eink.EinkScreen;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Properties;
 import org.coolreader.crengine.Settings;

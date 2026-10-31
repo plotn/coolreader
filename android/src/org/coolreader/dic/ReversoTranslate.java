@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.view.View;
 
 import org.coolreader.CoolReader;
@@ -7,7 +8,6 @@ import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.FlavourConstants;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.dic.struct.DictEntry;
@@ -201,7 +201,7 @@ public class ReversoTranslate {
 							Elements pos_marks = tr_l.select("div.pos-mark > span");
 							for (int i=0; i < translations.size(); i++) {
 								Element tr = translations.get(i);
-								System.out.println(tr.text());
+								L.d(String.valueOf(tr.text()));
 								TranslLine tl = new TranslLine();
 								tl.transText = tr.text();
 								tl.transLink = tr_l.attr("href");

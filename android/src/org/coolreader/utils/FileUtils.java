@@ -1,5 +1,6 @@
 package org.coolreader.utils;
 
+import org.coolreader.crengine.L;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.content.ContentResolver;
@@ -29,7 +30,6 @@ import org.coolreader.crengine.BookInfoDialog;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.SaveDocDialog;
 import org.coolreader.crengine.Scanner;
@@ -77,7 +77,7 @@ public class FileUtils {
                 ret = getRealPath(ctx.getContentResolver(), uri, null);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            L.e("exception", e);
             Log.d("DREG", "FilePath Catch: " + e);
             ret = getFilePathFromURI(ctx, uri);
         }
@@ -128,7 +128,7 @@ public class FileUtils {
             inputStream.close();
             outputStream.close();
         } catch (Exception e) { // IOException
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 
@@ -670,7 +670,7 @@ public class FileUtils {
                 s = new String(fileData);
         } catch (Exception e) {
             Log.d("ENC", "Exception in readFileAsStringGuessEncoding(): " + e);
-            e.printStackTrace();
+            L.e("exception", e);
         }
         return s;
     }
@@ -687,7 +687,7 @@ public class FileUtils {
             return match.getName();
         } catch (Exception e) {
             Log.d("ENC", "Exception in readFileAsStringGuessEncoding(): " + e);
-            e.printStackTrace();
+            L.e("exception", e);
         }
         return "";
     }

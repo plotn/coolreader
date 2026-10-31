@@ -1,5 +1,6 @@
 package org.coolreader.eink;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.util.Log;
 import android.view.View;
@@ -7,7 +8,6 @@ import android.view.View;
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.DeviceInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.utils.Utils;

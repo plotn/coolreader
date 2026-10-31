@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.LayoutInflater;
@@ -12,7 +13,6 @@ import org.coolreader.R;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.DeviceInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.ProgressDialog;
 import org.coolreader.dic.struct.DicStruct;

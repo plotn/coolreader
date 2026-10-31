@@ -1,5 +1,6 @@
 package org.coolreader.cloud;
 
+import org.coolreader.crengine.L;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.core.content.FileProvider;
@@ -171,8 +172,8 @@ public class CloudAction {
 
     @SuppressWarnings("unchecked")
     public static void onDBXComplete(CoolReader cr, DBXPerformAction a, String res, Object o, Object dlg) {
-        System.out.println("DBX:" + a.mCurAction.action);
-        System.out.println("DBX:" + a.mCurAction.param);
+        L.d(String.valueOf("DBX:" + a.mCurAction.action));
+        L.d(String.valueOf("DBX:" + a.mCurAction.param));
         if (CLOUD_COMPLETE_FULL_ACCOUNT.equals(res)) {
             FullAccount fa = (FullAccount) o;
         }
@@ -250,14 +251,14 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) +
                     (cr.activityIsRunning? "": " (not running)") +
                     " "+e.getClass().toString()+" "+e.getMessage(),true);
-            System.out.println("DBBOX err:"+ e.getClass().toString()+" "+e.getMessage());
+            L.d(String.valueOf("DBBOX err:"+ e.getClass().toString()+" "+e.getMessage()));
         }
     }
 
     @SuppressWarnings("unchecked")
     public static void onYNDComplete(CoolReader cr, YNDPerformAction a, String res, Object o, Object dlg) {
-        System.out.println("YND:" + a.mCurAction.action);
-        System.out.println("YND:" + a.mCurAction.param);
+        L.d(String.valueOf("YND:" + a.mCurAction.action));
+        L.d(String.valueOf("YND:" + a.mCurAction.param));
         if ((CLOUD_COMPLETE_LIST_FOLDER_RESULT.equals(res))&&(a.mCurAction.action == CloudAction.YND_LIST_FOLDER_THEN_OPEN_DLG)) {
             final YNDListFiles l = (YNDListFiles) o;
             Log.i("YND","ynd files = "+ l.fileList.size());
@@ -354,7 +355,7 @@ public class CloudAction {
             if (cr.activityIsRunning)
                 cr.showCloudToast(cr.getString(R.string.cloud_error)+
                     (cr.activityIsRunning? "": " (not running)") + " " + e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:"+ e.getClass().toString()+" "+e.getMessage());
+            L.d(String.valueOf("YND err:"+ e.getClass().toString()+" "+e.getMessage()));
         }
     }
 
@@ -390,7 +391,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) +
                     (cr.activityIsRunning? "": " (not running)") + " " +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:"+ e.getClass().toString()+" "+e.getMessage());
+            L.d(String.valueOf("YND err:"+ e.getClass().toString()+" "+e.getMessage()));
         }
     }
 
@@ -489,7 +490,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) +
                         (cr.activityIsRunning? "": " (not running)") +
                         " " + e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("YND err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -591,7 +592,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("DBBOX err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("DBBOX err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -715,7 +716,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("YND err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -770,7 +771,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:"+ e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("YND err:"+ e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -807,7 +808,7 @@ public class CloudAction {
             cr.startActivity(Intent.createChooser(emailIntent, cr.getString(R.string.send_book_by_email)+ "..."));
         } catch (Exception e) {
             cr.showCloudToast(cr.getString(R.string.could_not_email_book)+": "+e.getMessage(),true);
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 
@@ -899,7 +900,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("YND err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("YND err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -934,13 +935,13 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " "+e.getMessage(),true);
-            System.out.println("YND err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("YND err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
     public static void onLitresComplete(CoolReader cr, LitresPerformAction a, String res, Object o, Object dlg, CRDBService.FileInfoLoadingCallback callback) {
-        System.out.println("Litres:" + a.mCurAction.action);
-        System.out.println("Litres:" + a.mCurAction.param);
+        L.d(String.valueOf("Litres:" + a.mCurAction.action));
+        L.d(String.valueOf("Litres:" + a.mCurAction.param));
 
         LitresError le = null;
         try {
@@ -1131,7 +1132,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) +
                     (cr.activityIsRunning? "": " (not running)") +
                     " " + e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresGetProfile err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresGetProfile err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1159,7 +1160,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresPutMoneyOnAccount err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresPutMoneyOnAccount err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1188,7 +1189,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresGetGenreList err:" + e.getClass() + " "+e.getMessage());
+            L.d(String.valueOf("LITRES litresGetGenreList err:" + e.getClass() + " "+e.getMessage()));
         }
     }
 
@@ -1217,7 +1218,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresGetCollectionList err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresGetCollectionList err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1246,7 +1247,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresGetSequenceList err:"+ e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresGetSequenceList err:"+ e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1275,7 +1276,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " "+e.getMessage(),true);
-            System.out.println("LITRES litresSearchPersonsList err:"+ e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresSearchPersonsList err:"+ e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1305,7 +1306,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresSearchBooks err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresSearchBooks err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1354,7 +1355,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresPurchaseBook err:" + e.getClass() + " " + e.getMessage());
+            L.d(String.valueOf("LITRES litresPurchaseBook err:" + e.getClass() + " " + e.getMessage()));
         }
     }
 
@@ -1396,7 +1397,7 @@ public class CloudAction {
                 cr.showCloudToast(cr.getString(R.string.cloud_error) + " " +
                     (cr.activityIsRunning? "": " (not running)") +
                     e.getClass() + " " + e.getMessage(),true);
-            System.out.println("LITRES litresDownloadBook err:" + e.getClass() + " "+e.getMessage());
+            L.d(String.valueOf("LITRES litresDownloadBook err:" + e.getClass() + " "+e.getMessage()));
         }
     }
 }

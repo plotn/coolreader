@@ -1907,7 +1907,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 				mIcon11 = BitmapFactory.decodeStream(in);
 			} catch (Exception e) {
 				Log.e("Error", e.getMessage());
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 			return mIcon11;
 		}

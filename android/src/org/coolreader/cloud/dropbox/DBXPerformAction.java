@@ -1,5 +1,6 @@
 package org.coolreader.cloud.dropbox;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
 import com.dropbox.core.DbxException;
@@ -53,7 +54,7 @@ public class DBXPerformAction {
     public void DbxListFolder(final CloudAction ca) throws DbxException, IOException {
         String folder = ca.param;
         String findStr = ca.param2;
-        System.out.println("DBX: folder = " + folder);
+        L.d(String.valueOf("DBX: folder = " + folder));
         if (StrUtils.isEmptyStr(folder))
             if (!DBXConfig.init(mCoolReader)) return;
         new DBXListFolderTask(DBXConfig.mDbxClient, new DBXListFolderTask.Callback() {
@@ -71,7 +72,7 @@ public class DBXPerformAction {
 
     public void DbxDownloadFile(CoolReader cr, final CloudAction ca) throws DbxException {
         String sfile = ca.param;
-        System.out.println("DBX: file = " + sfile);
+        L.d(String.valueOf("DBX: file = " + sfile));
         new DBXDownloadFileTask(cr, DBXConfig.mDbxClient, new DBXDownloadFileTask.Callback() {
             @Override
             public void onDataLoaded(List<com.dropbox.core.v2.files.Metadata> result, String folder) {

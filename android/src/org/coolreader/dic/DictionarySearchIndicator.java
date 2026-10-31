@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -10,7 +11,6 @@ import android.graphics.drawable.GradientDrawable;
 
 import org.coolreader.R;
 import org.coolreader.crengine.BaseActivity;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.Utils;
 

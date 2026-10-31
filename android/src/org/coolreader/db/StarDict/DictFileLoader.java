@@ -19,6 +19,7 @@
 
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -35,7 +36,7 @@ public class DictFileLoader {
         try {
             fileR = new RandomAccessFile(file.getAbsolutePath(), "r");
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 
@@ -45,7 +46,7 @@ public class DictFileLoader {
                 fileR.seek(offset);
                 curPos = offset;
             } catch (IOException e) {
-                e.printStackTrace();
+                L.e("exception", e);
             }
         }
         String definition = "";
@@ -54,7 +55,7 @@ public class DictFileLoader {
             fileR.read(data);
             definition = new String(data, 0, size, "UTF-8");
         } catch (IOException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
         return definition;
     }

@@ -1,11 +1,11 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.view.View;
 import android.widget.Toast;
 
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BaseActivity;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.dic.Dictionaries.DictInfo;
 import org.coolreader.dic.wiki.WikiArticles;

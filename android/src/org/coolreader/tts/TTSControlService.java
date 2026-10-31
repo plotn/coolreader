@@ -18,6 +18,7 @@
 
 package org.coolreader.tts;
 
+import org.coolreader.crengine.L;
 import android.annotation.TargetApi;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -52,7 +53,6 @@ import androidx.annotation.RequiresApi;
 
 import org.coolreader.CoolReader;
 import org.coolreader.R;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.SentenceInfo;
 import org.coolreader.utils.Utils;

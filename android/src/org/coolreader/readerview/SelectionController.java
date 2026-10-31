@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.app.SearchManager;
 import android.text.ClipboardManager;
 import android.content.Intent;
@@ -10,7 +11,6 @@ import org.coolreader.crengine.Bookmark;
 import org.coolreader.crengine.BookmarkEditDialog;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.crengine.FlavourConstants;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Selection;
 import org.coolreader.crengine.SelectionToolbarDlg;

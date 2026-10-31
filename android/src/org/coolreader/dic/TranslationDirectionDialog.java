@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.database.DataSetObserver;
@@ -25,7 +26,6 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BaseListView;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.options.OptionsDialog;
 import org.coolreader.crengine.Settings;

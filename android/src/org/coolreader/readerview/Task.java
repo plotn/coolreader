@@ -1,9 +1,9 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
 import org.coolreader.crengine.Engine;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 abstract class Task implements Engine.EngineTask {

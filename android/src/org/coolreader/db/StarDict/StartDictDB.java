@@ -2,12 +2,12 @@
 
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.util.Log;
 
 import org.coolreader.crengine.Engine;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Scanner;
 

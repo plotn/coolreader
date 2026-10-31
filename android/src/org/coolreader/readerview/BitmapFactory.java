@@ -1,11 +1,11 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.graphics.Bitmap;
 import android.util.Log;
 
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.DeviceInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.VMRuntimeHack;
 

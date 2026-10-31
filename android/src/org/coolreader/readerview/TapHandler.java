@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.content.Intent;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -14,7 +15,6 @@ import org.coolreader.crengine.BookmarkEditDialog;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.ImageInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Properties;
 import org.coolreader.crengine.ReaderAction;

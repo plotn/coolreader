@@ -1,5 +1,6 @@
 package org.coolreader.cloud.yandex;
 
+import org.coolreader.crengine.L;
 import org.coolreader.CoolReader;
 import org.coolreader.cloud.CloudFileInfo;
 import org.coolreader.cloud.CloudSync;
@@ -76,7 +77,7 @@ public class YNDListFiles {
                 if (wasInit) CloudSync.checkFileForDeleteFinish(mCoolReader);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 

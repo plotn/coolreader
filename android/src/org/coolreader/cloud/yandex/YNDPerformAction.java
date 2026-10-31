@@ -1,5 +1,6 @@
 package org.coolreader.cloud.yandex;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
 import org.coolreader.CoolReader;
@@ -372,7 +373,7 @@ public class YNDPerformAction {
             JSONObject jsonObject = new JSONObject(sJSON);
             if (jsonObject.has("href")) href = jsonObject.get("href").toString();
         } catch (Exception e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
         sfile = sfile.replace("\\","/");
         if (!StrUtils.isEmptyStr(href)) {
@@ -416,7 +417,7 @@ public class YNDPerformAction {
             JSONObject jsonObject = new JSONObject(sJSON);
             if (jsonObject.has("href")) href = jsonObject.get("href").toString();
         } catch (Exception e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
         Log.i("CLOUD","YND: download file to string from = " + href);
         if (!StrUtils.isEmptyStr(href)) {

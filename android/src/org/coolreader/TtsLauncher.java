@@ -1,7 +1,7 @@
 package org.coolreader;
 
-import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.L;
+import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Settings;
 import org.coolreader.tts.OnTTSCreatedListener;

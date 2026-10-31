@@ -1,5 +1,6 @@
 package org.coolreader.cloud.dropbox;
 
+import org.coolreader.crengine.L;
 import android.os.AsyncTask;
 
 import com.dropbox.core.DbxException;
@@ -55,7 +56,7 @@ class DBXListFolderTask extends AsyncTask<String, Void, List<Metadata>> {
             mFindStr = params[1];
             if (mFolder.equals("root")) mFolder = "";
             mFolder = mFolder.replace("\\", "/");
-            System.out.println("DBX: mFolder = " + mFolder);
+            L.d(String.valueOf("DBX: mFolder = " + mFolder));
             if ((StrUtils.isEmptyStr(mFolder))&&(StrUtils.isEmptyStr(mFindStr))) {
                 return mDbxClient.files().listFolder("").getEntries();
             } else {
@@ -69,11 +70,11 @@ class DBXListFolderTask extends AsyncTask<String, Void, List<Metadata>> {
                         result = mDbxClient.files().listFolderContinue(result.getCursor());
                         for (Metadata md: result.getEntries()) al.add(md);
                     }
-                    System.out.println("DBX: mFolder = " + mFolder);
+                    L.d(String.valueOf("DBX: mFolder = " + mFolder));
                     return result.getEntries();
                 } else {
                     sres = mDbxClient.files().search(mFolder, mFindStr);
-                    System.out.println("DBX: mFolder = " + mFolder+"; mFindStr = " + mFindStr);
+                    L.d(String.valueOf("DBX: mFolder = " + mFolder+"; mFindStr = " + mFindStr));
                     ArrayList<Metadata> al = new ArrayList<Metadata>();
                     for (SearchMatch sm: sres.getMatches()) al.add(sm.getMetadata());
                     return al;

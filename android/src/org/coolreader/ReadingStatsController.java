@@ -1,7 +1,7 @@
 package org.coolreader;
 
-import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.L;
+import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.ReadingStatRes;

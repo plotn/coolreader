@@ -1360,7 +1360,7 @@ public class Engine {
 				}
 				s = processIOWithTimeout.receivedText();
 			} catch (final Exception e) {
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 
 			// parse output

@@ -1,5 +1,6 @@
 package org.coolreader.cloud.dropbox;
 
+import org.coolreader.crengine.L;
 import android.net.Uri;
 import android.os.AsyncTask;
 
@@ -69,7 +70,7 @@ public class DBXFinishAuthorization extends AsyncTask<String, Void, Boolean> {
             DBXConfig.didLogin = true;
             BackgroundThread.instance().postGUI(() -> CloudAction.dbxOpenBookDialog(mCoolReader), 500);
         } catch (Exception e) {
-            System.err.println("Error in DbxWebAuth.authorize: " + e.getMessage());
+            L.e(String.valueOf("Error in DbxWebAuth.authorize: " + e.getMessage()));
             mException = e;
         }
 

@@ -1,5 +1,6 @@
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -7,7 +8,6 @@ import android.content.Intent;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 public class PhoneStateReceiver extends BroadcastReceiver {

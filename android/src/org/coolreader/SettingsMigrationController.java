@@ -1,9 +1,9 @@
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import org.coolreader.cloud.CloudFileInfo;
 import org.coolreader.cloud.CloudSync;
 import org.coolreader.crengine.Engine;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.Utils;
 

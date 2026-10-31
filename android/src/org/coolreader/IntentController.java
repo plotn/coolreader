@@ -1,5 +1,6 @@
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import android.content.Intent;
 import android.net.Uri;
 
@@ -13,7 +14,6 @@ import org.coolreader.crengine.ErrorDialog;
 import org.coolreader.crengine.ExternalDocCameDialog;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FlavourConstants;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.PictureCameDialog;
 import org.coolreader.crengine.ReaderAction;

@@ -25,6 +25,9 @@ public class L {
 	public static void e(String msg, Exception e) {
 		Log.e(TAG, getThreadLabel() + msg, e);
 	}
+	public static void e(String msg, Throwable t) {
+		Log.e(TAG, getThreadLabel() + msg, t);
+	}
 	public static void d(String msg) {
 		Log.d(TAG, getThreadLabel() + msg);
 	}

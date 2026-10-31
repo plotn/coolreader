@@ -1,5 +1,6 @@
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import static android.os.Build.VERSION.SDK_INT;
 import static android.os.Build.VERSION_CODES.JELLY_BEAN_MR1;
 import static android.os.Build.VERSION_CODES.KITKAT;
@@ -22,7 +23,6 @@ import androidx.core.app.ActivityCompat;
 
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Services;
 import org.coolreader.utils.FileUtils;

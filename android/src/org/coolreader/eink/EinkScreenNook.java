@@ -1,10 +1,10 @@
 package org.coolreader.eink;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.util.Log;
 import android.view.View;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.N2EpdController;
 

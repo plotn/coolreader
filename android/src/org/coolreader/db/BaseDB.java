@@ -1,9 +1,9 @@
 package org.coolreader.db;
 
+import org.coolreader.crengine.L;
 import java.io.File;
 
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.Utils;
 

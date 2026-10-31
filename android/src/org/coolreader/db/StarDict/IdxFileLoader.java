@@ -18,6 +18,7 @@
  */
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import org.coolreader.utils.StrUtils;
 
 import java.io.ByteArrayOutputStream;
@@ -67,7 +68,7 @@ public class IdxFileLoader extends FileBytesLoader {
         try {
             word = new String(bword, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
 
         byte[] dataOffsetBytes = new byte[4];
@@ -88,7 +89,7 @@ public class IdxFileLoader extends FileBytesLoader {
         try {
             outStream.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 }

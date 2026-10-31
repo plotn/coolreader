@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Build;
@@ -13,7 +14,6 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.CRToolBar;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.InterfaceTheme;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Properties;
 import org.coolreader.crengine.ReaderAction;

@@ -1,5 +1,6 @@
 package org.coolreader.db;
 
+import org.coolreader.crengine.L;
 import android.database.Cursor;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
@@ -18,7 +19,6 @@ import org.coolreader.crengine.DocumentFormat;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.GenreSAXElem;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.LibraryStats;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.MountPathCorrector;

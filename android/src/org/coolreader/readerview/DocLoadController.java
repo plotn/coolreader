@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.google.gson.Gson;
@@ -13,7 +14,6 @@ import org.coolreader.crengine.Bookmark;
 import org.coolreader.crengine.ExternalDocCameDialog;
 import org.coolreader.crengine.HelpFileGenerator;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.ReaderCallback;
 import org.coolreader.crengine.ReaderCommand;

@@ -1,10 +1,10 @@
 package org.coolreader.db;
 
+import org.coolreader.crengine.L;
 import android.app.Service;
 import android.os.Handler;
 import android.util.Log;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 public abstract class BaseService extends Service {

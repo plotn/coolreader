@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.graphics.Color;
 import android.util.Log;
 import android.view.GestureDetector;
@@ -11,7 +12,6 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.ImageInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.Properties;

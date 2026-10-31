@@ -1,5 +1,6 @@
 	package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.database.DataSetObserver;
 import android.graphics.Color;
@@ -32,7 +33,6 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BaseListView;
 import org.coolreader.crengine.Engine;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.ProgressDialog;
 import org.coolreader.crengine.Scanner;

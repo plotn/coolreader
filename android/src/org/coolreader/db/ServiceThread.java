@@ -1,8 +1,8 @@
 package org.coolreader.db;
 
+import org.coolreader.crengine.L;
 import java.util.LinkedList;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 import android.os.Handler;

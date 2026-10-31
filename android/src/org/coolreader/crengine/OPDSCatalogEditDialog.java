@@ -69,7 +69,7 @@ public class OPDSCatalogEditDialog extends BaseDialog {
 				fOut.close();
 			} catch (Exception e) {
 				Log.e("Error", e.getMessage());
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 			return mIcon11;
 		}

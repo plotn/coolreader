@@ -1,8 +1,8 @@
 package org.coolreader.db;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.Utils;
 

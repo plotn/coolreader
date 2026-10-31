@@ -19,6 +19,7 @@
 
 package org.coolreader.db.StarDict;
 
+import org.coolreader.crengine.L;
 import org.coolreader.utils.StrUtils;
 
 import java.io.ByteArrayOutputStream;
@@ -55,7 +56,7 @@ public class SynFileLoader extends FileBytesLoader {
         try {
             word = new String(bword, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
 
         byte[] synIndexBytes = new byte[4];
@@ -68,7 +69,7 @@ public class SynFileLoader extends FileBytesLoader {
         try {
             outStream.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            L.e("exception", e);
         }
     }
 

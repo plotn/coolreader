@@ -78,10 +78,10 @@ public class N2EpdController {
 				
 				strN2EpdInit += "Ok!";
 			} catch (Exception e) {
-				System.err.println("Failed to init refresh EPD");
-				System.err.println(e.toString());
+				L.e(String.valueOf("Failed to init refresh EPD"));
+				L.e(String.valueOf(e.toString()));
 				strN2EpdInit += "Failed: " + e.toString();
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 		}
 	}
@@ -94,10 +94,10 @@ public class N2EpdController {
 				Object regionParams =  RegionParamsConstructor.newInstance(new Object[] { 0, 0, 600, 800, enumsWave[wave]});
 				mtSetRegion.invoke(mEpdController, "CoolReader", enumsRegion[region], regionParams, enumsMode[mode]);
 			} catch (Exception e) {
-				System.err.println("Failed: SetMode");
-				System.err.println(e.toString());
+				L.e(String.valueOf("Failed: SetMode"));
+				L.e(String.valueOf(e.toString()));
 				strN2EpdInit += "Failed: setMode: " + e.toString();
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 		}
 	}

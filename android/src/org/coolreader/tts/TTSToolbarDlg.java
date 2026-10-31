@@ -1,5 +1,6 @@
 package org.coolreader.tts;
 
+import org.coolreader.crengine.L;
 import android.annotation.SuppressLint;
 
 import java.io.File;
@@ -17,7 +18,6 @@ import org.coolreader.crengine.CustomLog;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.GetTextListener;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.SentenceInfo;
 import org.coolreader.crengine.SentenceInfoCache;

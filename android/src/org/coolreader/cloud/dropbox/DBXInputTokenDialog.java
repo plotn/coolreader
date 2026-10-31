@@ -1,5 +1,6 @@
 package org.coolreader.cloud.dropbox;
 
+import org.coolreader.crengine.L;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.TypedArray;
@@ -180,7 +181,7 @@ public class DBXInputTokenDialog extends BaseDialog {
 				mCoolReader.startActivity(myIntent);
 			} catch (ActivityNotFoundException e) {
 				mCoolReader.showToast(R.string.dbx_no_browser);
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 		});
 
@@ -202,7 +203,7 @@ public class DBXInputTokenDialog extends BaseDialog {
 				mCoolReader.startActivity(myIntent);
 			} catch (ActivityNotFoundException e) {
 				mCoolReader.showToast(R.string.dbx_no_browser);
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 		});
 

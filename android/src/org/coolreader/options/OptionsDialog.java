@@ -1,5 +1,6 @@
 package org.coolreader.options;
 
+import org.coolreader.crengine.L;
 import java.io.File;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FlavourConstants;
 import org.coolreader.crengine.InitAppDialog;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.OptionOwner;
 import org.coolreader.crengine.Properties;
 import org.coolreader.readerview.ReaderView;

@@ -1,5 +1,6 @@
 package org.coolreader.cloud;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.database.DataSetObserver;
 import android.os.Bundle;
@@ -493,7 +494,7 @@ public class OpenBookFromCloudDlg extends BaseDialog {
 		mDBXList.setAdapter(dbxa);
 		dbxa.notifyDataSetChanged();
 
-		System.out.println("initForDBX");
+		L.d(String.valueOf("initForDBX"));
 
 		btnFind.setOnClickListener(v -> {
 			btnFolder.setChecked(true);
@@ -540,7 +541,7 @@ public class OpenBookFromCloudDlg extends BaseDialog {
 		mYNDList.setAdapter(ynda);
 		ynda.notifyDataSetChanged();
 
-		System.out.println("initForYND");
+		L.d(String.valueOf("initForYND"));
 
 		if (
 			(!StrUtils.isEmptyStr(homeFolder)) &&

@@ -1,9 +1,9 @@
 package org.coolreader.libscan;
 
+import org.coolreader.crengine.L;
 import android.content.Intent;
 import android.os.IBinder;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.db.BaseService;
 

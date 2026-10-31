@@ -1,5 +1,6 @@
 package org.coolreader.utils;
 
+import org.coolreader.crengine.L;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;
@@ -30,7 +31,6 @@ import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FileInfo.SortOrder;
 import org.coolreader.crengine.FileInfoOperationListener;
 import org.coolreader.crengine.GenreSAXElem;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.OPDSUtil;
 import org.coolreader.crengine.Scanner;
 import org.coolreader.crengine.Selection;
@@ -1028,7 +1028,7 @@ public class Utils {
 		}
 		catch (IOException e)
 		{
-			e.printStackTrace();
+			L.e("exception", e);
 		}
 		return contentBuilder.toString();
 	}
@@ -1047,7 +1047,7 @@ public class Utils {
 		}
 		catch (IOException e)
 		{
-			e.printStackTrace();
+			L.e("exception", e);
 		}
 		return resS;
 	}

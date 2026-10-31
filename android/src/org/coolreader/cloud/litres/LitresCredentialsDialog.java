@@ -1,5 +1,6 @@
 package org.coolreader.cloud.litres;
 
+import org.coolreader.crengine.L;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.util.Log;
@@ -149,7 +150,7 @@ public class LitresCredentialsDialog extends BaseDialog {
 				});
 			} catch (Exception e) {
 				activity.showToast(activity.getString(R.string.cloud_error) + ": " + e.getMessage());
-				e.printStackTrace();
+				L.e("exception", e);
 			}
 		});
 

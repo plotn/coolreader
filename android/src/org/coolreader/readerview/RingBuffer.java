@@ -1,11 +1,11 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.util.Log;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;

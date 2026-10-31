@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -13,7 +14,6 @@ import android.view.SurfaceView;
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.DeviceInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Settings;
 import org.coolreader.utils.Utils;

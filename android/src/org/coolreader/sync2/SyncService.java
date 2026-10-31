@@ -18,6 +18,7 @@
 
 package org.coolreader.sync2;
 
+import org.coolreader.crengine.L;
 import android.annotation.TargetApi;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -35,7 +36,6 @@ import android.os.IBinder;
 import org.coolreader.R;
 import org.coolreader.crengine.BookInfo;
 import org.coolreader.crengine.FileInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Properties;
 import org.coolreader.db.BaseService;

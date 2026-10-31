@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import org.coolreader.BuildConfig;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
@@ -9,7 +10,6 @@ import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DicSearchHistoryEntry;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FlavourConstants;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.onyx.OnyxTranslate;
@@ -463,7 +463,7 @@ public class Dictionaries {
 					icon = pm.getApplicationIcon(ri.activityInfo.packageName);
 				}
 				catch (PackageManager.NameNotFoundException e) {
-					e.printStackTrace();
+					L.e("exception", e);
 				}
 				if ((!packageName.contains("coolreader"))&&(!packageName.contains("knownreader"))) {
 					DictInfo di = new DictInfo(ri.activityInfo.name,

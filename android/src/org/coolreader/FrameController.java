@@ -1,5 +1,6 @@
 package org.coolreader;
 
+import org.coolreader.crengine.L;
 import android.view.LayoutInflater;
 
 import org.coolreader.crengine.AskSomeValuesDialog;
@@ -14,7 +15,6 @@ import org.coolreader.crengine.Settings;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.DeviceInfo;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 import java.util.ArrayList;

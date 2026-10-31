@@ -1,11 +1,11 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.view.View;
 
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.dic.Dictionaries.DictionaryException;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Settings;
 import org.coolreader.options.OptionsDialog;

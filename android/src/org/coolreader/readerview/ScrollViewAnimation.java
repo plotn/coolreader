@@ -1,11 +1,11 @@
 package org.coolreader.readerview;
 
+import org.coolreader.crengine.L;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.util.Log;
 
 import org.coolreader.CoolReader;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.ReaderCommand;

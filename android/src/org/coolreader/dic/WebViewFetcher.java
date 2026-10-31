@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.L;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -9,7 +10,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import org.coolreader.crengine.BaseActivity;
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.json.JSONTokener;
 
