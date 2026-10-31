@@ -1882,21 +1882,11 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public void showToast(String msg, int duration) {
-		log.v("showing toast: " + msg);
-		if (DeviceInfo.isUseCustomToast(getScreenForceEink())) {
-			ToastView.showToast(this, getContentView(), msg, Toast.LENGTH_LONG, settings().getInt(ReaderView.PROP_FONT_SIZE, 20), "");
-		} else {
-			// classic Toast
-			Toast toast = Toast.makeText(this, msg, duration);
-			toast.show();
-		}
+		Toasts.showToast(this, msg, duration);
 	}
 
 	public void showClassicToast(String msg, int duration) {
-		log.v("showing classic toast: " + msg);
-		// classic Toast
-		Toast toast = Toast.makeText(this, msg, duration);
-		toast.show();
+		Toasts.showClassicToast(this, msg, duration);
 	}
 
 	public void showToast(String msg, View view) {
@@ -1904,14 +1894,7 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public void showToast(String msg, int duration, View view) {
-		log.v("showing toast: " + msg);
-		if (DeviceInfo.isUseCustomToast(getScreenForceEink())) {
-			ToastView.showToast(this, view, msg, Toast.LENGTH_LONG, settings().getInt(ReaderView.PROP_FONT_SIZE, 20), "");
-		} else {
-			// classic Toast
-			Toast toast = Toast.makeText(this, msg, duration);
-			toast.show();
-		}
+		Toasts.showToast(this, msg, duration, view);
 	}
 
 	public void showToast(String msg, int duration, View view, boolean forceCustom, int textSize) {
@@ -1919,31 +1902,14 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public void showToast(String msg, int duration, View view, boolean forceCustom, int textSize, String word) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		int textSize1 = textSize;
-		if (textSize == 0) textSize1 = 16; //settings().getInt(Settings.PROP_STATUS_FONT_SIZE, 16);
-			//	settings().getInt(ReaderView.PROP_FONT_SIZE, 20);
-		if (DeviceInfo.isUseCustomToast(getScreenForceEink()) || forceCustom) {
-			ToastView.showToast(this, view1, msg, Toast.LENGTH_LONG, textSize1, word);
-		} else {
-			// classic Toast
-			Toast toast = Toast.makeText(this, msg, duration);
-			toast.show();
-		}
+		Toasts.showToast(this, msg, duration, view, forceCustom, textSize, word);
 	}
 
 	public void showGeoToast(String msg, int duration, View view, int textSize,
 							 MetroStation ms, TransportStop ts, Double msDist, Double tsDist, MetroStation msBefore,
 							 boolean bSameStation, boolean bSameStop) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		int textSize1 = textSize;
-		if (textSize == 0) textSize1 = 16; //settings().getInt(Settings.PROP_STATUS_FONT_SIZE, 16);
-		GeoToastView.showToast(this, view1, msg, Toast.LENGTH_LONG, textSize1,
-				ms, ts, msDist, tsDist, msBefore, bSameStation, bSameStop);
+		Toasts.showGeoToast(this, msg, duration, view, textSize, ms, ts, msDist, tsDist, msBefore,
+				bSameStation, bSameStop);
 	}
 
 	public void showDicSearchIndicator() {
