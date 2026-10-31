@@ -174,6 +174,18 @@ public class BaseActivity extends Activity implements Settings {
 	}
 	
 	protected void startServices() {
+		initEinkScreen();
+		detectScreenMetrics();
+
+		// create settings
+		mSettingsManager = new SettingsManager(this);
+		// create rest of settings
+		Services.startServices(this);
+		// this doesnt work (((
+		//startService(new Intent(this, KRAccessibilityService.class));
+	}
+
+	private void initEinkScreen() {
 		if (DeviceInfo.EINK_NOOK)
 			mEinkScreen = new EinkScreenNook();
 		else if (DeviceInfo.EINK_TOLINO)
@@ -182,7 +194,9 @@ public class BaseActivity extends Activity implements Settings {
 			mEinkScreen = new EinkScreenOnyx();
 		else
 			mEinkScreen = new EinkScreenDummy();
+	}
 
+	private void detectScreenMetrics() {
 		DisplayMetrics dm = new DisplayMetrics();
 		getWindowManager().getDefaultDisplay().getMetrics(dm);
 
@@ -210,13 +224,6 @@ public class BaseActivity extends Activity implements Settings {
 		minFontSize = 5*densityDpi/72;			// 5pt
 		//maxFontSize = 100*densityDpi/72;		// 100pt
 		maxFontSize = sz/8;
-
-		// create settings
-    	mSettingsManager = new SettingsManager(this);
-    	// create rest of settings
-		Services.startServices(this);
-		// this doesnt work (((
-		//startService(new Intent(this, KRAccessibilityService.class));
 	}
 
 	@SuppressLint("NewApi")
@@ -1820,60 +1827,7 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public void tintAlertDialog(AlertDialog adlg) {
-		int colorGrayC;
-		int colorGray;
-		int colorIcon;
-		TypedArray a = getTheme().obtainStyledAttributes(new int[]
-				{R.attr.colorThemeGray2Contrast, R.attr.colorThemeGray2, R.attr.colorIcon});
-		colorGrayC = a.getColor(0, Color.GRAY);
-		colorGray = a.getColor(1, Color.GRAY);
-		colorIcon = a.getColor(2, Color.BLACK);
-		int colorGrayCT=Color.argb(30,Color.red(colorGrayC),Color.green(colorGrayC),Color.blue(colorGrayC));
-		int colorGrayCT2=Color.argb(200,Color.red(colorGrayC),Color.green(colorGrayC),Color.blue(colorGrayC));
-		a.recycle();
-		Button btn0 = adlg.getButton(AlertDialog.BUTTON_POSITIVE);
-		Button btn1 = adlg.getButton(AlertDialog.BUTTON_NEGATIVE);
-		Button btn2 = adlg.getButton(AlertDialog.BUTTON_NEUTRAL);
-		TextView tv = adlg.findViewById(R.id.message);
-		if (tv != null) {
-			tv.setTextColor(getTextColor(colorIcon));
-			tv.setMaxLines(10);
-		}
-		if (btn0 != null) {
-			btn0.setTextColor(getTextColor(colorIcon));
-			btn0.setBackgroundColor(colorGrayCT2);
-			ViewGroup vg = (ViewGroup) btn0.getParent();
-			if (vg != null) {
-				vg.setBackgroundColor(colorGrayCT);
-				ViewGroup vg2 = (ViewGroup) vg.getParent();
-				if (vg2 != null) {
-					vg2.setBackgroundColor(colorGrayCT);
-					ViewGroup buttonBarStyle = (ViewGroup) vg2.getParent();
-					if (buttonBarStyle != null) {
-						buttonBarStyle.setBackgroundColor(colorGrayCT);
-//						ViewGroup buttonPanel = (ViewGroup) buttonBarStyle.getParent();
-//						if (buttonPanel != null) {
-//							buttonPanel.setBackgroundColor(colorGrayCT);
-//							ViewGroup parentPanel  = (ViewGroup) buttonPanel.getParent();
-//							if (parentPanel != null) {
-//								for (int i = 0; i < parentPanel.getChildCount(); i++) {
-//									View child = parentPanel.getChildAt(i);
-//									child.setBackgroundColor(colorGrayCT);
-//								}
-//							}
-//						}
-					}
-				}
-			}
-		}
-		if (btn1 != null) {
-			btn1.setTextColor(getTextColor(colorIcon));
-			btn1.setBackgroundColor(colorGrayCT2);
-		}
-		if (btn2 != null) {
-			btn2.setTextColor(getTextColor(colorIcon));
-			btn2.setBackgroundColor(colorGrayCT2);
-		}
+		DialogTintController.tintAlertDialog(this, adlg);
 	}
 
 	public void directoryUpdated(FileInfo dir) {
