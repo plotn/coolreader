@@ -140,8 +140,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	private int wasY = 0;
 
 	public long lastSelTime = 0;
-	private int curBlackpageInterval = 0; //for periodic blackpage draw
-	private int blackpageDuration = 300;
+	int curBlackpageInterval = 0; //for periodic blackpage draw
+	int blackpageDuration = 300;
 
 //	public ArrayList<String> getArrAllPages() {
 //		return arrAllPages;
@@ -1846,73 +1846,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				drawPage();
 				break;
 			case DCMD_PAGEDOWN:
-				if (isBookLoaded()) {
-					checkCalendarStats();
-					final FileInfo fileInfo = mBookInfo.getFileInfo();
-					if (fileInfo != null) {
-						PositionProperties currpos = doc.getPositionProps(null, true);
-						if (null != currpos) {
-							fileInfo.lastTimeSaved = System.currentTimeMillis();
-							fileInfo.lastPageSet = currpos.pageNumber;
-							ReadingStat rs = new ReadingStat();
-							rs.pageNumber = currpos.pageNumber;
-							rs.pageCount = doc.getPageCount();
-							rs.pageSymbolCount = StrUtils.getNonEmptyStr(doc.getPageText(false, currpos.pageNumber-1),true).length();
-							rs.readingBeginTS = fileInfo.lastTimeSaved;
-							rs.readingEndTS = 0;
-							rs.speedKoef = 0.0;
-							fileInfo.stats.add(rs);
-							while (fileInfo.stats.size()>100) fileInfo.stats.remove(0);
-							for (ReadingStat rs1: fileInfo.stats) {
-								if ((rs1.pageNumber == rs.pageNumber - 1) && (rs1.readingEndTS == 0)) {
-									rs1.readingEndTS = System.currentTimeMillis();
-									if (rs1.pageSymbolCount > 0)
-										rs1.speedKoef = ((double)(rs1.readingEndTS - rs1.readingBeginTS)) / ((double) rs1.pageSymbolCount);
-								}
-							}
-						}
-					}
-					eink = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
-					if (((param == 1) && (!eink) && (pageFlipAnimationMode != ReaderView.PAGE_ANIMATION_NONE)))
-						animatePageFlip(1, onFinishHandler);
-					else {
-						if ((mActivity.getScreenBlackpageInterval() != 0) &&
-								(curBlackpageInterval >= mActivity.getScreenBlackpageInterval() - 1)) {
-							curBlackpageInterval = 0;
-							bookView.draw(false, true);
-							BackgroundThread.instance().postGUI(() -> {
-								//drawPage();
-								doEngineCommand(cmd, param, onFinishHandler);
-							}, blackpageDuration);
-						} else {
-							if (mActivity.getScreenBlackpageInterval() != 0) curBlackpageInterval++;
-							doEngineCommand(cmd, param, onFinishHandler);
-						}
-					}
-				}
-				setTimeLeft();
+				pageNavigator().pageDown(param, onFinishHandler);
 				break;
 			case DCMD_PAGEUP:
-				if (isBookLoaded()) {
-					eink = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
-					if (((param == 1) && (!eink) && (pageFlipAnimationMode != ReaderView.PAGE_ANIMATION_NONE)))
-						animatePageFlip(-1, onFinishHandler);
-					else {
-						if ((mActivity.getScreenBlackpageInterval() != 0) &&
-								(curBlackpageInterval >= mActivity.getScreenBlackpageInterval() - 1)) {
-							curBlackpageInterval = 0;
-							bookView.draw(false, true);
-							BackgroundThread.instance().postGUI(() -> {
-								//drawPage();
-								doEngineCommand(cmd, param, onFinishHandler);
-							}, blackpageDuration);
-						} else {
-							if (mActivity.getScreenBlackpageInterval() != 0) curBlackpageInterval++;
-							doEngineCommand(cmd, param, onFinishHandler);
-						}
-					}
-				}
-				setTimeLeft();
+				pageNavigator().pageUp(param, onFinishHandler);
 				break;
 			case DCMD_NEXT_BOOKMARK:
 				if (lastNavBmkIndex >= 0) {
@@ -4109,7 +4046,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	//	private void animatePageFlip( final int dir ) {
 //		animatePageFlip(dir, null);
 //	}
-	private void animatePageFlip(final int dir, final Runnable onFinishHandler) {
+	void animatePageFlip(final int dir, final Runnable onFinishHandler) {
 		if (!mOpened)
 			return;
 		BackgroundThread.instance().executeBackground(() -> {

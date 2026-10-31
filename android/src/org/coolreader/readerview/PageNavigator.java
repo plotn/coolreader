@@ -3,10 +3,14 @@ package org.coolreader.readerview;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
+import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.Bookmark;
+import org.coolreader.crengine.DeviceInfo;
+import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.GotoPageDialog;
 import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.ReaderCommand;
+import org.coolreader.utils.StrUtils;
 
 /**
  * Page and position navigation: go-to page/position/percent, the go-to-page
@@ -23,6 +27,79 @@ public class PageNavigator {
 	public PageNavigator(ReaderView rv) {
 		this.rv = rv;
 		this.mActivity = rv.getActivity();
+	}
+
+	public void pageDown(final int param, final Runnable onFinishHandler) {
+		boolean eink;
+		if (rv.isBookLoaded()) {
+			rv.checkCalendarStats();
+			final FileInfo fileInfo = rv.mBookInfo.getFileInfo();
+			if (fileInfo != null) {
+				PositionProperties currpos = rv.doc.getPositionProps(null, true);
+				if (null != currpos) {
+					fileInfo.lastTimeSaved = System.currentTimeMillis();
+					fileInfo.lastPageSet = currpos.pageNumber;
+					ReadingStat rs = new ReadingStat();
+					rs.pageNumber = currpos.pageNumber;
+					rs.pageCount = rv.doc.getPageCount();
+					rs.pageSymbolCount = StrUtils.getNonEmptyStr(rv.doc.getPageText(false, currpos.pageNumber-1),true).length();
+					rs.readingBeginTS = fileInfo.lastTimeSaved;
+					rs.readingEndTS = 0;
+					rs.speedKoef = 0.0;
+					fileInfo.stats.add(rs);
+					while (fileInfo.stats.size()>100) fileInfo.stats.remove(0);
+					for (ReadingStat rs1: fileInfo.stats) {
+						if ((rs1.pageNumber == rs.pageNumber - 1) && (rs1.readingEndTS == 0)) {
+							rs1.readingEndTS = System.currentTimeMillis();
+							if (rs1.pageSymbolCount > 0)
+								rs1.speedKoef = ((double)(rs1.readingEndTS - rs1.readingBeginTS)) / ((double) rs1.pageSymbolCount);
+						}
+					}
+				}
+			}
+			eink = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+			if (((param == 1) && (!eink) && (rv.pageFlipAnimationMode != ReaderView.PAGE_ANIMATION_NONE)))
+				rv.animatePageFlip(1, onFinishHandler);
+			else {
+				if ((mActivity.getScreenBlackpageInterval() != 0) &&
+						(rv.curBlackpageInterval >= mActivity.getScreenBlackpageInterval() - 1)) {
+					rv.curBlackpageInterval = 0;
+					rv.bookView.draw(false, true);
+					BackgroundThread.instance().postGUI(() -> {
+						//drawPage();
+						rv.doEngineCommand(ReaderCommand.DCMD_PAGEDOWN, param, onFinishHandler);
+					}, rv.blackpageDuration);
+				} else {
+					if (mActivity.getScreenBlackpageInterval() != 0) rv.curBlackpageInterval++;
+					rv.doEngineCommand(ReaderCommand.DCMD_PAGEDOWN, param, onFinishHandler);
+				}
+			}
+		}
+		rv.setTimeLeft();
+	}
+
+	public void pageUp(final int param, final Runnable onFinishHandler) {
+		boolean eink;
+		if (rv.isBookLoaded()) {
+			eink = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+			if (((param == 1) && (!eink) && (rv.pageFlipAnimationMode != ReaderView.PAGE_ANIMATION_NONE)))
+				rv.animatePageFlip(-1, onFinishHandler);
+			else {
+				if ((mActivity.getScreenBlackpageInterval() != 0) &&
+						(rv.curBlackpageInterval >= mActivity.getScreenBlackpageInterval() - 1)) {
+					rv.curBlackpageInterval = 0;
+					rv.bookView.draw(false, true);
+					BackgroundThread.instance().postGUI(() -> {
+						//drawPage();
+						rv.doEngineCommand(ReaderCommand.DCMD_PAGEUP, param, onFinishHandler);
+					}, rv.blackpageDuration);
+				} else {
+					if (mActivity.getScreenBlackpageInterval() != 0) rv.curBlackpageInterval++;
+					rv.doEngineCommand(ReaderCommand.DCMD_PAGEUP, param, onFinishHandler);
+				}
+			}
+		}
+		rv.setTimeLeft();
 	}
 
 	public void goToPosition(int position) {
