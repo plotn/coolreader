@@ -1361,6 +1361,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	@Override
 	public void onSettingsChanged(Properties props, Properties oldProps) {
 		Properties changedProps = oldProps != null ? props.diff(oldProps) : props;
+		updateFramesForSettings(props);
+		applyChangedSettings(changedProps);
+		updateReadingStateLabels();
+		applyFullscreenAndValidate(changedProps);
+	}
+
+	private void updateFramesForSettings(Properties props) {
 		if (mHomeFrame != null) {
 			mHomeFrame.refreshOnlineCatalogs(true);
 		}
@@ -1369,70 +1376,56 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (mReaderView != null)
 				mReaderView.updateSettings(props);
 		}
+	}
+
+	private void applyChangedSettings(Properties changedProps) {
 		for (Map.Entry<Object, Object> entry : changedProps.entrySet()) {
-    		String key = (String)entry.getKey();
-    		final String value = (String)entry.getValue();
-    		applyAppSetting(key, value);
-    		if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSize = Integer.valueOf(value);
-				});
-			}
-			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_AUTHOR)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSizeAuthor = Integer.valueOf(value);
-				});
-			}
-			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_SERIES)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSizeSeries = Integer.valueOf(value);
-				});
-			}
-			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_GENRES)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSizeGenres = Integer.valueOf(value);
-				});
-			}
-			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_TAGS)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSizeTags = Integer.valueOf(value);
-				});
-			}
-			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_DATES)) {
-				waitForCRDBService(() -> {
-					BaseDB db = Services.getHistory().getMainDB(getDB());
-					((MainDB) db).iMaxGroupSizeDates = Integer.valueOf(value);
-				});
-			}
-        }
-        // after reading of all settings (only once) - we'll check should we set backlight or not
-//		if (initialBacklight != -1) {
-//				BackgroundThread.instance().postGUI(() -> BackgroundThread.instance()
-//					.postBackground(() -> BackgroundThread.instance()
-//							.postGUI(() -> {
-//								setScreenBacklightLevel(initialBacklight);
-//								initialBacklight = -1;
-//							})), 100);
-//		}
-//		if (initialWarmBacklight != -1)
-//				BackgroundThread.instance().postGUI(() -> BackgroundThread.instance()
-//						.postBackground(() -> BackgroundThread.instance()
-//								.postGUI(() -> {
-//									setScreenWarmBacklightLevel(initialWarmBacklight);
-//									initialWarmBacklight = -1;
-//								})), 200);
+			String key = (String)entry.getKey();
+			final String value = (String)entry.getValue();
+			applyAppSetting(key, value);
+			applyDbGroupSizeSetting(key, value);
+		}
+	}
+
+	private static boolean isDbGroupSizeKey(String key) {
+		return key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE)
+				|| key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_AUTHOR)
+				|| key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_SERIES)
+				|| key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_GENRES)
+				|| key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_TAGS)
+				|| key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_DATES);
+	}
+
+	private void applyDbGroupSizeSetting(final String key, final String value) {
+		if (!isDbGroupSizeKey(key))
+			return;
+		waitForCRDBService(() -> {
+			BaseDB db = Services.getHistory().getMainDB(getDB());
+			MainDB mainDb = (MainDB) db;
+			if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE))
+				mainDb.iMaxGroupSize = Integer.valueOf(value);
+			else if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_AUTHOR))
+				mainDb.iMaxGroupSizeAuthor = Integer.valueOf(value);
+			else if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_SERIES))
+				mainDb.iMaxGroupSizeSeries = Integer.valueOf(value);
+			else if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_GENRES))
+				mainDb.iMaxGroupSizeGenres = Integer.valueOf(value);
+			else if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_TAGS))
+				mainDb.iMaxGroupSizeTags = Integer.valueOf(value);
+			else if (key.equals(PROP_APP_FILE_BROWSER_MAX_GROUP_SIZE_DATES))
+				mainDb.iMaxGroupSizeDates = Integer.valueOf(value);
+		});
+	}
+
+	private void updateReadingStateLabels() {
 		BOOK_READING_STATE_NO_STATE = "["+getString(R.string.book_state_none)+"]";
 		BOOK_READING_STATE_TO_READ = "["+getString(R.string.book_state_toread)+"]";
 		BOOK_READING_STATE_READING = "["+getString(R.string.book_state_reading)+"]";
 		BOOK_READING_STATE_FINISHED = "["+getString(R.string.book_state_finished)+"]";
-		//MainDB.NO_VALUE = getString(R.string.no_value);
 		READ_ALOUD = getString(R.string.read_aloud);
+	}
 
+	private void applyFullscreenAndValidate(Properties changedProps) {
 		// Show/Hide soft navbar after OptionDialog is closed.
 		applyFullscreen(getWindow());
 		if (!justCreated && isInterfaceCreated) {
