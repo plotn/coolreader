@@ -31,13 +31,10 @@ import okhttp3.HttpUrl;
 /**
  * Reverso Context dictionary implementation.
  *
- * NOTE: the dictionary is intentionally removed from the list of available
- * dictionaries (see the commented out DictInfo in Dictionaries). Since 2025
- * the Reverso site is protected by Cloudflare and returns HTTP 403
- * "Just a moment..." to any non-browser client, so Jsoup cannot fetch the
- * pages and lookups always fail. The implementation is kept intact - the
- * DictInfo entry can be re-enabled if Reverso starts serving plain HTTP
- * clients again (decision taken 2026-10-31).
+ * The Reverso site is protected by Cloudflare and returns HTTP 403
+ * "Just a moment..." to plain HTTP clients (Jsoup, OkHttp, curl), so the
+ * page is fetched with a hidden WebView (see WebViewFetcher) which executes
+ * the JavaScript challenge, and the received HTML is then parsed with Jsoup.
  */
 public class ReversoTranslate {
 
@@ -177,8 +174,13 @@ public class ReversoTranslate {
 		BackgroundThread.instance().postBackground(() -> {
 			try {
 				if (llc == null) {
-					URL url = new URL(urlBuilder.toString());
-					Document doc = Jsoup.parse(url, 5000);
+					// Reverso is protected by Cloudflare (HTTP 403 for plain
+					// HTTP clients), so fetch the page with a hidden WebView
+					// which passes the JavaScript challenge
+					String pageUrl = urlBuilder.toString();
+					Document doc = Jsoup.parse(
+							WebViewFetcher.fetchSync(cr, pageUrl, "translations-content", 30000),
+							pageUrl);
 
 					DicStruct dsl = new DicStruct();
 					dsl.srcText = s;

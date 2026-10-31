@@ -23,13 +23,10 @@ import okhttp3.HttpUrl;
 /**
  * Tureng dictionary implementation.
  *
- * NOTE: the dictionary is intentionally removed from the list of available
- * dictionaries (see the commented out DictInfo in Dictionaries). tureng.com
- * is protected by Cloudflare and returns HTTP 403 "Just a moment..." to
- * non-browser clients, so Jsoup cannot fetch the pages (checked 2026-10-31
- * with Jsoup, OkHttp and directly from the device). The implementation is
- * kept intact - the DictInfo entry can be re-enabled if Tureng starts
- * serving plain HTTP clients again.
+ * tureng.com is protected by Cloudflare and returns HTTP 403
+ * "Just a moment..." to plain HTTP clients (Jsoup, OkHttp, curl), so the
+ * page is fetched with a hidden WebView (see WebViewFetcher) which executes
+ * the JavaScript challenge, and the received HTML is then parsed with Jsoup.
  */
 public class TurengTranslate {
 
@@ -81,7 +78,13 @@ public class TurengTranslate {
 					DicStruct dsl = new DicStruct();
 					dsl.srcText = s;
 					Lemma lemma = null;
-					Document docJsoup = Jsoup.parse(urlBuilder.build().url(), 180000); // three minutes
+					// Tureng is protected by Cloudflare (HTTP 403 for plain HTTP
+					// clients), so fetch the page with a hidden WebView which
+					// passes the JavaScript challenge
+					String pageUrl = urlBuilder.build().url().toString();
+					Document docJsoup = Jsoup.parse(
+							WebViewFetcher.fetchSync(cr, pageUrl, "englishResultsTable", 30000),
+							pageUrl);
 					Elements resTables = docJsoup.select("table#englishResultsTable");
 					for (Element tb: resTables) {
 						Elements trs = tb.select("tr");
