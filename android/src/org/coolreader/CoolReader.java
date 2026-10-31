@@ -1060,55 +1060,65 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			}
 			if (db == null) db = Services.getHistory().getMainDB(getDB());
 			if (cdb == null) cdb = Services.getHistory().getCoverDB(getDB());
-			String sMesg ="";
-			if (db !=null) {
-				if (!StrUtils.isEmptyStr(db.mOriginalDBFile)) {
-					sMesg = sMesg + "MainDB:" + getString(R.string.db_action_corrupted) + ". \n";
-					sMesg = sMesg + "MainDB:" + getString(R.string.db_action_performed_ren) +
-							db.mOriginalDBFile + " -> " + db.mBackedDBFile + " \n";
-				}
-				if ((!StrUtils.isEmptyStr(db.mDeletedDBFile))||(!StrUtils.isEmptyStr(db.mBackupRestoredDBFile))) {
-					sMesg = sMesg + "MainDB:" + getString(R.string.db_action_restored) + ". \n";
-					if (!StrUtils.isEmptyStr(db.mDeletedDBFile))
-						sMesg = sMesg+"MainDB:"+ getString(R.string.db_action_performed_del)+" "+
-							db.mDeletedDBFile+" \n";
-					if (!StrUtils.isEmptyStr(db.mBackupRestoredDBFile))
-						sMesg = sMesg + "MainDB:" + getString(R.string.db_action_performed_ren)+" " +
-								db.mBackupRestoredDBFile + " -> " + db.mBackupRestoredToDBFile + " \n";
-				}
-			}
-			if (cdb !=null) {
-				if (!StrUtils.isEmptyStr(cdb.mOriginalDBFile)) {
-					sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_corrupted) + ". \n";
-					sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_performed_ren)+" " +
-							cdb.mOriginalDBFile + " -> " + cdb.mBackedDBFile + " \n";
-				}
-				if ((!StrUtils.isEmptyStr(cdb.mDeletedDBFile))||(!StrUtils.isEmptyStr(cdb.mBackupRestoredDBFile))) {
-					sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_restored) + ". \n";
-					if (!StrUtils.isEmptyStr(cdb.mDeletedDBFile))
-						sMesg = sMesg+"CoverDB:"+ getString(R.string.db_action_performed_del)+" "+
-								cdb.mDeletedDBFile+" \n";
-					if (!StrUtils.isEmptyStr(cdb.mBackupRestoredDBFile))
-						sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_performed_ren)+" " +
-								cdb.mBackupRestoredDBFile + " -> " + cdb.mBackupRestoredToDBFile + " \n";
-				}
-			}
+			String sMesg = buildDatabaseHealthMessage(db, cdb);
 			if (!StrUtils.isEmptyStr(sMesg)) {
 				notificationDB(sMesg);
-				if (db !=null) {
-					db.mOriginalDBFile = "";
-					db.mBackedDBFile = "";
-					db.mDeletedDBFile = "";
-					db.mBackupRestoredDBFile ="";
-				}
-				if (cdb !=null) {
-					cdb.mOriginalDBFile = "";
-					cdb.mBackedDBFile = "";
-					cdb.mDeletedDBFile = "";
-					cdb.mBackupRestoredDBFile ="";
-				}
+				resetDatabaseHealthFlags(db, cdb);
 			}
 		});
+	}
+
+	private String buildDatabaseHealthMessage(BaseDB db, BaseDB cdb) {
+		String sMesg = "";
+
+		if (db !=null) {
+			if (!StrUtils.isEmptyStr(db.mOriginalDBFile)) {
+				sMesg = sMesg + "MainDB:" + getString(R.string.db_action_corrupted) + ". \n";
+				sMesg = sMesg + "MainDB:" + getString(R.string.db_action_performed_ren) +
+						db.mOriginalDBFile + " -> " + db.mBackedDBFile + " \n";
+			}
+			if ((!StrUtils.isEmptyStr(db.mDeletedDBFile))||(!StrUtils.isEmptyStr(db.mBackupRestoredDBFile))) {
+				sMesg = sMesg + "MainDB:" + getString(R.string.db_action_restored) + ". \n";
+				if (!StrUtils.isEmptyStr(db.mDeletedDBFile))
+					sMesg = sMesg+"MainDB:"+ getString(R.string.db_action_performed_del)+" "+
+						db.mDeletedDBFile+" \n";
+				if (!StrUtils.isEmptyStr(db.mBackupRestoredDBFile))
+					sMesg = sMesg + "MainDB:" + getString(R.string.db_action_performed_ren)+" " +
+							db.mBackupRestoredDBFile + " -> " + db.mBackupRestoredToDBFile + " \n";
+			}
+		}
+		if (cdb !=null) {
+			if (!StrUtils.isEmptyStr(cdb.mOriginalDBFile)) {
+				sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_corrupted) + ". \n";
+				sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_performed_ren)+" " +
+						cdb.mOriginalDBFile + " -> " + cdb.mBackedDBFile + " \n";
+			}
+			if ((!StrUtils.isEmptyStr(cdb.mDeletedDBFile))||(!StrUtils.isEmptyStr(cdb.mBackupRestoredDBFile))) {
+				sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_restored) + ". \n";
+				if (!StrUtils.isEmptyStr(cdb.mDeletedDBFile))
+					sMesg = sMesg+"CoverDB:"+ getString(R.string.db_action_performed_del)+" "+
+							cdb.mDeletedDBFile+" \n";
+				if (!StrUtils.isEmptyStr(cdb.mBackupRestoredDBFile))
+					sMesg = sMesg + "CoverDB:" + getString(R.string.db_action_performed_ren)+" " +
+							cdb.mBackupRestoredDBFile + " -> " + cdb.mBackupRestoredToDBFile + " \n";
+			}
+		}
+		return sMesg;
+	}
+
+	private void resetDatabaseHealthFlags(BaseDB db, BaseDB cdb) {
+		if (db !=null) {
+			db.mOriginalDBFile = "";
+			db.mBackedDBFile = "";
+			db.mDeletedDBFile = "";
+			db.mBackupRestoredDBFile ="";
+		}
+		if (cdb !=null) {
+			cdb.mOriginalDBFile = "";
+			cdb.mBackedDBFile = "";
+			cdb.mDeletedDBFile = "";
+			cdb.mBackupRestoredDBFile ="";
+		}
 	}
 
 	private void initHomeFrameIfNeeded() {
