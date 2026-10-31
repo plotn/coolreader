@@ -540,24 +540,7 @@ public class CRRootView extends ViewGroup {
 		if (mFilesystemContainer == null) return;
 
 		int colorIcon = themeColors.get(R.attr.colorIcon);
-		ArrayList<StorageDirectory> arrStorages = mActivity.getStorageDirectories();
-		for (StorageDirectory storageDirectory: arrStorages) {
-//			fi.usbDeviceName = key;
-//			fi.usbDevice = device;
-			boolean bFound = false;
-			for (FileInfo fi1: dirs)
-				if (fi1.pathname.equals(storageDirectory.mPath)) {
-					bFound = true;
-					break;
-				}
-			if (!bFound) {
-				FileInfo fi = new FileInfo();
-				fi.setFilename("OTG:" + FileUtils.getFileName(storageDirectory.mPath));
-				fi.setTitle("OTG:" + FileUtils.getFileName(storageDirectory.mPath));
-				fi.pathname = FileInfo.OTG_DIR_PREFIX + storageDirectory.mPath;
-				dirs.add(fi);
-			}
-		}
+		ensureOTGStorageEntries(dirs);
 //		for (Map.Entry<String, UsbDevice> entry : mActivity.usbDevices.entrySet()) {
 //			String key = entry.getKey();
 //			UsbDevice device = entry.getValue();
@@ -664,7 +647,72 @@ public class CRRootView extends ViewGroup {
 			mFilesystemContainer.addView(viewYandex);
 			addTextViewSpacing(mFilesystemContainer);
 
-			for (final FileInfo item : dirs) {
+		addStorageDirectoryItems(inflater, itemLayout, colorIcon, dirs);
+			View viewOpds = inflater.inflate(itemLayout, null);
+			ImageView iconOpds = viewOpds.findViewById(R.id.item_icon);
+			TextView labelOpds = viewOpds.findViewById(R.id.item_name);
+			setImageResource(iconOpds, Utils.resolveResourceIdByAttr(mActivity,
+							R.attr.cr3_browser_folder_opds_drawable, R.drawable.icons8_internet_folder_2),
+					fsType == 2);
+			mActivity.tintViewIcons(iconOpds,true);
+			labelOpds.setText(R.string.mi_book_opds_root_short);
+			addTextViewSpacing(mFilesystemContainer);
+			labelOpds.setTextColor(mActivity.getTextColor(colorIcon));
+			labelOpds.setMaxWidth(coverWidth * 25 / 10);
+			viewOpds.setOnClickListener(v -> {
+				mActivity.showOnlineCatalogs();
+			});
+			mFilesystemContainer.addView(viewOpds);
+			View viewExternal = inflater.inflate(itemLayout, null);
+			ImageView iconExternal = viewExternal.findViewById(R.id.item_icon);
+			TextView labelExternal = viewExternal.findViewById(R.id.item_name);
+			setImageResource(iconExternal, Utils.resolveResourceIdByAttr(mActivity,
+							R.attr.attr_icons8_system_folder, R.drawable.icons8_system_folder),
+					fsType == 2);
+			mActivity.tintViewIcons(iconExternal,true);
+			labelExternal.setText(R.string.mi_book_system_dialog_short);
+			addTextViewSpacing(mFilesystemContainer);
+			labelExternal.setTextColor(mActivity.getTextColor(colorIcon));
+			labelExternal.setMaxWidth(coverWidth * 25 / 10);
+			viewExternal.setOnClickListener(v -> {
+				Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+				intent.addCategory(Intent.CATEGORY_OPENABLE);
+				intent.setType("*/*");
+				mActivity.mOpenDocumentTreeCommand = mActivity.ODT_CMD_OPEN_FILE;
+				mActivity.startActivityForResult(intent, mActivity.REQUEST_CODE_OPEN_DOCUMENT_TREE);
+			});
+			mFilesystemContainer.addView(viewExternal);
+			addTextViewSpacing(mFilesystemContainer);
+			mFilesystemContainer.invalidate();
+		}
+	}
+
+	private void ensureOTGStorageEntries(List<FileInfo> dirs) {
+		ArrayList<StorageDirectory> arrStorages = mActivity.getStorageDirectories();
+		for (StorageDirectory storageDirectory: arrStorages) {
+//			fi.usbDeviceName = key;
+//			fi.usbDevice = device;
+			boolean bFound = false;
+			for (FileInfo fi1: dirs)
+				if (fi1.pathname.equals(storageDirectory.mPath)) {
+					bFound = true;
+					break;
+				}
+			if (!bFound) {
+				FileInfo fi = new FileInfo();
+				fi.setFilename("OTG:" + FileUtils.getFileName(storageDirectory.mPath));
+				fi.setTitle("OTG:" + FileUtils.getFileName(storageDirectory.mPath));
+				fi.pathname = FileInfo.OTG_DIR_PREFIX + storageDirectory.mPath;
+				dirs.add(fi);
+			}
+		}
+	}
+
+	private void addStorageDirectoryItems(LayoutInflater inflater, int itemLayout, int colorIcon, List<FileInfo> dirs) {
+		ImageView icon;
+		TextView label;
+		View view;
+		for (final FileInfo item : dirs) {
 				if (item == null)
 					continue;
 				view = inflater.inflate(itemLayout, null);
@@ -735,46 +783,9 @@ public class CRRootView extends ViewGroup {
 				});
 				mFilesystemContainer.addView(view);
 				addTextViewSpacing(mFilesystemContainer);
-				++idx;
-			}
-			View viewOpds = inflater.inflate(itemLayout, null);
-			ImageView iconOpds = viewOpds.findViewById(R.id.item_icon);
-			TextView labelOpds = viewOpds.findViewById(R.id.item_name);
-			setImageResource(iconOpds, Utils.resolveResourceIdByAttr(mActivity,
-							R.attr.cr3_browser_folder_opds_drawable, R.drawable.icons8_internet_folder_2),
-					fsType == 2);
-			mActivity.tintViewIcons(iconOpds,true);
-			labelOpds.setText(R.string.mi_book_opds_root_short);
-			addTextViewSpacing(mFilesystemContainer);
-			labelOpds.setTextColor(mActivity.getTextColor(colorIcon));
-			labelOpds.setMaxWidth(coverWidth * 25 / 10);
-			viewOpds.setOnClickListener(v -> {
-				mActivity.showOnlineCatalogs();
-			});
-			mFilesystemContainer.addView(viewOpds);
-			View viewExternal = inflater.inflate(itemLayout, null);
-			ImageView iconExternal = viewExternal.findViewById(R.id.item_icon);
-			TextView labelExternal = viewExternal.findViewById(R.id.item_name);
-			setImageResource(iconExternal, Utils.resolveResourceIdByAttr(mActivity,
-							R.attr.attr_icons8_system_folder, R.drawable.icons8_system_folder),
-					fsType == 2);
-			mActivity.tintViewIcons(iconExternal,true);
-			labelExternal.setText(R.string.mi_book_system_dialog_short);
-			addTextViewSpacing(mFilesystemContainer);
-			labelExternal.setTextColor(mActivity.getTextColor(colorIcon));
-			labelExternal.setMaxWidth(coverWidth * 25 / 10);
-			viewExternal.setOnClickListener(v -> {
-				Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-				intent.addCategory(Intent.CATEGORY_OPENABLE);
-				intent.setType("*/*");
-				mActivity.mOpenDocumentTreeCommand = mActivity.ODT_CMD_OPEN_FILE;
-				mActivity.startActivityForResult(intent, mActivity.REQUEST_CODE_OPEN_DOCUMENT_TREE);
-			});
-			mFilesystemContainer.addView(viewExternal);
-			addTextViewSpacing(mFilesystemContainer);
-			mFilesystemContainer.invalidate();
 		}
 	}
+
 
     private void registerFoldersContextMenu(final FileInfo folder) {
         mActivity.registerForContextMenu(mFilesystemContainer);
