@@ -268,6 +268,23 @@ public class CRRootView extends ViewGroup {
 	private final static int MAX_RECENT_BOOKS = 12;
 	private void updateRecentBooks(ArrayList<BookInfo> booksF) {
 		if (mRecentBooksContainer == null) return;
+		ArrayList<BookInfo> books = filterRecentBooks(booksF);
+		int colorBlue = themeColors.get(R.attr.colorThemeBlue);
+		int colorGreen = themeColors.get(R.attr.colorThemeGreen);
+		int colorGray = themeColors.get(R.attr.colorThemeGray);
+		int colorIcon = themeColors.get(R.attr.colorIcon);
+		ArrayList<FileInfo> files = collectRecentFiles(books);
+		LayoutInflater inflater = LayoutInflater.from(mActivity);
+		mRecentBooksContainer.removeAllViews();
+		for (final FileInfo item : files) {
+			View view = createRecentBookItem(inflater, item, colorBlue, colorGreen, colorGray, colorIcon);
+			mRecentBooksContainer.addView(view);
+			addTextViewSpacing(mRecentBooksContainer);
+		}
+		mRecentBooksContainer.invalidate();
+	}
+
+	private ArrayList<BookInfo> filterRecentBooks(ArrayList<BookInfo> booksF) {
 		ArrayList<BookInfo> books = new ArrayList<>();
 		boolean bFirst = true;
 		for (BookInfo bi: booksF) {
@@ -280,10 +297,10 @@ public class CRRootView extends ViewGroup {
 			bFirst = false;
 			if (!bSkip) books.add(bi);
 		}
-		int colorBlue = themeColors.get(R.attr.colorThemeBlue);
-		int colorGreen = themeColors.get(R.attr.colorThemeGreen);
-		int colorGray = themeColors.get(R.attr.colorThemeGray);
-		int colorIcon = themeColors.get(R.attr.colorIcon);
+		return books;
+	}
+
+	private ArrayList<FileInfo> collectRecentFiles(ArrayList<BookInfo> books) {
 		lastRecentFiles.clear();
 		for (int i=0;i<books.size();i++) lastRecentFiles.add(books.get(i).getFileInfo());
 		ArrayList<FileInfo> files = new ArrayList<>();
@@ -291,9 +308,11 @@ public class CRRootView extends ViewGroup {
 			files.add(books.get(i).getFileInfo());
 		if (books.size() > MAX_RECENT_BOOKS && Services.getScanner() != null)
 			files.add(Services.getScanner().createRecentRoot());
-		LayoutInflater inflater = LayoutInflater.from(mActivity);
-		mRecentBooksContainer.removeAllViews();
-		for (final FileInfo item : files) {
+		return files;
+	}
+
+	private View createRecentBookItem(LayoutInflater inflater, final FileInfo item,
+			int colorBlue, int colorGreen, int colorGray, int colorIcon) {
 			final View view = inflater.inflate(R.layout.root_item_recent_book, null);
 			ImageView cover = view.findViewById(R.id.book_cover);
 			TextView label = view.findViewById(R.id.book_name);
@@ -339,11 +358,9 @@ public class CRRootView extends ViewGroup {
 					return true;
 				});
 			}
-			mRecentBooksContainer.addView(view);
-			addTextViewSpacing(mRecentBooksContainer);
-		}
-		mRecentBooksContainer.invalidate();
+		return view;
 	}
+
 
 	public void refreshRecentBooks() {
 		BackgroundThread.instance().postGUI(() -> mActivity.waitForCRDBService(() -> {
