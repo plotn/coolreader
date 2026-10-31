@@ -1,7 +1,17 @@
 package org.coolreader;
 
+import android.view.LayoutInflater;
+
 import org.coolreader.crengine.AskSomeValuesDialog;
 import org.coolreader.crengine.BackgroundThread;
+import org.coolreader.crengine.BrowserViewLayout;
+import org.coolreader.crengine.CRToolBar;
+import org.coolreader.crengine.CRToolBar.OnActionHandler;
+import org.coolreader.crengine.FileBrowser;
+import org.coolreader.crengine.ReaderAction;
+import org.coolreader.crengine.Services;
+import org.coolreader.crengine.Settings;
+import org.coolreader.readerview.ReaderView;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.L;
@@ -64,5 +74,92 @@ public class FrameController {
 			}, 200);
 		}
 		cr.syncBookmarksOnHome();
+	}
+	public void runInBrowser(final Runnable task, final boolean dontShowBrowser) {
+		cr.waitForCRDBService(() -> {
+			if (cr.mBrowserFrame == null) {
+				cr.mBrowser = new FileBrowser(cr, Services.getEngine(), Services.getScanner(), Services.getHistory(),
+						cr.settings().getBool(Settings.PROP_APP_FILE_BROWSER_HIDE_EMPTY_GENRES, false));
+				cr.mBrowser.setCoverPagesEnabled(cr.settings().getBool(ReaderView.PROP_APP_SHOW_COVERPAGES, true));
+				cr.mBrowser.setCoverPageFontFace(cr.settings().getProperty(ReaderView.PROP_FONT_FACE, DeviceInfo.DEF_FONT_FACE));
+				cr.mBrowser.setCoverPageSizeOption(cr.settings().getInt(ReaderView.PROP_APP_COVERPAGE_SIZE, 1));
+				cr.mBrowser.setSortOrder(cr.settings().getProperty(ReaderView.PROP_APP_BOOK_SORT_ORDER));
+				cr.mBrowser.setFileBrowserModeSelected(cr.settings().getInt(ReaderView.PROP_APP_FILE_BROWSER_ITEM_TYPE, 1));
+				cr.mBrowser.init();
+
+				LayoutInflater inflater = LayoutInflater.from(cr);// activity.getLayoutInflater();
+
+				cr.mBrowserTitleBar = inflater.inflate(R.layout.browser_status_bar, null);
+				cr.setBrowserTitle("KnownReader browser window", null);
+
+
+				cr.mBrowserToolBar = new CRToolBar(cr, ReaderAction.createList(
+						ReaderAction.FILE_BROWSER_UP,
+						ReaderAction.CURRENT_BOOK,
+						ReaderAction.OPTIONS,
+						ReaderAction.FILE_BROWSER_ROOT,
+						ReaderAction.RECENT_BOOKS,
+						ReaderAction.CURRENT_BOOK_DIRECTORY,
+						ReaderAction.OPDS_CATALOGS,
+						ReaderAction.SEARCH,
+						ReaderAction.SCAN_DIRECTORY_RECURSIVE,
+						ReaderAction.FILE_BROWSER_SORT_ORDER,
+						ReaderAction.SAVE_LOGCAT,
+						ReaderAction.EXIT
+						), false, false, true, true);
+				cr.mBrowserToolBar.setBackgroundResource(R.drawable.ui_status_background_browser_dark);
+				cr.mBrowserToolBar.setOnActionHandler(new OnActionHandler() {
+					@Override
+					public boolean onActionSelected(ReaderAction item) {
+						switch (item.cmd) {
+						case DCMD_EXIT:
+							//
+							cr.finish();
+							break;
+						case DCMD_FILE_BROWSER_ROOT:
+							cr.showRootWindow();
+							break;
+						case DCMD_FILE_BROWSER_UP:
+							cr.mBrowser.showParentDirectory();
+							break;
+						case DCMD_OPDS_CATALOGS:
+							cr.mBrowser.showOPDSRootDirectory();
+							break;
+						case DCMD_RECENT_BOOKS_LIST:
+							cr.mBrowser.showRecentBooks();
+							break;
+						case DCMD_SEARCH:
+							cr.mBrowser.showFindBookDialog(false, "", null);
+							break;
+						case DCMD_CURRENT_BOOK:
+							cr.showCurrentBook();
+							break;
+						case DCMD_OPTIONS_DIALOG:
+							cr.showBrowserOptionsDialog();
+							break;
+						case DCMD_SCAN_DIRECTORY_RECURSIVE:
+							cr.mBrowser.scanCurrentDirectoryRecursive();
+							break;
+						case DCMD_FILE_BROWSER_SORT_ORDER:
+							cr.mBrowser.showSortOrderMenu();
+							break;
+						case DCMD_SAVE_LOGCAT:
+							cr.createLogcatFile();
+							break;
+						default:
+							// do nothing
+							break;
+						}
+						return false;
+					}
+				});
+				cr.mBrowserFrame = new BrowserViewLayout(cr, cr.mBrowser, cr.mBrowserToolBar, cr.mBrowserTitleBar);
+				//					if (getIntent() == null)
+//						cr.mBrowser.showDirectory(Services.getScanner().getDownloadDirectory(), null);
+			}
+			task.run();
+			if (!dontShowBrowser) cr.setCurrentFrame(cr.mBrowserFrame);
+		});
+
 	}
 }

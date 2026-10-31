@@ -357,8 +357,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	public ReaderViewLayout mReaderFrame;
 	FileBrowser mBrowser;
-	private View mBrowserTitleBar;
-	private CRToolBar mBrowserToolBar;
+	View mBrowserTitleBar;
+	CRToolBar mBrowserToolBar;
 	public BrowserViewLayout mBrowserFrame;
 	public CRRootView mHomeFrame;
 	public Engine mEngine;
@@ -1555,91 +1555,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	private void runInBrowser(final Runnable task, final boolean dontShowBrowser) {
-		waitForCRDBService(() -> {
-			if (mBrowserFrame == null) {
-				mBrowser = new FileBrowser(CoolReader.this, Services.getEngine(), Services.getScanner(), Services.getHistory(),
-						settings().getBool(PROP_APP_FILE_BROWSER_HIDE_EMPTY_GENRES, false));
-				mBrowser.setCoverPagesEnabled(settings().getBool(ReaderView.PROP_APP_SHOW_COVERPAGES, true));
-				mBrowser.setCoverPageFontFace(settings().getProperty(ReaderView.PROP_FONT_FACE, DeviceInfo.DEF_FONT_FACE));
-				mBrowser.setCoverPageSizeOption(settings().getInt(ReaderView.PROP_APP_COVERPAGE_SIZE, 1));
-				mBrowser.setSortOrder(settings().getProperty(ReaderView.PROP_APP_BOOK_SORT_ORDER));
-				mBrowser.setFileBrowserModeSelected(settings().getInt(ReaderView.PROP_APP_FILE_BROWSER_ITEM_TYPE, 1));
-				mBrowser.init();
-
-				LayoutInflater inflater = LayoutInflater.from(CoolReader.this);// activity.getLayoutInflater();
-
-				mBrowserTitleBar = inflater.inflate(R.layout.browser_status_bar, null);
-				setBrowserTitle("KnownReader browser window", null);
-
-
-				mBrowserToolBar = new CRToolBar(CoolReader.this, ReaderAction.createList(
-						ReaderAction.FILE_BROWSER_UP,
-						ReaderAction.CURRENT_BOOK,
-						ReaderAction.OPTIONS,
-						ReaderAction.FILE_BROWSER_ROOT,
-						ReaderAction.RECENT_BOOKS,
-						ReaderAction.CURRENT_BOOK_DIRECTORY,
-						ReaderAction.OPDS_CATALOGS,
-						ReaderAction.SEARCH,
-						ReaderAction.SCAN_DIRECTORY_RECURSIVE,
-						ReaderAction.FILE_BROWSER_SORT_ORDER,
-						ReaderAction.SAVE_LOGCAT,
-						ReaderAction.EXIT
-						), false, false, true, true);
-				mBrowserToolBar.setBackgroundResource(R.drawable.ui_status_background_browser_dark);
-				mBrowserToolBar.setOnActionHandler(new OnActionHandler() {
-					@Override
-					public boolean onActionSelected(ReaderAction item) {
-						switch (item.cmd) {
-						case DCMD_EXIT:
-							//
-							finish();
-							break;
-						case DCMD_FILE_BROWSER_ROOT:
-							showRootWindow();
-							break;
-						case DCMD_FILE_BROWSER_UP:
-							mBrowser.showParentDirectory();
-							break;
-						case DCMD_OPDS_CATALOGS:
-							mBrowser.showOPDSRootDirectory();
-							break;
-						case DCMD_RECENT_BOOKS_LIST:
-							mBrowser.showRecentBooks();
-							break;
-						case DCMD_SEARCH:
-							mBrowser.showFindBookDialog(false, "", null);
-							break;
-						case DCMD_CURRENT_BOOK:
-							showCurrentBook();
-							break;
-						case DCMD_OPTIONS_DIALOG:
-							showBrowserOptionsDialog();
-							break;
-						case DCMD_SCAN_DIRECTORY_RECURSIVE:
-							mBrowser.scanCurrentDirectoryRecursive();
-							break;
-						case DCMD_FILE_BROWSER_SORT_ORDER:
-							mBrowser.showSortOrderMenu();
-							break;
-						case DCMD_SAVE_LOGCAT:
-							createLogcatFile();
-							break;
-						default:
-							// do nothing
-							break;
-						}
-						return false;
-					}
-				});
-				mBrowserFrame = new BrowserViewLayout(CoolReader.this, mBrowser, mBrowserToolBar, mBrowserTitleBar);
-				//					if (getIntent() == null)
-//						mBrowser.showDirectory(Services.getScanner().getDownloadDirectory(), null);
-			}
-			task.run();
-			if (!dontShowBrowser) setCurrentFrame(mBrowserFrame);
-		});
-
+		frameController().runInBrowser(task, dontShowBrowser);
 	}
 
 	public void showBrowser() {
