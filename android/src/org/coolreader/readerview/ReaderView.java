@@ -4584,17 +4584,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	public void scheduleSaveCurrentPositionBookmark(final int delayMillis) {
 		long nowTime = System.currentTimeMillis();
-		long millisSpan = delayMillis;
-		if (lastSceduledDelay == delayMillis) {
-			if (lastSceduledTime != 0) {
-				millisSpan = delayMillis - (nowTime - lastSceduledTime);
-				if (millisSpan < 0) millisSpan = 1;
-			}
-			if (lastSceduledTime == 0) lastSceduledTime = nowTime;
-		} else {
-			lastSceduledDelay = delayMillis;
-			lastSceduledTime = nowTime;
-		}
+		long millisSpan = computeSaveDelayMillis(delayMillis, nowTime);
 		// GUI thread required
 		long finalMillisSpan = millisSpan;
 		BackgroundThread.instance().executeGUI(() -> {
@@ -4627,6 +4617,43 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 							lastSceduledTime = 0;
 						}
 					}, finalMillisSpan);
+					scheduleCloudPositionSave(bmk, bookInfo, nowTime);
+				}
+			}
+		});
+
+//    	if (DeviceInfo.EINK_SONY && isBookLoaded()) {
+//    		getCurrentPositionProperties(new PositionPropertiesCallback() {
+//				@Override
+//				public void onPositionProperties(PositionProperties props,
+//						String positionText) {
+//					// update position for Sony T2
+//					if (props != null && mBookInfo != null) {
+//						String fname = mBookInfo.getFileInfo().getBasePath();
+//						if (fname != null && fname.length() > 0)
+//							setBookPositionForExternalShell(fname, props.pageNumber, props.pageCount);
+//					}
+//				}
+//    		});
+//    	}
+	}
+
+	private long computeSaveDelayMillis(final int delayMillis, long nowTime) {
+		long millisSpan = delayMillis;
+		if (lastSceduledDelay == delayMillis) {
+			if (lastSceduledTime != 0) {
+				millisSpan = delayMillis - (nowTime - lastSceduledTime);
+				if (millisSpan < 0) millisSpan = 1;
+			}
+			if (lastSceduledTime == 0) lastSceduledTime = nowTime;
+		} else {
+			lastSceduledDelay = delayMillis;
+			lastSceduledTime = nowTime;
+		}
+		return millisSpan;
+	}
+
+	private void scheduleCloudPositionSave(final Bookmark bmk, final BookInfo bookInfo, long nowTime) {
 					boolean bNeedSave = !appPaused;
 					int autosaveInterval = 0;
 					if (bNeedSave)
@@ -4671,25 +4698,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 								}
 							}, millisCloudSpan);
 					}
-				}
-			}
-		});
-
-//    	if (DeviceInfo.EINK_SONY && isBookLoaded()) {
-//    		getCurrentPositionProperties(new PositionPropertiesCallback() {
-//				@Override
-//				public void onPositionProperties(PositionProperties props,
-//						String positionText) {
-//					// update position for Sony T2
-//					if (props != null && mBookInfo != null) {
-//						String fname = mBookInfo.getFileInfo().getBasePath();
-//						if (fname != null && fname.length() > 0)
-//							setBookPositionForExternalShell(fname, props.pageNumber, props.pageCount);
-//					}
-//				}
-//    		});
-//    	}
 	}
+
 
 	// Sony T2 update position method - by Jotas
 	public void setBookPositionForExternalShell(String filename, long current_page , long total_pages) {
