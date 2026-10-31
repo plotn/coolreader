@@ -57,7 +57,14 @@ public class DictCCTranslate {
 					DicStruct dsl = new DicStruct();
 					dsl.srcText = s;
 					Lemma lemma = null;
-					Document docJsoup = Jsoup.parse(urlBuilder.build().url(), 180000); // three minutes
+					// dict.cc redirects non-browser clients to the mobile site,
+					// which has a different markup (the parser below expects the
+					// desktop table with td.td7nl cells), so request the desktop
+					// page explicitly.
+					Document docJsoup = Jsoup.connect(urlBuilder.build().url().toString())
+							.userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+							.timeout(180000) // three minutes
+							.get();
 					if (StrUtils.getNonEmptyStr(docJsoup.text(), true).contains("language pair is not supported")) {
 						sTitle = cr.getString(R.string.language_pair_not_supported) + " (" + langf + " -> " + lang + ")";
 					} else {
