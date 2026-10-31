@@ -53,6 +53,8 @@ public class StorageAccessController {
 
 	private final CoolReader cr;
 
+	private boolean hasStoragePermissions = false; // check all files storage permissions
+
 	public StorageAccessController(CoolReader cr) {
 		this.cr = cr;
 	}
@@ -284,7 +286,7 @@ public class StorageAccessController {
 	}
 
 	public void requestStoragePermissions() {
-		cr.hasStoragePermissions = true;
+		hasStoragePermissions = true;
 		// check or request permission for storage
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
 			ArrayList<String> needPerms = new ArrayList<>();
@@ -301,12 +303,12 @@ public class StorageAccessController {
 				} else {
 					log.i("WRITE_EXTERNAL_STORAGE permission already granted.");
 				}
-				cr.hasStoragePermissions = needPerms.isEmpty();
+				hasStoragePermissions = needPerms.isEmpty();
 			} else {
 				if (!Environment.isExternalStorageManager()) {
 					int manageExtStoragePermissionCheck = cr.checkSelfPermission(Manifest.permission.MANAGE_EXTERNAL_STORAGE);
 					if (PackageManager.PERMISSION_GRANTED != manageExtStoragePermissionCheck) {
-						cr.hasStoragePermissions = false;
+						hasStoragePermissions = false;
 						Uri uri = Uri.parse("package:" + cr.getApplicationContext().getPackageName());
 						Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
 						try {
@@ -322,11 +324,11 @@ public class StorageAccessController {
 						}
 					} else {
 						log.i("MANAGE_EXTERNAL_STORAGE permission already granted.");
-						cr.hasStoragePermissions = true;
+						hasStoragePermissions = true;
 					}
 				} else {
 					log.i("MANAGE_EXTERNAL_STORAGE permission already granted.");
-					cr.hasStoragePermissions = true;
+					hasStoragePermissions = true;
 				}
 				int queryAllPackages = cr.checkSelfPermission(Manifest.permission.QUERY_ALL_PACKAGES);
 				if (PackageManager.PERMISSION_GRANTED != queryAllPackages) {
@@ -334,7 +336,7 @@ public class StorageAccessController {
 				} else {
 					log.i("QUERY_ALL_PACKAGES permission already granted.");
 				}
-				cr.hasStoragePermissions = needPerms.isEmpty();
+				hasStoragePermissions = needPerms.isEmpty();
 			}
 			if (!needPerms.isEmpty()) {
 				// TODO: Show an explanation to the user

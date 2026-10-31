@@ -154,7 +154,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public static final Logger log = L.create("cr");
 
 	private int startBehaviour = 0; // 0 = open last reading book; 1 = main screen; 2 = reading folder
-	public boolean hasStoragePermissions = false; // check all files storage permissions
 
 	public Uri sdCardUri = null;
 

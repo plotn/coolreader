@@ -14,8 +14,6 @@ import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.FileBrowser;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FileInfoOperationListener;
-import org.coolreader.crengine.L;
-import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Services;
 import org.coolreader.crengine.Settings;
 import org.coolreader.utils.StrUtils;
@@ -32,8 +30,6 @@ import java.io.File;
  * methods called from FileBrowser and the book dialogs.
  */
 public class BookActionsController {
-
-	private static final Logger log = L.create("cr");
 
 	private final CoolReader cr;
 

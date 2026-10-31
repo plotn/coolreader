@@ -34,9 +34,11 @@ public class SelectionController {
 	private static final Logger log = L.create("cr");
 
 	private final ReaderView rv;
+	private final CoolReader mActivity;
 
 	public SelectionController(ReaderView rv) {
 		this.rv = rv;
+		this.mActivity = rv.getActivity();
 	}
 
 	public static boolean isMultiSelection(Selection sel) {
@@ -52,7 +54,6 @@ public class SelectionController {
 	}
 
 	private void showDic(Selection sel, boolean fullScreen, boolean bSkipDic, Dictionaries.DictInfo dict) {
-		final CoolReader mActivity = rv.getActivity();
 		rv.getActivity().mDictionaries.setAdHocDict(dict);
 		if ((!isMultiSelection(sel))&&(mActivity.ismDictWordCorrrection())) {
 			if (!bSkipDic)
@@ -70,7 +71,6 @@ public class SelectionController {
 	}
 
 	void onSelectionComplete(Selection sel, boolean fullScreen, boolean selMode) {
-		final CoolReader mActivity = rv.getActivity();
 		//mActivity.showToast("startPos: "+sel.startPos+"; endPos: "+sel.endPos+
 		//		"startX: "+sel.startX+"; startY: "+sel.startY+"; chapter: "+sel.chapter);
 		boolean bSkipDic = mActivity.skipFindInDic;
@@ -286,7 +286,6 @@ public class SelectionController {
 	}
 
 	public void copyToClipboard(String text) {
-		final CoolReader mActivity = rv.getActivity();
 		if (text != null && text.length() > 0) {
 			ClipboardManager cm = mActivity.getClipboardmanager();
 			cm.setText(text);
@@ -296,7 +295,6 @@ public class SelectionController {
 	}
 
 	public void copyToClipboardAndToast(String text) {
-		final CoolReader mActivity = rv.getActivity();
 		if (text != null && text.length() > 0) {
 			ClipboardManager cm = mActivity.getClipboardmanager();
 			cm.setText(text);
@@ -306,7 +304,6 @@ public class SelectionController {
 	}
 
 	public void copyToClipboardWithPunctAndToast(String text) {
-		final CoolReader mActivity = rv.getActivity();
 		if (text != null && text.length() > 0) {
 			String text2 = StrUtils.getNonEmptyStr(text, false);
 			int curPage = mActivity.getReaderView().getDoc().getCurPage();
@@ -340,7 +337,6 @@ public class SelectionController {
 	}
 
 	public void toggleSelectionMode() {
-		final CoolReader mActivity = rv.getActivity();
 		rv.selectionModeActive = !rv.selectionModeActive;
 		rv.inspectorModeActive = false;
 		rv.toggleScreenUpdateModeMode(false);

@@ -18,9 +18,11 @@ import org.coolreader.crengine.ReaderCommand;
 public class PageNavigator {
 
 	private final ReaderView rv;
+	private final CoolReader mActivity;
 
 	public PageNavigator(ReaderView rv) {
 		this.rv = rv;
+		this.mActivity = rv.getActivity();
 	}
 
 	public void goToPosition(int position) {
@@ -50,7 +52,6 @@ public class PageNavigator {
 	}
 
 	public void showGoToPageDialog(final String title, final String prompt, final boolean isNumberEdit, final int minValue, final int maxValue, final int lastValue, final GotoPageDialog.GotoPageHandler handler) {
-		final CoolReader mActivity = rv.getActivity();
 		BackgroundThread.instance().executeGUI(() -> {
 			final GotoPageDialog dlg = new GotoPageDialog(mActivity, title, prompt, isNumberEdit, minValue, maxValue, lastValue, handler);
 			dlg.show();
@@ -58,7 +59,6 @@ public class PageNavigator {
 	}
 
 	public void showGoToPageDialog() {
-		final CoolReader mActivity = rv.getActivity();
 		getCurrentPositionProperties((props, positionText) -> {
 			if (props == null)
 				return;

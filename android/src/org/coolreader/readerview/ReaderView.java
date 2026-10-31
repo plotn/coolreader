@@ -612,10 +612,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		selection().copyToClipboardAndToast(text);
 	}
 
-	public void copyToClipboardWithPunctAndToast(String text) {
-		selection().copyToClipboardWithPunctAndToast(text);
-	}
-
 	public void toggleSelectionMode() {
 		selection().toggleSelectionMode();
 	}
