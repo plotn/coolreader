@@ -37,11 +37,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
-import android.os.Environment;
-import android.os.storage.StorageManager;
-import android.os.storage.StorageVolume;
 import android.provider.Settings.Secure;
-import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.Surface;
@@ -50,8 +46,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 
-import androidx.annotation.DrawableRes;
-import androidx.core.app.ActivityCompat;
 import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 
@@ -156,7 +150,6 @@ import java.lang.reflect.Field;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -432,13 +425,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public int mOpenDocumentTreeCommand = ODT_CMD_NO_SPEC;
 	public FileInfo mOpenDocumentTreeArg = null;
 
-	private boolean phoneStateChangeHandlerInstalled = false;
+	boolean phoneStateChangeHandlerInstalled = false;
 	private int initialBatteryState = ReaderView.BATTERY_STATE_NO_BATTERY;
 	private int initialBatteryChargeConn = ReaderView.BATTERY_CHARGER_NO;
 	private int initialBatteryLevel = 0;
 
 	private boolean isFirstStart = true;
-	private int settingsCanBeMigratedLastInd = -1;
+	int settingsCanBeMigratedLastInd = -1;
 	public int settingsMayBeMigratedLastInd = -1;
 	private int reserveSettingsLastInd = -1;
 	private int currentSettingsLastInd = -1;
@@ -452,8 +445,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	String ttsEnginePackage = "";
 	public TTSControlServiceAccessor ttsControlServiceAccessor = null;
 
-	private static final int REQUEST_CODE_STORAGE_PERM = 1;
-	private static final int REQUEST_CODE_READ_PHONE_STATE_PERM = 2;
 	public static final int REQUEST_CODE_OPEN_DOCUMENT_TREE = 11;
 	public static final int REQUEST_CODE_CHOOSE_DIR = 10012;
 
@@ -600,163 +591,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 				}
 			};
 */
-	/**
-	 * @return All available storage volumes (including internal storage, SD-Cards and USB devices)
-	 */
-	@TargetApi(N)
-	public synchronized ArrayList<StorageDirectory> getStorageDirectoriesNew() {
-		// Final set of paths
-		ArrayList<StorageDirectory> volumes = new ArrayList<>();
-		StorageManager sm = getSystemService(StorageManager.class);
-		for (StorageVolume volume : sm.getStorageVolumes()) {
-			if (!volume.getState().equalsIgnoreCase(Environment.MEDIA_MOUNTED)
-					&& !volume.getState().equalsIgnoreCase(Environment.MEDIA_MOUNTED_READ_ONLY)) {
-				continue;
-			}
-			File path = FileUtils.getVolumeDirectory(volume);
-			String name = volume.getDescription(this);
-			if (FileUtils.INTERNAL_SHARED_STORAGE.equalsIgnoreCase(name)) {
-				name = getString(R.string.storage_internal);
-			}
-			int dirType;
-			if (!volume.isRemovable()) {
-				dirType = StorageDirectory.STORAGE_INTERNAL; //R.drawable.ic_phone_android_white_24dp;
-			} else {
-				// HACK: There is no reliable way to distinguish USB and SD external storage
-				// However it is often enough to check for "USB" String
-				if (name.toUpperCase().contains("USB") || path.getPath().toUpperCase().contains("USB")) {
-					dirType = StorageDirectory.STORAGE_USB_CARD; //icon = R.drawable.ic_usb_white_24dp;
-				} else {
-					dirType = StorageDirectory.STORAGE_SD_CARD; //icon = R.drawable.ic_sd_storage_white_24dp;
-				}
-			}
-			volumes.add(new StorageDirectory(path.getPath(), name, dirType));
-		}
-		return volumes;
-	}
-
-	/**
-	 * Returns all available SD-Cards in the system (include emulated)
-	 *
-	 * <p>Warning: Hack! Based on Android source code of version 4.3 (API 18) Because there was no
-	 * standard way to get it before android N
-	 *
-	 * @return All available SD-Cards in the system (include emulated)
-	 */
-	public synchronized ArrayList<StorageDirectory> getStorageDirectoriesLegacy() {
-		List<String> rv = new ArrayList<>();
-		// Primary physical SD-CARD (not emulated)
-		final String rawExternalStorage = System.getenv("EXTERNAL_STORAGE");
-		// All Secondary SD-CARDs (all exclude primary) separated by ":"
-		final String rawSecondaryStoragesStr = System.getenv("SECONDARY_STORAGE");
-		// Primary emulated SD-CARD
-		final String rawEmulatedStorageTarget = System.getenv("EMULATED_STORAGE_TARGET");
-		if (TextUtils.isEmpty(rawEmulatedStorageTarget)) {
-			// Device has physical external storage; use plain paths.
-			if (TextUtils.isEmpty(rawExternalStorage)) {
-				// EXTERNAL_STORAGE undefined; falling back to default.
-				// Check for actual existence of the directory before adding to list
-				if (new File(FileUtils.DEFAULT_FALLBACK_STORAGE_PATH).exists()) {
-					rv.add(FileUtils.DEFAULT_FALLBACK_STORAGE_PATH);
-				} else {
-					// We know nothing else, use Environment's fallback
-					rv.add(Environment.getExternalStorageDirectory().getAbsolutePath());
-				}
-			} else {
-				rv.add(rawExternalStorage);
-			}
-		} else {
-			// Device has emulated storage; external storage paths should have
-			// userId burned into them.
-			final String rawUserId;
-			if (SDK_INT < JELLY_BEAN_MR1) {
-				rawUserId = "";
-			} else {
-				final String path = Environment.getExternalStorageDirectory().getAbsolutePath();
-				final String[] folders = FileUtils.DIR_SEPARATOR.split(path);
-				final String lastFolder = folders[folders.length - 1];
-				boolean isDigit = false;
-				try {
-					Integer.valueOf(lastFolder);
-					isDigit = true;
-				} catch (NumberFormatException ignored) {
-				}
-				rawUserId = isDigit ? lastFolder : "";
-			}
-			// /storage/emulated/0[1,2,...]
-			if (TextUtils.isEmpty(rawUserId)) {
-				rv.add(rawEmulatedStorageTarget);
-			} else {
-				rv.add(rawEmulatedStorageTarget + File.separator + rawUserId);
-			}
-		}
-		// Add all secondary storages
-		if (!TextUtils.isEmpty(rawSecondaryStoragesStr)) {
-			// All Secondary SD-CARDs splited into array
-			final String[] rawSecondaryStorages = rawSecondaryStoragesStr.split(File.pathSeparator);
-			Collections.addAll(rv, rawSecondaryStorages);
-		}
-		if (SDK_INT >= M && checkStoragePermission()) rv.clear();
-		if (SDK_INT >= KITKAT) {
-			String strings[] = FileUtils.getExtSdCardPathsForActivity(this);
-			for (String s : strings) {
-				File f = new File(s);
-				if (!rv.contains(s) && FileUtils.canListFiles(f)) rv.add(s);
-			}
-		}
-		File usb = FileUtils.getUsbDrive();
-		if (usb != null && !rv.contains(usb.getPath())) rv.add(usb.getPath());
-
-		if (SDK_INT >= KITKAT) {
-			if (SingletonUsbOtg.getInstance().isDeviceConnected()) {
-				rv.add(FileInfo.OTG_DIR_PREFIX + "/");
-			}
-		}
-
-		// Assign a label and icon to each directory
-		ArrayList<StorageDirectory> volumes = new ArrayList<>();
-		for (String file : rv) {
-			File f = new File(file);
-			@DrawableRes int icon;
-
-			if ("/storage/emulated/legacy".equals(file)
-					|| "/storage/emulated/0".equals(file)
-					|| "/mnt/sdcard".equals(file)) {
-				icon = StorageDirectory.STORAGE_INTERNAL;
-			} else if ("/storage/sdcard1".equals(file)) {
-				icon = StorageDirectory.STORAGE_SD_CARD;
-			} else if ("/".equals(file)) {
-				icon = StorageDirectory.ROOT;
-			} else {
-				icon = StorageDirectory.NOT_KNOWN;
-			}
-
-			int deviceDescription = FileUtils.getDeviceDescriptionLegacy(f);
-			String name = FileUtils.getNameForDeviceDescription(this, f, deviceDescription);
-
-			volumes.add(new StorageDirectory(file, name, icon));
-		}
-
-		return volumes;
-	}
-
 	/** @return paths to all available volumes in the system (include emulated) */
 	public synchronized ArrayList<StorageDirectory> getStorageDirectories() {
-		ArrayList<StorageDirectory> volumes;
-		if (SDK_INT >= N) {
-			volumes = getStorageDirectoriesNew();
-		} else {
-			volumes = getStorageDirectoriesLegacy();
-		}
-		// I think this is not needed
-//		if (isRootExplorer()) {
-//			volumes.add(
-//					new StorageDirectory(
-//							"/",
-//							getResources().getString(R.string.root_directory),
-//							StorageDirectory.ROOT));
-//		}
-		return volumes;
+		return storageAccess().getStorageDirectories();
 	}
 
 //	private void scanUsbOTGDevices() {
@@ -808,7 +645,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 		// Can request only one set of permissions at a time
 		// Then request all permission at a time.
-		requestStoragePermissions();
+		storageAccess().requestStoragePermissions();
 
 		// apply settings
     	onSettingsChanged(settings(), null);
@@ -1340,7 +1177,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (uri != null) sUri = StrUtils.getNonEmptyStr(uri.toString(),false);
 			if (checkIntentIsYandex(sUri)) return true;
 			if (checkIntentIsDropbox(uri, sUri)) return true;
-			if (uri != null) fileToOpen = filePathFromUri(uri);
+			if (uri != null) fileToOpen = storageAccess().filePathFromUri(uri);
 			if ((sUri.startsWith("http")) && (StrUtils.isEmptyStr(fileToOpen))) {
 				if (!FlavourConstants.PREMIUM_FEATURES) {
 					showToast(R.string.only_in_premium);
@@ -1419,79 +1256,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			log.d("No file to open");
 			return false;
 		}
-	}
-
-	private String filePathFromUri(Uri uri) {
-		if (null == uri)
-			return null;
-		String filePath = null;
-		String scheme = uri.getScheme();
-		String host = uri.getHost();
-		if ("file".equals(scheme)) {
-			filePath = uri.getPath();
-			// patch for opening of books from ReLaunch (under Nook Simple Touch)
-			if (null != filePath) {
-				if (filePath.contains("%2F"))
-					filePath = filePath.replace("%2F", "/");
-			}
-		} else if (("content".equals(scheme))||("coolreader".equals(scheme))||("knownreader".equals(scheme))) {
-			if (uri.getEncodedPath().contains("%00"))
-				filePath = uri.getEncodedPath();
-			else
-				filePath = uri.getPath();
-			if (null != filePath) {
-				// parse uri from system filemanager
-				if (filePath.contains("%00")) {
-					// splitter between archive file name and inner file.
-					filePath = filePath.replace("%00", "@/");
-					filePath = Uri.decode(filePath);
-				}
-				if ("com.android.externalstorage.documents".equals(host)) {
-					// application "Files" by Google, package="com.android.externalstorage.documents"
-					if (filePath.matches("^/document/.*:.*$")) {
-						// decode special uri form: /document/primary:<somebody>
-						//                          /document/XXXX-XXXX:<somebody>
-						String shortcut = filePath.replaceFirst("^/document/(.*):.*$", "$1");
-						String mountRoot = Engine.getMountRootByShortcut(shortcut);
-						if (mountRoot != null) {
-							filePath = filePath.replaceFirst("^/document/.*:(.*)$", mountRoot + "/$1");
-						}
-					}
-				} else if ("com.google.android.apps.nbu.files.provider".equals(host)) {
-					// application "Files" by Google, package="com.google.android.apps.nbu.files"
-					if (filePath.startsWith("/1////")) {
-						// skip "/1///"
-						filePath = filePath.substring(5);
-						filePath = Uri.decode(filePath);
-					} else if (filePath.startsWith("/1/file:///")) {
-						// skip "/1/file://"
-						filePath = filePath.substring(10);
-						filePath = Uri.decode(filePath);
-					}
-				} else {
-					// Try some common conversions...
-					if (filePath.startsWith("/file%3A%2F%2F")) {
-						filePath = filePath.substring(14);
-						filePath = Uri.decode(filePath);
-						if (filePath.contains("%20")) {
-							filePath = filePath.replace("%20", " ");
-						}
-					}
-				}
-			}
-		}
-		if (null != filePath) {
-			File file;
-			int pos = filePath.indexOf("@/");
-			if (pos > 0)
-				file = new File(filePath.substring(0, pos));
-			else
-				file = new File(filePath);
-			if (!file.exists())
-				filePath = null;
-
-		}
-		return filePath;
 	}
 
 	@Override
@@ -1641,7 +1405,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	static final boolean LOAD_LAST_DOCUMENT_ON_START = true;
 
-	private void checkIfWeCanMigrateSettings() {
+	void checkIfWeCanMigrateSettings() {
 		int i=0;
 		// move files to safe place if exists in old
 		String fpath1 = getSettingsFileF(0).getParent() + "/ynd_cloud_settings.json";
@@ -1925,155 +1689,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		log.i("CoolReader.onStop() exiting");
 	}
 
-	public boolean checkStoragePermission() {
-		// Verify that all required contact permissions have been granted.
-		return ActivityCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-				== PackageManager.PERMISSION_GRANTED;
-	}
-
-	private void requestStoragePermissions() {
-		hasStoragePermissions = true;
-		// check or request permission for storage
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			ArrayList<String> needPerms = new ArrayList<>();
-			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-				int readExtStoragePermissionCheck = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE);
-				int writeExtStoragePermissionCheck = checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-				if (PackageManager.PERMISSION_GRANTED != readExtStoragePermissionCheck) {
-					needPerms.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-				} else {
-					log.i("READ_EXTERNAL_STORAGE permission already granted.");
-				}
-				if (PackageManager.PERMISSION_GRANTED != writeExtStoragePermissionCheck) {
-					needPerms.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-				} else {
-					log.i("WRITE_EXTERNAL_STORAGE permission already granted.");
-				}
-				hasStoragePermissions = needPerms.isEmpty();
-			} else {
-				if (!Environment.isExternalStorageManager()) {
-					int manageExtStoragePermissionCheck = checkSelfPermission(Manifest.permission.MANAGE_EXTERNAL_STORAGE);
-					if (PackageManager.PERMISSION_GRANTED != manageExtStoragePermissionCheck) {
-						hasStoragePermissions = false;
-						Uri uri = Uri.parse("package:" + getApplicationContext().getPackageName());
-						Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
-						try {
-							startActivity(intent);
-						} catch (Exception e) {
-							try {
-								Intent intent2 = new Intent();
-								intent2.setAction(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-								startActivity(intent2);
-							} catch (Exception e2) {
-								needPerms.add(Manifest.permission.MANAGE_EXTERNAL_STORAGE);
-							}
-						}
-					} else {
-						log.i("MANAGE_EXTERNAL_STORAGE permission already granted.");
-						hasStoragePermissions = true;
-					}
-				} else {
-					log.i("MANAGE_EXTERNAL_STORAGE permission already granted.");
-					hasStoragePermissions = true;
-				}
-				int queryAllPackages = checkSelfPermission(Manifest.permission.QUERY_ALL_PACKAGES);
-				if (PackageManager.PERMISSION_GRANTED != queryAllPackages) {
-					needPerms.add(Manifest.permission.QUERY_ALL_PACKAGES);
-				} else {
-					log.i("QUERY_ALL_PACKAGES permission already granted.");
-				}
-				hasStoragePermissions = needPerms.isEmpty();
-			}
-			if (!needPerms.isEmpty()) {
-				// TODO: Show an explanation to the user
-				// Show an explanation to the user *asynchronously* -- don't block
-				// this thread waiting for the user's response! After the user
-				// sees the explanation, try again to request the permission.
-				String[] templ = new String[0];
-				log.i("Some permissions DENIED, resting from user these permissions: " + needPerms.toString());
-				// request permission from user
-				requestPermissions(needPerms.toArray(templ), REQUEST_CODE_STORAGE_PERM);
-			} else {
-				checkIfWeCanMigrateSettings();
-				backupSettings();
-			}
-		} else {
-			checkIfWeCanMigrateSettings();
-			backupSettings();
-		}
-	}
-
-	private void requestReadPhoneStatePermissions() {
-		// check or request permission to read phone state
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-			int phoneStatePermissionCheck = checkSelfPermission(Manifest.permission.READ_PHONE_STATE);
-			if (PackageManager.PERMISSION_GRANTED != phoneStatePermissionCheck) {
-				log.i("READ_PHONE_STATE permission DENIED, requesting from user");
-				// TODO: Show an explanation to the user
-				// Show an explanation to the user *asynchronously* -- don't block
-				// this thread waiting for the user's response! After the user
-				// sees the explanation, try again to request the permission.
-				// request permission from user
-				requestPermissions(new String[] { Manifest.permission.READ_PHONE_STATE } , REQUEST_CODE_READ_PHONE_STATE_PERM);
-			} else {
-				log.i("READ_PHONE_STATE permission already granted.");
-			}
-		}
-	}
-
 	public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
 		log.i("CoolReader.onRequestPermissionsResult()");
 		if (notificationPermission.onRequestPermissionsResult(requestCode, grantResults))
 			return;
-		if (REQUEST_CODE_STORAGE_PERM == requestCode) {		// external storage read & write permissions
-			int ext_sd_perm_count = 0;
-			//boolean read_phone_state_granted = false;
-			for (int i = 0; i < permissions.length; i++) {
-				if (grantResults[i] == PackageManager.PERMISSION_GRANTED)
-					log.i("Permission " + permissions[i] + " GRANTED");
-				else
-					log.i("Permission " + permissions[i] + " DENIED");
-				if (permissions[i].compareTo(Manifest.permission.READ_EXTERNAL_STORAGE) == 0 && grantResults[i] == PackageManager.PERMISSION_GRANTED)
-					ext_sd_perm_count++;
-				else if (permissions[i].compareTo(Manifest.permission.WRITE_EXTERNAL_STORAGE) == 0 && grantResults[i] == PackageManager.PERMISSION_GRANTED)
-					ext_sd_perm_count++;
-			}
-			if (2 == ext_sd_perm_count) {
-				log.i("read&write to storage permissions GRANTED, adding sd card mount point...");
-				Services.refreshServices(this);
-				checkIfWeCanMigrateSettings();
-				rebaseSettings();
-				if (settingsCanBeMigratedLastInd>=0) {
-					showNotice(R.string.note1_can_be_migrated,
-							() -> {},
-							() -> {});
-				}
-				waitForCRDBService(() -> {
-					getDBService().setPathCorrector(Engine.getInstance(CoolReader.this).getPathCorrector());
-					getDB().reopenDatabase();
-					Services.getHistory().loadFromDB(getDB(), 200);
-				});
-				mHomeFrame.refreshView();
-			}
-			if (Engine.getExternalSettingsDirName() != null) {
-				setExtDataDirCreateTime(new Date());
-			} else {
-				setExtDataDirCreateTime(null);
-			}
-		} else if (REQUEST_CODE_READ_PHONE_STATE_PERM == requestCode) {
-			if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-				log.i("read phone state permission is GRANTED, registering phone activity handler...");
-				PhoneStateReceiver.setPhoneActivityHandler(() -> {
-					if (mReaderView != null) {
-						mReaderView.pauseTTS();
-						mReaderView.save();
-					}
-				});
-				phoneStateChangeHandlerInstalled = true;
-			} else {
-				log.i("Read phone state permission is DENIED!");
-			}
-		}
+		storageAccess().onRequestPermissionsResult(requestCode, permissions, grantResults);
 	}
 
 	private static Debug.MemoryInfo info = new Debug.MemoryInfo();
@@ -2594,6 +2214,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private DictionaryController dictionaryController;
 	private BookStatusController bookStatusController;
 	private CloudSyncController cloudSync;
+	private StorageAccessController storageAccess;
 	private FrameController frameController;
 	private TtsLauncher ttsLauncher;
 
@@ -2613,6 +2234,12 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		if (cloudSync == null)
 			cloudSync = new CloudSyncController(this);
 		return cloudSync;
+	}
+
+	private StorageAccessController storageAccess() {
+		if (storageAccess == null)
+			storageAccess = new StorageAccessController(this);
+		return storageAccess;
 	}
 	private BookInfoController bookInfoController;
 
@@ -2853,7 +2480,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		if (!readPhoneStateIsAvailable) {
 			// assumed Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
 			if (requestIfDenied)
-				requestReadPhoneStatePermissions();
+				storageAccess().requestReadPhoneStatePermissions();
 		} else {
 			// On Android API less than 23 phone read state permission is granted
 			// after application install (permission requested while application installing).
