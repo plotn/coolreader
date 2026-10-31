@@ -113,6 +113,10 @@ public class BaseActivity extends Activity implements Settings {
 
 	// "Searching in dictionary" plate shown while an online (or slow) dictionary lookup runs
 	private final DictionarySearchIndicator dicSearchIndicator = new DictionarySearchIndicator(this);
+
+	// Android 13+ notification permission, asked deliberately before Read aloud
+	protected final NotificationPermissionHelper notificationPermission =
+			new NotificationPermissionHelper(this);
 	public HashMap<Integer, Integer> themeColors = null;
 
 	public CoolReader asCoolReader() {
@@ -2425,6 +2429,10 @@ public class BaseActivity extends Activity implements Settings {
 		dlg.setMessage(message);
 		dlg.setPositiveButton(R.string.dlg_button_ok, (arg0, arg1) -> {});
 		dlg.show();
+	}
+
+	public void runWithNotificationPermission(Runnable action) {
+		notificationPermission.runWithPermission(action);
 	}
 
 	public void askConfirmation(int questionResourceId, final Runnable action) {

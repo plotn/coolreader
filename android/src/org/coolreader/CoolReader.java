@@ -470,14 +470,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private static final int REQUEST_CODE_STORAGE_PERM = 1;
 	private static final int REQUEST_CODE_READ_PHONE_STATE_PERM = 2;
 	private static final int REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN = 3;
-	private static final int REQUEST_CODE_NOTIFICATION_PERM = 4;
 	public static final int REQUEST_CODE_OPEN_DOCUMENT_TREE = 11;
 	public static final int REQUEST_CODE_CHOOSE_DIR = 10012;
 
-	/** Action to run after the notification permission request completes. */
-	private Runnable pendingNotificationPermAction;
-	/** Prevents asking for the notification permission again after a refusal. */
-	private boolean notificationPermAsked;
 
 	public FolderSelectedCallback dirChosenCallback = null; // for callback
 
@@ -2398,15 +2393,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
 		log.i("CoolReader.onRequestPermissionsResult()");
-		if (REQUEST_CODE_NOTIFICATION_PERM == requestCode) {
-			boolean granted = grantResults.length > 0
-					&& grantResults[0] == PackageManager.PERMISSION_GRANTED;
-			log.i("POST_NOTIFICATIONS permission " + (granted ? "GRANTED" : "DENIED"));
-			Runnable pending = pendingNotificationPermAction;
-			pendingNotificationPermAction = null;
-			if (pending != null)
-				pending.run();
-		}
+		if (notificationPermission.onRequestPermissionsResult(requestCode, grantResults))
+			return;
 		if (REQUEST_CODE_STORAGE_PERM == requestCode) {		// external storage read & write permissions
 			int ext_sd_perm_count = 0;
 			//boolean read_phone_state_granted = false;
@@ -3383,77 +3371,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		// (with our own explanation) instead of letting the system prompt
 		// appear unexpectedly when the first notification channel is created.
 		runWithNotificationPermission(() -> doInitTTS(callback));
-	}
-
-	/**
-	 * Runs action immediately, or explains why notifications are needed and
-	 * asks for the permission first (Android 13+). If the user declines, the
-	 * action is still executed - Read aloud works without the notification,
-	 * it is only less convenient.
-	 */
-	public void runWithNotificationPermission(Runnable action) {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-				|| checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-			action.run();
-			return;
-		}
-		if (notificationPermAsked) {
-			action.run();
-			return;
-		}
-		notificationPermAsked = true;
-		// Apps targeting Android 13+ can request the permission directly.
-		// Older apps (this build targets API 30) cannot: Android shows its own
-		// permission dialog when the app creates its first notification channel
-		// (done by the TTS service), so after our explanation we simply continue.
-		final boolean runtimeRequest =
-				getApplicationInfo().targetSdkVersion >= Build.VERSION_CODES.TIRAMISU;
-		pendingNotificationPermAction = action;
-		askConfirmation(getString(R.string.notifications_permission_title),
-				getString(R.string.notifications_permission_text),
-				() -> {
-					if (runtimeRequest) {
-						requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS },
-								REQUEST_CODE_NOTIFICATION_PERM);
-					} else {
-						// Legacy target SDK: the system permission dialog appears
-						// when the app creates its first notification channel.
-						// Create it now so the dialog is shown while the user has
-						// just read our explanation, not later during playback.
-						ensureTtsNotificationChannel();
-						Runnable pending = pendingNotificationPermAction;
-						pendingNotificationPermAction = null;
-						if (pending != null)
-							pending.run();
-					}
-				},
-				() -> {
-					// user declined notifications - start the TTS session anyway:
-					// playback works without the notification, it is only less handy
-					Runnable pending = pendingNotificationPermAction;
-					pendingNotificationPermAction = null;
-					if (pending != null)
-						pending.run();
-				});
-	}
-
-	private void ensureTtsNotificationChannel() {
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
-			return;
-		try {
-			NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-			if (nm == null)
-				return;
-			NotificationChannel channel = new NotificationChannel(
-					TTSControlService.NOTIFICATION_CHANNEL_ID,
-					getString(R.string.read_aloud),
-					NotificationManager.IMPORTANCE_DEFAULT);
-			channel.setDescription(getString(R.string.read_aloud));
-			channel.setSound(null, null);
-			nm.createNotificationChannel(channel);
-		} catch (Exception e) {
-			log.e("cannot create TTS notification channel", e);
-		}
 	}
 
 	private void doInitTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
