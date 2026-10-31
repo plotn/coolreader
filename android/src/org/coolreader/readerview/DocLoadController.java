@@ -11,6 +11,7 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BookInfo;
 import org.coolreader.crengine.Bookmark;
 import org.coolreader.crengine.ExternalDocCameDialog;
+import org.coolreader.crengine.HelpFileGenerator;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
@@ -21,7 +22,10 @@ import org.coolreader.crengine.SomeButtonsToolbarDlg;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 
 /**
@@ -177,5 +181,239 @@ public class DocLoadController {
 			}, 200);
 		} else postLoadTask(fileInfo, doneHandler, errorHandler);
 		return true;
+	}
+	private File generateManual() {
+		HelpFileGenerator generator = new HelpFileGenerator(mActivity, rv.mEngine, rv.getSettings(), mActivity.getCurrentLanguage());
+		FileInfo downloadDir = Services.getScanner().getDownloadDirectory();
+		File bookDir;
+		if (downloadDir != null)
+			bookDir = new File(Services.getScanner().getDownloadDirectory().getPathName());
+		else {
+			log.e("cannot download directory file name!");
+			bookDir = new File("/tmp/");
+		}
+		int settingsHash = generator.getSettingsHash();
+		String helpFileContentId = mActivity.getCurrentLanguage() + settingsHash + "v" + mActivity.getVersion();
+		String lastHelpFileContentId = mActivity.getLastGeneratedHelpFileSignature();
+		File manual = generator.getHelpFileName(bookDir);
+		if ((!manual.exists()) || (lastHelpFileContentId == null) || (!lastHelpFileContentId.equals(helpFileContentId))) {
+			log.d("Generating help file " + manual.getAbsolutePath());
+			mActivity.setLastGeneratedHelpFileSignature(helpFileContentId);
+			manual = generator.generateHelpFile(bookDir);
+		}
+		return manual;
+	}
+
+	private void postLoadTaskStream(final ByteArrayOutputStream outputStream, final FileInfo fileInfo,
+									final Runnable doneHandler, final Runnable errorHandler) {
+		Bookmark bmk = new Bookmark();
+		bmk.bookFile = "stream";
+		bmk.bookPath = "stream";
+		bmk.bookFileArc = "stream";
+		Gson gson = new GsonBuilder().setPrettyPrinting().create();
+		final String prettyJson = gson.toJson(bmk);
+		mActivity.saveCurPosFile(true, prettyJson);
+		byte[] docBuffer = outputStream.toByteArray();
+		// Don't search in DB this memory stream before opening it
+		BookInfo bookInfo = new BookInfo(fileInfo);
+		log.v("posting LoadDocument task to background thread");
+		BackgroundThread.instance().postBackground(() -> {
+			log.v("posting LoadDocument task to GUI thread");
+			BackgroundThread.instance().postGUI(() -> {
+				log.v("synced posting LoadDocument task to GUI thread");
+				rv.post(new LoadDocumentTask(rv, bookInfo, docBuffer, doneHandler, errorHandler));
+			});
+		});
+	}
+
+	public boolean loadDocumentFromStream(final InputStream inputStream, final FileInfo fileInfo, final Runnable doneHandler, final Runnable errorHandler) {
+		log.v("loadDocumentFromStream(" + fileInfo.getPathName() + ")");
+		// When the document is opened from the stream at this moment,
+		// we do not know the real path to the file, since it will be
+		// changed after the successful opening of the document,
+		// so here we cannot compare the path to the document currently
+		// open with the fileinfo argument.
+
+		// Copy data from input stream to byte array
+		ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+		boolean copyOk = false;
+		try {
+			byte [] buf = new byte [4096];
+			int readBytes;
+			while (true) {
+				readBytes = inputStream.read(buf);
+				if (readBytes > 0)
+					outputStream.write(buf, 0, readBytes);
+				else
+					break;
+			}
+			copyOk = true;
+		} catch (IOException e1) {
+			log.e("I/O error while copying content from input stream to buffer. Interrupted.");
+		} catch (OutOfMemoryError e2) {
+			log.e("Out of memory while copying content from input stream to buffer. Interrupted.");
+		}
+		boolean needAsk = false;
+		Bookmark bmk = mActivity.readCurPosFile(true);
+		if (bmk != null) {
+			if (
+					StrUtils.getNonEmptyStr(bmk.bookFile,true).equals("stream") &&
+							StrUtils.getNonEmptyStr(bmk.bookPath,true).equals("stream") &&
+							StrUtils.getNonEmptyStr(bmk.bookFileArc,true).equals("stream")
+			) {
+				needAsk = true;
+			}
+		}
+		if (copyOk) {
+			if ((needAsk) && (!mActivity.settings().getBool(Settings.PROP_APP_DISABLE_SAFE_MODE, false))) {
+				BackgroundThread.instance().postGUI(() -> {
+					ArrayList<String> sButtons = new ArrayList<String>();
+					sButtons.add("*" + mActivity.getString(R.string.warn_hang) + " (stream)");
+					sButtons.add(mActivity.getString(R.string.str_yes));
+					sButtons.add(mActivity.getString(R.string.safe_mode_clear_cache));
+					sButtons.add(mActivity.getString(R.string.str_no));
+					SomeButtonsToolbarDlg.showDialog(mActivity, mActivity.getReaderView().getSurface(), 10, true,
+							mActivity.getString(R.string.options_app_safe_mode),
+							sButtons, null, (o22, btnPressed) -> {
+								if (
+										(btnPressed.equals(mActivity.getString(R.string.str_yes))) ||
+												(btnPressed.equals("{{timeout}}"))
+								) {
+									postLoadTaskStream(outputStream, fileInfo, doneHandler, errorHandler);
+								} else if (btnPressed.equals(mActivity.getString(R.string.safe_mode_clear_cache))) {
+									File fSett = mActivity.getSettingsFileF(0);
+									File fCR3E = fSett.getParentFile();
+									if (fCR3E != null) {
+										File[] allContents = fCR3E.listFiles();
+										for (File file : allContents) {
+											if ((file.getName().equals("cache")) && (file.isDirectory()))
+												Utils.deleteDirectory(file);
+										}
+									}
+									postLoadTask(fileInfo, doneHandler, errorHandler);
+								} else {
+									mActivity.showRootWindow();
+									if (rv.doc != null) {
+										String sFile = mActivity.getSettingsFileF(0).getParent() + "/cur_pos0.json";
+										File f = new File(sFile);
+										if (f.exists()) f.delete();
+									}
+								}
+							});
+				}, 200);
+			} else postLoadTaskStream(outputStream, fileInfo, doneHandler, errorHandler);
+			return true;
+		}
+		return false;
+	}
+
+	public boolean loadDocument(String fileName, Object fileLink, final Runnable doneHandler, final Runnable errorHandler) {
+		rv.lastSelection = null;
+		rv.hyplinkBookmark = null;
+		rv.lastSavedToGdBookmark = null;
+		rv.skipFallbackWarning = false;
+		BackgroundThread.ensureGUI();
+		rv.save();
+		log.i("loadDocument(" + fileName + ")");
+		if (fileName == null) {
+			log.v("loadDocument() : no filename specified");
+			if (errorHandler != null)
+				errorHandler.run();
+			return false;
+		}
+		if ("@manual".equals(fileName)) {
+			fileName = rv.getManualFileName();
+			log.i("Manual document: " + fileName);
+		}
+		String normalized = rv.mEngine.getPathCorrector().normalizeIfPossible(fileName);
+		if (normalized == null) {
+			log.e("Trying to load book from non-standard path " + fileName);
+			//mActivity.showSToast("Trying to load book from non-standard path " + fileName); // this cause Onyx Darwin 5 to shutdown CR
+			// this cause not to try to load book
+			//hideProgress();
+			//if (errorHandler != null)
+			//	errorHandler.run();
+			//return false;
+		} else if (!normalized.equals(fileName)) {
+			log.w("Filename normalized to " + normalized);
+			fileName = normalized;
+		}
+		if (fileName.equals(rv.getManualFileName())) {
+			// ensure manual file is up to date
+			if (generateManual() == null) {
+				log.v("loadDocument() : no filename specified");
+				if (errorHandler != null)
+					errorHandler.run();
+				return false;
+			}
+		}
+		BookInfo book = Services.getHistory().getBookInfo(fileName);
+		if (book != null)
+			log.v("loadDocument() : found book in history : " + book);
+		FileInfo fi;
+		if (book == null) {
+			log.v("loadDocument() : book not found in history, looking for location directory");
+			FileInfo dir = Services.getScanner().findParent(new FileInfo(fileName), Services.getScanner().getRoot());
+			if (dir != null) log.v("loadDocument() : parent dir is: "+dir.pathname);
+			if (dir == null) log.v("loadDocument() : parent dir is NULL");
+			if (dir != null) {
+				log.v("loadDocument() : document location found : " + dir);
+				fi = dir.findItemByPathName(fileName);
+				log.v("loadDocument() : item inside location : " + fi);
+			} else {
+				/*File tfile = new File(fileName);
+				if (tfile.exists())
+				*/
+				log.v("loadDocument() : dir == null, BUT : " + fileName);
+				fi = new FileInfo(fileName);
+			}
+			if (fi == null) {
+				log.v("loadDocument() : no file item " + fileName + " found inside " + dir);
+				if (errorHandler != null) errorHandler.run();
+				return false;
+			}
+			if (fi.isDirectory) {
+				log.v("loadDocument() : is a directory, opening browser");
+				mActivity.showBrowser(fi, "");
+				return true;
+			}
+		} else {
+			fi = book.getFileInfo();
+			log.v("loadDocument() : item from history : " + fi);
+		}
+		// We'll save the "content" link
+		if (fileLink != null) {
+			if (fileLink instanceof String)
+				if (!StrUtils.isEmptyStr((String) fileLink)) {
+					fi.opdsLink = (String) fileLink;
+					mActivity.getDB().saveBookInfo(new BookInfo(fi));
+					mActivity.getDB().flush();
+				}
+			if (fileLink instanceof DocumentFile) {
+				fi.opdsLink = ((DocumentFile) fileLink).getUri().toString();
+				fi.documentFile = (DocumentFile) fileLink;
+				mActivity.getDB().saveBookInfo(new BookInfo(fi));
+				mActivity.getDB().flush();
+			}
+		}
+		return loadDocument(fi, doneHandler, errorHandler);
+	}
+
+	public boolean loadDocumentFromStream(InputStream inputStream, String contentPath, final Runnable doneHandler, final Runnable errorHandler) {
+		rv.lastSelection = null;
+		rv.hyplinkBookmark = null;
+		rv.lastSavedToGdBookmark = null;
+		rv.skipFallbackWarning = false;
+		BackgroundThread.ensureGUI();
+		rv.save();
+		log.i("loadDocument(" + contentPath + ")");
+		if (contentPath == null || inputStream == null) {
+			log.v("loadDocument() : no filename or stream specified");
+			if (errorHandler != null)
+				errorHandler.run();
+			return false;
+		}
+		FileInfo fi = new FileInfo(contentPath);
+		return loadDocumentFromStream(inputStream, fi, doneHandler, errorHandler);
 	}
 }
