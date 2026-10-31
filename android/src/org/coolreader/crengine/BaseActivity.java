@@ -365,7 +365,7 @@ public class BaseActivity extends Activity implements Settings {
 		log.i("CoolReader.onResume()");
 		mPaused = false;
 		mIsStarted = true;
-		backlightControl.onUserActivity();
+		backlight.onUserActivity();
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.GINGERBREAD) {
 			Display display = ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
 			if (null != display) {
@@ -1274,34 +1274,19 @@ public class BaseActivity extends Activity implements Settings {
     boolean setWarmLight = false;
 
     public int getMaxScreenBrightnessValue() {
-		int maxVal = DeviceInfo.MAX_SCREEN_BRIGHTNESS_VALUE;
-		if (settings() != null)
-			if (!settings().getBool("PROP_APP_USE_EINK_FRONTLIGHT", false))
-				maxVal = DeviceInfo.MAX_SCREEN_BRIGHTNESS_VALUE_100;
-		return maxVal;
+		return backlight.getMaxScreenBrightnessValue();
 	}
 
 	public int getMaxScreenBrightnessValue100() {
-		int maxVal = DeviceInfo.MAX_SCREEN_BRIGHTNESS_VALUE_100;
-		return maxVal;
+		return backlight.getMaxScreenBrightnessValue100();
 	}
 
 	public int getScreenBacklightLevel() {
-		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-			return screenBacklightBrightness;
-		else if (DeviceInfo.EINK_HAVE_FRONTLIGHT) {
-			// on E-INK devices fetch the system backlight level
-			return mEinkScreen.getFrontLightValue(this);
-		}
-		return 0;
+		return backlight.getScreenBacklightLevel();
 	}
 
 	public int getWarmBacklightLevel() {
-		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-			return screenWarmBacklightBrightness;
-		else if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT)
-			return mEinkScreen.getWarmLightValue(this);
-		return 0;
+		return backlight.getWarmBacklightLevel();
 	}
 
 //  old KR's implementation - replace with CR's
@@ -1330,36 +1315,13 @@ public class BaseActivity extends Activity implements Settings {
 //    }
 
 	public void setScreenBacklightLevel(int value) {
-    	//log.i("setScreenBacklightLevel called, value = " + value);
-		if (value < -1)
-			value = -1;
-		else if (value > DeviceInfo.MAX_SCREEN_BRIGHTNESS_VALUE)
-			value = -1;
-		//log.i("setScreenBacklightLevel, updated value = " + value);
-		screenBacklightBrightness = value;
-		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-			onUserActivity();
-		else if (null != mEinkScreen)
-			mEinkScreen.setFrontLightValue(this, value);
+		backlight.setScreenBacklightLevel(value);
 	}
 
 	public void setScreenWarmBacklightLevel(int value) {
-		//log.i("setScreenWarmBacklightLevel called, value = " + value);
-		if (value < -1)
-			value = -1;
-		else if (value > DeviceInfo.MAX_SCREEN_BRIGHTNESS_WARM_VALUE)
-			value = -1;
-		//log.i("setScreenWarmBacklightLevel, updated value = " + value);
-		if (null != mEinkScreen) {
-			if (mEinkScreen.setWarmLightValue(this, value))
-				screenWarmBacklightBrightness = value;
-		}
+		backlight.setScreenWarmBacklightLevel(value);
 	}
     
-    private int screenBacklightBrightness = -1; // use default
-	private int screenWarmBacklightBrightness = -1; // use default
-	//private boolean brightnessHackError = false;
-    private boolean brightnessHackError = DeviceInfo.SAMSUNG_BUTTONS_HIGHLIGHT_PATCH;
 
     private void turnOffKeyBacklight() {
     	if (!isStarted())
@@ -1406,29 +1368,7 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	private void updateBacklightBrightness(float b) {
-		//log.i("updateBacklightBrightness called, b = " + b);
-		Window wnd = getWindow();
-		if (wnd != null) {
-			LayoutParams attrs = wnd.getAttributes();
-			boolean changed = false;
-			if (b < 0 && b > -0.99999f) {
-				//log.d("dimming screen by " + (int)((1 + b)*100) + "%");
-				b = -b * attrs.screenBrightness;
-				if (b < 0.15)
-					return;
-			}
-			float delta = attrs.screenBrightness - b;
-			if (delta < 0)
-				delta = -delta;
-			if (delta > 0.01) {
-				attrs.screenBrightness = b;
-				changed = true;
-			}
-			if (changed) {
-				log.d("Window attribute changed: " + attrs);
-				wnd.setAttributes(attrs);
-			}
-		}
+		// moved to BacklightController
 	}
 	//KR's old implementation
 //	private void updateBacklightBrightness(float b, boolean warm) {
@@ -1472,40 +1412,7 @@ public class BaseActivity extends Activity implements Settings {
 //		}
 //    }
 
-    private void updateButtonsBrightness(float buttonBrightness) {
-		Window wnd = getWindow();
-        if (wnd != null) {
-	    	LayoutParams attrs =  wnd.getAttributes();
-	    	boolean changed = false;
-	    	// hack to set buttonBrightness field
-	    	//float buttonBrightness = keyBacklightOff ? 0.0f : -1.0f;
-	    	if (!brightnessHackError)
-	    	try {
-	        	Field bb = attrs.getClass().getField("buttonBrightness");
-	        	if (bb != null) {
-	        		Float oldValue = (Float)bb.get(attrs);
-	        		if (oldValue == null || oldValue.floatValue() != buttonBrightness) {
-	        			bb.set(attrs, buttonBrightness);
-		        		changed = true;
-	        		}
-	        	}
-	    	} catch ( Exception e ) {
-	    		log.e("WindowManager.LayoutParams.buttonBrightness field is not found, cannot turn buttons backlight off");
-	    		brightnessHackError = true;
-	    	}
-	    	//attrs.buttonBrightness = 0;
-	    	if (changed) {
-	    		log.d("Window attribute changed: " + attrs);
-	    		wnd.setAttributes(attrs);
-	    	}
-	    	if (keyBacklightOff)
-	    		turnOffKeyBacklight();
-	    	else
-				turnOnKeyBacklight();
-        }
-    }
-
-    private final static int MIN_BACKLIGHT_LEVEL_PERCENT = DeviceInfo.MIN_SCREEN_BRIGHTNESS_VALUE;
+    
 
 	protected void setDimmingAlpha(int alpha) {
     	// override it
@@ -1516,49 +1423,8 @@ public class BaseActivity extends Activity implements Settings {
     	return true;
     }
 
-    private final static int MIN_BRIGHTNESS_IN_BROWSER = 12;
-
 	public void onUserActivity() {
-		if (backlightControl != null)
-			backlightControl.onUserActivity();
-		// Hack
-		//if ( backlightControl.isHeld() )
-		BackgroundThread.instance().executeGUI(() -> {
-			try {
-				float b;
-				int dimmingAlpha = 255;
-				// screenBacklightBrightness is 0..100
-				if (screenBacklightBrightness >= 0) {
-					int percent = screenBacklightBrightness;
-					if (!allowLowBrightness() && percent < MIN_BRIGHTNESS_IN_BROWSER)
-						percent = MIN_BRIGHTNESS_IN_BROWSER;
-					float minb = MIN_BACKLIGHT_LEVEL_PERCENT / 100.0f;
-					if (percent >= 10) {
-						// real brightness control, no colors dimming
-						b = (percent - 10) / (100.0f - 10.0f); // 0..1
-						b = minb + b * (1 - minb); // minb..1
-						if (b < minb) // BRIGHTNESS_OVERRIDE_OFF
-							b = minb;
-						else if (b > 1.0f)
-							b = 1.0f; //BRIGHTNESS_OVERRIDE_FULL
-					} else {
-						// minimal brightness with colors dimming
-						b = minb;
-						dimmingAlpha = 255 - (11 - percent) * 180 / 10;
-					}
-				} else {
-					// system
-					b = -1.0f; //BRIGHTNESS_OVERRIDE_NONE
-				}
-				if (!DeviceInfo.isEinkScreen(getScreenForceEink()))
-					setDimmingAlpha(dimmingAlpha);
-				//log.v("Brightness: " + b + ", dim: " + dimmingAlpha);
-				updateBacklightBrightness(b);
-				updateButtonsBrightness(keyBacklightOff ? 0.0f : -1.0f);
-			} catch (Exception e) {
-				// ignore
-			}
-		});
+		backlight.onUserActivity();
 	}
 
 	//old KR's - revert to CR implementation
@@ -1611,53 +1477,62 @@ public class BaseActivity extends Activity implements Settings {
 
     
 	public boolean isWakeLockEnabled() {
-		return screenBacklightDuration > 0;
+		return backlight.isWakeLockEnabled();
 	}
 
 	/**
 	 * @param backlightDurationMinutes 0 = system default, 1 == 3 minutes, 2..5 == 2..5 minutes
 	 */
 	public void setScreenBacklightDuration(int backlightDurationMinutes) {
-		if (backlightDurationMinutes == 1)
-			backlightDurationMinutes = 3;
-		if (screenBacklightDuration != backlightDurationMinutes * 60 * 1000) {
-			screenBacklightDuration = backlightDurationMinutes * 60 * 1000;
-			if (screenBacklightDuration == 0)
-				backlightControl.release();
-			else
-				backlightControl.onUserActivity();
-		}
+		backlight.setScreenBacklightDuration(backlightDurationMinutes);
 	}
 	
-	public static final int DEF_SCREEN_BACKLIGHT_TIMER_INTERVAL = 3 * 60 * 1000;
-	private int screenBacklightDuration = DEF_SCREEN_BACKLIGHT_TIMER_INTERVAL;
 
 	public void releaseBacklightControl() {
-		backlightControl.release();
+		backlight.release();
 	}
 
-	ScreenBacklightControl backlightControl = new ScreenBacklightControl(
-			new ScreenBacklightControl.Host() {
-				public Context getContext() {
-					return BaseActivity.this;
-				}
+	BacklightController backlight = new BacklightController(new BacklightController.Host() {
+		public Context getContext() {
+			return BaseActivity.this;
+		}
 
-				public boolean isWakeLockEnabled() {
-					return BaseActivity.this.isWakeLockEnabled();
-				}
+		public Properties settings() {
+			return BaseActivity.this.settings();
+		}
 
-				public boolean isStarted() {
-					return BaseActivity.this.isStarted();
-				}
+		public boolean isStarted() {
+			return BaseActivity.this.isStarted();
+		}
 
-				public int getScreenBacklightDuration() {
-					return screenBacklightDuration;
-				}
+		public boolean isEinkScreen() {
+			return DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+		}
 
-				public void dimBacklight(float factor) {
-					updateBacklightBrightness(factor);
-				}
-			});
+		public boolean allowLowBrightness() {
+			return BaseActivity.this.allowLowBrightness();
+		}
+
+		public void setDimmingAlpha(int alpha) {
+			BaseActivity.this.setDimmingAlpha(alpha);
+		}
+
+		public EinkScreen getEinkScreen() {
+			return mEinkScreen;
+		}
+
+		public boolean isKeyBacklightOff() {
+			return keyBacklightOff;
+		}
+
+		public void turnOffKeyBacklight() {
+			BaseActivity.this.turnOffKeyBacklight();
+		}
+
+		public void turnOnKeyBacklight() {
+			BaseActivity.this.turnOnKeyBacklight();
+		}
+	});
 
 
 
