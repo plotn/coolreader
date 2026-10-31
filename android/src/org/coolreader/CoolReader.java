@@ -1152,6 +1152,25 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	protected void onStart() {
 		log.i("KnownReader.onStart() version=" + getVersion() + ", fileToLoadOnStart=" + fileToLoadOnStart);
 		super.onStart();
+		checkDatabaseHealthOnStart();
+		initHomeFrameIfNeeded();
+		initUserDictionaryIfNeeded();
+
+		if (isBookOpened()) {
+			showOpenedBook();
+			return;
+		}
+
+		if (!isFirstStart)
+			return;
+		isFirstStart = false;
+
+		handleFirstStartOnStart();
+
+		log.i("CoolReader.onStart() exiting");
+	}
+
+	private void checkDatabaseHealthOnStart() {
 		waitForCRDBService(() -> {
 			BaseDB db = null;
 			BaseDB cdb = null;
@@ -1212,7 +1231,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 				}
 			}
 		});
+	}
 
+	private void initHomeFrameIfNeeded() {
 		if (mHomeFrame == null) {
 			waitForCRDBService(() -> {
 				Services.getHistory().loadFromDB(getDB(), 200);
@@ -1241,20 +1262,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 				optionsDialog = new OptionsDialog(this);
 			});
 		}
+	}
 
+	private void initUserDictionaryIfNeeded() {
 		if (mUserDic == null) {
 			waitForCRDBService(() -> getDB().loadUserDic(list -> mUserDic = list));
 		}
+	}
 
-		if (isBookOpened()) {
-			showOpenedBook();
-			return;
-		}
-
-		if (!isFirstStart)
-			return;
-		isFirstStart = false;
-
+	private void handleFirstStartOnStart() {
 		if (justCreated) {
 			justCreated = false;
 			if (!processIntent(getIntent())) {
@@ -1268,8 +1284,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			setExtDataDirCreateTime(null);
 		}
 		stopped = false;
-
-		log.i("CoolReader.onStart() exiting");
 	}
 
 
