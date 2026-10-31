@@ -1053,6 +1053,19 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		else
 			log.i("CoolReader.onResume(), mFileToOpenFromExt=" + mFileToOpenFromExt);
 		super.onResume();
+		restoreSensorsAndScreenModeOnResume();
+
+		if (mReaderView != null)
+			mReaderView.onAppResume();
+
+		registerResumeReceivers();
+		updateSonyReadingTimeOnResume();
+		cloudSync().syncFromOnResume();
+		activityIsRunning = true;
+		restoreCloudPositionOnResume();
+	}
+
+	private void restoreSensorsAndScreenModeOnResume() {
 		mSensorManager.registerListener(deviceOrientation.getEventListener(), accelerometer, SensorManager.SENSOR_DELAY_UI);
 		mSensorManager.registerListener(deviceOrientation.getEventListener(), magnetometer, SensorManager.SENSOR_DELAY_UI);
 
@@ -1076,11 +1089,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
             mSensorManager.registerListener(this,s, SensorManager.SENSOR_DELAY_NORMAL);
         }
 
-		//Properties props = SettingsManager.instance(this).get();
-		
-		if (mReaderView != null)
-			mReaderView.onAppResume();
+	}
 
+	private void registerResumeReceivers() {
 		// ACTION_BATTERY_CHANGED: This is a sticky broadcast containing the charging state, level, and other information about the battery.
 		Intent intent = registerReceiver(batteryChangeReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
 		if (null != intent) {
@@ -1090,6 +1101,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		// ACTION_TIME_TICK: The current time has changed. Sent every minute.
 		registerReceiver(timeTickReceiver, new IntentFilter(Intent.ACTION_TIME_TICK));
 
+	}
+
+	private void updateSonyReadingTimeOnResume() {
 		if (DeviceInfo.isEinkScreen(getScreenForceEink())) {
             if (DeviceInfo.EINK_SONY) {
                 SharedPreferences pref = getSharedPreferences(PREF_FILE, 0);
@@ -1104,9 +1118,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
                 }
             }
 		}
-		cloudSync().syncFromOnResume();
-		activityIsRunning = true;
+	}
 
+	private void restoreCloudPositionOnResume() {
 		if (getReaderView() != null) {
 			if (getReaderView().ttsToolbar != null)
 				getReaderView().ttsToolbar.repaintButtons();
