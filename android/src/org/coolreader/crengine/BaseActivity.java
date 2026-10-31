@@ -15,6 +15,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
@@ -38,7 +39,10 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -104,6 +108,12 @@ public class BaseActivity extends Activity implements Settings {
 	public int iCutoutMode = 0; // for cutout screens
 
 	public boolean isEInk = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+
+	// "Searching in dictionary" plate shown while an online (or slow) dictionary lookup runs
+	private View dicSearchIndicator;
+	private final Handler dicSearchHandler = new Handler(Looper.getMainLooper());
+	private Runnable dicSearchShowTask;
+	private Runnable dicSearchHideTask;
 	public HashMap<Integer, Integer> themeColors = null;
 
 	public CoolReader asCoolReader() {
@@ -1937,7 +1947,87 @@ public class BaseActivity extends Activity implements Settings {
 				ms, ts, msDist, tsDist, msBefore, bSameStation, bSameStop);
 	}
 
+	/**
+	 * Shows a small "searching in dictionary" plate at the bottom of the screen.
+	 * Skipped on e-ink screens to avoid extra refreshes. The plate appears only
+	 * if the lookup takes longer than a moment, so fast dictionaries do not
+	 * make it flicker, and it is hidden when the result (or an error) arrives.
+	 */
+	public void showDicSearchIndicator() {
+		if (isEInk)
+			return;
+		cancelDicSearchIndicatorTasks();
+		dicSearchShowTask = () -> {
+			dicSearchShowTask = null;
+			addDicSearchIndicatorView();
+		};
+		dicSearchHandler.postDelayed(dicSearchShowTask, 400);
+		// safety timeout, so the plate never stays on screen forever
+		dicSearchHideTask = () -> {
+			dicSearchHideTask = null;
+			hideDicSearchIndicator();
+		};
+		dicSearchHandler.postDelayed(dicSearchHideTask, 60000);
+	}
+
+	public void hideDicSearchIndicator() {
+		cancelDicSearchIndicatorTasks();
+		if (dicSearchIndicator != null) {
+			try {
+				ViewGroup parent = (ViewGroup) dicSearchIndicator.getParent();
+				if (parent != null)
+					parent.removeView(dicSearchIndicator);
+			} catch (Exception e) {
+				log.e("hideDicSearchIndicator", e);
+			}
+			dicSearchIndicator = null;
+		}
+	}
+
+	private void cancelDicSearchIndicatorTasks() {
+		if (dicSearchShowTask != null) {
+			dicSearchHandler.removeCallbacks(dicSearchShowTask);
+			dicSearchShowTask = null;
+		}
+		if (dicSearchHideTask != null) {
+			dicSearchHandler.removeCallbacks(dicSearchHideTask);
+			dicSearchHideTask = null;
+		}
+	}
+
+	private void addDicSearchIndicatorView() {
+		if (dicSearchIndicator != null || isFinishing() || isDestroyed())
+			return;
+		try {
+			ViewGroup root = findViewById(android.R.id.content);
+			if (root == null)
+				return;
+			float density = getResources().getDisplayMetrics().density;
+			TextView tv = new TextView(this);
+			tv.setText(R.string.dic_search_in_progress);
+			tv.setTextSize(14);
+			HashMap<Integer, Integer> colors = Utils.getThemeColors((CoolReader) this, isEInk);
+			GradientDrawable bg = new GradientDrawable();
+			bg.setColor(colors.get(R.attr.colorThemeGray2Contrast));
+			bg.setCornerRadius(12 * density);
+			tv.setBackground(bg);
+			tv.setTextColor(getTextColor(colors.get(R.attr.colorIcon)));
+			int padH = (int) (16 * density);
+			int padV = (int) (8 * density);
+			tv.setPadding(padH, padV, padH, padV);
+			FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+					FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+			lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+			lp.bottomMargin = (int) (32 * density);
+			root.addView(tv, lp);
+			dicSearchIndicator = tv;
+		} catch (Exception e) {
+			log.e("addDicSearchIndicatorView", e);
+		}
+	}
+
 	public void showDicToast(String s, String msg, int dicT, String dicName, Dictionaries.DictInfo curDict, boolean fullScreen) {
+		hideDicSearchIndicator();
 		boolean bShown = false;
 		if (this.asCoolReader().getReaderView() != null) {
 			if (this.asCoolReader().getReaderView().getSurface() != null) {
@@ -1957,6 +2047,7 @@ public class BaseActivity extends Activity implements Settings {
 
 	public void showDicToastExt(String s, String msg, int dicT, String dicName, Dictionaries.DictInfo curDict,
 								Object dicStructObject, boolean fullScreen) {
+		hideDicSearchIndicator();
 		boolean bShown = false;
 		if (this.asCoolReader().getReaderView() != null)
 			if (this.asCoolReader().getReaderView().getSurface() != null) {

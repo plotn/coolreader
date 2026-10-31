@@ -3098,6 +3098,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (end > start) {
     			final String pattern = s.substring(start,end+1);
 
+				// a plate at the bottom of the screen, so the user sees that the
+				// lookup is in progress (online and slow dictionaries)
+				showDicSearchIndicator();
 				BackgroundThread.instance().postBackground(() ->
 						BackgroundThread.instance().postGUI(() ->
 								findInDictionaryInternal(pattern, fullScreen, view, dcb), 100));
@@ -3107,13 +3110,27 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private void findInDictionaryInternal(String s, boolean fullScreen,  View view, DictionaryCallback dcb) {
 		log.d("lookup in dictionary: " + s);
+		// hide the "searching" plate as soon as the result is delivered
+		final DictionaryCallback callback = dcb == null ? null : new DictionaryCallback() {
+			public boolean showDicToast() { return dcb.showDicToast(); }
+			public boolean saveToHist() { return dcb.saveToHist(); }
+			public void done(String result, String dslStruct) {
+				hideDicSearchIndicator();
+				dcb.done(result, dslStruct);
+			}
+			public void fail(Exception e, String msg) {
+				hideDicSearchIndicator();
+				dcb.fail(e, msg);
+			}
+		};
 		try {
-			mDictionaries.findInDictionary(s, fullScreen, view, false, dcb);
+			mDictionaries.findInDictionary(s, fullScreen, view, false, callback);
 		} catch (DictionaryException e) {
 			if (e.getMessage().contains("is not installed")) {
 				optionsFilter = "";
 				showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_DICTIONARY_TITLE);
 			}
+			hideDicSearchIndicator();
 			showToast(e.getMessage());
 		}
 	}

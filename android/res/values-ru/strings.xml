@@ -1564,6 +1564,7 @@
     <string name="bookmarks_keepalive_half_a_year">полгода</string>
     <string name="bookmarks_keepalive_1year">1 год</string>
     <string name="read_aloud">Read aloud</string>
+    <string name="dic_search_in_progress">Поиск в словаре…</string>
     <string name="ynd_cloud_settings">Настройки Yandex.Cloud</string>
     <string name="ynd_oauth">Yandex.Cloud OAuth токен</string>
     <string name="ynd_folder_id">Yandex.Cloud ид папки</string>
