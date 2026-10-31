@@ -431,14 +431,14 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public ViewGroup mPreviousFrame;
 
 	final SyncOptions mGoogleDriveSyncOpts = new SyncOptions();
-	private boolean mSyncGoogleDriveEnabledPrev = false;
-	private int mSyncGoogleDriveErrorsCount = 0;
+	boolean mSyncGoogleDriveEnabledPrev = false;
+	int mSyncGoogleDriveErrorsCount = 0;
 	Synchronizer mGoogleDriveSync = null;
 	OnSyncStatusListener mGoogleDriveSyncStatusListener = null;
 	private Timer mGoogleDriveAutoSaveTimer = null;
 	SyncServiceAccessor syncServiceAccessor = null;
 	// can be add more synchronizers
-	private boolean mSuppressSettingsCopyToCloud;
+	boolean mSuppressSettingsCopyToCloud;
 
 	public boolean mAppUseEinkFrontlight = false;
 
@@ -472,7 +472,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private static final int REQUEST_CODE_STORAGE_PERM = 1;
 	private static final int REQUEST_CODE_READ_PHONE_STATE_PERM = 2;
-	private static final int REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN = 3;
+	static final int REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN = 3;
 	public static final int REQUEST_CODE_OPEN_DOCUMENT_TREE = 11;
 	public static final int REQUEST_CODE_CHOOSE_DIR = 10012;
 
