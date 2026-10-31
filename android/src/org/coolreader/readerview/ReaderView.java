@@ -4179,7 +4179,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return !einkModeClients.isEmpty();
 	}
 
-	private void showProgress(int position, int titleResource) {
+	void showProgress(int position, int titleResource) {
 		int pos = position / 100;
 		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
 			showCenterPopup(pos + "% " + mActivity.getString(titleResource), -1, false);
@@ -4903,7 +4903,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return addV;
 	}
 
-	private String getCSSForFormat( DocumentFormat fileFormat )
+	String getCSSForFormat( DocumentFormat fileFormat )
 	{
 		if (fileFormat == null)
 			fileFormat = DocumentFormat.FB2;
@@ -4937,160 +4937,44 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public boolean docIsLoading = false;
 
 	/// true while a document is being loaded/formatted (intermediate frames are pointless)
+	void onLoadFileEndResize() {
+		log.d("readerCallback.OnLoadFileEnd");
+		docIsLoading = false;
+		if (internalDX == 0 && internalDY == 0) {
+			internalDX = requestedWidth;
+			internalDY = requestedHeight;
+			log.d("RESIZE (5): OnLoadFileEnd: resizeInternal(" + internalDX + "," + internalDY + ")");
+			doc.resize(ReaderView.this, internalDX, internalDY);
+			if ((internalDX == 100) && (internalDY == 100))
+				BackgroundThread.instance().postGUI(() -> {
+					if (DocView.wasIdleUpdate)
+						if (ReaderView.this.surface != null)
+							if (
+								(ReaderView.this.surface.getWidth() != 100) ||
+								(ReaderView.this.surface.getHeight() != 100)
+							) {
+								if (internalDX == 100)
+									internalDX = ReaderView.this.surface.getWidth();
+								if (internalDY == 100)
+									internalDY = ReaderView.this.surface.getHeight();
+								doc.resize(ReaderView.this,
+										ReaderView.this.surface.getWidth(),
+										ReaderView.this.surface.getHeight());
+								log.d("RESIZE (11): additionally resized (" +
+										ReaderView.this.internalDX + "," + ReaderView.this.internalDY + ")");
+							}
+				}, 1000);
+		}
+	}
+
 	public boolean isDocumentLoading() {
 		return docIsLoading || nowFormatting;
 	}
 
-	boolean enable_progress_callback = true;
-	ReaderCallback readerCallback = new ReaderCallback() {
-
-		public boolean OnExportProgress(int percent) {
-			log.d("readerCallback.OnExportProgress " + percent);
-			return true;
-		}
-
-		public void OnExternalLink(String url, String nodeXPath) {
-		}
-
-		public void OnFormatEnd() {
-			log.d("readerCallback.OnFormatEnd");
-			//mEngine.hideProgress();
-			//arrAllPages = null;
-			hideProgress();
-			nowFormatting = false;
-			drawPage();
-			scheduleSwapTask();
-		}
-
-		public boolean OnFormatProgress(final int percent) {
-			if (enable_progress_callback) {
-				log.d("readerCallback.OnFormatProgress " + percent);
-				showProgress( percent*4/10 + 5000, R.string.progress_formatting);
-			}
-//			executeSync( new Callable<Object>() {
-//				public Object call() {
-//					BackgroundThread.ensureGUI();
-//			    	log.d("readerCallback.OnFormatProgress " + percent);
-//			    	showProgress( percent*4/10 + 5000, R.string.progress_formatting);
-//			    	return null;
-//				}
-//			});
-			return true;
-		}
-
-		public void OnFormatStart() {
-			log.d("readerCallback.OnFormatStart");
-			nowFormatting = true;
-			//arrAllPages = null;
-		}
-
-		public void OnLoadFileEnd() {
-			log.d("readerCallback.OnLoadFileEnd");
-			docIsLoading = false;
-			if (internalDX == 0 && internalDY == 0) {
-				internalDX = requestedWidth;
-				internalDY = requestedHeight;
-				log.d("RESIZE (5): OnLoadFileEnd: resizeInternal(" + internalDX + "," + internalDY + ")");
-				doc.resize(ReaderView.this, internalDX, internalDY);
-				if ((internalDX == 100) && (internalDY == 100))
-					BackgroundThread.instance().postGUI(() -> {
-						if (DocView.wasIdleUpdate)
-							if (ReaderView.this.surface != null)
-								if (
-									(ReaderView.this.surface.getWidth() != 100) ||
-					 			    (ReaderView.this.surface.getHeight() != 100)
-								) {
-									if (internalDX == 100)
-										internalDX = ReaderView.this.surface.getWidth();
-									if (internalDY == 100)
-										internalDY = ReaderView.this.surface.getHeight();
-									doc.resize(ReaderView.this,
-											ReaderView.this.surface.getWidth(),
-											ReaderView.this.surface.getHeight());
-									log.d("RESIZE (11): additionally resized (" +
-											ReaderView.this.internalDX + "," + ReaderView.this.internalDY + ")");
-								}
-					}, 1000);
-			}
-		}
-
-		public void OnLoadFileError(String message) {
-			log.d("readerCallback.OnLoadFileError(" + message + ")");
-			docIsLoading = false;
-			//arrAllPages = null;
-		}
-
-		public void OnLoadFileFirstPagesReady() {
-			log.d("readerCallback.OnLoadFileFirstPagesReady");
-		}
-
-		public String OnLoadFileFormatDetected(final DocumentFormat fileFormat) {
-			log.i("readerCallback.OnLoadFileFormatDetected " + fileFormat);
-			if (fileFormat != null) {
-				return getCSSForFormat(fileFormat);
-			}
-			return null;
-//
-//			String res = executeSync( new Callable<String>() {
-//				public String call() {
-//					BackgroundThread.ensureGUI();
-//					log.i("readerCallback.OnLoadFileFormatDetected " + fileFormat);
-//					if (fileFormat != null) {
-//						String s = getCSSForFormat(fileFormat);
-//						log.i("setting .css for file format " + fileFormat + " from resource " + fileFormat.getCssName());
-//						return s;
-//					}
-//			    	return null;
-//				}
-//			});
-////			int internalStyles = mBookInfo.getFileInfo().getFlag(FileInfo.DONT_USE_DOCUMENT_STYLES_FLAG) ? 0 : 1;
-////			int txtReflow = mBookInfo.getFileInfo().getFlag(FileInfo.DONT_REFLOW_TXT_FILES_FLAG) ? 0 : 2;
-////			log.d("internalStyles: " + internalStyles);
-////			doc.doCommand(ReaderCommand.DCMD_SET_INTERNAL_STYLES.nativeId, internalStyles | txtReflow);
-//			return res;
-		}
-		public boolean OnLoadFileProgress(final int percent) {
-			BackgroundThread.ensureBackground();
-			if (enable_progress_callback) {
-				log.d("readerCallback.OnLoadFileProgress " + percent);
-				showProgress( percent*4/10 + 1000, R.string.progress_loading);
-			}
-//			executeSync( new Callable<Object>() {
-//				public Object call() {
-//					BackgroundThread.ensureGUI();
-//			    	log.d("readerCallback.OnLoadFileProgress " + percent);
-//			    	showProgress( percent*4/10 + 1000, R.string.progress_loading);
-//			    	return null;
-//				}
-//			});
-			return true;
-		}
-
-		public void OnLoadFileStart(String filename) {
-			docIsLoading = true;
-			cancelSwapTask();
-			BackgroundThread.ensureBackground();
-			log.d("readerCallback.OnLoadFileStart " + filename);
-			if (enable_progress_callback) {
-				showProgress(1000, R.string.progress_loading);
-			}
-			//arrAllPages = null;
-		}
-		/// Override to handle external links
-		public void OnImageCacheClear() {
-			//log.d("readerCallback.OnImageCacheClear");
-			clearImageCache();
-		}
-		public boolean OnRequestReload() {
-			//reloadDocument();
-			return true;
-		}
-
-	};
 
 	public volatile SwapToCacheTask currentSwapTask;
 
-	private void scheduleSwapTask() {
+	void scheduleSwapTask() {
 		currentSwapTask = new SwapToCacheTask(ReaderView.this);
 		currentSwapTask.reschedule();
 	}
@@ -5718,7 +5602,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		surface.setOnKeyListener(this);
 		surface.setOnFocusChangeListener(this);
 		doc = new DocView(Engine.lock, activity);
-		doc.setReaderCallback(readerCallback);
+		doc.setReaderCallback(docLoad().readerCallback());
 		SurfaceHolder holder = surface.getHolder();
 		holder.addCallback(this);
 

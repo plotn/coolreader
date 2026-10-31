@@ -15,9 +15,11 @@ import org.coolreader.crengine.HelpFileGenerator;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
+import org.coolreader.crengine.ReaderCallback;
 import org.coolreader.crengine.ReaderCommand;
 import org.coolreader.crengine.Services;
 import org.coolreader.crengine.Settings;
+import org.coolreader.crengine.DocumentFormat;
 import org.coolreader.crengine.SomeButtonsToolbarDlg;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
@@ -43,6 +45,127 @@ public class DocLoadController {
 
 	private final ReaderView rv;
 	private final CoolReader mActivity;
+
+	private boolean enable_progress_callback = true;
+	private final ReaderCallback readerCallback = new ReaderCallback() {
+
+		public boolean OnExportProgress(int percent) {
+			log.d("readerCallback.OnExportProgress " + percent);
+			return true;
+		}
+
+		public void OnExternalLink(String url, String nodeXPath) {
+		}
+
+		public void OnFormatEnd() {
+			log.d("readerCallback.OnFormatEnd");
+			//mEngine.hideProgress();
+			//arrAllPages = null;
+			rv.hideProgress();
+			rv.nowFormatting = false;
+			rv.drawPage();
+			rv.scheduleSwapTask();
+		}
+
+		public boolean OnFormatProgress(final int percent) {
+			if (enable_progress_callback) {
+				log.d("readerCallback.OnFormatProgress " + percent);
+				rv.showProgress( percent*4/10 + 5000, R.string.progress_formatting);
+			}
+//			executeSync( new Callable<Object>() {
+//				public Object call() {
+//					BackgroundThread.ensureGUI();
+//			    	log.d("readerCallback.OnFormatProgress " + percent);
+//			    	rv.showProgress( percent*4/10 + 5000, R.string.progress_formatting);
+//			    	return null;
+//				}
+//			});
+			return true;
+		}
+
+		public void OnFormatStart() {
+			log.d("readerCallback.OnFormatStart");
+			rv.nowFormatting = true;
+			//arrAllPages = null;
+		}
+
+		public void OnLoadFileEnd() {
+			rv.onLoadFileEndResize();
+		}
+
+		public void OnLoadFileError(String message) {
+			log.d("readerCallback.OnLoadFileError(" + message + ")");
+			rv.docIsLoading = false;
+			//arrAllPages = null;
+		}
+
+		public void OnLoadFileFirstPagesReady() {
+			log.d("readerCallback.OnLoadFileFirstPagesReady");
+		}
+
+		public String OnLoadFileFormatDetected(final DocumentFormat fileFormat) {
+			log.i("readerCallback.OnLoadFileFormatDetected " + fileFormat);
+			if (fileFormat != null) {
+				return rv.getCSSForFormat(fileFormat);
+			}
+			return null;
+//
+//			String res = executeSync( new Callable<String>() {
+//				public String call() {
+//					BackgroundThread.ensureGUI();
+//					log.i("readerCallback.OnLoadFileFormatDetected " + fileFormat);
+//					if (fileFormat != null) {
+//						String s = rv.getCSSForFormat(fileFormat);
+//						log.i("setting .css for file format " + fileFormat + " from resource " + fileFormat.getCssName());
+//						return s;
+//					}
+//			    	return null;
+//				}
+//			});
+////			int internalStyles = mBookInfo.getFileInfo().getFlag(FileInfo.DONT_USE_DOCUMENT_STYLES_FLAG) ? 0 : 1;
+////			int txtReflow = mBookInfo.getFileInfo().getFlag(FileInfo.DONT_REFLOW_TXT_FILES_FLAG) ? 0 : 2;
+////			log.d("internalStyles: " + internalStyles);
+////			doc.doCommand(ReaderCommand.DCMD_SET_INTERNAL_STYLES.nativeId, internalStyles | txtReflow);
+//			return res;
+		}
+		public boolean OnLoadFileProgress(final int percent) {
+			BackgroundThread.ensureBackground();
+			if (enable_progress_callback) {
+				log.d("readerCallback.OnLoadFileProgress " + percent);
+				rv.showProgress( percent*4/10 + 1000, R.string.progress_loading);
+			}
+//			executeSync( new Callable<Object>() {
+//				public Object call() {
+//					BackgroundThread.ensureGUI();
+//			    	log.d("readerCallback.OnLoadFileProgress " + percent);
+//			    	rv.showProgress( percent*4/10 + 1000, R.string.progress_loading);
+//			    	return null;
+//				}
+//			});
+			return true;
+		}
+
+		public void OnLoadFileStart(String filename) {
+			rv.docIsLoading = true;
+			rv.cancelSwapTask();
+			BackgroundThread.ensureBackground();
+			log.d("readerCallback.OnLoadFileStart " + filename);
+			if (enable_progress_callback) {
+				rv.showProgress(1000, R.string.progress_loading);
+			}
+			//arrAllPages = null;
+		}
+		/// Override to handle external links
+		public void OnImageCacheClear() {
+			//log.d("readerCallback.OnImageCacheClear");
+			rv.clearImageCache();
+		}
+		public boolean OnRequestReload() {
+			//reloadDocument();
+			return true;
+		}
+
+	};;
 
 	public DocLoadController(ReaderView rv) {
 		this.rv = rv;
@@ -415,5 +538,9 @@ public class DocLoadController {
 		}
 		FileInfo fi = new FileInfo(contentPath);
 		return loadDocumentFromStream(inputStream, fi, doneHandler, errorHandler);
+	}
+
+	ReaderCallback readerCallback() {
+		return readerCallback;
 	}
 }
