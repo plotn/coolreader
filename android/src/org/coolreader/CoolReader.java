@@ -430,13 +430,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public ViewGroup mCurrentFrame;
 	public ViewGroup mPreviousFrame;
 
-	private final SyncOptions mGoogleDriveSyncOpts = new SyncOptions();
+	final SyncOptions mGoogleDriveSyncOpts = new SyncOptions();
 	private boolean mSyncGoogleDriveEnabledPrev = false;
 	private int mSyncGoogleDriveErrorsCount = 0;
-	private Synchronizer mGoogleDriveSync = null;
-	private OnSyncStatusListener mGoogleDriveSyncStatusListener = null;
+	Synchronizer mGoogleDriveSync = null;
+	OnSyncStatusListener mGoogleDriveSyncStatusListener = null;
 	private Timer mGoogleDriveAutoSaveTimer = null;
-	private SyncServiceAccessor syncServiceAccessor = null;
+	SyncServiceAccessor syncServiceAccessor = null;
 	// can be add more synchronizers
 	private boolean mSuppressSettingsCopyToCloud;
 
@@ -1102,7 +1102,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 	}
 
-	private void buildGoogleDriveSynchronizer() {
+	void buildGoogleDriveSynchronizer() {
 		if (!BuildConfig.GSUITE_AVAILABLE)
 			return;
 		if (null != mGoogleDriveSync)
@@ -1275,15 +1275,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	private void checkNinitSyncService() {
-		if (null == syncServiceAccessor) {
-			syncServiceAccessor = new SyncServiceAccessor(this);
-		}
-		// If the sync service is destroyed for any reason,
-		//  we must assign the synchronizer object & status listener again.
-		syncServiceAccessor.bind(sync -> {
-			sync.setSynchronizer(mGoogleDriveSync);
-			sync.setOnSyncStatusListener(mGoogleDriveSyncStatusListener);
-		});
+		cloudSync().checkInitSyncService();
 	}
 
 	private void updateGoogleDriveSynchronizer() {
@@ -1362,41 +1354,14 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void forceSyncToGoogleDrive() {
-		if (!BuildConfig.GSUITE_AVAILABLE)
-			return;
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (null == mGoogleDriveSync)
-				buildGoogleDriveSynchronizer();
-			mGoogleDriveSync.setBookmarksKeepAlive(mGoogleDriveSyncOpts.DataKeepAlive);
-			//mGoogleDriveSync.startSyncTo(getCurrentBookInfo(), Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_FORCE | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | Synchronizer.SYNC_FLAG_ASK_CHANGED);
-			checkNinitSyncService();
-			Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO, Uri.EMPTY, CoolReader.this, SyncService.class);
-			Bundle data = new Bundle();
-			data.putParcelable("bookInfo", getCurrentBookInfo());
-			data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_FORCE | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | Synchronizer.SYNC_FLAG_ASK_CHANGED);
-			syncIntent.putExtras(data);
-			startService(syncIntent);
-		}
+		cloudSync().forceSyncToGoogleDrive();
 	}
 
 	public void forceSyncFromGoogleDrive() {
-		if (!BuildConfig.GSUITE_AVAILABLE)
-			return;
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (null == mGoogleDriveSync)
-				buildGoogleDriveSynchronizer();
-			mGoogleDriveSync.setBookmarksKeepAlive(mGoogleDriveSyncOpts.DataKeepAlive);
-			//mGoogleDriveSync.startSyncFrom(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_FORCE | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | Synchronizer.SYNC_FLAG_ASK_CHANGED);
-			checkNinitSyncService();
-			Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM, Uri.EMPTY, this, SyncService.class);
-			Bundle data = new Bundle();
-			data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_FORCE | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | Synchronizer.SYNC_FLAG_ASK_CHANGED);
-			syncIntent.putExtras(data);
-			startService(syncIntent);
-		}
+		cloudSync().forceSyncFromGoogleDrive();
 	}
 
-	private BookInfo getCurrentBookInfo() {
+	BookInfo getCurrentBookInfo() {
 		BookInfo bookInfo = null;
 		if (mReaderView != null) {
 			bookInfo = mReaderView.getBookInfo();
@@ -3072,6 +3037,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private DictionaryController dictionaryController;
 	private BookStatusController bookStatusController;
+	private CloudSyncController cloudSync;
+
+	private CloudSyncController cloudSync() {
+		if (cloudSync == null)
+			cloudSync = new CloudSyncController(this);
+		return cloudSync;
+	}
 	private BookInfoController bookInfoController;
 
 	private BookInfoController bookInfoController() {
