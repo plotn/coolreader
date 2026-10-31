@@ -13,11 +13,12 @@ import org.coolreader.crengine.ReaderCommand;
 import org.coolreader.utils.StrUtils;
 
 /**
- * Page and position navigation: go-to page/position/percent, the go-to-page
- * dialog and reading position queries.
+ * Page, position and bookmark navigation: page up/down (with the flip
+ * animation and black-page handling), go-to page/position/percent, chapter
+ * moves, document edges, bookmark navigation and reading position queries.
  *
- * Phase C2a of the refactoring; ReaderView keeps public delegates because the
- * TOC, search and TTS dialogs call them directly.
+ * Phase C2c of the refactoring; ReaderView keeps public delegates for the
+ * dialogs and the cloud code that call them directly.
  */
 public class PageNavigator {
 
@@ -100,6 +101,105 @@ public class PageNavigator {
 			}
 		}
 		rv.setTimeLeft();
+	}
+
+	private int lastNavBmkIndex = -1;
+
+	public void resetBookmarkNavigation(ReaderCommand cmd) {
+		if ((cmd != ReaderCommand.DCMD_NEXT_BOOKMARK) && (cmd != ReaderCommand.DCMD_PREV_BOOKMARK))
+			lastNavBmkIndex = -1;
+	}
+
+	public void nextBookmark() {
+		if (lastNavBmkIndex >= 0) {
+			if (lastNavBmkIndex < rv.mBookInfo.getBookmarkCount()) {
+				if (lastNavBmkIndex + 1 < rv.mBookInfo.getBookmarkCount()) {
+					lastNavBmkIndex++;
+				} else lastNavBmkIndex = 0;
+				goToBookmark(rv.mBookInfo.getBookmark(lastNavBmkIndex));
+			} else
+				lastNavBmkIndex = -1;
+		} else {
+			Bookmark bmkC = getCurrentPositionBookmark();
+			int minP = 999999999;
+			for (int i = 0; i < rv.mBookInfo.getBookmarkCount(); i++) {
+				if (rv.mBookInfo.getBookmark(i).getPercent() > bmkC.getPercent())
+					if (minP > rv.mBookInfo.getBookmark(i).getPercent() - bmkC.getPercent()) {
+						minP = rv.mBookInfo.getBookmark(i).getPercent() - bmkC.getPercent();
+						lastNavBmkIndex = i;
+					}
+			}
+			if (lastNavBmkIndex >= 0) goToBookmark(rv.mBookInfo.getBookmark(lastNavBmkIndex));
+		}
+	}
+
+	public void prevBookmark() {
+		if (lastNavBmkIndex >= 0) {
+			if (lastNavBmkIndex < rv.mBookInfo.getBookmarkCount()) {
+				if (lastNavBmkIndex - 1 >= 0) {
+					lastNavBmkIndex--;
+				} else lastNavBmkIndex = rv.mBookInfo.getBookmarkCount() - 1;
+				goToBookmark(rv.mBookInfo.getBookmark(lastNavBmkIndex));
+			} else
+				lastNavBmkIndex = -1;
+		} else {
+			Bookmark bmkC = getCurrentPositionBookmark();
+			int minP = 999999999;
+			for (int i = 0; i < rv.mBookInfo.getBookmarkCount(); i++) {
+				if (bmkC.getPercent() > rv.mBookInfo.getBookmark(i).getPercent())
+					if (minP > bmkC.getPercent() - rv.mBookInfo.getBookmark(i).getPercent()) {
+						minP = bmkC.getPercent() - rv.mBookInfo.getBookmark(i).getPercent();
+						lastNavBmkIndex = i;
+					}
+			}
+			if (lastNavBmkIndex >= 0) goToBookmark(rv.mBookInfo.getBookmark(lastNavBmkIndex));
+		}
+	}
+
+	public void moveByChapter(final int param, final Runnable onFinishHandler) {
+		if (rv.isBookLoaded())
+			rv.doEngineCommand(ReaderCommand.DCMD_MOVE_BY_CHAPTER, param, onFinishHandler);
+		rv.setTimeLeft();
+		rv.drawPage();
+	}
+
+	public void moveToDocumentEdge(ReaderCommand cmd, int param) {
+		if (cmd == ReaderCommand.DCMD_BEGIN)
+			rv.setTimeLeft();
+		if (rv.isBookLoaded())
+			rv.doEngineCommand(cmd, param);
+		rv.setTimeLeft();
+	}
+
+	public void goToBookmark(Bookmark bm) {
+		BackgroundThread.ensureGUI();
+		final String pos = bm.getStartPos();
+		rv.mEngine.execute(new Task() {
+			public void work() {
+				BackgroundThread.ensureBackground();
+				rv.doc.goToPosition(pos, true);
+			}
+			public void done() {
+				BackgroundThread.ensureGUI();
+				rv.drawPage();
+			}
+		});
+	}
+
+	public boolean goToBookmark(final int shortcut) {
+		BackgroundThread.ensureGUI();
+		if (rv.mBookInfo != null) {
+			Bookmark bm = rv.mBookInfo.findShortcutBookmark(shortcut);
+			if (bm == null) {
+				rv.addBookmark(shortcut);
+				return true;
+			} else {
+				// go to bookmark
+				goToBookmark( bm );
+				return false;
+			}
+		}
+		return false;
 	}
 
 	public void goToPosition(int position) {

@@ -893,34 +893,11 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	}
 
 	public void goToBookmark(Bookmark bm) {
-		BackgroundThread.ensureGUI();
-		final String pos = bm.getStartPos();
-		mEngine.execute(new Task() {
-			public void work() {
-				BackgroundThread.ensureBackground();
-				doc.goToPosition(pos, true);
-			}
-			public void done() {
-				BackgroundThread.ensureGUI();
-				drawPage();
-			}
-		});
+		pageNavigator().goToBookmark(bm);
 	}
 
 	public boolean goToBookmark(final int shortcut) {
-		BackgroundThread.ensureGUI();
-		if (mBookInfo != null) {
-			Bookmark bm = mBookInfo.findShortcutBookmark(shortcut);
-			if (bm == null) {
-				addBookmark(shortcut);
-				return true;
-			} else {
-				// go to bookmark
-				goToBookmark( bm );
-				return false;
-			}
-		}
-		return false;
+		return pageNavigator().goToBookmark(shortcut);
 	}
 
 	public Bookmark removeBookmark(final Bookmark bookmark) {
@@ -1670,7 +1647,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		}
 	}
 
-	private int lastNavBmkIndex = -1;
 
 	public void onCommand(final ReaderCommand cmd, final int param,
 						  final ReaderAction ra,
@@ -1679,7 +1655,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		log.i("On command " + cmd + (param!=0?" ("+param+")":" "));
 		boolean eink = false;
 		String sProp = "";
-		if ((cmd != ReaderCommand.DCMD_NEXT_BOOKMARK) && (cmd != ReaderCommand.DCMD_PREV_BOOKMARK)) lastNavBmkIndex = -1;
+		pageNavigator().resetBookmarkNavigation(cmd);
 		switch (cmd) {
 			case DCMD_FILE_BROWSER_ROOT:
 				mActivity.showRootWindow();
@@ -1840,10 +1816,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				mActivity.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_PAGE_BACKGROUND_IMAGE);
 				break;
 			case DCMD_MOVE_BY_CHAPTER:
-				if (isBookLoaded())
-					doEngineCommand(cmd, param, onFinishHandler);
-				setTimeLeft();
-				drawPage();
+				pageNavigator().moveByChapter(param, onFinishHandler);
 				break;
 			case DCMD_PAGEDOWN:
 				pageNavigator().pageDown(param, onFinishHandler);
@@ -1852,55 +1825,14 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				pageNavigator().pageUp(param, onFinishHandler);
 				break;
 			case DCMD_NEXT_BOOKMARK:
-				if (lastNavBmkIndex >= 0) {
-					if (lastNavBmkIndex < mBookInfo.getBookmarkCount()) {
-						if (lastNavBmkIndex + 1 < mBookInfo.getBookmarkCount()) {
-							lastNavBmkIndex++;
-						} else lastNavBmkIndex = 0;
-						this.goToBookmark(mBookInfo.getBookmark(lastNavBmkIndex));
-					} else
-						lastNavBmkIndex = -1;
-				} else {
-					Bookmark bmkC = getCurrentPositionBookmark();
-					int minP = 999999999;
-					for (int i = 0; i < mBookInfo.getBookmarkCount(); i++) {
-						if (mBookInfo.getBookmark(i).getPercent() > bmkC.getPercent())
-							if (minP > mBookInfo.getBookmark(i).getPercent() - bmkC.getPercent()) {
-								minP = mBookInfo.getBookmark(i).getPercent() - bmkC.getPercent();
-								lastNavBmkIndex = i;
-							}
-					}
-					if (lastNavBmkIndex >= 0) this.goToBookmark(mBookInfo.getBookmark(lastNavBmkIndex));
-				}
+				pageNavigator().nextBookmark();
 				break;
 			case DCMD_PREV_BOOKMARK:
-				if (lastNavBmkIndex >= 0) {
-					if (lastNavBmkIndex < mBookInfo.getBookmarkCount()) {
-						if (lastNavBmkIndex - 1 >= 0) {
-							lastNavBmkIndex--;
-						} else lastNavBmkIndex = mBookInfo.getBookmarkCount() - 1;
-						this.goToBookmark(mBookInfo.getBookmark(lastNavBmkIndex));
-					} else
-						lastNavBmkIndex = -1;
-				} else {
-					Bookmark bmkC = getCurrentPositionBookmark();
-					int minP = 999999999;
-					for (int i = 0; i < mBookInfo.getBookmarkCount(); i++) {
-						if (bmkC.getPercent() > mBookInfo.getBookmark(i).getPercent())
-							if (minP > bmkC.getPercent() - mBookInfo.getBookmark(i).getPercent()) {
-								minP = bmkC.getPercent() - mBookInfo.getBookmark(i).getPercent();
-								lastNavBmkIndex = i;
-							}
-					}
-					if (lastNavBmkIndex >= 0) this.goToBookmark(mBookInfo.getBookmark(lastNavBmkIndex));
-				}
+				pageNavigator().prevBookmark();
 				break;
 			case DCMD_BEGIN:
-				setTimeLeft();
 			case DCMD_END:
-				if (isBookLoaded())
-					doEngineCommand(cmd, param);
-				setTimeLeft();
+				pageNavigator().moveToDocumentEdge(cmd, param);
 				break;
 			case DCMD_RECENT_BOOKS_LIST:
 				mActivity.showRecentBooks();
