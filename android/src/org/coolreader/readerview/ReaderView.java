@@ -1,6 +1,5 @@
 package org.coolreader.readerview;
 
-import android.app.SearchManager;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
@@ -17,7 +16,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
-import android.text.ClipboardManager;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.KeyEvent;
@@ -94,7 +92,6 @@ import org.coolreader.crengine.TagsEditDialog;
 import org.coolreader.crengine.VMRuntimeHack;
 import org.coolreader.crengine.ViewMode;
 import org.coolreader.dic.DicToastView;
-import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.eink.EinkScreen;
 import org.coolreader.onyx.OnyxLibrary;
@@ -120,7 +117,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
-import java.util.regex.Pattern;
 
 public class ReaderView implements android.view.SurfaceHolder.Callback, Settings, DocProperties,
 		OnKeyListener, OnTouchListener, OnFocusChangeListener {
@@ -313,6 +309,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public final EinkScreen mEinkScreen;
 
 	public Selection lastSelection;
+	private SelectionController selection;
 	public long lastDuration;
 	public Bookmark hyplinkBookmark;
 
@@ -597,7 +594,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				if (isUpdateEnd) {
 					String text = sel.text;
 					if (text != null && text.length() > 0) {
-						onSelectionComplete(sel, false, selMode);
+						selection().onSelectionComplete(sel, false, selMode);
 					} else {
 						clearSelection();
 					}
@@ -606,16 +603,26 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		});
 	}
 
-	public static boolean isMultiSelection(Selection sel) {
-		String str = sel.text;
-		if(str != null){
-			for(int i = 0; i < str.length(); i++){
-				if(Character.isWhitespace(str.charAt(i))){
-					return true;
-				}
-			}
-		}
-		return false;
+	public void copyToClipboard(String text) {
+		selection().copyToClipboard(text);
+	}
+
+	public void copyToClipboardAndToast(String text) {
+		selection().copyToClipboardAndToast(text);
+	}
+
+	public void copyToClipboardWithPunctAndToast(String text) {
+		selection().copyToClipboardWithPunctAndToast(text);
+	}
+
+	public void toggleSelectionMode() {
+		selection().toggleSelectionMode();
+	}
+
+	SelectionController selection() {
+		if (selection == null)
+			selection = new SelectionController(this);
+		return selection;
 	}
 
 	public int mSelectionAction = SELECTION_ACTION_TOOLBAR;
@@ -628,238 +635,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public int mSelection3Action = SELECTION_ACTION_SAME_AS_COMMON;
 	public int mSelection3ActionLong = SELECTION_ACTION_SAME_AS_COMMON;
 	public int mMultiSelection3Action = SELECTION_ACTION_SAME_AS_COMMON;
-
-	private void showDic(Selection sel, boolean fullScreen, boolean bSkipDic, Dictionaries.DictInfo dict) {
-		getActivity().mDictionaries.setAdHocDict(dict);
-		if ((!isMultiSelection(sel))&&(mActivity.ismDictWordCorrrection())) {
-			if (!bSkipDic)
-				mActivity.findInDictionary(StrUtils.dictWordCorrection(sel.text), fullScreen, null);
-		} else {
-			if (
-					((!isMultiSelection(sel))&&(!bSkipDic))
-							||
-							(isMultiSelection(sel))
-			)
-				mActivity.findInDictionary(sel.text, fullScreen, null);
-		}
-		if (!getSettings().getBool(PROP_APP_SELECTION_PERSIST, false))
-			clearSelection();
-	}
-
-	private void onSelectionComplete(Selection sel, boolean fullScreen, boolean selMode) {
-		//mActivity.showToast("startPos: "+sel.startPos+"; endPos: "+sel.endPos+
-		//		"startX: "+sel.startX+"; startY: "+sel.startY+"; chapter: "+sel.chapter);
-		boolean bSkipDic = mActivity.skipFindInDic;
-		mActivity.skipFindInDic = false;
-		lastSelection = sel;
-		int shortAction = mSelectionAction;
-		if ((selectionModeWasActive || selMode) && (mSelection2Action != SELECTION_ACTION_SAME_AS_COMMON)) shortAction = mSelection2Action;
-		if ((inspectorModeActive) && (mSelection3Action != SELECTION_ACTION_SAME_AS_COMMON)) shortAction = mSelection3Action;
-		int longAction = mSelectionActionLong;
-		if ((selectionModeWasActive || selMode) && (mSelection2ActionLong != SELECTION_ACTION_SAME_AS_COMMON)) longAction = mSelection2ActionLong;
-		if ((inspectorModeActive) && (mSelection3ActionLong != SELECTION_ACTION_SAME_AS_COMMON)) longAction = mSelection3ActionLong;
-		int multiAction = mMultiSelectionAction;
-		if ((selectionModeWasActive || selMode) && (mMultiSelection2Action != SELECTION_ACTION_SAME_AS_COMMON)) multiAction = mMultiSelection2Action;
-		if ((inspectorModeActive) && (mMultiSelection3Action != SELECTION_ACTION_SAME_AS_COMMON)) multiAction = mMultiSelection3Action;
-		int iSelectionAction;
-		int iSelectionAction1 = (lastDuration > getDoubleClickInterval()) ? longAction : shortAction;
-		iSelectionAction = isMultiSelection(sel) ? multiAction : iSelectionAction1;
-		//if (selMode) iSelectionAction = mMultiSelectionAction;
-		switch (iSelectionAction) {
-			case SELECTION_ACTION_TOOLBAR:
-				SelectionToolbarDlg.showDialog(mActivity, ReaderView.this, sel);
-				break;
-			case SELECTION_ACTION_TOOLBAR_SHORT:
-				SelectionToolbarDlg.showDialogShort(mActivity, ReaderView.this, sel);
-				break;
-			case SELECTION_ACTION_COPY:
-				copyToClipboardAndToast(sel.text);
-				clearSelection();
-				break;
-			case SELECTION_ACTION_COPY_WITH_PUNCT:
-				copyToClipboardWithPunctAndToast(sel.text);
-				clearSelection();
-				break;
-			case SELECTION_ACTION_DICTIONARY:
-				if ((!isMultiSelection(sel))&&(mActivity.ismDictWordCorrrection())) {
-					if (!bSkipDic)
-						mActivity.findInDictionary(StrUtils.dictWordCorrection(sel.text), fullScreen, null);
-				} else {
-					if (
-							((!isMultiSelection(sel))&&(!bSkipDic))
-									||
-									(isMultiSelection(sel))
-					)
-						mActivity.findInDictionary(sel.text, fullScreen, null);
-				}
-				if (!getSettings().getBool(PROP_APP_SELECTION_PERSIST, false))
-					clearSelection();
-				break;
-			case SELECTION_ACTION_DICTIONARY_1:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary);
-				break;
-			case SELECTION_ACTION_DICTIONARY_2:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary2);
-				break;
-			case SELECTION_ACTION_DICTIONARY_3:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary3);
-				break;
-			case SELECTION_ACTION_DICTIONARY_4:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary4);
-				break;
-			case SELECTION_ACTION_DICTIONARY_5:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary5);
-				break;
-			case SELECTION_ACTION_DICTIONARY_6:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary6);
-				break;
-			case SELECTION_ACTION_DICTIONARY_7:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary7);
-				break;
-			case SELECTION_ACTION_DICTIONARY_8:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary8);
-				break;
-			case SELECTION_ACTION_DICTIONARY_9:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary9);
-				break;
-			case SELECTION_ACTION_DICTIONARY_10:
-				showDic(sel, fullScreen, bSkipDic, getActivity().mDictionaries.currentDictionary10);
-				break;
-			case SELECTION_ACTION_BOOKMARK:
-				clearSelection();
-				showNewBookmarkDialog( sel, Bookmark.TYPE_COMMENT, "" );
-				break;
-			case SELECTION_ACTION_BOOKMARK_QUICK:
-				if (sel != null) {
-					clearSelection();
-					Bookmark bmk = new Bookmark();
-					bmk.setType(Bookmark.TYPE_COMMENT);
-					bmk.setPosText(sel.text);
-					bmk.setStartPos(sel.startPos);
-					bmk.setEndPos(sel.endPos);
-					bmk.setPercent(sel.percent);
-					bmk.setTitleText(sel.chapter);
-					bmk.setIsCustomColor(0);
-					bmk.setCustomColor(Utils.colorToHex(0));
-					bmk.setShortContext(BookmarkEditDialog.getContextText(mActivity, sel.text));
-					bmk.setFullContext(BookmarkEditDialog.getFullContextText(mActivity));
-					addBookmark(bmk);
-				}
-				break;
-			case SELECTION_ACTION_FIND:
-				clearSelection();
-				showSearchDialog(sel.text);
-				break;
-			case SELECTION_ACTION_SEARCH_WEB:
-				final Intent emailIntent = new Intent(Intent.ACTION_WEB_SEARCH);
-				emailIntent.putExtra(SearchManager.QUERY, sel.text.trim());
-				mActivity.startActivity(emailIntent);
-				break;
-			case SELECTION_ACTION_SEND_TO:
-				sendQuotationInEmail(sel);
-				break;
-			case SELECTION_ACTION_USER_DIC:
-				if ((!FlavourConstants.PRO_FEATURES)&&(!FlavourConstants.PREMIUM_FEATURES)) {
-					mActivity.showToast(R.string.only_in_pro);
-					break;
-				}
-				showNewBookmarkDialog(sel, Bookmark.TYPE_USER_DIC, "");
-				break;
-			case SELECTION_ACTION_CITATION:
-				if ((!FlavourConstants.PRO_FEATURES)&&(!FlavourConstants.PREMIUM_FEATURES)) {
-					mActivity.showToast(R.string.only_in_pro);
-					break;
-				}
-				showNewBookmarkDialog(sel, Bookmark.TYPE_CITATION, "");
-				break;
-			case SELECTION_ACTION_DICTIONARY_LIST:
-				DictsDlg dlg = new DictsDlg(mActivity, this, sel.text, null, false);
-				dlg.show();
-				if (!getSettings().getBool(PROP_APP_SELECTION_PERSIST, false))
-					clearSelection();
-				break;
-			case SELECTION_ACTION_COMBO:
-				if (!FlavourConstants.PREMIUM_FEATURES) {
-					mActivity.showToast(R.string.only_in_premium);
-					return;
-				}
-				Dictionaries.DictInfo di = mActivity.getCurOrFirstOnlineDic();
-				if (di != null) {
-					if (!StrUtils.isEmptyStr(sel.text)) {
-						mActivity.mDictionaries.setAdHocDict(di);
-						mActivity.findInDictionary(sel.text, fullScreen,null, new CoolReader.DictionaryCallback() {
-
-							@Override
-							public boolean showDicToast() {
-								return true;
-							}
-
-							@Override
-							public boolean saveToHist() {
-								return false;
-							}
-
-							@Override
-							public void done(String result, String dslStruct) {
-								SelectionToolbarDlg.saveUserDic(false, result, sel, mActivity, ReaderView.this, dslStruct);
-							}
-
-							@Override
-							public void fail(Exception e, String msg) {
-								mActivity.showToast(msg);
-							}
-						});
-					}
-				}
-				break;
-			case SELECTION_ACTION_SUPER_COMBO:
-				if (!FlavourConstants.PREMIUM_FEATURES) {
-					mActivity.showToast(R.string.only_in_premium);
-					return;
-				}
-				di = mActivity.getCurOrFirstOnlineDic();
-				if (di != null) {
-					if (!StrUtils.isEmptyStr(sel.text)) {
-						mActivity.mDictionaries.setAdHocDict(di);
-						mActivity.findInDictionary(sel.text, false, null, new CoolReader.DictionaryCallback() {
-
-							@Override
-							public boolean showDicToast() {
-								return false;
-							}
-
-							@Override
-							public boolean saveToHist() {
-								return false;
-							}
-
-							@Override
-							public void done(String result, String dslStruct) {
-								SelectionToolbarDlg.saveUserDic(false, result, sel, mActivity, ReaderView.this, dslStruct);
-								SelectionToolbarDlg.sendTo2(result, sel, mActivity);
-							}
-
-							@Override
-							public void fail(Exception e, String msg) {
-								mActivity.showToast(msg);
-							}
-						});
-					}
-				}
-				break;
-
-			case SELECTION_ACTION_SPEAK_SELECTION:
-				if (sel != null)
-					if (!StrUtils.isEmptyStr(sel.text))
-						DicToastView.sayTTS(mActivity, sel.text, null);
-				break;
-
-			default:
-				clearSelection();
-				break;
-		}
-
-	}
 
 	public void showNewBookmarkDialog(Selection sel, int chosenType, String commentText) {
 		if (mBookInfo == null)
@@ -879,57 +654,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		String s = Utils.getBookInfoToSend(sel);
 		//mActivity.sendBookFragment(mBookInfo, s + "\n" + sel.text + "\n");
 		mActivity.sendBookFragment(mBookInfo, s, sel.text);
-	}
-
-	public void copyToClipboard(String text) {
-		if (text != null && text.length() > 0) {
-			ClipboardManager cm = mActivity.getClipboardmanager();
-			cm.setText(text);
-			log.i("Setting clipboard text: " + text);
-			//mActivity.showToast(mActivity.getString(R.string.copied_to_cb));
-		}
-	}
-
-	public void copyToClipboardAndToast(String text) {
-		if (text != null && text.length() > 0) {
-			ClipboardManager cm = mActivity.getClipboardmanager();
-			cm.setText(text);
-			log.i("Setting clipboard text: " + text);
-			mActivity.showToast(mActivity.getString(R.string.copied_to_cb));
-		}
-	}
-
-	public void copyToClipboardWithPunctAndToast(String text) {
-		if (text != null && text.length() > 0) {
-			String text2 = StrUtils.getNonEmptyStr(text, false);
-			int curPage = mActivity.getReaderView().getDoc().getCurPage();
-			String sPageText = StrUtils.getNonEmptyStr(mActivity.getReaderView().getPageTextFromEngine(curPage), false);
-			String textSrink = text2;
-			boolean found = false;
-			if (sPageText.contains(textSrink)) {
-				int ind = sPageText.indexOf(textSrink);
-				if (sPageText.length() > ind + textSrink.length() + 1) {
-					String next = sPageText.substring(ind + textSrink.length(), ind + textSrink.length() + 1);
-					found = true;
-					if (Pattern.matches("\\p{Punct}", next))
-						text2 = text2 + next;
-				}
-			}
-			// if the text spans more than one page
-			while ((!found) && (textSrink.length()>0)) {
-				textSrink = textSrink.substring(1); // reduce by 1 sym
-				if (sPageText.startsWith(textSrink)) {
-					String next = sPageText.substring(textSrink.length(), textSrink.length() + 1);
-					found = true;
-					if (Pattern.matches("\\p{Punct}", next))
-						text2 = text2 + next;
-				}
-			}
-			ClipboardManager cm = mActivity.getClipboardmanager();
-			cm.setText(text2);
-			log.i("Setting clipboard text: " + text2);
-			mActivity.showToast(mActivity.getString(R.string.copied_to_cb));
-		}
 	}
 
 //	private void cancelSelection() {
@@ -979,16 +703,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			updInterval = mActivity.settings().getInt(PROP_APP_SCREEN_UPDATE_INTERVAL, 10);
 			mEinkScreen.setupController(updMode, updInterval, surface, false, true);
 		}
-	}
-
-	public void toggleSelectionMode() {
-		selectionModeActive = !selectionModeActive;
-		inspectorModeActive = false;
-		toggleScreenUpdateModeMode(false);
-		mActivity.updateSavingMark(
-						mActivity.getString(selectionModeActive ?
-								R.string.action_toggle_selection_mode_on : R.string.action_toggle_selection_mode_off));
-		bookView.draw(false);
 	}
 
 	public void toggleInspectorMode() {
