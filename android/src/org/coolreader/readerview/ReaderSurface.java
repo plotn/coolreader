@@ -1,6 +1,7 @@
 package org.coolreader.readerview;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -144,6 +145,9 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
 			} else {
 				log.d("onDraw() -- drawing empty screen");
 				mReaderView.drawPageBackground(canvas);
+				mReaderView.doDrawProgress(canvas,
+						Math.max(0, mReaderView.currentProgressPosition),
+						mReaderView.currentProgressTitle);
 				if (mReaderView.isCloudSyncProgressActive()) {
 					// draw progressbar on top
 					mReaderView.doDrawCloudSyncProgress(canvas, mReaderView.currentCloudSyncProgressPosition);
@@ -234,8 +238,38 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
 	public void draw() {
 		draw(false);
 	}
+
+	private Bitmap lastFullDrawBitmap = null;
+	private org.coolreader.crengine.PositionProperties lastFullDrawPosition = null;
+	private long lastFullDrawTime = 0;
+
 	@Override
 	public void draw(boolean isPartially) {
+		if (!isPartially && DeviceInfo.isEinkScreen(mActivity.getScreenForceEink())) {
+			// E-ink screens flash on every update, so intermediate frames are costly:
+			// while a book is being opened only the final page is worth displaying.
+			if (mReaderView.isDocumentLoading()) {
+				log.v("e-ink: skipping draw while the document is loading");
+				return;
+			}
+			// Skip a frame that would redraw exactly the same page (e.g. a
+			// DrawPageTask followed by a surface change within a few milliseconds).
+			// The position must match too: bitmaps are pooled and the same object
+			// can be reused for another page.
+			Bitmap bmp = mReaderView.mCurrentPageInfo != null
+					? mReaderView.mCurrentPageInfo.bitmap : null;
+			org.coolreader.crengine.PositionProperties pos = mReaderView.mCurrentPageInfo != null
+					? mReaderView.mCurrentPageInfo.position : null;
+			long now = android.os.SystemClock.uptimeMillis();
+			if (bmp != null && bmp == lastFullDrawBitmap && pos != null
+					&& pos.equals(lastFullDrawPosition) && now - lastFullDrawTime < 300) {
+				log.v("e-ink: skipping duplicate full draw");
+				return;
+			}
+			lastFullDrawBitmap = bmp;
+			lastFullDrawPosition = pos;
+			lastFullDrawTime = now;
+		}
 		mReaderView.drawCallback(this::doDraw, null, isPartially);
 	}
 

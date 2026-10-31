@@ -3865,7 +3865,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	 * @return page image and properties, null if requested page is unavailable (e.g. requested next/prev page is out of document range)
 	 */
 	BitmapInfo preparePageImage(int offset) {
-		lastCachedBitmap = null;
+		// Don't reset lastCachedBitmap here: it is used by DrawPageTask to detect
+		// that the rendered page is identical to the one already on screen (e-ink
+		// screens flash on every update, so such redraws must be skipped).
 		BackgroundThread.ensureBackground();
 		log.v("preparePageImage( "+offset+")");
 		//if (offset == 0) {
@@ -3879,9 +3881,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 //			}
 		//}
 		if (invalidImages) {
-			if (mCurrentPageInfo != null)
-				mCurrentPageInfo.recycle();
-			mCurrentPageInfo = null;
+			// Keep the current page image on screen until the new one is rendered
+			// (otherwise a resize/re-render leaves a blank page visible), but make
+			// sure it isn't reused as a ready page image for the same position.
+			pageImageStale = true;
 			if (mNextPageInfo != null)
 				mNextPageInfo.recycle();
 			mNextPageInfo = null;
@@ -3952,7 +3955,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		boolean isPageView = currpos.pageMode!=0;
 
 		BitmapInfo currposBitmap = null;
-		if (mCurrentPageInfo != null && mCurrentPageInfo.position != null && mCurrentPageInfo.position.equals(currpos) && mCurrentPageInfo.imageInfo == null)
+		if (!pageImageStale && mCurrentPageInfo != null && mCurrentPageInfo.position != null && mCurrentPageInfo.position.equals(currpos) && mCurrentPageInfo.imageInfo == null)
 			currposBitmap = mCurrentPageInfo;
 		else if (mNextPageInfo != null && mNextPageInfo.position != null && mNextPageInfo.position.equals(currpos) && mNextPageInfo.imageInfo == null)
 			currposBitmap = mNextPageInfo;
@@ -3968,10 +3971,22 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				// found ready page image
 				return mCurrentPageInfo;
 			}
-			if (mCurrentPageInfo != null) {
-				mCurrentPageInfo.recycle();
-				mCurrentPageInfo = null;
+			// During startup the document is first rendered for a provisional, much
+			// smaller view size (e.g. 300x300, or before the surface is laid out).
+			// Showing such a thumbnail is worse than the loading indicator, so keep
+			// the indicator until the real resize.
+			int surfaceWidth = surface != null ? surface.getWidth() : 0;
+			if (surfaceWidth <= 0 || internalDX <= 0
+					|| (internalDX <= 400 && internalDX * 2 < surfaceWidth)) {
+				log.d("preparePageImage: skipping provisional page " + internalDX + "x" + internalDY
+						+ " (surface width " + surfaceWidth + ")");
+				return null;
 			}
+			// Keep the old page image visible while the new one is being rendered.
+			// Rendering can take seconds (e.g. large JPEG XL images), and a draw
+			// request arriving in that window would otherwise paint an empty page
+			// and leave it on screen until the next full redraw.
+			BitmapInfo oldPageInfo = mCurrentPageInfo;
 			BitmapInfo bi = new BitmapInfo(factory);
 			bi.position = currpos;
 			bi.bitmap = factory.get(internalDX > 0 ? internalDX : requestedWidth,
@@ -3979,6 +3994,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			doc.setBatteryState(mBatteryState, mBatteryChargingConn, mBatteryChargeLevel);
 			doc.getPageImage(bi.bitmap);
 			mCurrentPageInfo = bi;
+			pageImageStale = false;
+			if (oldPageInfo != null)
+				oldPageInfo.recycle();
 			return mCurrentPageInfo;
 		}
 		if (isPageView) {
@@ -5524,8 +5542,22 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	}
 
 	protected void doDrawProgress(Canvas canvas, int position, String title) {
-		// nothing to do - everithing in show progress
-		return;
+		// No page image yet (the book is being opened or re-rendered): show a status
+		// text over the empty page background instead of leaving a blank page.
+		if (title == null)
+			title = mActivity.getString(R.string.progress_loading);
+		int w = canvas.getWidth();
+		int h = canvas.getHeight();
+		int textColor = mSettings.getColor(PROP_FONT_COLOR, 0x000000);
+		float textSize = 16 * mActivity.getDensityFactor();
+		Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+		paint.setColor(textColor);
+		paint.setTextSize(textSize);
+		paint.setTextAlign(Paint.Align.CENTER);
+		String text = title;
+		if (position > 0 && position < 10000)
+			text = title + " " + (position / 100) + "%";
+		canvas.drawText(text, w / 2f, h / 2f, paint);
 	}
 
 	protected void doDrawProgress(Canvas canvas, int position, String title, boolean transparentFrame) {
@@ -5995,6 +6027,11 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public boolean nowFormatting = false;
 	public boolean docIsLoading = false;
 
+	/// true while a document is being loaded/formatted (intermediate frames are pointless)
+	public boolean isDocumentLoading() {
+		return docIsLoading || nowFormatting;
+	}
+
 	boolean enable_progress_callback = true;
 	ReaderCallback readerCallback = new ReaderCallback() {
 
@@ -6154,6 +6191,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	}
 
 	private boolean invalidImages = true;
+	// Set when the current page image is kept on screen only until re-rendering
+	// finishes and must not be treated as an up-to-date page image.
+	private boolean pageImageStale = false;
 	public void clearImageCache() {
 		BackgroundThread.instance().postBackground(() -> invalidImages = true);
 	}
