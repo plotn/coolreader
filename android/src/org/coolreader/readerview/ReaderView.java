@@ -313,6 +313,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	private PageNavigator pageNavigator;
 	private AutoscrollController autoscroll;
 	private ViewSettingsApplier viewSettings;
+	private DocLoadController docLoad;
 	public long lastDuration;
 	public Bookmark hyplinkBookmark;
 
@@ -742,7 +743,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return currentImageViewer != null;
 	}
 
-	private void stopImageViewer() {
+	void stopImageViewer() {
 		if (currentImageViewer != null)
 			currentImageViewer.close();
 	}
@@ -1449,6 +1450,12 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		if (viewSettings == null)
 			viewSettings = new ViewSettingsApplier(this);
 		return viewSettings;
+	}
+
+	DocLoadController docLoad() {
+		if (docLoad == null)
+			docLoad = new DocLoadController(this);
+		return docLoad;
 	}
 	public void onCommand(final ReaderCommand cmd, final int param, final ReaderAction ra) {
 		onCommand(cmd, param, ra, null);
@@ -2716,9 +2723,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	int currentBackgroundColor = 0;
 
 	public void closeIfOpened(final FileInfo fileInfo) {
-		if (this.mBookInfo != null && this.mBookInfo.getFileInfo().pathname.equals(fileInfo.pathname) && mOpened) {
-			close();
-		}
+		docLoad().closeIfOpened(fileInfo);
 	}
 
 	public boolean reloadDocument() {
@@ -5174,45 +5179,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		//post( new SavePositionTask() );
 	}
 
-	public void close()
-	{
-		BackgroundThread.ensureGUI();
-		log.i("ReaderView.close() is called");
-		if (!mOpened)
-			return;
-		cancelSwapTask();
-		stopImageViewer();
-		save();
-		//scheduleSaveCurrentPositionBookmark(0);
-		//save();
-		post( new Task() {
-			public void work() {
-				BackgroundThread.ensureBackground();
-				if (mOpened) {
-					mOpened = false;
-					log.i("ReaderView().close() : closing current document");
-					doc.doCommand(ReaderCommand.DCMD_CLOSE_BOOK.nativeId, 0);
-				}
-			}
-			public void done() {
-				BackgroundThread.ensureGUI();
-				if (currentAnimation == null) {
-					if (mCurrentPageInfo != null) {
-						mCurrentPageInfo.recycle();
-						mCurrentPageInfo = null;
-					}
-					if (mNextPageInfo != null) {
-						mNextPageInfo.recycle();
-						mNextPageInfo = null;
-					}
-				} else
-					invalidImages = true;
-				factory.compact();
-				mCurrentPageInfo = null;
-			}
-		});
+	public void close() {
+		docLoad().close();
 	}
-
 	public void destroy()
 	{
 		log.i("ReaderView.destroy() is called");
@@ -5436,11 +5405,11 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		currentSwapTask.reschedule();
 	}
 
-	private void cancelSwapTask() {
+	void cancelSwapTask() {
 		currentSwapTask = null;
 	}
 
-	private boolean invalidImages = true;
+	boolean invalidImages = true;
 	// Set when the current page image is kept on screen only until re-rendering
 	// finishes and must not be treated as an up-to-date page image.
 	private boolean pageImageStale = false;
