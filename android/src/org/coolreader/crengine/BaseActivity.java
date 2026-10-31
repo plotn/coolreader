@@ -2330,51 +2330,7 @@ public class BaseActivity extends Activity implements Settings {
 	        	}
 	        }
 	        
-	        // default key actions
-
-			for (DefKeyAction ka : DEF_KEY_ACTIONS) {
-				log.v("applying: " +ka.getProp()+ ", " +ka.action.id);
-				props.applyDefault(ka.getProp(), ka.action.id);
-			}
-
-			if (DeviceInfo.NOOK_NAVIGATION_KEYS) {
-	        	// Add default key mappings for Nook devices & also override defaults for some keys (PAGE_UP, PAGE_DOWN)
-		        for ( DefKeyAction ka : DEF_NOOK_KEY_ACTIONS ) {
-			        props.applyDefault(ka.getProp(), ka.action.id);
-		        }
-	        }
-
-			boolean menuKeyActionFound = false;
-			for (DefKeyAction ka : DEF_KEY_ACTIONS) {
-				if (ReaderAction.READER_MENU.id.equals(ka.action.id)) {
-					menuKeyActionFound = true;
-					break;
-				}
-			}
-
-			boolean menuTapActionFound = false;
-			for (DefTapAction ka : DEF_TAP_ACTIONS) {
-				String paramName = ka.longPress ? ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + ".long." + ka.zone : ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + "." + ka.zone;
-				String value = props.getProperty(paramName);
-				if (ReaderAction.READER_MENU.id.equals(value))
-					menuTapActionFound = true;
-			}
-
-			boolean toolbarEnabled = props.getInt(Settings.PROP_TOOLBAR_LOCATION, Settings.VIEWER_TOOLBAR_NONE) != Settings.VIEWER_TOOLBAR_NONE;
-
-			// default tap zone actions
-			for (DefTapAction ka : DEF_TAP_ACTIONS) {
-				String paramName = ka.longPress ? ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + ".long." + ka.zone : ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + "." + ka.zone;
-//				KR - remove tap zone reassignment
-//				if (ka.zone == 5 && !ka.longPress && !menuTapActionFound && !(activity.hasHardwareMenuKey() && menuKeyActionFound) && !toolbarEnabled) {
-//					// force assignment of central tap zone
-//					log.w("force assignment of central tap zone to " + ka.action.id);
-//					props.setProperty(paramName, ka.action.id);
-//				} else {
-//					props.applyDefault(paramName, ka.action.id);
-//				}
-				props.applyDefault(paramName, ka.action.id);
-			}
+			applyDefaultKeyAndTapActions(props);
 	        
 	        if (DeviceInfo.EINK_NOOK) {
 	    		props.applyDefault(ReaderView.PROP_PAGE_ANIMATION, ReaderView.PAGE_ANIMATION_NONE);
@@ -2413,14 +2369,11 @@ public class BaseActivity extends Activity implements Settings {
 	        props.applyDefault(ReaderView.PROP_APP_KEY_BACKLIGHT_OFF, DeviceInfo.SAMSUNG_BUTTONS_HIGHLIGHT_PATCH ? "0" : "1");
 			props.applyDefault(ReaderView.PROP_LANDSCAPE_PAGES, DeviceInfo.ONE_COLUMN_IN_LANDSCAPE ? "0" : "1");
 			//props.applyDefault(ReaderView.PROP_TOOLBAR_APPEARANCE, "0");
-			// autodetect best initial font size based on display resolution
-			int fontSize = 12*activity.densityDpi/72;			// 12pt
-			int statusFontSize = 8*activity.densityDpi/72;		// 8pt
-			int hmargin = activity.densityDpi/16;
-			int vmargin = activity.densityDpi/32;
-			if (DeviceInfo.DEF_FONT_SIZE != null)
-	        	fontSize = DeviceInfo.DEF_FONT_SIZE;
-
+			int[] metrics = computeDefaultMetrics(activity);
+			int fontSize = metrics[0];
+			int statusFontSize = metrics[1];
+			int hmargin = metrics[2];
+			int vmargin = metrics[3];
 			int statusLocation = props.getInt(PROP_STATUS_LOCATION, VIEWER_STATUS_PAGE_HEADER);
 			if (statusLocation == VIEWER_STATUS_BOTTOM || statusLocation == VIEWER_STATUS_TOP)
 				statusLocation = VIEWER_STATUS_PAGE_HEADER;
@@ -2612,6 +2565,66 @@ public class BaseActivity extends Activity implements Settings {
 	        
 	        return props;
 		}
+
+		private void applyDefaultKeyAndTapActions(Properties props) {
+	        // default key actions
+
+			for (DefKeyAction ka : DEF_KEY_ACTIONS) {
+				log.v("applying: " +ka.getProp()+ ", " +ka.action.id);
+				props.applyDefault(ka.getProp(), ka.action.id);
+			}
+
+			if (DeviceInfo.NOOK_NAVIGATION_KEYS) {
+			// Add default key mappings for Nook devices & also override defaults for some keys (PAGE_UP, PAGE_DOWN)
+			for ( DefKeyAction ka : DEF_NOOK_KEY_ACTIONS ) {
+				props.applyDefault(ka.getProp(), ka.action.id);
+		        }
+	        }
+
+			boolean menuKeyActionFound = false;
+			for (DefKeyAction ka : DEF_KEY_ACTIONS) {
+				if (ReaderAction.READER_MENU.id.equals(ka.action.id)) {
+					menuKeyActionFound = true;
+					break;
+				}
+			}
+
+			boolean menuTapActionFound = false;
+			for (DefTapAction ka : DEF_TAP_ACTIONS) {
+				String paramName = ka.longPress ? ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + ".long." + ka.zone : ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + "." + ka.zone;
+				String value = props.getProperty(paramName);
+				if (ReaderAction.READER_MENU.id.equals(value))
+					menuTapActionFound = true;
+			}
+
+			boolean toolbarEnabled = props.getInt(Settings.PROP_TOOLBAR_LOCATION, Settings.VIEWER_TOOLBAR_NONE) != Settings.VIEWER_TOOLBAR_NONE;
+
+			// default tap zone actions
+			for (DefTapAction ka : DEF_TAP_ACTIONS) {
+				String paramName = ka.longPress ? ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + ".long." + ka.zone : ReaderView.PROP_APP_TAP_ZONE_ACTIONS_TAP + "." + ka.zone;
+//				KR - remove tap zone reassignment
+//				if (ka.zone == 5 && !ka.longPress && !menuTapActionFound && !(activity.hasHardwareMenuKey() && menuKeyActionFound) && !toolbarEnabled) {
+//					// force assignment of central tap zone
+//					log.w("force assignment of central tap zone to " + ka.action.id);
+//					props.setProperty(paramName, ka.action.id);
+//				} else {
+//					props.applyDefault(paramName, ka.action.id);
+//				}
+				props.applyDefault(paramName, ka.action.id);
+			}
+		}
+
+		private int[] computeDefaultMetrics(BaseActivity activity) {
+			// autodetect best initial font size based on display resolution
+			int fontSize = 12*activity.densityDpi/72;			// 12pt
+			int statusFontSize = 8*activity.densityDpi/72;		// 8pt
+			int hmargin = activity.densityDpi/16;
+			int vmargin = activity.densityDpi/32;
+			if (DeviceInfo.DEF_FONT_SIZE != null)
+				fontSize = DeviceInfo.DEF_FONT_SIZE;
+			return new int[] { fontSize, statusFontSize, hmargin, vmargin };
+		}
+
 		
 		public File getSettingsFileF(int profile) {
 			if (profile == 0)
