@@ -92,7 +92,7 @@ public class TTSControlService extends BaseService {
 	private static final int MAX_CONTINUOUS_ERRORS = 3;
 	private static final long INIT_TTS_TIMEOUT = 10000;		// 10 sec.
 	private static final int NOTIFICATION_ID = 1;
-	private static final String NOTIFICATION_CHANNEL_ID = "KnownReader TTS C9";
+	public static final String NOTIFICATION_CHANNEL_ID = "KnownReader TTS C9";
 
 	public static final String TTS_CONTROL_ACTION_PREPARE = "org.knownreader.tts.prepare";
 	// idempotent play / pause (useful for automation, unlike toggling play_pause), from teleshoes/coolreader fork

@@ -1604,6 +1604,8 @@
     <string name="sync_confirmation_new_reading_position">New reading position found for this book, update?</string>
     <string name="bookmarks_keepalive_">Delete copies of bookmarks older than…</string>
     <string name="read_aloud">Read aloud</string>
+    <string name="notifications_permission_title">Notifications</string>
+    <string name="notifications_permission_text">KnownReader shows a notification with playback controls while reading aloud, so you can pause or stop the narration from the notification shade and the book keeps playing in the background.\n\nAllow notifications?</string>
     <string name="ynd_cloud_settings">Yandex.Cloud settings</string>
     <string name="ynd_oauth">Yandex.Cloud OAuth token</string>
     <string name="ynd_folder_id">Yandex.Cloud folder id</string>

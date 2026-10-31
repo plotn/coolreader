@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" /> <!-- Api Level 30 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Android 13+: notification for the Read aloud (TTS) playback controls; requested before the first TTS start -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Pause TTS on incoming call in "play with lock" mode (audio focus is ignored there); requested only when that mode is used -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- foreground TTS control service, for API >= 28 -->
