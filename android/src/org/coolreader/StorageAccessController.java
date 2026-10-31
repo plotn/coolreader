@@ -394,11 +394,7 @@ public class StorageAccessController {
 				Services.refreshServices(cr);
 				cr.checkIfWeCanMigrateSettings();
 				cr.rebaseSettings();
-				if (cr.settingsCanBeMigratedLastInd>=0) {
-					cr.showNotice(R.string.note1_can_be_migrated,
-							() -> {},
-							() -> {});
-				}
+				cr.settingsMigration().showReadyNotice();
 				cr.waitForCRDBService(() -> {
 					cr.getDBService().setPathCorrector(Engine.getInstance(cr).getPathCorrector());
 					cr.getDB().reopenDatabase();

@@ -7,7 +7,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 
 import org.coolreader.CoolReader;
-import org.coolreader.cloud.CloudFileInfo;
 import org.coolreader.crengine.BackgroundTextureInfo;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
@@ -29,7 +28,6 @@ import org.coolreader.utils.Utils;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.Dictionaries.DictInfo;
 import org.coolreader.R;
-import org.coolreader.cloud.CloudSync;
 import org.coolreader.tts.OnTTSCreatedListener;
 import org.coolreader.tts.TTSControlBinder;
 import org.coolreader.tts.TTSControlServiceAccessor;
@@ -1883,25 +1881,14 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				.setIconIdByAttr(R.attr.attr_icons8_physics, R.drawable.icons8_physics);
 		rareo.updateFilterEnd();
 		mOptionsApplication.add(rareo);
-		if (mActivity.settingsMayBeMigratedLastInd >= 0) {
+		final int settingsMayBeMigratedLastInd = mActivity.asCoolReader().getSettingsMayBeMigratedLastInd();
+		if (settingsMayBeMigratedLastInd >= 0) {
 			mOptionsApplication.add(new ClickOption(this, getString(R.string.migrate_cr_settings),
 					PROP_APP_MIGRATE_SETTINGS, getString(R.string.migrate_cr_settings_add_info), filter,
 					(view1, optionLabel, optionValue) ->
-					{
-						mActivity.askConfirmation(R.string.migrate_cr_settings_q, () -> {
-							ArrayList<CloudFileInfo> afi = new ArrayList<>();
-							for (int i = 0; i <= mActivity.settingsMayBeMigratedLastInd; i++) {
-								if (mActivity.getSettingsFileExtExists(".cr3", i))
-									if (mActivity.getSettingsFileExt(".cr3", i).isFile()) {
-										CloudFileInfo cfi = new CloudFileInfo();
-										cfi.name = mActivity.getSettingsFileExt(".cr3", i).getName();
-										cfi.path = mActivity.getSettingsFileExt(".cr3", i).getPath();
-										afi.add(cfi);
-									}
-							}
-							CloudSync.restoreSettingsFiles(mActivity, null, afi, false);
-						});
-					}, true).setDefaultValue(getString(R.string.migrate_cr_settings_profiles) + " " + (mActivity.settingsMayBeMigratedLastInd + 1)).
+							mActivity.askConfirmation(R.string.migrate_cr_settings_q,
+									() -> mActivity.asCoolReader().migrateSettings()),
+					true).setDefaultValue(getString(R.string.migrate_cr_settings_profiles) + " " + (settingsMayBeMigratedLastInd + 1)).
 					setIconIdByAttr(R.attr.coolreader_logo_button_drawable, R.drawable.cr3_logo_button));
 		}
 		mOptionsApplication.add(new RestoreSettingsOption(this.mActivity, getContext(), this,
