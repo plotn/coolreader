@@ -66,7 +66,7 @@ public class MainDB extends BaseDB {
 	public static int iMaxGroupSizeDates = 0;
 
 	private boolean pathCorrectionRequired = false;
-	public static final int DB_VERSION = 64;
+	public static final int DB_VERSION = 65;
 
 	@Override
 	protected boolean upgradeSchema() {
@@ -818,6 +818,9 @@ public class MainDB extends BaseDB {
 			if (currentVersion < 64) {
 				addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD);
 			}
+			if (currentVersion < 65) {
+				addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD2);
+			}
 			//==============================================================
 			// add more updates above this line
 
@@ -1026,11 +1029,17 @@ public class MainDB extends BaseDB {
 			"http://www.ebooksgratuits.com/opds/", "Ebooks libres et gratuits (fr)",
 			"https://wolnelektury.pl/opds/", "Wolne Lektury (pl)",
 			"https://opds.openedition.org/", "OpenEdition (fr)",
+			"https://www.gutenberg.org/ebooks.opds/", "Project Gutenberg",
 	};
 
 	// Catalogs added after the version 63 update.
 	private final static String[] DEF_OPDS_URLS_2026_ADD = {
 			"https://opds.openedition.org/", "OpenEdition (fr)",
+	};
+
+	// Catalogs added after the version 64 update.
+	private final static String[] DEF_OPDS_URLS_2026_ADD2 = {
+			"https://www.gutenberg.org/ebooks.opds/", "Project Gutenberg",
 	};
 
 	// Built-in catalogs that are dead or don't open in the app anymore.
