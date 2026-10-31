@@ -2428,75 +2428,35 @@ public class BaseActivity extends Activity implements Settings {
 	}
 
 	public void askConfirmation(int questionResourceId, final Runnable action) {
-		askConfirmation(questionResourceId, action, null);
+		DialogFactory.askConfirmation(this, questionResourceId, action);
 	}
 
 	public void askConfirmation(int questionResourceId, final Runnable action, final Runnable cancelAction) {
-		String question = getString(questionResourceId);
-		askConfirmation(null, question, action, cancelAction);
+		DialogFactory.askConfirmation(this, questionResourceId, action, cancelAction);
 	}
 
 	public void askConfirmation(int titleResourceId, int questionResourceId, final Runnable action, final Runnable cancelAction) {
-		String title = getString(titleResourceId);
-		String question = getString(questionResourceId);
-		askConfirmation(title, question, action, cancelAction);
+		DialogFactory.askConfirmation(this, titleResourceId, questionResourceId, action, cancelAction);
 	}
 
 	public void askQuestion(int titleResourceId, int questionResourceId, final Runnable yesAction, final Runnable noAction) {
-		String title = getString(titleResourceId);
-		String question = getString(questionResourceId);
-		askQuestion(title, question, yesAction, noAction);
+		DialogFactory.askQuestion(this, titleResourceId, questionResourceId, yesAction, noAction);
 	}
 
 	public void askConfirmation(String title, String question, final Runnable action, final Runnable cancelAction) {
-		AlertDialog.Builder dlg = new AlertDialog.Builder(this);
-		if (null != title)
-			dlg.setTitle(title);
-		dlg.setMessage(question);
-		dlg.setPositiveButton(R.string.dlg_button_ok, (arg0, arg1) -> action.run());
-		dlg.setNegativeButton(R.string.dlg_button_cancel, (arg0, arg1) -> {
-			if (cancelAction != null)
-				cancelAction.run();
-		});
-		AlertDialog adlg = dlg.show();
-		tintAlertDialog(adlg);
+		DialogFactory.askConfirmation(this, title, question, action, cancelAction);
 	}
 
 	public void askQuestion(String title, String question, final Runnable yesAction, final Runnable noAction) {
-		AlertDialog.Builder dlg = new AlertDialog.Builder(this);
-		if (null != title)
-			dlg.setTitle(title);
-		dlg.setMessage(question);
-		dlg.setPositiveButton(R.string.dlg_button_yes, (arg0, arg1) -> yesAction.run());
-		dlg.setNegativeButton(R.string.dlg_button_no, (arg0, arg1) -> {
-			if (noAction != null)
-				noAction.run();
-		});
-		AlertDialog adlg = dlg.show();
-		tintAlertDialog(adlg);
+		DialogFactory.askQuestion(this, title, question, yesAction, noAction);
 	}
 
 	public void askConfirmation(String question, final Runnable action, final Runnable cancelAction) {
-		AlertDialog.Builder dlg = new AlertDialog.Builder(this);
-		dlg.setMessage(question);
-		dlg.setPositiveButton(R.string.dlg_button_ok, (arg0, arg1) -> action.run());
-		dlg.setNegativeButton(R.string.dlg_button_cancel, (arg0, arg1) -> {
-			if (cancelAction != null)
-				cancelAction.run();
-		});
-		AlertDialog adlg = dlg.show();
-		tintAlertDialog(adlg);
+		DialogFactory.askConfirmation(this, question, action, cancelAction);
 	}
 
 	public void askConfirmation(String question, final Runnable action) {
-		AlertDialog.Builder dlg = new AlertDialog.Builder(this);
-		dlg.setTitle(question);
-		dlg.setPositiveButton(R.string.dlg_button_ok, (arg0, arg1) -> action.run());
-		dlg.setNegativeButton(R.string.dlg_button_cancel, (arg0, arg1) -> {
-			// do nothing
-		});
-		AlertDialog adlg = dlg.show();
-		tintAlertDialog(adlg);
+		DialogFactory.askConfirmation(this, question, action);
 	}
 
 	public void tintAlertDialog(AlertDialog adlg) {
