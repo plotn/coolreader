@@ -23,16 +23,19 @@ import java.util.TimerTask;
 
 /**
  * Google Drive / cloud sync: build the synchronizer with its status listener,
- * init the sync service, start background sync-to/sync-from work and keep the
- * autosave timer in sync with the sync options.
+ * init the sync service, start background sync-to/sync-from work, keep the
+ * autosave timer in sync with the sync options and handle the lifecycle
+ * triggers (resume/pause and the sign-in result).
  *
- * Phase B3c of the refactoring; CoolReader keeps thin delegates. The
+ * Phase B3d of the refactoring; CoolReader keeps thin delegates. The
  * controller lives in the same package as CoolReader, so the synchronizer,
  * its options and the sync listener state are shared without getters.
  */
 public class CloudSyncController {
 
 	private static final Logger log = L.create("cr");
+
+	private static final int REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN = 3;
 
 	private final CoolReader cr;
 
@@ -52,7 +55,7 @@ public class CloudSyncController {
 		// DeviceInfo.getSDKLevel() not applicable here -> compile error about Android API compatibility
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 			GoogleDriveRemoteAccess googleDriveRemoteAccess = new GoogleDriveRemoteAccess(cr, 30);
-			cr.mGoogleDriveSync = new Synchronizer(cr, googleDriveRemoteAccess, cr.getString(R.string.app_name), CoolReader.REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN);
+			cr.mGoogleDriveSync = new Synchronizer(cr, googleDriveRemoteAccess, cr.getString(R.string.app_name), REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN);
 			mSyncStatusListener = new OnSyncStatusListener() {
 				@Override
 				public void onSyncStarted(Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively) {
@@ -285,6 +288,64 @@ public class CloudSyncController {
 								}
 						);
 					}
+				}
+			}
+		}
+	}
+
+	public void syncFromOnResume() {
+		if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+			if (cr.mGoogleDriveSyncOpts.Enabled && cr.mGoogleDriveSync != null) {
+				// when the program starts, the local settings file is already updated, so the local file is always newer than the remote one
+				// Therefore, the synchronization mode is quiet, i.e. without comparing modification times and without prompting the user for action.
+				// If the file is opened from an external file manager, we must disable the "currently reading book" sync operation with google drive.
+				if (null == cr.mFileToOpenFromExt) {
+					//cr.mGoogleDriveSync.startSyncFrom(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
+					checkInitSyncService();
+					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM, Uri.EMPTY, cr, SyncService.class);
+					Bundle data = new Bundle();
+					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
+					syncIntent.putExtras(data);
+					cr.startService(syncIntent);
+				} else {
+					//cr.mGoogleDriveSync.startSyncFromOnly(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0), Synchronizer.SyncTarget.SETTINGS, Synchronizer.SyncTarget.BOOKMARKS);
+					checkInitSyncService();
+					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM_ONLY, Uri.EMPTY, cr, SyncService.class);
+					Bundle data = new Bundle();
+					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
+					data.putIntArray("targets", new int[]{ Synchronizer.SyncTarget.SETTINGS.ordinal(), Synchronizer.SyncTarget.BOOKMARKS.ordinal() });
+					syncIntent.putExtras(data);
+					cr.startService(syncIntent);
+				}
+			}
+		}
+	}
+
+	public void syncToOnPause() {
+		if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+			if (cr.mGoogleDriveSyncOpts.Enabled && cr.mGoogleDriveSync != null) {
+				//cr.mGoogleDriveSync.startSyncTo(cr.getCurrentBookInfo(), Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
+				checkInitSyncService();
+				Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO, Uri.EMPTY, cr, SyncService.class);
+				Bundle data = new Bundle();
+				data.putParcelable("bookInfo", cr.getCurrentBookInfo());
+				data.putInt("flags", Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
+				syncIntent.putExtras(data);
+				cr.startService(syncIntent);
+			}
+		}
+	}
+
+	public void handleActivityResult(int requestCode, int resultCode, Intent intent) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+			if (null != cr.mGoogleDriveSync) {
+				cr.mGoogleDriveSync.onActivityResultHandler(requestCode, resultCode, intent);
+			}
+		}
+		if (requestCode == REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+				if (null != cr.mGoogleDriveSync) {
+					cr.mGoogleDriveSync.onActivityResultHandler(requestCode, resultCode, intent);
 				}
 			}
 		}

@@ -439,7 +439,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private String mOptionAppearance = "0";
 
 	private String fileToLoadOnStart = null;
-	private String mFileToOpenFromExt = null;
+	String mFileToOpenFromExt = null;
 
 	public int mOpenDocumentTreeCommand = ODT_CMD_NO_SPEC;
 	public FileInfo mOpenDocumentTreeArg = null;
@@ -466,7 +466,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private static final int REQUEST_CODE_STORAGE_PERM = 1;
 	private static final int REQUEST_CODE_READ_PHONE_STATE_PERM = 2;
-	static final int REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN = 3;
 	public static final int REQUEST_CODE_OPEN_DOCUMENT_TREE = 11;
 	public static final int REQUEST_CODE_CHOOSE_DIR = 10012;
 
@@ -1567,18 +1566,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			log.e("Failed to unregister receiver: " + e.toString());
 		}
 		//Services.getCoverpageManager().removeCoverpageReadyListener(mHomeFrame);
-		if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (mGoogleDriveSyncOpts.Enabled && mGoogleDriveSync != null) {
-				//mGoogleDriveSync.startSyncTo(getCurrentBookInfo(), Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
-				checkNinitSyncService();
-				Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO, Uri.EMPTY, CoolReader.this, SyncService.class);
-				Bundle data = new Bundle();
-				data.putParcelable("bookInfo", getCurrentBookInfo());
-				data.putInt("flags", Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
-				syncIntent.putExtras(data);
-				startService(syncIntent);
-			}
-		}
+		cloudSync().syncToOnPause();
 		if (mReaderView != null)
 			if (mReaderView.curReadingTime > 0) {
 				long curTime = System.currentTimeMillis();
@@ -1676,31 +1664,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
                 }
             }
 		}
-		if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (mGoogleDriveSyncOpts.Enabled && mGoogleDriveSync != null) {
-				// when the program starts, the local settings file is already updated, so the local file is always newer than the remote one
-				// Therefore, the synchronization mode is quiet, i.e. without comparing modification times and without prompting the user for action.
-				// If the file is opened from an external file manager, we must disable the "currently reading book" sync operation with google drive.
-				if (null == mFileToOpenFromExt) {
-					//mGoogleDriveSync.startSyncFrom(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
-					checkNinitSyncService();
-					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM, Uri.EMPTY, this, SyncService.class);
-					Bundle data = new Bundle();
-					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
-					syncIntent.putExtras(data);
-					startService(syncIntent);
-				} else {
-					//mGoogleDriveSync.startSyncFromOnly(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0), Synchronizer.SyncTarget.SETTINGS, Synchronizer.SyncTarget.BOOKMARKS);
-					checkNinitSyncService();
-					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM_ONLY, Uri.EMPTY, this, SyncService.class);
-					Bundle data = new Bundle();
-					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
-					data.putIntArray("targets", new int[]{ Synchronizer.SyncTarget.SETTINGS.ordinal(), Synchronizer.SyncTarget.BOOKMARKS.ordinal() });
-					syncIntent.putExtras(data);
-					startService(syncIntent);
-				}
-			}
-		}
+		cloudSync().syncFromOnResume();
 		activityIsRunning = true;
 
 		if (getReaderView() != null) {
@@ -2806,18 +2770,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			showToast(e.getMessage());
 		}
 
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			if (null != mGoogleDriveSync) {
-				mGoogleDriveSync.onActivityResultHandler(requestCode, resultCode, intent);
-			}
-		}
-		if (requestCode == REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN) {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				if (null != mGoogleDriveSync) {
-					mGoogleDriveSync.onActivityResultHandler(requestCode, resultCode, intent);
-				}
-			}
-		} else if (requestCode == REQUEST_CODE_OPEN_DOCUMENT_TREE) {
+		cloudSync().handleActivityResult(requestCode, resultCode, intent);
+		if (requestCode == REQUEST_CODE_OPEN_DOCUMENT_TREE) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 				if (resultCode == Activity.RESULT_OK) {
 					switch (mOpenDocumentTreeCommand) {
