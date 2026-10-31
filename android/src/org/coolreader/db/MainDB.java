@@ -66,7 +66,7 @@ public class MainDB extends BaseDB {
 	public static int iMaxGroupSizeDates = 0;
 
 	private boolean pathCorrectionRequired = false;
-	public static final int DB_VERSION = 62;
+	public static final int DB_VERSION = 63;
 
 	@Override
 	protected boolean upgradeSchema() {
@@ -809,6 +809,12 @@ public class MainDB extends BaseDB {
 			if (currentVersion < 62) {
 				execSQL(calibeStr);
 			}
+			if (currentVersion < 63) {
+				// Replace the built-in OPDS catalog list: drop the catalogs that are
+				// dead or no longer open in the app and add the verified ones.
+				removeOPDSCatalogsByURLs(DEAD_OPDS_URLS);
+				addOPDSCatalogs(DEF_OPDS_URLS_2026);
+			}
 			//==============================================================
 			// add more updates above this line
 
@@ -997,6 +1003,43 @@ public class MainDB extends BaseDB {
 			"https://iknigi.net/opds/", "Книги iknigi.net",
 			"http://www.zone4iphone.ru/catalog.php", "ZONE4IPHONE",
 			"https://dimonvideo.ru/lib.xml", "DimonVideo.ru - крупнейший каталог книг",
+	};
+
+	// OPDS catalogs verified to open in the app (2026-10).
+	private final static String[] DEF_OPDS_URLS_2026 = {
+			"http://flibusta.is/opds", "Flibusta",
+			"https://lib.rus.ec/opds", "Librusec",
+			"https://iknigi.net/opds/", "iKnigi",
+			"https://ekniga.org/opds", "EKNIGA",
+			"https://vsenauka.ru/opds", "Vsenauka",
+			"https://www.unglue.it/api/opds/", "Unglue.it",
+			"https://theanarchistlibrary.org/opds", "The Anarchist Library",
+			"https://ws-export.wmcloud.org/opds/en/Ready_for_export.xml", "Wikisource",
+			"https://manybooks.net/opds", "ManyBooks",
+			"https://www.textos.info/catalogo.atom", "textos.info (es)",
+			"http://fb.litlib.net/", "litlib",
+			"http://www.bokselskap.no/wp-content/themes/bokselskap/tekster/opds/root.xml", "Bokselskap (no)",
+			"https://dimonvideo.ru/lib.xml", "DimonVideo.ru",
+			"http://www.ebooksgratuits.com/opds/", "Ebooks libres et gratuits (fr)",
+			"https://wolnelektury.pl/opds/", "Wolne Lektury (pl)",
+	};
+
+	// Built-in catalogs that are dead or don't open in the app anymore.
+	private final static String[] DEAD_OPDS_URLS = {
+			"http://bookserver.archive.org/catalog/",           // Internet Archive: timeout
+			"http://opds.oreilly.com/opds/",                    // HTML, not OPDS
+			"http://m.gutenberg.org/ebooks.opds/",              // old Gutenberg URL, dead
+			"http://srv.manybooks.net/opds/index.php",          // old ManyBooks URL, replaced
+			"https://gallica.bnf.fr/opds",                      // HTTP 403
+			"http://asmodei.org/opds",                          // HTTP 503
+			"https://coollib.net/opds/",                        // connection reset in app
+			"https://coollib.net/opds",                         // same, without trailing slash
+			"http://www.zone4iphone.ru/catalog.php",            // HTML, not OPDS
+			"http://m.gutenberg.org/",                          // obsolete
+			"http://www.shucang.org/s/index.php",               // obsolete
+			"http://www.legimi.com/opds/root.atom",             // obsolete
+			"http://bookserver.revues.org/",                    // obsolete
+			"http://ebooksearch.webfactional.com/catalog.atom", // obsolete
 	};
 
 	private void addOPDSCatalogs(String[] catalogs) {
