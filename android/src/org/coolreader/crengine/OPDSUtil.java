@@ -102,6 +102,10 @@ xml:base="http://lib.ololo.cc/opds/">
 		 * Error occured
 		 */
 		public void onError(String message);
+		/**
+		 * Download was cancelled by the user
+		 */
+		public void onCancel();
 	}
 	
 	public static class DocInfo {
@@ -550,6 +554,8 @@ xml:base="http://lib.ololo.cc/opds/">
 				delayedProgress.cancel();
 				delayedProgress.hide();
 			}
+			if (Services.getEngine() != null)
+				Services.getEngine().clearProgressCancelAction(cancelAction);
 		}
 		private void onError(final String msg) {
 			BackgroundThread.instance().executeGUI(() -> {
@@ -799,6 +805,8 @@ xml:base="http://lib.ololo.cc/opds/">
 						if (delayedProgress != null)
 							delayedProgress.cancel();
 						delayedProgress = Services.getEngine().showProgressDelayed(0, progressMessage, "", PROGRESS_DELAY_MILLIS);
+						// Allow the user to cancel the download from the progress dialog
+						Services.getEngine().setProgressCancelAction(cancelAction);
 					}
 					URL newURL = url;
 					boolean useOrobotProxy = false;
@@ -997,6 +1005,8 @@ xml:base="http://lib.ololo.cc/opds/">
 							+" "+e.getMessage(), e);
 					if ( progressShown )
 						Services.getEngine().hideProgress();
+					if (cancelled)
+						break; // user cancelled: not an error
 					String sErr = e.getMessage();
 					if (!StrUtils.isEmptyStr(sErr))
 						if (sErr.length()>100) sErr = sErr.substring(0,99);
@@ -1032,6 +1042,8 @@ xml:base="http://lib.ololo.cc/opds/">
 			if (delayedProgress != null)
 				delayedProgress.cancel();
 			hideProgress();
+			if (cancelled && !superseded)
+				BackgroundThread.instance().executeGUI(() -> callback.onCancel());
 			if (itemsLoadedPartially && !cancelled) {
 				BackgroundThread.instance().executeGUI(() -> {
 					L.d("Parsing is finished successfully. " + handler.entries.size() + " entries found");
@@ -1053,13 +1065,32 @@ xml:base="http://lib.ololo.cc/opds/">
 		}
 
 		public void cancel() {
+			cancel(false);
+		}
+
+		/**
+		 * @param superseded true when the task is cancelled because another
+		 *                   download has started (no need to report it to the UI)
+		 */
+		public void cancel(boolean superseded) {
 			if (!cancelled) {
 				L.d("cancelling current download task");
 				cancelled = true;
+				this.superseded = superseded;
+				// Interrupt blocking network I/O
+				try {
+					if (connection != null)
+						connection.disconnect();
+				} catch (Exception e) {
+					// ignore
+				}
 			}
 		}
 
 		volatile private boolean cancelled = false;
+		volatile private boolean superseded = false;
+		// Action installed into the progress dialog to cancel this download
+		private final Runnable cancelAction = this::cancel;
 		
 		private boolean progressShown = false;
 		
@@ -1096,6 +1127,7 @@ xml:base="http://lib.ololo.cc/opds/">
 						percent = bytesRead * 100 / totalSize * 100;
 					}
 					if ( !partialDownloadCompleted && (!progressShown || percent!=lastPercent) && (progressShown || percent<maxPercentToStartShowingProgress || delay > TIMEOUT*2 ) ) {
+						Services.getEngine().setProgressCancelAction(cancelAction);
 						Services.getEngine().showProgress(percent, progressMessage, "");
 						lastPercent = percent;
 						progressShown = true;
@@ -1126,7 +1158,7 @@ xml:base="http://lib.ololo.cc/opds/">
 									  String proxy_uname, String proxy_passw,
 									  int onion_def_proxy) {
 		if (currentTask != null)
-			currentTask.cancel();
+			currentTask.cancel(true);
 		final DownloadTask task = new DownloadTask(catalogURL, coolReader, uri, defaultFileName, expectedType,
 				referer, callback, username, password,
 				proxy_addr, proxy_port,

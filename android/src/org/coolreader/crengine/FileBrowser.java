@@ -1760,6 +1760,15 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 						mActivity.showToast(message);
 					}
 
+					@Override
+					public void onCancel() {
+						mEngine.hideProgress();
+						mActivity.showToast(R.string.cancelled_op);
+						// Don't leave the user on an empty/loading catalog page
+						if (currDirectory == null || !currDirectory.isOPDSRoot())
+							showOPDSRootDirectory();
+					}
+
 					FileInfo downloadDir;
 					@Override
 					public File onDownloadStart(String type, String initial_url, String url) {

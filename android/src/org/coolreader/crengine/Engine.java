@@ -2,6 +2,7 @@ package org.coolreader.crengine;
 
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Environment;
@@ -339,8 +340,28 @@ public class Engine {
 	private ProgressDialog mProgress;
 	private boolean enable_progress = true;
 	private boolean progressShown = false;
+	// Optional action invoked when the user cancels the progress dialog
+	// (cancellable downloads, e.g. OPDS catalogs).
+	private volatile Runnable progressCancelAction = null;
 	private static int PROGRESS_STYLE = ProgressDialog.STYLE_HORIZONTAL;
 	private Drawable progressIcon = null;
+
+	/**
+	 * Sets an action to run when the user cancels the progress dialog.
+	 * Pass null to make the dialog non-cancellable again.
+	 */
+	public void setProgressCancelAction(Runnable action) {
+		progressCancelAction = action;
+	}
+
+	/**
+	 * Clears the cancel action if it is still the given one (another download
+	 * may have installed its own action in the meantime).
+	 */
+	public void clearProgressCancelAction(Runnable action) {
+		if (progressCancelAction == action)
+			progressCancelAction = null;
+	}
 
 	// public void setProgressDrawable( final BitmapDrawable drawable )
 	// {
@@ -474,7 +495,8 @@ public class Engine {
 							else
 								mProgress.setIcon(R.mipmap.known_reader_logo);
 							mProgress.setMax(10000);
-							mProgress.setCancelable(null != scanControl);
+							boolean cancellable = (null != scanControl) || (null != progressCancelAction);
+							mProgress.setCancelable(cancellable);
 							mProgress.setProgress(mainProgress);
 							mProgress.setTitle(mActivity
 											.getResources()
@@ -486,7 +508,14 @@ public class Engine {
 									log.e("scanControl.stop()");
 									scanControl.stop();
 								}
+								Runnable cancelAction = progressCancelAction;
+								if (cancelAction != null)
+									cancelAction.run();
 							});
+							if (cancellable)
+								mProgress.setButton(DialogInterface.BUTTON_NEGATIVE,
+										mActivity.getString(R.string.dlg_button_cancel),
+										(dialog, which) -> dialog.cancel());
 							mProgress.show();
 							progressShown = true;
 						}
@@ -500,12 +529,15 @@ public class Engine {
 				} else {
 					mProgress.setProgress(mainProgress);
 					mProgress.setMessage(StrUtils.isEmptyStr(progressMsg) ? msg: progressMsg);
-					mProgress.setCancelable(null != scanControl);
+					mProgress.setCancelable((null != scanControl) || (null != progressCancelAction));
 					mProgress.setOnCancelListener(dialog -> {
 						if (null != scanControl) {
 							log.e("scanControl.stop()");
 							scanControl.stop();
 						}
+						Runnable cancelAction = progressCancelAction;
+						if (cancelAction != null)
+							cancelAction.run();
 					});
 					if (!mProgress.isShowing()) {
 						mProgress.show();
@@ -541,6 +573,7 @@ public class Engine {
 				if (mProgress.isShowing())
 					mProgress.dismiss();
 				mProgress = null;
+				progressCancelAction = null;
 //					log.v("hideProgress() - in GUI thread, finished");
 			}
 		});
