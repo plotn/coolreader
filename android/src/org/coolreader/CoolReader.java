@@ -105,7 +105,6 @@ import org.coolreader.crengine.PositionProperties;
 import org.coolreader.crengine.Properties;
 import org.coolreader.crengine.ReaderAction;
 import org.coolreader.crengine.ReaderCommand;
-import org.coolreader.crengine.ReadingStatRes;
 import org.coolreader.crengine.ResizeHistory;
 import org.coolreader.crengine.BookInfoController;
 import org.coolreader.crengine.BookStatusController;
@@ -1816,6 +1815,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private BookStatusController bookStatusController;
 	private CloudSyncController cloudSync;
 	private SettingsMigrationController settingsMigration;
+	private ReadingStatsController readingStats;
 	private StorageAccessController storageAccess;
 	private IntentController intentController;
 	private BookActionsController bookActions;
@@ -1844,6 +1844,12 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		if (settingsMigration == null)
 			settingsMigration = new SettingsMigrationController(this);
 		return settingsMigration;
+	}
+
+	private ReadingStatsController readingStats() {
+		if (readingStats == null)
+			readingStats = new ReadingStatsController(this);
+		return readingStats;
 	}
 
 	StorageAccessController storageAccess() {
@@ -2730,112 +2736,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public String[] getReadingTimeLeft(FileInfo fi, boolean defString) {
-		String sLeft = getString(R.string.not_enough_stat_data);
-		String sLeftToChapter = getString(R.string.not_enough_stat_data);
-		if (!defString) sLeft = "";
-		if (!defString) sLeftToChapter = "";
-		try {
-			ReadingStatRes sres = getReaderView().getBookInfo().getFileInfo().calcStats();
-			double speedKoef = sres.val;
-			int pagesLeft;
-			int pagesLeftToChapter;
-			double msecLeft;
-			double msecLeftToChapter;
-			double msecFivePages;
-			if (speedKoef > 0.000001) {
-				PositionProperties currpos = getReaderView().getDoc().getPositionProps(null, true);
-				if (fi.symCount>0) {
-					pagesLeft = getReaderView().getDoc().getPageCount() - currpos.pageNumber;
-					pagesLeftToChapter = currpos.pagesLeftToChapter;
-					double msecAllPages;
-					msecAllPages = speedKoef * (double) fi.symCount;
-					msecFivePages = msecAllPages / ((double) getReaderView().getDoc().getPageCount()) * 5.0;
-					msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
-					msecLeftToChapter = (((double) pagesLeftToChapter) / 5.0) * msecFivePages;
-					sLeft = " ";
-					sLeftToChapter = " ";
-					int minutes = (int) ((msecLeft / 1000) / 60);
-					int hours = (int) ((msecLeft / 1000) / 60 / 60);
-					int minutesToChapter = (int) ((msecLeftToChapter / 1000) / 60);
-					int hoursToChapter = (int) ((msecLeftToChapter / 1000) / 60 / 60);
-					if (hours > 0) {
-						minutes = minutes - (hours * 60);
-						if (!defString)
-							sLeft = sLeft + hours + "h " + minutes + "m";
-						else
-							sLeft = sLeft + hours + "h " + minutes + "min (calc count: " +
-									sres.cnt + ")";
-					} else {
-						if (!defString)
-							sLeft = sLeft + minutes + "m";
-						else
-							sLeft = sLeft + minutes + "min (calc count: "
-									+ sres.cnt + ")";
-					}
-					if (hoursToChapter > 0) {
-						minutesToChapter = minutesToChapter - (hoursToChapter * 60);
-						if (!defString)
-							sLeftToChapter = sLeftToChapter + hoursToChapter + "h "+minutesToChapter + "m";
-						else
-							sLeftToChapter = sLeftToChapter + hoursToChapter + "h "+minutesToChapter +
-									"min (calc count: "+ sres.cnt + ")";
-					} else {
-						if (!defString)
-							sLeftToChapter = sLeftToChapter + minutesToChapter + "m";
-						else
-							sLeftToChapter = sLeftToChapter + minutesToChapter + "min (calc count: " + sres.cnt + ")";
-					}
-				} else {
-					if (currpos.pageNumber > 4) {
-						int fivePages = StrUtils.getNonEmptyStr(getReaderView().getDoc().getPageText(false, currpos.pageNumber - 1), true).length() +
-								StrUtils.getNonEmptyStr(getReaderView().getDoc().getPageText(false, currpos.pageNumber - 2), true).length() +
-								StrUtils.getNonEmptyStr(getReaderView().getDoc().getPageText(false, currpos.pageNumber - 3), true).length() +
-								StrUtils.getNonEmptyStr(getReaderView().getDoc().getPageText(false, currpos.pageNumber - 4), true).length() +
-								StrUtils.getNonEmptyStr(getReaderView().getDoc().getPageText(false, currpos.pageNumber - 5), true).length();
-						msecFivePages = speedKoef * (double) fivePages;
-						pagesLeft = getReaderView().getDoc().getPageCount() - currpos.pageNumber;
-						pagesLeftToChapter = currpos.pagesLeftToChapter;
-						msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
-						msecLeftToChapter = (((double) pagesLeftToChapter) / 5.0) * msecFivePages;
-						sLeft = " ";
-						sLeftToChapter = " ";
-						int minutes = (int) ((msecLeft / 1000) / 60);
-						int hours = (int) ((msecLeft / 1000) / 60 / 60);
-						int minutesToChapter = (int) ((msecLeftToChapter / 1000) / 60);
-						int hoursToChapter = (int) ((msecLeftToChapter / 1000) / 60 / 60);
-						if (hours > 0) {
-							minutes = minutes - (hours * 60);
-							if (!defString)
-								sLeft = sLeft + hours + "h "+minutes + "m";
-							else
-								sLeft = sLeft + hours + "h "+minutes + "min (calc count: "+ sres.cnt +")";
-						} else {
-							if (!defString)
-								sLeft = sLeft + minutes + "m";
-							else
-								sLeft = sLeft + minutes + "min (calc count: "+ sres.cnt +")";
-						}
-						if (hoursToChapter > 0) {
-							minutesToChapter = minutesToChapter - (hoursToChapter * 60);
-							if (!defString)
-								sLeftToChapter = sLeftToChapter + hoursToChapter + "h " + minutesToChapter + "m";
-							else
-								sLeftToChapter = sLeftToChapter + hoursToChapter + "h " + minutesToChapter +
-										"min (calc count: " + sres.cnt + ")";
-						} else {
-							if (!defString)
-								sLeftToChapter = sLeftToChapter + minutesToChapter + "m";
-							else
-								sLeftToChapter = sLeftToChapter + minutesToChapter + "min (calc count: " +
-										sres.cnt + ")";
-						}
-					}
-				}
-			}
-		} catch (Exception e) {
-			log.e("Min left error");
-		}
-		return new String[] {sLeft, sLeftToChapter};
+		return readingStats().getReadingTimeLeft(fi, defString);
 	}
 
 	public void bookInfoAddPublisher(FileInfo fi, ArrayList<BookInfoEntry> itemsBook) {
