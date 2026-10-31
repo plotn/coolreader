@@ -137,12 +137,10 @@ import org.coolreader.geo.GeoLastData;
 import org.coolreader.options.OptionsDialog;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.readerview.ReaderViewLayout;
-import org.coolreader.sync2.OnSyncStatusListener;
 import org.coolreader.sync2.SyncOptions;
 import org.coolreader.sync2.SyncService;
 import org.coolreader.sync2.SyncServiceAccessor;
 import org.coolreader.sync2.Synchronizer;
-import org.coolreader.sync2.googledrive.GoogleDriveRemoteAccess;
 import org.coolreader.tts.OnTTSCreatedListener;
 import org.coolreader.tts.TTSControlBinder;
 import org.coolreader.tts.TTSControlService;
@@ -434,7 +432,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	boolean mSyncGoogleDriveEnabledPrev = false;
 	int mSyncGoogleDriveErrorsCount = 0;
 	Synchronizer mGoogleDriveSync = null;
-	OnSyncStatusListener mGoogleDriveSyncStatusListener = null;
 	private Timer mGoogleDriveAutoSaveTimer = null;
 	SyncServiceAccessor syncServiceAccessor = null;
 	// can be add more synchronizers
@@ -1102,178 +1099,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 	}
 
-	void buildGoogleDriveSynchronizer() {
-		if (!BuildConfig.GSUITE_AVAILABLE)
-			return;
-		if (null != mGoogleDriveSync)
-			return;
-		// build synchronizer instance
-		// DeviceInfo.getSDKLevel() not applicable here -> compile error about Android API compatibility
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-			GoogleDriveRemoteAccess googleDriveRemoteAccess = new GoogleDriveRemoteAccess(this, 30);
-			mGoogleDriveSync = new Synchronizer(this, googleDriveRemoteAccess, getString(R.string.app_name), REQUEST_CODE_GOOGLE_DRIVE_SIGN_IN);
-			mGoogleDriveSyncStatusListener = new OnSyncStatusListener() {
-				@Override
-				public void onSyncStarted(Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively) {
-					if (Synchronizer.SyncDirection.SyncFrom == direction) {
-						log.d("Starting synchronization from Google Drive");
-					} else if (Synchronizer.SyncDirection.SyncTo == direction) {
-						log.d("Starting synchronization to Google Drive");
-					}
-					if (null != mReaderView) {
-						if (showProgress) {
-							mReaderView.showCloudSyncProgress(100);
-						}
-					}
-				}
-
-				@Override
-				public void OnSyncProgress(Synchronizer.SyncDirection direction, boolean showProgress, int current, int total, boolean interactively) {
-					log.v("sync progress: current=" + current + "; total=" + total);
-					if (null != mReaderView) {
-						if (showProgress) {
-							int total_ = total;
-							if (current > total_)
-								total_ = current;
-							mReaderView.showCloudSyncProgress(10000 * current / total_);
-						}
-					}
-				}
-
-				@Override
-				public void onSyncCompleted(Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively) {
-					if (Synchronizer.SyncDirection.SyncFrom == direction) {
-						log.d("Google Drive SyncFrom successfully completed");
-					} else if (Synchronizer.SyncDirection.SyncTo == direction) {
-						log.d("Google Drive SyncTo successfully completed");
-					}
-					if (interactively)
-						showToast(R.string.googledrive_sync_completed);
-					if (showProgress) {
-						if (null != mReaderView) {
-							// Hide sync indicator
-							mReaderView.hideCloudSyncProgress();
-						}
-					}
-					if (mGoogleDriveSyncOpts.Enabled)
-						mSyncGoogleDriveErrorsCount = 0;
-				}
-
-				@Override
-				public void onSyncError(Synchronizer.SyncDirection direction, String errorString) {
-					// Hide sync indicator
-					if (null != mReaderView) {
-						mReaderView.hideCloudSyncProgress();
-					}
-					if (null != errorString)
-						showToast(R.string.googledrive_sync_failed_with, errorString);
-					else
-						showToast(R.string.googledrive_sync_failed);
-					if (mGoogleDriveSyncOpts.Enabled) {
-						mSyncGoogleDriveErrorsCount++;
-						if (mSyncGoogleDriveErrorsCount >= 3) {
-							showToast(R.string.googledrive_sync_failed_disabled);
-							log.e("More than 3 sync failures in a row, auto sync disabled.");
-							mGoogleDriveSyncOpts.Enabled = false;
-						}
-					}
-				}
-
-				@Override
-				public void onAborted(Synchronizer.SyncDirection direction) {
-					// Hide sync indicator
-					if (null != mReaderView) {
-						mReaderView.hideCloudSyncProgress();
-					}
-					showToast(R.string.googledrive_sync_aborted);
-				}
-
-				@Override
-				public void onSettingsLoaded(Properties settings, boolean interactively) {
-					// Apply downloaded (filtered) settings
-					mSuppressSettingsCopyToCloud = true;
-					mergeSettings(settings, true);
-				}
-
-				@Override
-				public void onBookmarksLoaded(BookInfo bookInfo, boolean interactively) {
-					waitForCRDBService(() -> {
-						// TODO: ask the user whether to import new bookmarks.
-						BookInfo currentBook = null;
-						int currentPos = -1;
-						if (null != mReaderView) {
-							currentBook = mReaderView.getBookInfo();
-							if (null != currentBook) {
-								Bookmark lastPos = currentBook.getLastPosition();
-								if (null != lastPos)
-									currentPos = lastPos.getPercent();
-							}
-						}
-						Services.getHistory().updateBookInfo(bookInfo);
-						getDB().saveBookInfo(bookInfo);
-						if (null != currentBook) {
-							FileInfo currentFileInfo = currentBook.getFileInfo();
-							if (null != currentFileInfo) {
-								if (currentFileInfo.baseEquals((bookInfo.getFileInfo()))) {
-									// if the book indicated by the bookInfo is currently open.
-									Bookmark lastPos = bookInfo.getLastPosition();
-									if (null != lastPos) {
-										if (!interactively) {
-											mReaderView.goToBookmark(lastPos);
-										} else {
-											if (Math.abs(currentPos - lastPos.getPercent()) > 10) {		// 0.1%
-												askQuestion(R.string.cloud_synchronization_from_, R.string.sync_confirmation_new_reading_position,
-														() -> mReaderView.goToBookmark(lastPos), null);
-											}
-										}
-									}
-								}
-							}
-						}
-					});
-				}
-
-				@Override
-				public void onCurrentBookInfoLoaded(FileInfo fileInfo, boolean interactively) {
-					FileInfo current = null;
-					if (null != mReaderView) {
-						BookInfo bookInfo = mReaderView.getBookInfo();
-						if (null != bookInfo)
-							current = bookInfo.getFileInfo();
-					}
-					if (!fileInfo.baseEquals(current)) {
-						if (!interactively) {
-							loadDocument(fileInfo, false);
-						} else {
-							String shortBookInfo = "";
-							if (null != fileInfo.authors && !fileInfo.authors.isEmpty())
-								shortBookInfo = "\"" + fileInfo.authors + ", ";
-							else
-								shortBookInfo = "\"";
-							shortBookInfo += fileInfo.title + "\"";
-							String question = getString(R.string.sync_confirmation_other_book, shortBookInfo);
-							askQuestion(getString(R.string.cloud_synchronization_from_), question, () -> loadDocument(fileInfo, false), null);
-						}
-					}
-				}
-
-				@Override
-				public void onFileNotFound(FileInfo fileInfo) {
-					if (null == fileInfo)
-						return;
-					String docInfo = "Unknown";
-					if (null != fileInfo.title && !fileInfo.authors.isEmpty())
-						docInfo = fileInfo.title;
-					if (null != fileInfo.authors && !fileInfo.authors.isEmpty())
-						docInfo = fileInfo.authors + ", " + docInfo;
-					if (null != fileInfo.getFilename() && !fileInfo.getFilename().isEmpty())
-						docInfo += " (" + fileInfo.getFilename() + ")";
-					showToast(R.string.sync_info_no_such_document, docInfo);
-				}
-			};
-		}
-	}
-
 	void checkNinitSyncService() {
 		cloudSync().checkInitSyncService();
 	}
@@ -1286,7 +1111,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (mGoogleDriveSyncOpts.Enabled) {
 				if (null == mGoogleDriveSync) {
 					log.d("Google Drive sync is enabled.");
-					buildGoogleDriveSynchronizer();
+					cloudSync().buildGoogleDriveSynchronizer();
 				}
 				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.SETTINGS, mGoogleDriveSyncOpts.SyncSettings);
 				mGoogleDriveSync.setTarget(Synchronizer.SyncTarget.BOOKMARKS, mGoogleDriveSyncOpts.SyncBookmarks);
