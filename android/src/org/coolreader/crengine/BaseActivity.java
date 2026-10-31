@@ -3321,6 +3321,16 @@ public class BaseActivity extends Activity implements Settings {
 
 			props.applyDefault(ReaderView.PROP_APP_TTS_USE_AUDIOBOOK, "1");
 
+			// Predefined TTS volume slots (percent) and speed slots.
+			// Speed is stored as the seekbar position (0..100):
+			// 0.7x -> 29, 1.0x -> 50, 1.3x -> 56.
+			props.applyDefault(ReaderView.PROP_APP_TTS_VOL_1, "30");
+			props.applyDefault(ReaderView.PROP_APP_TTS_VOL_2, "60");
+			props.applyDefault(ReaderView.PROP_APP_TTS_VOL_3, "100");
+			props.applyDefault(ReaderView.PROP_APP_TTS_SPEED_1, "29");
+			props.applyDefault(ReaderView.PROP_APP_TTS_SPEED_2, "50");
+			props.applyDefault(ReaderView.PROP_APP_TTS_SPEED_3, "56");
+
 			props.applyDefault(ReaderView.PROP_APP_THEME, DeviceInfo.isForceHCTheme(getScreenTypeForce()) ? "WHITE" : "GRAY1");
 	        props.applyDefault(ReaderView.PROP_APP_THEME_DAY, DeviceInfo.isForceHCTheme(getScreenTypeForce()) ? "WHITE" : "LIGHT");
 	        props.applyDefault(ReaderView.PROP_APP_THEME_NIGHT, DeviceInfo.isForceHCTheme(getScreenTypeForce()) ? "BLACK" : "DARK");
