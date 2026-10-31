@@ -64,6 +64,7 @@ public class ReaderAction {
 				ReaderAction.RECENT_BOOKS,
 				ReaderAction.OPEN_PREVIOUS_BOOK,
 				ReaderAction.TOGGLE_AUTOSCROLL,
+				ReaderAction.SKIM,
 				ReaderAction.ABOUT,
 				ReaderAction.HIDE
 		};
