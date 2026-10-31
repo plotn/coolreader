@@ -467,7 +467,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 
 	private boolean dataDirIsRemoved = false;
 
-	private String ttsEnginePackage = "";
+	String ttsEnginePackage = "";
 	public TTSControlServiceAccessor ttsControlServiceAccessor = null;
 
 	private static final int REQUEST_CODE_STORAGE_PERM = 1;
@@ -2995,6 +2995,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private BookStatusController bookStatusController;
 	private CloudSyncController cloudSync;
 	private FrameController frameController;
+	private TtsLauncher ttsLauncher;
+
+	private TtsLauncher ttsLauncher() {
+		if (ttsLauncher == null)
+			ttsLauncher = new TtsLauncher(this);
+		return ttsLauncher;
+	}
 
 	private FrameController frameController() {
 		if (frameController == null)
@@ -3272,47 +3279,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void initTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
-		// On Android 13+ the TTS foreground service shows a notification with
-		// playback controls, so ask for the notification permission first
-		// (with our own explanation) instead of letting the system prompt
-		// appear unexpectedly when the first notification channel is created.
-		runWithNotificationPermission(() -> doInitTTS(callback));
+		ttsLauncher().initTTS(callback);
 	}
 
 	private void doInitTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
-		ensurePhoneStateHandler(false);
-
-		//if (!quiet) showToast(getString(R.string.init_tts));
-		if (null == ttsControlServiceAccessor)
-			ttsControlServiceAccessor = new TTSControlServiceAccessor(this);
-		ttsControlServiceAccessor.bind(ttsbinder -> {
-			ttsbinder.initTTS(ttsEnginePackage, new OnTTSCreatedListener() {
-				@Override
-				public void onCreated() {
-					if (null != callback)
-						callback.run(ttsControlServiceAccessor);
-				}
-
-				@Override
-				public void onFailed() {
-					BackgroundThread.instance().executeGUI(() -> showToast("Cannot initialize TTS"));
-				}
-
-				@Override
-				public void onTimedOut() {
-					// TTS engine init hangs, remove it from settings
-					log.e("TTS engine \"" + ttsEnginePackage + "\" init failure, disabling!");
-					BackgroundThread.instance().executeGUI(() -> {
-						showToast(R.string.tts_init_failure, ttsEnginePackage);
-						setSetting(PROP_APP_TTS_ENGINE, "", false);
-						ttsEnginePackage = "";
-						try {
-							mReaderView.getTTSToolbar().stopAndClose();
-						} catch (Exception ignored) {}
-					});
-				}
-			});
-		});
+		ttsLauncher().doInitTTS(callback);
 	}
 
 	public void showOptionsDialog(final OptionsDialog.Mode mode)
