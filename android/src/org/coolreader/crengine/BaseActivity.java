@@ -3374,6 +3374,10 @@ public class BaseActivity extends Activity implements Settings {
 			props.applyDefault(ReaderView.PROP_APP_VIEW_AUTOSCROLL_SHOW_PROGRESS, getScreenForceEink() ? "0" : "1");
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT, "-1");
 			props.applyDefault(ReaderView.PROP_APP_SCREEN_WARM_BACKLIGHT, "-1"); //CR
+			// Predefined quick brightness values (long tap saves, tap restores)
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT1, "30");
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT2, "60");
+			props.applyDefault(ReaderView.PROP_APP_SCREEN_BACKLIGHT3, "100");
 			props.applyDefault(ReaderView.PROP_APP_USE_EINK_FRONTLIGHT, "0");
 			props.applyDefault(ReaderView.PROP_SHOW_BATTERY, "1");
 			props.applyDefault(ReaderView.PROP_SHOW_BATTERY_2, "0");
