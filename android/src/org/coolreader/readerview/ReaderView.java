@@ -2735,95 +2735,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return false;
 	}
 
-	private void postLoadTask(final FileInfo fileInfo, final Runnable doneHandler, final Runnable errorHandler) {
-		Bookmark bmk = new Bookmark();
-		bmk.bookFile = StrUtils.getNonEmptyStr(fileInfo.getFilename(),true);
-		bmk.bookPath = StrUtils.getNonEmptyStr(fileInfo.getPathName(),true);
-		bmk.bookFileArc = StrUtils.getNonEmptyStr(fileInfo.getArchiveName(),true);
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-		final String prettyJson = gson.toJson(bmk);
-		mActivity.saveCurPosFile(true, prettyJson);
-		Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), fileInfo, bookInfo -> {
-			log.v("posting LoadDocument task to background thread");
-			BackgroundThread.instance().postBackground(() -> {
-				log.v("posting LoadDocument task to GUI thread");
-				BackgroundThread.instance().postGUI(() -> {
-					log.v("synced posting LoadDocument task to GUI thread");
-					post(new LoadDocumentTask(ReaderView.this, bookInfo, null, doneHandler, errorHandler));
-				});
-			});
-		});
-	}
-
 	public boolean loadDocument(final FileInfo fileInfo, final Runnable doneHandler, final Runnable errorHandler) {
-		log.v("loadDocument(" + fileInfo.getPathName() + ")");
-		if (fileInfo.documentFile != null) {
-			ExternalDocCameDialog dlg = new ExternalDocCameDialog(mActivity,
-				fileInfo.documentFile.getType(), fileInfo.documentFile.getUri(), "");
-			dlg.show();
-			return true;
-		}
-		if (this.mBookInfo != null && this.mBookInfo.getFileInfo().pathname.equals(fileInfo.pathname) && mOpened) {
-			log.d("trying to load already opened document");
-			mActivity.showReader();
-			if (null != doneHandler)
-				doneHandler.run();
-			lastCachedBitmap = null;
-			drawPage();
-			return false;
-		}
-		boolean needAsk = false;
-		Bookmark bmk = getActivity().readCurPosFile(true);
-		if (bmk != null) {
-			if (
-					StrUtils.getNonEmptyStr(bmk.bookFile,true).equals(
-							StrUtils.getNonEmptyStr(fileInfo.getFilename(),true)) &&
-							StrUtils.getNonEmptyStr(bmk.bookPath,true).equals(
-									StrUtils.getNonEmptyStr(fileInfo.getPathName(),true)) &&
-							StrUtils.getNonEmptyStr(bmk.bookFileArc,true).equals(
-									StrUtils.getNonEmptyStr(fileInfo.getArchiveName(),true))
-			) {
-				needAsk = true;
-			}
-		}
-		if ((needAsk) && (!mActivity.settings().getBool(Settings.PROP_APP_DISABLE_SAFE_MODE, false))) {
-			BackgroundThread.instance().postGUI(() -> {
-				ArrayList<String> sButtons = new ArrayList<String>();
-				sButtons.add("*"+mActivity.getString(R.string.warn_hang)+" "+bmk.bookFile);
-				sButtons.add(mActivity.getString(R.string.str_yes));
-				sButtons.add(mActivity.getString(R.string.safe_mode_clear_cache));
-				sButtons.add(mActivity.getString(R.string.str_no));
-				SomeButtonsToolbarDlg.showDialog(mActivity, mActivity.getReaderView().getSurface(), 10, true,
-						mActivity.getString(R.string.options_app_safe_mode),
-						sButtons, null, (o22, btnPressed) -> {
-							if (
-									(btnPressed.equals(getActivity().getString(R.string.str_yes))) ||
-											(btnPressed.equals("{{timeout}}"))
-							) {
-								postLoadTask(fileInfo, doneHandler, errorHandler);
-							} else
-							if (btnPressed.equals(getActivity().getString(R.string.safe_mode_clear_cache))) {
-								File fSett = mActivity.getSettingsFileF(0);
-								File fCR3E = fSett.getParentFile();
-								if (fCR3E != null) {
-									File[] allContents = fCR3E.listFiles();
-									for (File file : allContents) {
-										if ((file.getName().equals("cache")) && (file.isDirectory())) Utils.deleteDirectory(file);
-									}
-								}
-								postLoadTask(fileInfo, doneHandler, errorHandler);
-							} else {
-								mActivity.showRootWindow();
-								if (doc != null) {
-									String sFile = mActivity.getSettingsFileF(0).getParent() + "/cur_pos0.json";
-									File f = new File(sFile);
-									if (f.exists()) f.delete();
-								}
-							}
-						});
-			}, 200);
-		} else postLoadTask(fileInfo, doneHandler, errorHandler);
-		return true;
+		return docLoad().loadDocument(fileInfo, doneHandler, errorHandler);
 	}
 
 	private void postLoadTaskStream(final ByteArrayOutputStream outputStream, final FileInfo fileInfo,
@@ -2912,7 +2825,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 												Utils.deleteDirectory(file);
 										}
 									}
-									postLoadTask(fileInfo, doneHandler, errorHandler);
+									docLoad().postLoadTask(fileInfo, doneHandler, errorHandler);
 								} else {
 									mActivity.showRootWindow();
 									if (doc != null) {
