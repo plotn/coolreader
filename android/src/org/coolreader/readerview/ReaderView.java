@@ -311,6 +311,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public Selection lastSelection;
 	private SelectionController selection;
 	private PageNavigator pageNavigator;
+	private AutoscrollController autoscroll;
 	public long lastDuration;
 	public Bookmark hyplinkBookmark;
 
@@ -1417,183 +1418,31 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	public int autoScrollSpeed = 1500; // chars / minute
 	public int autoScrollType = 1; // animated
-	private int autoScrollNotificationId = 0;
 	public AutoScrollAnimation currentAutoScrollAnimation = null;
 	private boolean appPaused = false;
-	private boolean currentSimpleAutoScrollActive = false;
+	boolean currentSimpleAutoScrollActive = false;
 	public static int currentSimpleAutoScrollSecTotal = 8; // sec
 	public static int currentSimpleAutoScrollSecCnt = currentSimpleAutoScrollSecTotal;
 
+	public static final int AUTOSCROLL_START_ANIMATION_PERCENT = 5;
+
 	public boolean isAutoScrollActive() {
-		return (currentAutoScrollAnimation != null) || currentSimpleAutoScrollActive;
+		return autoscroll().isAutoScrollActive();
 	}
 
 	public void stopAutoScroll() {
-		if (!isAutoScrollActive())
-			return;
-		mActivity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-		surface.setKeepScreenOn(false);
-		log.d("stopAutoScroll()");
-		notifyAutoscroll(mActivity.getString(R.string.autoscroll_stopped), true);
-		BackgroundThread.instance().postGUI(() -> {
-			mActivity.updateSavingMark("#");
-			mActivity.clearRVBottomSepView();
-		}, 200);
-
-		if (currentAutoScrollAnimation != null) currentAutoScrollAnimation.stop();
-		currentSimpleAutoScrollActive = false;
-		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-			bookView.draw(true);
-	}
-
-	public static final int AUTOSCROLL_START_ANIMATION_PERCENT = 5;
-
-	private void einkIndicatorBlink(boolean off) {
-		final LinearLayout ll = mActivity.getRVBottomView();
-		if (ll != null) {
-			View separator = mActivity.getRVBottomSepView();
-			if (separator != null) {
-				log.v("einkIndicatorBlink");
-				separator.setBackgroundColor(Color.BLACK);
-				if (off) {
-					separator.setVisibility(View.INVISIBLE);
-				}
-				else {
-					if (separator.getVisibility() == View.VISIBLE)
-						separator.setVisibility(View.INVISIBLE);
-					else
-						separator.setVisibility(View.VISIBLE);
-				}
-				ll.invalidate();
-			}
-		}
+		autoscroll().stopAutoScroll();
 	}
 
 	public void currentSimpleAutoScrollTick() {
-		log.v("currentSimpleAutoScrollTick(), " + currentSimpleAutoScrollActive +
-				", " + currentSimpleAutoScrollSecCnt + ", " + currentSimpleAutoScrollSecTotal);
-		if (currentSimpleAutoScrollActive) {
-			currentSimpleAutoScrollSecCnt--;
-			if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) {
-				if (autoscrollProgressNotificationEnabled)
-					bookView.draw(true);
-			} else {
-				BackgroundThread.instance().postGUI(() -> {
-					einkIndicatorBlink(false);
-				}, 500);
-				BackgroundThread.instance().postGUI(() -> {
-					einkIndicatorBlink(false);
-				}, 2000);
-			}
-			if ((autoscrollProgressNotificationEnabled) && (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())))
-				mActivity.updateSavingMark("# " + currentSimpleAutoScrollSecCnt);
-			if (currentSimpleAutoScrollSecCnt <= 0) {
-				currentSimpleAutoScrollSecCnt = currentSimpleAutoScrollSecTotal;
-				onCommand(ReaderCommand.DCMD_PAGEDOWN, 1, null, () -> {
-					BackgroundThread.instance().postGUI(() -> {
-						mActivity.onUserActivity();
-						currentSimpleAutoScrollTick();
-					}, 1000);
-				});
-			} else {
-				BackgroundThread.instance().postGUI(() -> {
-					mActivity.onUserActivity();
-					currentSimpleAutoScrollTick();
-				}, 1000);
-			}
-		}
+		autoscroll().currentSimpleAutoScrollTick();
 	}
 
-	private void startAutoScroll(boolean isSimple) {
-		if (isAutoScrollActive())
-			return;
-		log.d("startAutoScroll()");
-		mActivity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-		surface.setKeepScreenOn(true);
-		if (!isSimple) {
-			currentAutoScrollAnimation = new AutoScrollAnimation(ReaderView.this, AUTOSCROLL_START_ANIMATION_PERCENT * 100, isSimple);
-			nextHiliteId++;
-			hiliteRect = null;
-		} else {
-			currentSimpleAutoScrollSecCnt = currentSimpleAutoScrollSecTotal;
-			currentSimpleAutoScrollActive = true;
-			//currentAutoScrollAnimation = new AutoScrollAnimation(ReaderView.this, AUTOSCROLL_START_ANIMATION_PERCENT * 100, isSimple);
-			BackgroundThread.instance().postGUI(() -> {
-				mActivity.onUserActivity();
-				currentSimpleAutoScrollTick();
-			}, 1000);
-		}
+	AutoscrollController autoscroll() {
+		if (autoscroll == null)
+			autoscroll = new AutoscrollController(this);
+		return autoscroll;
 	}
-
-	private void toggleAutoScroll(boolean isSimple) {
-		if (isAutoScrollActive())
-			stopAutoScroll();
-		else
-			startAutoScroll(isSimple);
-	}
-
-	private boolean autoscrollSpeedNotificationEnabled = true;
-	private boolean autoscrollProgressNotificationEnabled = true;
-
-	private void notifyAutoscroll(final String msg, boolean isFinished) {
-		log.d("notifyAutoscroll()");
-		if (isFinished) { // notify when autocroll is stopped always
-			mActivity.showSToast(msg);
-			return;
-		}
-//		if (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-//			return; // disable toast for eink // moved to settings
-		if (autoscrollSpeedNotificationEnabled) {
-			final int myId = ++autoScrollNotificationId;
-			BackgroundThread.instance().postGUI(() -> {
-				if (myId == autoScrollNotificationId)
-					mActivity.showSToast(msg);
-			}, 1000);
-		}
-	}
-
-	private void notifyAutoscrollSpeed() {
-		if (!currentSimpleAutoScrollActive) {
-			final String msg = mActivity.getString(R.string.lbl_autoscroll_speed).replace("$1", String.valueOf(autoScrollSpeed));
-			notifyAutoscroll(msg, false);
-		} else {
-			final String msg = mActivity.getString(R.string.lbl_autoscroll_speed_simple).replace("$1",
-					String.valueOf(currentSimpleAutoScrollSecTotal));
-			notifyAutoscroll(msg, false);
-		}
-	}
-
-	private void changeAutoScrollSpeed(int delta) {
-		if (currentSimpleAutoScrollActive) {
-			if (currentSimpleAutoScrollSecTotal - delta >= 1)
-				currentSimpleAutoScrollSecTotal -= delta;
-			if (currentSimpleAutoScrollSecCnt - delta >= 1)
-				currentSimpleAutoScrollSecCnt -= delta;
-			setSetting(PROP_APP_VIEW_AUTOSCROLL_SIMPLE_SPEED, String.valueOf(currentSimpleAutoScrollSecTotal), false, true, false);
-			notifyAutoscrollSpeed();
-		} else {
-			if (autoScrollSpeed < 300)
-				delta *= 10;
-			else if (autoScrollSpeed < 500)
-				delta *= 20;
-			else if (autoScrollSpeed < 1000)
-				delta *= 40;
-			else if (autoScrollSpeed < 2000)
-				delta *= 80;
-			else if (autoScrollSpeed < 5000)
-				delta *= 200;
-			else
-				delta *= 300;
-			autoScrollSpeed += delta;
-			if (autoScrollSpeed < 200)
-				autoScrollSpeed = 200;
-			if (autoScrollSpeed > 10000)
-				autoScrollSpeed = 10000;
-			setSetting(PROP_APP_VIEW_AUTOSCROLL_SPEED, String.valueOf(autoScrollSpeed), false, true, false);
-			notifyAutoscrollSpeed();
-		}
-	}
-
 	public void onCommand(final ReaderCommand cmd, final int param, final ReaderAction ra) {
 		onCommand(cmd, param, ra, null);
 	}
@@ -1667,13 +1516,13 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				showSwitchProfileDialog();
 				break;
 			case DCMD_TOGGLE_AUTOSCROLL:
-				toggleAutoScroll(autoScrollType == 2);
+				autoscroll().toggleAutoScroll(autoScrollType == 2);
 				break;
 			case DCMD_AUTOSCROLL_SPEED_INCREASE:
-				changeAutoScrollSpeed(1);
+				autoscroll().changeAutoScrollSpeed(1);
 				break;
 			case DCMD_AUTOSCROLL_SPEED_DECREASE:
-				changeAutoScrollSpeed(-1);
+				autoscroll().changeAutoScrollSpeed(-1);
 				break;
 			case DCMD_SHOW_DICTIONARY:
 				DictsDlg dlg = new DictsDlg(mActivity, this, "", null, true);
@@ -2796,9 +2645,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		} else if (PROP_APP_VIEW_AUTOSCROLL_SIMPLE_SPEED.equals(key)) {
 			currentSimpleAutoScrollSecTotal = Utils.parseInt(value, 8, 1, 100);
 		} else if (PROP_APP_VIEW_AUTOSCROLL_SHOW_SPEED.equals(key)) {
-			autoscrollSpeedNotificationEnabled = Utils.parseInt(value, 0) == 0? false: true;
+			autoscroll().setSpeedNotificationEnabled(Utils.parseInt(value, 0) != 0);
 		} else if (PROP_APP_VIEW_AUTOSCROLL_SHOW_PROGRESS.equals(key)) {
-			autoscrollProgressNotificationEnabled = Utils.parseInt(value, 0) == 0? false: true;
+			autoscroll().setProgressNotificationEnabled(Utils.parseInt(value, 0) != 0);
 		} else if (PROP_PAGE_ANIMATION.equals(key)) {
 			pageFlipAnimationMode = Utils.parseInt(value, PAGE_ANIMATION_SLIDE2, PAGE_ANIMATION_NONE, PAGE_ANIMATION_MAX);
 		} else if (PROP_PAGE_ANIMATION_SPEED.equals(key)) {
@@ -4063,7 +3912,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	volatile public int nextHiliteId = 0;
 	private final static int HILITE_RECT_ALPHA = 64;
-	private Rect hiliteRect = null;
+	Rect hiliteRect = null;
 
 	void unhiliteTapZone() {
 		hiliteTapZone( false, 0, 0, surface.getWidth(), surface.getHeight() );
@@ -6112,9 +5961,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			if (isAutoScrollActive()) {
 				if (shouldIgnore) return true;
 				if (keyCode==KeyEvent.KEYCODE_VOLUME_UP)
-					changeAutoScrollSpeed(1);
+					autoscroll().changeAutoScrollSpeed(1);
 				else
-					changeAutoScrollSpeed(-1);
+					autoscroll().changeAutoScrollSpeed(-1);
 				return true;
 			}
 			if (!enableVolumeKeys) {
@@ -6318,9 +6167,9 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				int y = (int)event.getY();
 				int z = getTapZone(x, y, surface.getWidth(), surface.getHeight());
 				if (z == 7)
-					changeAutoScrollSpeed(-1);
+					autoscroll().changeAutoScrollSpeed(-1);
 				else if (z == 9)
-					changeAutoScrollSpeed(1);
+					autoscroll().changeAutoScrollSpeed(1);
 				else
 					stopAutoScroll();
 			}
