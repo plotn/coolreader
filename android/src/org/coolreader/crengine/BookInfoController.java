@@ -9,6 +9,7 @@ import org.coolreader.utils.Utils;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Map;
 
 /**
  * Builds and shows the "Book info" dialog: system, file, position and book
@@ -304,5 +305,64 @@ public class BookInfoController {
 						}
 					});
 				}));
+	}
+	public void showCloudItemInfo(final FileInfo item, final FileBrowser fb, FileInfo currDir) {
+		final ArrayList<BookInfoEntry> itemsAll = new ArrayList<>();
+		itemsAll.add(new BookInfoEntry("section","section.file","section"));
+		String sFormat = "";
+		if (item.format != null)
+			if (item.format != DocumentFormat.NONE)
+				sFormat = item.format.name();
+		itemsAll.add(new BookInfoEntry("file.format",sFormat,"text"));
+		itemsAll.add(new BookInfoEntry("file.name",item.pathname,"text"));
+		itemsAll.add(new BookInfoEntry("section","section.book","section"));
+		if (!StrUtils.isEmptyStr(item.authors))
+			itemsAll.add(new BookInfoEntry("book.authors", StrUtils.getNonEmptyStr(item.getAuthors(), true).replace("|", "; "),"text"));
+		itemsAll.add(new BookInfoEntry("book.title", item.title,"text"));
+		if (!StrUtils.isEmptyStr(item.genre))
+			itemsAll.add(new BookInfoEntry("book.genre", item.genre.replace("|", "; "),"text"));
+		if (!StrUtils.isEmptyStr(item.getSeriesName()))
+			itemsAll.add(new BookInfoEntry("book.series", item.getSeriesName().replace("|", "; "),"text"));
+		bookInfoAddPublisher(item, itemsAll);
+		if (item.tag != null)
+			if (item.tag instanceof OPDSUtil.EntryInfo) {
+				OPDSUtil.EntryInfo ei = (OPDSUtil.EntryInfo) item.tag;
+				if (ei.categories != null)
+					for (String cat:  ei.categories) {
+						itemsAll.add(new BookInfoEntry(cr.getString(R.string.category),cat,"text"));
+						//li.type
+					}
+				if (ei.links != null)
+					for (OPDSUtil.LinkInfo li:  ei.links) {
+						boolean found = false;
+						for (BookInfoEntry bie: itemsAll) {
+							if (
+									(StrUtils.getNonEmptyStr(bie.infoTitle, true).equals((
+											StrUtils.isEmptyStr(li.title)?cr.getString(R.string.link):li.title))) &&
+									(StrUtils.getNonEmptyStr(bie.infoValue, true).equals(li.href)) &&
+									(StrUtils.getNonEmptyStr(bie.infoType, true).equals((
+											"link:"+StrUtils.getNonEmptyStr(li.type,true))))
+							) {
+								found = true;
+								break;
+							}
+						}
+						if (!found) itemsAll.add(new BookInfoEntry((StrUtils.isEmptyStr(li.title)?cr.getString(R.string.link):li.title),
+							li.href, "link:"+StrUtils.getNonEmptyStr(li.type,true)));
+					}
+				if (ei.otherElements != null) {
+					for (Map.Entry<String, String> entry : ei.otherElements.entrySet()) {
+						String key = entry.getKey();
+						final String value = entry.getValue();
+						itemsAll.add(new BookInfoEntry(key, value, "text"));
+					}
+				}
+			}
+		String annot = item.getFilename();
+		if (item.isLitresBook() || item.isLitresSpecialDir())
+			if (!StrUtils.isEmptyStr(item.annotation)) annot = item.annotation;
+		BookInfoDialog dlg = new BookInfoDialog(cr, itemsAll, null, annot,
+				BookInfoDialog.OPDS_INFO, item, fb, currDir);
+		dlg.show();
 	}
 }

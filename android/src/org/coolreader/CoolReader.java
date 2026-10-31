@@ -70,7 +70,6 @@ import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BookInfo;
-import org.coolreader.crengine.BookInfoDialog;
 import org.coolreader.crengine.BookInfoEditDialog;
 import org.coolreader.crengine.BookInfoEntry;
 import org.coolreader.crengine.Bookmark;
@@ -83,7 +82,6 @@ import org.coolreader.crengine.CalibreCatalogEditDialog;
 import org.coolreader.crengine.CoverpageManager;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DeviceOrientation;
-import org.coolreader.crengine.DocumentFormat;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.ErrorDialog;
 import org.coolreader.crengine.FileBrowser;
@@ -98,7 +96,6 @@ import org.coolreader.crengine.LogcatSaver;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.N2EpdController;
 import org.coolreader.crengine.OPDSCatalogEditDialog;
-import org.coolreader.crengine.OPDSUtil;
 import org.coolreader.crengine.PictureCameDialog;
 import org.coolreader.crengine.PictureReceived;
 import org.coolreader.crengine.PositionProperties;
@@ -2494,63 +2491,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	}
 
 	public void showCloudItemInfo(final FileInfo item, final FileBrowser fb, FileInfo currDir) {
-		final ArrayList<BookInfoEntry> itemsAll = new ArrayList<>();
-		itemsAll.add(new BookInfoEntry("section","section.file","section"));
-		String sFormat = "";
-		if (item.format != null)
-			if (item.format != DocumentFormat.NONE)
-				sFormat = item.format.name();
-		itemsAll.add(new BookInfoEntry("file.format",sFormat,"text"));
-		itemsAll.add(new BookInfoEntry("file.name",item.pathname,"text"));
-		itemsAll.add(new BookInfoEntry("section","section.book","section"));
-		if (!StrUtils.isEmptyStr(item.authors))
-			itemsAll.add(new BookInfoEntry("book.authors", StrUtils.getNonEmptyStr(item.getAuthors(), true).replace("|", "; "),"text"));
-		itemsAll.add(new BookInfoEntry("book.title", item.title,"text"));
-		if (!StrUtils.isEmptyStr(item.genre))
-			itemsAll.add(new BookInfoEntry("book.genre", item.genre.replace("|", "; "),"text"));
-		if (!StrUtils.isEmptyStr(item.getSeriesName()))
-			itemsAll.add(new BookInfoEntry("book.series", item.getSeriesName().replace("|", "; "),"text"));
-		bookInfoAddPublisher(item, itemsAll);
-		if (item.tag != null)
-			if (item.tag instanceof OPDSUtil.EntryInfo) {
-				OPDSUtil.EntryInfo ei = (OPDSUtil.EntryInfo) item.tag;
-				if (ei.categories != null)
-					for (String cat:  ei.categories) {
-						itemsAll.add(new BookInfoEntry(getString(R.string.category),cat,"text"));
-						//li.type
-					}
-				if (ei.links != null)
-					for (OPDSUtil.LinkInfo li:  ei.links) {
-						boolean found = false;
-						for (BookInfoEntry bie: itemsAll) {
-							if (
-									(StrUtils.getNonEmptyStr(bie.infoTitle, true).equals((
-											StrUtils.isEmptyStr(li.title)?getString(R.string.link):li.title))) &&
-									(StrUtils.getNonEmptyStr(bie.infoValue, true).equals(li.href)) &&
-									(StrUtils.getNonEmptyStr(bie.infoType, true).equals((
-											"link:"+StrUtils.getNonEmptyStr(li.type,true))))
-							) {
-								found = true;
-								break;
-							}
-						}
-						if (!found) itemsAll.add(new BookInfoEntry((StrUtils.isEmptyStr(li.title)?getString(R.string.link):li.title),
-							li.href, "link:"+StrUtils.getNonEmptyStr(li.type,true)));
-					}
-				if (ei.otherElements != null) {
-					for (Map.Entry<String, String> entry : ei.otherElements.entrySet()) {
-						String key = entry.getKey();
-						final String value = entry.getValue();
-						itemsAll.add(new BookInfoEntry(key, value, "text"));
-					}
-				}
-			}
-		String annot = item.getFilename();
-		if (item.isLitresBook() || item.isLitresSpecialDir())
-			if (!StrUtils.isEmptyStr(item.annotation)) annot = item.annotation;
-		BookInfoDialog dlg = new BookInfoDialog(this, itemsAll, null, annot,
-				BookInfoDialog.OPDS_INFO, item, fb, currDir);
-		dlg.show();
+		bookInfoController().showCloudItemInfo(item, fb, currDir);
 	}
 
 	public String[] getReadingTimeLeft(FileInfo fi, boolean defString) {
