@@ -1957,16 +1957,25 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 	}
 
 	private void showDirectoryLoadingStub() {
+		showStubDirectory(FileInfo.LOADING_STUB_PREFIX, R.string.loading_stub);
+	}
+
+	private void showDirectoryNotFoundStub() {
+		showStubDirectory(FileInfo.NOT_FOUND_STUB_PREFIX, R.string.search_not_found);
+	}
+
+	private void showStubDirectory(final String pathnamePrefix, final int titleResource) {
 		BackgroundThread.ensureGUI();
 		BackgroundThread.instance().executeGUI(() -> {
+			String title = mActivity.getString(titleResource);
 			FileInfo dir = new FileInfo();
 			dir.id = 0L;
 			dir.isDirectory = true;
 			dir.isListed = true;
 			dir.isScanned = true;
-			dir.pathname = FileInfo.LOADING_STUB_PREFIX;
-			dir.setFilename(mActivity.getString(R.string.loading_stub));
-			dir.title = mActivity.getString(R.string.loading_stub);
+			dir.pathname = pathnamePrefix;
+			dir.setFilename(title);
+			dir.title = title;
 			FileInfo file = new FileInfo();
 			file.isDirectory = true;
 			file.isListed = true;
@@ -1974,9 +1983,9 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 			file.id = 1L;
 			file.setAuthors("");
 			file.setSeriesName("");
-			file.pathname = FileInfo.LOADING_STUB_PREFIX;
-			file.setFilename(mActivity.getString(R.string.loading_stub));
-			file.title = mActivity.getString(R.string.loading_stub);
+			file.pathname = pathnamePrefix;
+			file.setFilename(title);
+			file.title = title;
 			file.parent = dir;
 			file.format = DocumentFormat.NONE;
 			dir.addFile(file);
@@ -1984,38 +1993,29 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		});
 	}
 
-	private void showDirectoryNotFoundStub() {
-		BackgroundThread.ensureGUI();
-		BackgroundThread.instance().executeGUI(() -> {
-			FileInfo dir = new FileInfo();
-			dir.id = 0L;
-			dir.isDirectory = true;
-			dir.isListed = true;
-			dir.isScanned = true;
-			dir.pathname = FileInfo.NOT_FOUND_STUB_PREFIX;
-			dir.setFilename(mActivity.getString(R.string.search_not_found));
-			dir.title = mActivity.getString(R.string.search_not_found);
-			FileInfo file = new FileInfo();
-			file.isDirectory = true;
-			file.isListed = true;
-			file.isScanned = true;
-			file.setAuthors("");
-			file.setSeriesName("");
-			file.id = 1L;
-			file.pathname = FileInfo.NOT_FOUND_STUB_PREFIX;
-			file.setFilename(mActivity.getString(R.string.search_not_found));
-			file.title = mActivity.getString(R.string.search_not_found);
-			file.parent = dir;
-			file.format = DocumentFormat.NONE;
-			dir.addFile(file);
-			showDirectoryInternal(dir, null);
-		});
-	}
 
 	void showDirectoryInternal(final FileInfo dir, final FileInfo file)
 	{
 		BackgroundThread.ensureGUI();
+		sortOPDSRootIfNeeded(dir);
+		updateLastLocationForDirectory(dir);
+		setCurrDirectory(dir);
+		if (!BackgroundThread.isGUIThread())
+			throw new IllegalStateException("showDirectoryInternal should be called from GUI thread!");
+		int index = dir!=null ? dir.getItemIndex(file) : -1;
+		filterUpdated("");
+		mActivity.setBrowserTitle(buildDirectoryTitle(dir), dir);
+		mListView.setAdapter(currentListAdapter);
+		currentListAdapter.notifyDataSetChanged();
+		if (index >= 0)
+			mListView.setSelection(index);
+		else
+			mListView.setSelection(0);
+		mListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+		mListView.invalidate();
+	}
 
+	private void sortOPDSRootIfNeeded(final FileInfo dir) {
 		if (dir!=null && dir.isOPDSRoot()) {
 			boolean bOnlineCatalogsSortAZ = mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ, false);
 			if (bOnlineCatalogsSortAZ) {
@@ -2023,7 +2023,9 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 				Collections.sort(dir.dirs, compareByName);
 			}
 		}
+	}
 
+	private void updateLastLocationForDirectory(final FileInfo dir) {
 		if (dir!=null && dir != currDirectory) {
 			log.i("Showing directory " + dir + " " + Thread.currentThread().getName());
 			if (dir.isRecentDir())
@@ -2031,13 +2033,9 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 			else if (!dir.isSpecialDir())
 				mActivity.setLastDirectory(dir.getPathName());
 		}
+	}
 
-		setCurrDirectory(dir);
-
-		if (!BackgroundThread.isGUIThread())
-			throw new IllegalStateException("showDirectoryInternal should be called from GUI thread!");
-		int index = dir!=null ? dir.getItemIndex(file) : -1;
-
+	private String buildDirectoryTitle(final FileInfo dir) {
 		String title = "";
 		if (dir != null) {
 			title = dir.getFilename();
@@ -2061,21 +2059,11 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 				if ((title.startsWith("@")) && (dir.isBooksByLitresPersonRoot()))
 					title = mActivity.getString(R.string.search_persons);
 			}
-
 			if (dir.isCalibrePrefix()) {
 				title = FileInfo.getDisplayName(mActivity, title);
 			}
 		}
-		filterUpdated("");
-		mActivity.setBrowserTitle(title, dir);
-		mListView.setAdapter(currentListAdapter);
-		currentListAdapter.notifyDataSetChanged();
-		if (index >= 0)
-			mListView.setSelection(index);
-		else
-			mListView.setSelection(0);
-		mListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-		mListView.invalidate();
+		return title;
 	}
 
 	private class MyGestureListener extends SimpleOnGestureListener {
