@@ -1430,7 +1430,7 @@ public class Dictionaries {
 			case Activity.RESULT_OK:
 				break;
 					
-			// Error occured
+			// Error occurred
 			case Activity.RESULT_CANCELED: 
 				String errMessage = "Unknown Error.";
 				if (intent != null) {

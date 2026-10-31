@@ -99,7 +99,7 @@ xml:base="http://lib.ololo.cc/opds/">
 		 */
 		public void onDownloadEnd(String type, String initial_url, String url, File file);
 		/**
-		 * Error occured
+		 * Error occurred
 		 */
 		public void onError(String message);
 		/**

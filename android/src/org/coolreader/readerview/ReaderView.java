@@ -3520,7 +3520,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	int currentBrightnessPrevYPos = -1;
 
 	void startBrightnessControl(final int startX, final int startY, int type) {
-		// for onyx double light type will be overriden with exact values for both sides
+		// for onyx double light type will be overridden with exact values for both sides
 		// not eink or not onyx
 		log.i("startBrightnessControl called");
 		if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()) || (!DeviceInfo.EINK_ONYX)) {
@@ -4105,7 +4105,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public byte[] coverPageBytes = null;
 	void findCoverPage()
 	{
-		log.d("document is loaded succesfull, checking coverpage data");
+		log.d("document is loaded successfully, checking coverpage data");
 		byte[] coverpageBytes = doc.getCoverPageData();
 		if (coverpageBytes != null) {
 			log.d("Found cover page data: " + coverpageBytes.length + " bytes");
@@ -4604,10 +4604,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				(getSettings().getInt(ReaderView.PROP_SAVE_POS_SPEAK_TIMEOUT, 0))*1000;
 	}
 
-	private int lastSceduledDelay = 0;
-	private int lastSceduledCloudDelay = 0;
-	private long lastSceduledTime = 0;
-	private long lastSceduledCloudTime = 0;
+	private int lastScheduledDelay = 0;
+	private int lastScheduledCloudDelay = 0;
+	private long lastScheduledTime = 0;
+	private long lastScheduledCloudTime = 0;
 
 	public void scheduleSaveCurrentPositionBookmark(final int delayMillis) {
 		long nowTime = System.currentTimeMillis();
@@ -4641,7 +4641,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 									}
 								}
 							}
-							lastSceduledTime = 0;
+							lastScheduledTime = 0;
 						}
 					}, finalMillisSpan);
 					scheduleCloudPositionSave(bmk, bookInfo, nowTime);
@@ -4667,15 +4667,15 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	private long computeSaveDelayMillis(final int delayMillis, long nowTime) {
 		long millisSpan = delayMillis;
-		if (lastSceduledDelay == delayMillis) {
-			if (lastSceduledTime != 0) {
-				millisSpan = delayMillis - (nowTime - lastSceduledTime);
+		if (lastScheduledDelay == delayMillis) {
+			if (lastScheduledTime != 0) {
+				millisSpan = delayMillis - (nowTime - lastScheduledTime);
 				if (millisSpan < 0) millisSpan = 1;
 			}
-			if (lastSceduledTime == 0) lastSceduledTime = nowTime;
+			if (lastScheduledTime == 0) lastScheduledTime = nowTime;
 		} else {
-			lastSceduledDelay = delayMillis;
-			lastSceduledTime = nowTime;
+			lastScheduledDelay = delayMillis;
+			lastScheduledTime = nowTime;
 		}
 		return millisSpan;
 	}
@@ -4696,15 +4696,15 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 					if (bNeedSave) {
 						final int mylastSavePositionCloudTaskId = ++lastSavePositionCloudTaskId;
 						long millisCloudSpan = autosaveInterval;
-						if (lastSceduledCloudDelay == autosaveInterval) {
-							if (lastSceduledCloudTime != 0) {
-								millisCloudSpan = autosaveInterval - (nowTime - lastSceduledCloudTime);
+						if (lastScheduledCloudDelay == autosaveInterval) {
+							if (lastScheduledCloudTime != 0) {
+								millisCloudSpan = autosaveInterval - (nowTime - lastScheduledCloudTime);
 								if (millisCloudSpan < 0) millisCloudSpan = 1;
 							}
-							if (lastSceduledCloudTime == 0) lastSceduledCloudTime = nowTime;
+							if (lastScheduledCloudTime == 0) lastScheduledCloudTime = nowTime;
 						} else {
-							lastSceduledCloudDelay = autosaveInterval;
-							lastSceduledCloudTime = nowTime;
+							lastScheduledCloudDelay = autosaveInterval;
+							lastScheduledCloudTime = nowTime;
 						}
 						if (millisCloudSpan > 0)
 							BackgroundThread.instance().postGUI(() -> {
@@ -4721,7 +4721,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 											}
 										}
 									}
-									lastSceduledCloudTime = 0;
+									lastScheduledCloudTime = 0;
 								}
 							}, millisCloudSpan);
 					}

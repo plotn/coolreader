@@ -750,7 +750,7 @@ public class BookInfoEditDialog extends BaseDialog {
 	protected void onPositiveButtonClick() {
 		save();
 		mActivity.loadDocument(mBookInfo.getFileInfo(), null, () -> {
-			// error occured
+			// error occurred
 			// ignoring
 		}, true);
 		super.onPositiveButtonClick();
