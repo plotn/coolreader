@@ -1523,292 +1523,302 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 	public void showDirectory(FileInfo fileOrDir, FileInfo itemToSelect, String addFilter, Object params, int secGroup)
 	{
 		BackgroundThread.ensureGUI();
-		if (fileOrDir != null) {
-			if (fileOrDir.isRootDir()) {
-				mActivity.showRootWindow();
-				return;
+		if (fileOrDir != null && showSpecialDirectory(fileOrDir, itemToSelect, addFilter, params, secGroup))
+			return;
+		if (fileOrDir == null) {
+		if (currDirectory != null)
+			return; // just show current directory
+		if (mScanner.getRoot() != null && mScanner.getRoot().dirCount() > 0) {
+			if (mScanner.getRoot().getDir(0).fileCount() > 0) {
+				fileOrDir = mScanner.getRoot().getDir(0);
+				itemToSelect = mScanner.getRoot().getDir(0).getFile(0);
+			} else {
+				fileOrDir = mScanner.getRoot();
+				itemToSelect = mScanner.getRoot().dirCount() > 1 ? mScanner.getRoot().getDir(1) : null;
 			}
-			if (fileOrDir.isLoadingStub()) {
+		}
+		}
+		showRegularDirectory(fileOrDir, itemToSelect);
+	}
+
+	private boolean showSpecialDirectory(final FileInfo fileOrDir, final FileInfo itemToSelect,
+			final String addFilter, final Object params, final int secGroup) {
+		if (fileOrDir.isRootDir()) {
+			mActivity.showRootWindow();
+			return true;
+		}
+		if (fileOrDir.isLoadingStub()) {
+			showDirectoryLoadingStub();
+			return true;
+		}
+		if (fileOrDir.isNotFoundStub()) {
+			showDirectoryNotFoundStub();
+			return true;
+		}
+		if (fileOrDir.isOnlineCatalogPluginDir()) {
+			if (fileOrDir.getOnlineCatalogPluginPath() == null) {
+				// root
 				showDirectoryLoadingStub();
-				return;
-			}
-			if (fileOrDir.isNotFoundStub()) {
-				showDirectoryNotFoundStub();
-				return;
-			}
-			if (fileOrDir.isOnlineCatalogPluginDir()) {
-				if (fileOrDir.getOnlineCatalogPluginPath() == null) {
-					// root
-					showDirectoryLoadingStub();
-					OnlineStoreWrapper plugin = OnlineStorePluginManager.getPlugin(mActivity, fileOrDir.getOnlineCatalogPluginPackage());
-					if (plugin != null) {
-						String login = plugin.getLogin();
-						String password = plugin.getPassword();
-						if (login != null && password != null) {
-							final FileInfo dir = fileOrDir;
-							// just do authentication in background
-							plugin.authenticate(login, password, new AuthenticationCallback() {
-								@Override
-								public void onError(int errorCode, String errorMessage) {
-									// ignore error 
-								}
-								@Override
-								public void onSuccess() {
-									// ignore result
-								}
-							});
-							onlineCatalog().showOnlineStoreDirectory(dir);
-							return;
-						}
+				OnlineStoreWrapper plugin = OnlineStorePluginManager.getPlugin(mActivity, fileOrDir.getOnlineCatalogPluginPackage());
+				if (plugin != null) {
+					String login = plugin.getLogin();
+					String password = plugin.getPassword();
+					if (login != null && password != null) {
+						final FileInfo dir = fileOrDir;
+						// just do authentication in background
+						plugin.authenticate(login, password, new AuthenticationCallback() {
+							@Override
+							public void onError(int errorCode, String errorMessage) {
+								// ignore error
+							}
+							@Override
+							public void onSuccess() {
+								// ignore result
+							}
+						});
+						onlineCatalog().showOnlineStoreDirectory(dir);
+						return true;
 					}
 				}
-				showDirectoryLoadingStub();
-				onlineCatalog().showOnlineStoreDirectory(fileOrDir);
-				return;
 			}
-			if (fileOrDir.isOPDSRoot()) {
-				showDirectoryLoadingStub();
-				showOPDSRootDirectory();
-				return;
-			}
-			if (fileOrDir.isOTGDir()) {
-				showDirectoryLoadingStub();
-				showOTGDir(fileOrDir, itemToSelect, "");
-				return;
-			}
-			if (fileOrDir.isOPDSDir()) {
-				showDirectoryLoadingStub();
-				showOPDSDir(fileOrDir, itemToSelect, "");
-				return;
-			}
-			if (fileOrDir.isSearchShortcut()) {
-				showFindBookDialog(false, "", null);
-				return;
-			}
+			showDirectoryLoadingStub();
+			onlineCatalog().showOnlineStoreDirectory(fileOrDir);
+			return true;
+		}
+		if (fileOrDir.isOPDSRoot()) {
+			showDirectoryLoadingStub();
+			showOPDSRootDirectory();
+			return true;
+		}
+		if (fileOrDir.isOTGDir()) {
+			showDirectoryLoadingStub();
+			showOTGDir(fileOrDir, itemToSelect, "");
+			return true;
+		}
+		if (fileOrDir.isOPDSDir()) {
+			showDirectoryLoadingStub();
+			showOPDSDir(fileOrDir, itemToSelect, "");
+			return true;
+		}
+		if (fileOrDir.isSearchShortcut()) {
+			showFindBookDialog(false, "", null);
+			return true;
+		}
 //			CR genres implementation - commenting
 //			if (fileOrDir.isBooksByGenreRoot()) {
 //				// Display genres list
 //				log.d("Show genres list");
 //				mActivity.getDB().loadGenresList(fileOrDir, !mHideEmptyGenres, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-//				return;
+//				return true;
 //			}
-			if (fileOrDir.isQSearchShortcut()) {
-				currDirectory = null;
-				currDirectoryFiltered = null;
-				showFindBookDialog(true, fileOrDir.getFilename(), null);
-				return;
-			}
-			if (fileOrDir.isBooksByAuthorRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating authors list");
-				boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
-				mActivity.getDB().loadAuthorsList(fileOrDir, addFilter, withAliases, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksBySeriesRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating series list");
-				mActivity.getDB().loadSeriesList(fileOrDir, addFilter, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
+		if (fileOrDir.isQSearchShortcut()) {
+			currDirectory = null;
+			currDirectoryFiltered = null;
+			showFindBookDialog(true, fileOrDir.getFilename(), null);
+			return true;
+		}
+		if (fileOrDir.isBooksByAuthorRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating authors list");
+			boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
+			mActivity.getDB().loadAuthorsList(fileOrDir, addFilter, withAliases, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksBySeriesRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating series list");
+			mActivity.getDB().loadSeriesList(fileOrDir, addFilter, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
             if (fileOrDir.isBooksByBookdateRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
+			showDirectoryLoadingStub();
+			// refresh authors list
                 log.d("Updating bookdate list");
                 mActivity.getDB().loadByDateList(fileOrDir, "book_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-                return;
+                return true;
             }
-			if (fileOrDir.isBooksByDocdateRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating docdate list");
-				mActivity.getDB().loadByDateList(fileOrDir, "doc_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByPublyearRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating publyear list");
-				mActivity.getDB().loadByDateList(fileOrDir, "publ_year_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByFiledateRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating filedate list");
-				mActivity.getDB().loadByDateList(fileOrDir, "file_create_time", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByRatingRoot()) {
-				showDirectoryLoadingStub();
-				log.d("Updating rated books list");
-				mActivity.getDB().loadBooksByRating(1, 10, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByStateFinishedRoot()) {
-				showDirectoryLoadingStub();
-				log.d("Updating books by state=finished");
-				mActivity.getDB().loadBooksByState(FileInfo.STATE_FINISHED, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByStateReadingRoot()) {
-				showDirectoryLoadingStub();
-				log.d("Updating books by state=reading");
-				mActivity.getDB().loadBooksByState(FileInfo.STATE_READING, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByStateToReadRoot()) {
-				showDirectoryLoadingStub();
-				log.d("Updating books by state=toRead");
-				mActivity.getDB().loadBooksByState(FileInfo.STATE_TO_READ, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByTitleRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating title list");
-				mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByTitleLevel()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating title list");
-				mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
+		if (fileOrDir.isBooksByDocdateRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating docdate list");
+			mActivity.getDB().loadByDateList(fileOrDir, "doc_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByPublyearRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating publyear list");
+			mActivity.getDB().loadByDateList(fileOrDir, "publ_year_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByFiledateRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating filedate list");
+			mActivity.getDB().loadByDateList(fileOrDir, "file_create_time", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByRatingRoot()) {
+			showDirectoryLoadingStub();
+			log.d("Updating rated books list");
+			mActivity.getDB().loadBooksByRating(1, 10, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByStateFinishedRoot()) {
+			showDirectoryLoadingStub();
+			log.d("Updating books by state=finished");
+			mActivity.getDB().loadBooksByState(FileInfo.STATE_FINISHED, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByStateReadingRoot()) {
+			showDirectoryLoadingStub();
+			log.d("Updating books by state=reading");
+			mActivity.getDB().loadBooksByState(FileInfo.STATE_READING, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByStateToReadRoot()) {
+			showDirectoryLoadingStub();
+			log.d("Updating books by state=toRead");
+			mActivity.getDB().loadBooksByState(FileInfo.STATE_TO_READ, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByTitleRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating title list");
+			mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByTitleLevel()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating title list");
+			mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
 //			CR genres implementation - commenting
 //			if (fileOrDir.isBooksByGenreDir()) {
 //				log.d("Updating genres book list");
 //				mActivity.getDB().loadGenresBooks(fileOrDir.getGenreCode(), !mHideEmptyGenres, new FileInfoLoadingCallback(fileOrDir, itemToSelect));
-//				return;
+//				return true;
 //			}
-			if (fileOrDir.isBooksByAuthorDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating author book list");
-				mActivity.getDB().loadAuthorBooks(fileOrDir.getAuthorId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByCalibreAuthorDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating calibre author book list");
-				mActivity.getDB().loadCalibreAuthorBooks(fileOrDir.getAuthorId(), addFilter,
-						new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksBySeriesDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating series book list");
-				mActivity.getDB().loadSeriesBooks(fileOrDir.getSeriesId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByBookdateDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating bookdate book list");
-				mActivity.getDB().loadByDateBooks(fileOrDir.getBookdateId(), "book_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByDocdateDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating docdate book list");
-				mActivity.getDB().loadByDateBooks(fileOrDir.getDocdateId(), "doc_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByPublyearDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating publyear book list");
-				mActivity.getDB().loadByDateBooks(fileOrDir.getPublyearId(), "publ_year_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByFiledateDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating filedate book list");
-				mActivity.getDB().loadByDateBooks(fileOrDir.getFiledateId(), "file_create_time",  new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByGenreRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating genre list");
-				mActivity.getDB().loadGenresList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByGenreDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating genre book list");
-				mActivity.getDB().loadGenreBooks(fileOrDir.getGenreId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isBooksByTagRoot()) {
-				showDirectoryLoadingStub();
-				// refresh authors list
-				log.d("Updating tag list");
-				mActivity.getDB().loadTagsList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return;
-			}
-			if (fileOrDir.isBooksByTagDir()) {
-				showDirectoryLoadingStub();
-				log.d("Updating tag book list");
-				mActivity.getDB().loadTagBooks(fileOrDir.getTagId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-				return;
-			}
-			if (fileOrDir.isLitresDir()) {
-				LitresSearchParams lsp = (LitresSearchParams) params;
-				if ((lsp != null) && (saveParams != null)) lsp.newOrPop = saveParams.newOrPop;
-				if (lsp == null) lsp = saveParams;
-				else saveParams = lsp;
-				CloudAction.litresSearchBooks(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			}
-			if (fileOrDir.isBooksByLitresGenreRoot()) {
-				LitresSearchParams lsp = (LitresSearchParams) params;
-				if (lsp == null) lsp = saveParams;
-				else saveParams = lsp;
-				CloudAction.litresGetGenreList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			}
-			if (fileOrDir.isBooksByLitresCollectionRoot()) {
-				LitresSearchParams lsp = (LitresSearchParams) params;
-				if (lsp == null) lsp = saveParams;
-				else saveParams = lsp;
-				CloudAction.litresGetCollectionList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			}
-			if (fileOrDir.isBooksByLitresSequenceRoot()) {
-				LitresSearchParams lsp = (LitresSearchParams) params;
-				if (lsp == null) lsp = saveParams;
-				else saveParams = lsp;
-				CloudAction.litresGetSequenceList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			}
-			if (fileOrDir.isBooksByLitresPersonRoot()) {
-				LitresSearchParams lsp = (LitresSearchParams) params;
-				if (lsp == null) lsp = saveParams;
-				else saveParams = lsp;
-				CloudAction.litresSearchPersonsList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			}
-			if (fileOrDir.isCalibreRoot()) {
-				if (fileOrDir.isCalibreByAuthors())
-					//mActivity.showToast("calibre "+fileOrDir.pathname+" "+fileOrDir.getFilename());
-					showDirectoryLoadingStub();
-					// refresh calibre authors list
-					log.d("Updating calibre authors list");
-					boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
-					mActivity.getDB().loadCalibreAuthorsList(fileOrDir, addFilter, withAliases,
-							new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-					return;
-			}
-		} else {
-			if (currDirectory != null)
-				return; // just show current directory
-			if (mScanner.getRoot() != null && mScanner.getRoot().dirCount() > 0) {
-				if (mScanner.getRoot().getDir(0).fileCount() > 0) {
-					fileOrDir = mScanner.getRoot().getDir(0);
-					itemToSelect = mScanner.getRoot().getDir(0).getFile(0);
-				} else {
-					fileOrDir = mScanner.getRoot();
-					itemToSelect = mScanner.getRoot().dirCount() > 1 ? mScanner.getRoot().getDir(1) : null;
-				}
-			}
+		if (fileOrDir.isBooksByAuthorDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating author book list");
+			mActivity.getDB().loadAuthorBooks(fileOrDir.getAuthorId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
 		}
+		if (fileOrDir.isBooksByCalibreAuthorDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating calibre author book list");
+			mActivity.getDB().loadCalibreAuthorBooks(fileOrDir.getAuthorId(), addFilter,
+					new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksBySeriesDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating series book list");
+			mActivity.getDB().loadSeriesBooks(fileOrDir.getSeriesId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByBookdateDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating bookdate book list");
+			mActivity.getDB().loadByDateBooks(fileOrDir.getBookdateId(), "book_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByDocdateDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating docdate book list");
+			mActivity.getDB().loadByDateBooks(fileOrDir.getDocdateId(), "doc_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByPublyearDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating publyear book list");
+			mActivity.getDB().loadByDateBooks(fileOrDir.getPublyearId(), "publ_year_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByFiledateDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating filedate book list");
+			mActivity.getDB().loadByDateBooks(fileOrDir.getFiledateId(), "file_create_time",  new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByGenreRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating genre list");
+			mActivity.getDB().loadGenresList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByGenreDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating genre book list");
+			mActivity.getDB().loadGenreBooks(fileOrDir.getGenreId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isBooksByTagRoot()) {
+			showDirectoryLoadingStub();
+			// refresh authors list
+			log.d("Updating tag list");
+			mActivity.getDB().loadTagsList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+			return true;
+		}
+		if (fileOrDir.isBooksByTagDir()) {
+			showDirectoryLoadingStub();
+			log.d("Updating tag book list");
+			mActivity.getDB().loadTagBooks(fileOrDir.getTagId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+			return true;
+		}
+		if (fileOrDir.isLitresDir()) {
+			LitresSearchParams lsp = (LitresSearchParams) params;
+			if ((lsp != null) && (saveParams != null)) lsp.newOrPop = saveParams.newOrPop;
+			if (lsp == null) lsp = saveParams;
+			else saveParams = lsp;
+			CloudAction.litresSearchBooks(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+		}
+		if (fileOrDir.isBooksByLitresGenreRoot()) {
+			LitresSearchParams lsp = (LitresSearchParams) params;
+			if (lsp == null) lsp = saveParams;
+			else saveParams = lsp;
+			CloudAction.litresGetGenreList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+		}
+		if (fileOrDir.isBooksByLitresCollectionRoot()) {
+			LitresSearchParams lsp = (LitresSearchParams) params;
+			if (lsp == null) lsp = saveParams;
+			else saveParams = lsp;
+			CloudAction.litresGetCollectionList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+		}
+		if (fileOrDir.isBooksByLitresSequenceRoot()) {
+			LitresSearchParams lsp = (LitresSearchParams) params;
+			if (lsp == null) lsp = saveParams;
+			else saveParams = lsp;
+			CloudAction.litresGetSequenceList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+		}
+		if (fileOrDir.isBooksByLitresPersonRoot()) {
+			LitresSearchParams lsp = (LitresSearchParams) params;
+			if (lsp == null) lsp = saveParams;
+			else saveParams = lsp;
+			CloudAction.litresSearchPersonsList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+		}
+		if (fileOrDir.isCalibreRoot()) {
+			if (fileOrDir.isCalibreByAuthors())
+				//mActivity.showToast("calibre "+fileOrDir.pathname+" "+fileOrDir.getFilename());
+				showDirectoryLoadingStub();
+				// refresh calibre authors list
+				log.d("Updating calibre authors list");
+				boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
+				mActivity.getDB().loadCalibreAuthorsList(fileOrDir, addFilter, withAliases,
+						new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+				return true;
+		}
+		return false;
+	}
+
+	private void showRegularDirectory(final FileInfo fileOrDir, final FileInfo itemToSelect) {
 		final FileInfo file = fileOrDir == null || fileOrDir.isDirectory ? itemToSelect : fileOrDir;
 		final FileInfo dir = fileOrDir!=null && !fileOrDir.isDirectory ? mScanner.findParent(file, mScanner.getRoot()) : fileOrDir;
 		if (dir != null) {
