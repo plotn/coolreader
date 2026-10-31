@@ -446,7 +446,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					} else showOPDSDir(item, null, "");
 			}
 			else if (item.isOnlineCatalogPluginBook())
-				showOnlineCatalogBookDialog(item);
+				onlineCatalog().showOnlineCatalogBookDialog(item);
 			else {
 				boolean isODT = false;
 				if (item.format != null) isODT = item.format.name().equals("ODT");
@@ -614,7 +614,8 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 	}
 	private CoverpageManager mCoverpageManager;
 	
-	private ProgressPopup progress;
+	ProgressPopup progress;
+	private OnlineCatalogController onlineCatalog;
 	private void createListView(boolean recreateAdapter) {
 		if (progress != null)
 			progress.hide();
@@ -1466,70 +1467,12 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		showDirectory(mScanner.getRoot(), null, "", null, -1);
 	}
 
-	private OnlineStoreWrapper getPlugin(FileInfo dir) {
+	OnlineStoreWrapper getPlugin(FileInfo dir) {
 		return OnlineStorePluginManager.getPlugin(mActivity, dir.getOnlineCatalogPluginPackage());
 	}
 
-	private void openPluginDirectory(OnlineStoreWrapper plugin, FileInfo dir) {
-		progress.show();
-		plugin.openDirectory(dir, new FileInfoCallback() {
-			@Override
-			public void onFileInfoReady(FileInfo fileInfo) {
-				progress.hide();
-				showDirectoryInternal(fileInfo, null);
-			}
-			@Override
-			public void onError(int errorCode, String description) {
-				progress.hide();
-				mActivity.showToast("Cannot read from server");
-			}
-		});
-	}
 	
-	private void openPluginDirectoryWithLoginDialog(final OnlineStoreWrapper plugin, final FileInfo dir) {
-		OnlineStoreLoginDialog dlg = new OnlineStoreLoginDialog(mActivity, plugin, () -> openPluginDirectory(plugin, dir));
-		dlg.show();
-	}
 
-	public void showOnlineStoreDirectory(final FileInfo dir)
-	{
-		log.v("showOnlineStoreDirectory(" + dir.pathname + ")");
-		final OnlineStoreWrapper plugin = getPlugin(dir);
-		if (plugin != null) {
-			if (dir.fileCount() > 0 || dir.dirCount() > 0) {
-				showDirectoryInternal(dir, null);
-				return;
-			}
-			String path = dir.getOnlineCatalogPluginPath();
-			String id = dir.getOnlineCatalogPluginId();
-			if ("my".equals(path)) {
-				String login = plugin.getLogin();
-				String password = plugin.getPassword();
-				if (login != null && password != null) {
-					progress.show();
-					plugin.authenticate(login, password, new AuthenticationCallback() {
-						@Override
-						public void onError(int errorCode, String errorMessage) {
-							// ignore error 
-							progress.hide();
-							openPluginDirectoryWithLoginDialog(plugin, dir);
-						}
-						@Override
-						public void onSuccess() {
-							progress.hide();
-							openPluginDirectory(plugin, dir);
-						}
-					});
-					return;
-				} else {
-					openPluginDirectoryWithLoginDialog(plugin, dir);
-				}
-			}
-			if ("genres".equals(path) || "popular".equals(path) || "new".equals(path) || (path.startsWith("genre=") && id != null) || (path.startsWith("authors=") && id != null) || (path.startsWith("author=") && id != null)) {
-				openPluginDirectory(plugin, dir);
-			}
-		}
-	}
 
 	public void showOPDSRootDirectory()
 	{
@@ -2060,13 +2003,13 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 									// ignore result
 								}
 							});
-							showOnlineStoreDirectory(dir);
+							onlineCatalog().showOnlineStoreDirectory(dir);
 							return;
 						}
 					}
 				}
 				showDirectoryLoadingStub();
-				showOnlineStoreDirectory(fileOrDir);
+				onlineCatalog().showOnlineStoreDirectory(fileOrDir);
 				return;
 			}
 			if (fileOrDir.isOPDSRoot()) {
@@ -2791,7 +2734,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 					String title = item.getFilename();
 					
 					if (item.isOnlineCatalogPluginDir())
-						title = translateOnlineStorePluginItem(item);
+						title = onlineCatalog().translateOnlineStorePluginItem(item);
 					
 					setText(name, title, 0, item.pathname);
 
@@ -3264,23 +3207,6 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		}
 	}
 
-	private String translateOnlineStorePluginItem(FileInfo item) {
-		String path = item.getOnlineCatalogPluginPath();
-		int resourceId = 0;
-		if ("genres".equals(path))
-			resourceId = R.string.online_store_genres;
-		else if ("authors".equals(path))
-			resourceId = R.string.online_store_authors;
-		else if ("my".equals(path))
-			resourceId = R.string.online_store_my;
-		else if ("popular".equals(path))
-			resourceId = R.string.online_store_popular;
-		else if ("new".equals(path))
-			resourceId = R.string.online_store_new;
-		if (resourceId != 0)
-			return mActivity.getString(resourceId);
-		return item.getFilename();
-	}
 	
 	private void setCurrDirectory(FileInfo newCurrDirectory) {
 		if (currDirectory != null && currDirectory != newCurrDirectory) {
@@ -3349,7 +3275,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		});
 	}
 
-	private void showDirectoryInternal(final FileInfo dir, final FileInfo file)
+	void showDirectoryInternal(final FileInfo dir, final FileInfo file)
 	{
 		BackgroundThread.ensureGUI();
 
@@ -3381,7 +3307,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 			if (!dir.isSpecialDir())
 				title = dir.getPathName();
 			if (dir.isOnlineCatalogPluginDir())
-				title = translateOnlineStorePluginItem(dir);
+				title = onlineCatalog().translateOnlineStorePluginItem(dir);
 		}
 		if (dir != null) {
 			if (dir.isLitresPrefix()) {
@@ -3526,29 +3452,6 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 		currentListAdapter.notifyInvalidated();
 	}
 	
-	protected void showOnlineCatalogBookDialog(final FileInfo book) {
-		OnlineStoreWrapper plugin = getPlugin(book);
-		if (plugin == null) {
-			mActivity.showToast("cannot find plugin");
-			return;
-		}
-		String bookId = book.getOnlineCatalogPluginId();
-		progress.show();
-		plugin.loadBookInfo(bookId, new BookInfoCallback() {
-			@Override
-			public void onError(int errorCode, String errorMessage) {
-				progress.hide();
-				mActivity.showToast("Error while loading book info");
-			}
-			
-			@Override
-			public void onBookInfoReady(OnlineStoreBookInfo bookInfo) {
-				progress.hide();
-				OnlineStoreBookInfoDialog dlg = new OnlineStoreBookInfoDialog(mActivity, bookInfo, book);
-				dlg.show();
-			}
-		});
-	}
 
 	@Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -3559,5 +3462,10 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
         }
         return super.onKeyDown(keyCode, event);
     }
-}
 
+	protected OnlineCatalogController onlineCatalog() {
+		if (onlineCatalog == null)
+			onlineCatalog = new OnlineCatalogController(this, mActivity);
+		return onlineCatalog;
+	}
+}
