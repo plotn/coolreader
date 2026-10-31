@@ -426,6 +426,15 @@ public class CRRootView extends ViewGroup {
 		}
 		for (final FileInfo item : catalogs) {
 			int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
+			View view = createOnlineCatalogItem(inflater, opdsType, item, colorIcon);
+			mOnlineCatalogsContainer.addView(view);
+			addTextViewSpacing(mOnlineCatalogsContainer);
+		}
+		mOnlineCatalogsContainer.invalidate();
+		updateOnlineCatalogsHeader(readSetting);
+	}
+
+	private View createOnlineCatalogItem(LayoutInflater inflater, int opdsType, final FileInfo item, int colorIcon) {
 			int itemLayout = R.layout.root_item_library_h;
 			if (opdsType == 2) itemLayout = R.layout.root_item_online_catalog;
 			final View view = inflater.inflate(itemLayout, null);
@@ -499,10 +508,10 @@ public class CRRootView extends ViewGroup {
 					return true;
 				});
 			}
-			mOnlineCatalogsContainer.addView(view);
-			addTextViewSpacing(mOnlineCatalogsContainer);
-		}
-		mOnlineCatalogsContainer.invalidate();
+		return view;
+	}
+
+	private void updateOnlineCatalogsHeader(boolean readSetting) {
 		if (readSetting) {
 			if (opdsType == 1)
 				bOnlineCatalogsHidden = mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_HIDE, false);
@@ -522,6 +531,7 @@ public class CRRootView extends ViewGroup {
 			mActivity.tintViewIcons(mImgSortAZ);
 		}
 	}
+
 
 	private void addTextViewSpacing(ViewGroup v) {
 		LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
