@@ -138,8 +138,6 @@ import org.coolreader.options.OptionsDialog;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.readerview.ReaderViewLayout;
 import org.coolreader.sync2.SyncOptions;
-import org.coolreader.sync2.SyncService;
-import org.coolreader.sync2.SyncServiceAccessor;
 import org.coolreader.sync2.Synchronizer;
 import org.coolreader.tts.OnTTSCreatedListener;
 import org.coolreader.tts.TTSControlBinder;
@@ -430,7 +428,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	boolean mSyncGoogleDriveEnabledPrev = false;
 	int mSyncGoogleDriveErrorsCount = 0;
 	Synchronizer mGoogleDriveSync = null;
-	SyncServiceAccessor syncServiceAccessor = null;
 	// can be add more synchronizers
 	boolean mSuppressSettingsCopyToCloud;
 
@@ -903,10 +900,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}
 
 		// Unbind from Cloud Sync service
-		if (null != syncServiceAccessor) {
-			syncServiceAccessor.unbind();
-			syncServiceAccessor = null;
-		}
+		cloudSync().unbindSyncService();
 
 		if (mHomeFrame != null)
 			mHomeFrame.onClose();
@@ -2252,44 +2246,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		applyFullscreen(getWindow());
 		if (!justCreated && isInterfaceCreated) {
 			// Only after onStart()!
-			if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				if (mGoogleDriveSyncOpts.Enabled && !mSyncGoogleDriveEnabledPrev && null != mGoogleDriveSync) {
-					// if cloud sync has just been enabled in options dialog
-					//mGoogleDriveSync.startSyncFrom(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0) );
-					checkNinitSyncService();
-					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM, Uri.EMPTY, this, SyncService.class);
-					Bundle data = new Bundle();
-					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
-					syncIntent.putExtras(data);
-					startService(syncIntent);
-					mSyncGoogleDriveEnabledPrev = mGoogleDriveSyncOpts.Enabled;
-					return;
-				}
-				if (changedProps.size() > 0) {
-					// After options dialog is closed, sync new settings to the cloud with delay
-					BackgroundThread.instance().postGUI(() -> {
-						if (mGoogleDriveSyncOpts.Enabled && mGoogleDriveSyncOpts.SyncSettings && null != mGoogleDriveSync) {
-							if (mSuppressSettingsCopyToCloud) {
-								// Immediately after downloading settings from Google Drive
-								// prevent uploading settings file
-								mSuppressSettingsCopyToCloud = false;
-							} else {
-								// After setting changed in OptionsDialog
-								log.d("Some settings is changed, uploading to cloud...");
-								//mGoogleDriveSync.startSyncToOnly(null, Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS, Synchronizer.SyncTarget.SETTINGS);
-								checkNinitSyncService();
-								Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO_ONLY, Uri.EMPTY, CoolReader.this, SyncService.class);
-								Bundle data = new Bundle();
-								data.putParcelable("bookInfo", null);
-								data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
-								data.putIntArray("targets", new int[]{ Synchronizer.SyncTarget.SETTINGS.ordinal() });
-								syncIntent.putExtras(data);
-								startService(syncIntent);
-							}
-						}
-					}, 500);
-				}
-			}
+			if (cloudSync().handleSettingsChanged(changedProps))
+				return;
 			validateSettings();
 		}
 	}
@@ -2525,33 +2483,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 			if (bmk != null) {
 				mReaderView.goToBookmark(bmk);
 			}
-			if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-				// Save last opened document on cloud
-				if (mGoogleDriveSyncOpts.Enabled && null != mGoogleDriveSync) {
-					ArrayList<Synchronizer.SyncTarget> targets = new ArrayList<Synchronizer.SyncTarget>();
-					if (mGoogleDriveSyncOpts.SyncCurrentBookInfo)
-						targets.add(Synchronizer.SyncTarget.CURRENTBOOKINFO);
-					if (mGoogleDriveSyncOpts.SyncCurrentBookBody)
-						targets.add(Synchronizer.SyncTarget.CURRENTBOOKBODY);
-					if (!targets.isEmpty()) {
-						//mGoogleDriveSync.startSyncToOnly(getCurrentBookInfo(), Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS, targets.toArray(new Synchronizer.SyncTarget[0]));
-						checkNinitSyncService();
-						Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO_ONLY, Uri.EMPTY, CoolReader.this, SyncService.class);
-						Bundle data = new Bundle();
-						data.putParcelable("bookInfo", getCurrentBookInfo());
-						data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
-						int [] targets_int = new int[targets.size()];
-						int i = 0;
-						for (Synchronizer.SyncTarget target : targets) {
-							targets_int[i] = target.ordinal();
-							i++;
-						}
-						data.putIntArray("targets", targets_int);
-						syncIntent.putExtras(data);
-						startService(syncIntent);
-					}
-				}
-			}
+			cloudSync().saveCurrentBookToCloud();
 		} : doneCallback, errorCallback));
 	}
 

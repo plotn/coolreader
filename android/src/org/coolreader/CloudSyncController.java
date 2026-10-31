@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 
+import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BookInfo;
 import org.coolreader.crengine.Bookmark;
 import org.coolreader.crengine.FileInfo;
@@ -18,16 +19,18 @@ import org.coolreader.sync2.SyncServiceAccessor;
 import org.coolreader.sync2.Synchronizer;
 import org.coolreader.sync2.googledrive.GoogleDriveRemoteAccess;
 
+import java.util.ArrayList;
 import java.util.Timer;
 import java.util.TimerTask;
 
 /**
  * Google Drive / cloud sync: build the synchronizer with its status listener,
  * init the sync service, start background sync-to/sync-from work, keep the
- * autosave timer in sync with the sync options and handle the lifecycle
- * triggers (resume/pause and the sign-in result).
+ * autosave timer in sync with the sync options, run the lifecycle and settings
+ * triggers (resume/pause, settings changed, opened book, sign-in result) and
+ * unbind the sync service on destroy.
  *
- * Phase B3d of the refactoring; CoolReader keeps thin delegates. The
+ * Phase B3e of the refactoring; CoolReader keeps thin delegates. The
  * controller lives in the same package as CoolReader, so the synchronizer,
  * its options and the sync listener state are shared without getters.
  */
@@ -40,6 +43,7 @@ public class CloudSyncController {
 	private final CoolReader cr;
 
 	private OnSyncStatusListener mSyncStatusListener = null;
+	private SyncServiceAccessor syncServiceAccessor = null;
 	private Timer mGoogleDriveAutoSaveTimer = null;
 
 	public CloudSyncController(CoolReader cr) {
@@ -351,13 +355,85 @@ public class CloudSyncController {
 		}
 	}
 
+	public boolean handleSettingsChanged(Properties changedProps) {
+		if (!BuildConfig.GSUITE_AVAILABLE || Build.VERSION.SDK_INT < Build.VERSION_CODES.ICE_CREAM_SANDWICH)
+			return false;
+		if (cr.mGoogleDriveSyncOpts.Enabled && !cr.mSyncGoogleDriveEnabledPrev && null != cr.mGoogleDriveSync) {
+			// if cloud sync has just been enabled in options dialog
+			//cr.mGoogleDriveSync.startSyncFrom(Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0) );
+			checkInitSyncService();
+			Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCFROM, Uri.EMPTY, cr, SyncService.class);
+			Bundle data = new Bundle();
+			data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | (cr.mGoogleDriveSyncOpts.AskConfirmations ? Synchronizer.SYNC_FLAG_ASK_CHANGED : 0));
+			syncIntent.putExtras(data);
+			cr.startService(syncIntent);
+			cr.mSyncGoogleDriveEnabledPrev = cr.mGoogleDriveSyncOpts.Enabled;
+			return true;
+		}
+		if (changedProps.size() > 0) {
+			// After options dialog is closed, sync new settings to the cloud with delay
+			BackgroundThread.instance().postGUI(() -> {
+				if (cr.mGoogleDriveSyncOpts.Enabled && cr.mGoogleDriveSyncOpts.SyncSettings && null != cr.mGoogleDriveSync) {
+					if (cr.mSuppressSettingsCopyToCloud) {
+						// Immediately after downloading settings from Google Drive
+						// prevent uploading settings file
+						cr.mSuppressSettingsCopyToCloud = false;
+					} else {
+						// After setting changed in OptionsDialog
+						log.d("Some settings is changed, uploading to cloud...");
+						//cr.mGoogleDriveSync.startSyncToOnly(null, Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS, Synchronizer.SyncTarget.SETTINGS);
+						checkInitSyncService();
+						Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO_ONLY, Uri.EMPTY, cr, SyncService.class);
+						Bundle data = new Bundle();
+						data.putParcelable("bookInfo", null);
+						data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
+						data.putIntArray("targets", new int[]{ Synchronizer.SyncTarget.SETTINGS.ordinal() });
+						syncIntent.putExtras(data);
+						cr.startService(syncIntent);
+					}
+				}
+			}, 500);
+		}
+		return false;
+	}
+
+	public void saveCurrentBookToCloud() {
+		if (BuildConfig.GSUITE_AVAILABLE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
+			// Save last opened document on cloud
+			if (cr.mGoogleDriveSyncOpts.Enabled && null != cr.mGoogleDriveSync) {
+				ArrayList<Synchronizer.SyncTarget> targets = new ArrayList<Synchronizer.SyncTarget>();
+				if (cr.mGoogleDriveSyncOpts.SyncCurrentBookInfo)
+					targets.add(Synchronizer.SyncTarget.CURRENTBOOKINFO);
+				if (cr.mGoogleDriveSyncOpts.SyncCurrentBookBody)
+					targets.add(Synchronizer.SyncTarget.CURRENTBOOKBODY);
+				if (!targets.isEmpty()) {
+					//cr.mGoogleDriveSync.startSyncToOnly(cr.getCurrentBookInfo(), Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS, targets.toArray(new Synchronizer.SyncTarget[0]));
+					checkInitSyncService();
+					Intent syncIntent = new Intent(SyncService.SYNC_ACTION_SYNCTO_ONLY, Uri.EMPTY, cr, SyncService.class);
+					Bundle data = new Bundle();
+					data.putParcelable("bookInfo", cr.getCurrentBookInfo());
+					data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_QUIETLY | Synchronizer.SYNC_FLAG_SHOW_PROGRESS);
+					int [] targets_int = new int[targets.size()];
+					int i = 0;
+					for (Synchronizer.SyncTarget target : targets) {
+						targets_int[i] = target.ordinal();
+						i++;
+					}
+					data.putIntArray("targets", targets_int);
+					syncIntent.putExtras(data);
+					cr.startService(syncIntent);
+				}
+			}
+		}
+	}
+
 	public void checkInitSyncService() {
-		if (null == cr.syncServiceAccessor) {
-			cr.syncServiceAccessor = new SyncServiceAccessor(cr);
+		if (null == syncServiceAccessor) {
+			syncServiceAccessor = new SyncServiceAccessor(cr);
 		}
 		// If the sync service is destroyed for any reason,
 		//  we must assign the synchronizer object & status listener again.
-		cr.syncServiceAccessor.bind(sync -> {
+		syncServiceAccessor.bind(sync -> {
 			sync.setSynchronizer(cr.mGoogleDriveSync);
 			sync.setOnSyncStatusListener(mSyncStatusListener);
 		});
@@ -395,6 +471,13 @@ public class CloudSyncController {
 			data.putInt("flags", Synchronizer.SYNC_FLAG_SHOW_SIGN_IN | Synchronizer.SYNC_FLAG_FORCE | Synchronizer.SYNC_FLAG_SHOW_PROGRESS | Synchronizer.SYNC_FLAG_ASK_CHANGED);
 			syncIntent.putExtras(data);
 			cr.startService(syncIntent);
+		}
+	}
+
+	public void unbindSyncService() {
+		if (null != syncServiceAccessor) {
+			syncServiceAccessor.unbind();
+			syncServiceAccessor = null;
 		}
 	}
 }
