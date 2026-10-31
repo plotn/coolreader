@@ -55,6 +55,8 @@ import org.coolreader.R;
 import org.coolreader.db.CRDBService;
 import org.coolreader.db.CRDBServiceAccessor;
 import org.coolreader.db.MainDB;
+import org.coolreader.dic.DictionarySearchIndicator;
+import org.coolreader.dic.DictionaryToasts;
 import org.coolreader.dic.DicToastView;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.Dictionaries.DictInfo;
@@ -110,10 +112,7 @@ public class BaseActivity extends Activity implements Settings {
 	public boolean isEInk = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
 
 	// "Searching in dictionary" plate shown while an online (or slow) dictionary lookup runs
-	private View dicSearchIndicator;
-	private final Handler dicSearchHandler = new Handler(Looper.getMainLooper());
-	private Runnable dicSearchShowTask;
-	private Runnable dicSearchHideTask;
+	private final DictionarySearchIndicator dicSearchIndicator = new DictionarySearchIndicator(this);
 	public HashMap<Integer, Integer> themeColors = null;
 
 	public CoolReader asCoolReader() {
@@ -1947,166 +1946,48 @@ public class BaseActivity extends Activity implements Settings {
 				ms, ts, msDist, tsDist, msBefore, bSameStation, bSameStop);
 	}
 
-	/**
-	 * Shows a small "searching in dictionary" plate at the bottom of the screen.
-	 * Skipped on e-ink screens to avoid extra refreshes. The plate appears only
-	 * if the lookup takes longer than a moment, so fast dictionaries do not
-	 * make it flicker, and it is hidden when the result (or an error) arrives.
-	 */
 	public void showDicSearchIndicator() {
-		if (isEInk)
-			return;
-		cancelDicSearchIndicatorTasks();
-		dicSearchShowTask = () -> {
-			dicSearchShowTask = null;
-			addDicSearchIndicatorView();
-		};
-		dicSearchHandler.postDelayed(dicSearchShowTask, 400);
-		// safety timeout, so the plate never stays on screen forever
-		dicSearchHideTask = () -> {
-			dicSearchHideTask = null;
-			hideDicSearchIndicator();
-		};
-		dicSearchHandler.postDelayed(dicSearchHideTask, 60000);
+		dicSearchIndicator.show();
 	}
 
 	public void hideDicSearchIndicator() {
-		cancelDicSearchIndicatorTasks();
-		if (dicSearchIndicator != null) {
-			try {
-				ViewGroup parent = (ViewGroup) dicSearchIndicator.getParent();
-				if (parent != null)
-					parent.removeView(dicSearchIndicator);
-			} catch (Exception e) {
-				log.e("hideDicSearchIndicator", e);
-			}
-			dicSearchIndicator = null;
-		}
-	}
-
-	private void cancelDicSearchIndicatorTasks() {
-		if (dicSearchShowTask != null) {
-			dicSearchHandler.removeCallbacks(dicSearchShowTask);
-			dicSearchShowTask = null;
-		}
-		if (dicSearchHideTask != null) {
-			dicSearchHandler.removeCallbacks(dicSearchHideTask);
-			dicSearchHideTask = null;
-		}
-	}
-
-	private void addDicSearchIndicatorView() {
-		if (dicSearchIndicator != null || isFinishing() || isDestroyed())
-			return;
-		try {
-			ViewGroup root = findViewById(android.R.id.content);
-			if (root == null)
-				return;
-			float density = getResources().getDisplayMetrics().density;
-			TextView tv = new TextView(this);
-			tv.setText(R.string.dic_search_in_progress);
-			tv.setTextSize(14);
-			HashMap<Integer, Integer> colors = Utils.getThemeColors((CoolReader) this, isEInk);
-			GradientDrawable bg = new GradientDrawable();
-			bg.setColor(colors.get(R.attr.colorThemeGray2Contrast));
-			bg.setCornerRadius(12 * density);
-			tv.setBackground(bg);
-			tv.setTextColor(getTextColor(colors.get(R.attr.colorIcon)));
-			int padH = (int) (16 * density);
-			int padV = (int) (8 * density);
-			tv.setPadding(padH, padV, padH, padV);
-			FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-					FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-			lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-			lp.bottomMargin = (int) (32 * density);
-			root.addView(tv, lp);
-			dicSearchIndicator = tv;
-		} catch (Exception e) {
-			log.e("addDicSearchIndicatorView", e);
-		}
+		dicSearchIndicator.hide();
 	}
 
 	public void showDicToast(String s, String msg, int dicT, String dicName, Dictionaries.DictInfo curDict, boolean fullScreen) {
-		hideDicSearchIndicator();
-		boolean bShown = false;
-		if (this.asCoolReader().getReaderView() != null) {
-			if (this.asCoolReader().getReaderView().getSurface() != null) {
-				bShown = true;
-				showDicToast(s, msg, Toast.LENGTH_LONG, this.asCoolReader().getReaderView().getSurface(),
-						dicT, dicName, curDict, fullScreen);
-			}
-		} else {
-			bShown = true;
-			showDicToast(s, msg, Toast.LENGTH_LONG, this.asCoolReader().mHomeFrame,
-					dicT, dicName, curDict, fullScreen);
-		}
-		if (!bShown) {
-			showToast(msg);
-		}
+		DictionaryToasts.showDicToast(this, s, msg, dicT, dicName, curDict, fullScreen);
 	}
 
 	public void showDicToastExt(String s, String msg, int dicT, String dicName, Dictionaries.DictInfo curDict,
 								Object dicStructObject, boolean fullScreen) {
-		hideDicSearchIndicator();
-		boolean bShown = false;
-		if (this.asCoolReader().getReaderView() != null)
-			if (this.asCoolReader().getReaderView().getSurface() != null) {
-				bShown = true;
-				showDicToastExt(s, msg, Toast.LENGTH_LONG,
-						this.asCoolReader().getReaderView().getSurface(), dicT, dicName, curDict,
-						dicStructObject, fullScreen);
-			}
-		if (!bShown)
-			if (this.asCoolReader().mHomeFrame != null) {
-				bShown = true;
-				showDicToastExt(s, msg, Toast.LENGTH_LONG,
-						this.asCoolReader().mHomeFrame, dicT, dicName, curDict,
-						dicStructObject, fullScreen);
-			}
-		if (!bShown) {
-			showToast(msg);
-		}
+		DictionaryToasts.showDicToastExt(this, s, msg, dicT, dicName, curDict, dicStructObject, fullScreen);
 	}
 
 	public void showDicToast(String s, String msg, int duration, View view, int dicT,
 							 String dicName, Dictionaries.DictInfo curDict, boolean fullScreen) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		DicToastView.showToast(this, view1, s, msg, Toast.LENGTH_LONG, dicT, dicName,
-				curDict, fullScreen);
+		DictionaryToasts.showDicToast(this, s, msg, duration, view, dicT, dicName, curDict, fullScreen);
 	}
 
 	public void showDicToastExt(String s, String msg, int duration, View view, int dicT, String dicName,
 								Dictionaries.DictInfo curDict,
 								Object dicStructObject, boolean fullScreen) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		DicToastView.showToastExt(this, view1, s, msg, Toast.LENGTH_LONG, dicT, dicName,
-				curDict, dicStructObject, fullScreen);
+		DictionaryToasts.showDicToastExt(this, s, msg, duration, view, dicT, dicName, curDict,
+				dicStructObject, fullScreen);
 	}
 
 	public void showDicToastWiki(String s, String msg, int duration, View view, int dicT, String dicName,
 								 DictInfo curDict, String link, String link2, int curAction, boolean useFirstLink,
 								 String picAddr, boolean fullScreen) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		DicToastView.showToastWiki(this, view1, s, msg, Toast.LENGTH_LONG, dicT, dicName,
-				curDict, link, link2, curAction, useFirstLink, picAddr,
-				fullScreen);
+		DictionaryToasts.showDicToastWiki(this, s, msg, duration, view, dicT, dicName, curDict,
+				link, link2, curAction, useFirstLink, picAddr, fullScreen);
 	}
 
 	public void showWikiListToast(String s, String msg,
 								  View view, int dicT, String dicName, WikiArticles arrWA,
 								  DictInfo curDict, String link, String link2, int curAction, int listSkipCount, boolean useFirstLink,
 								  boolean fullScreen) {
-		log.v("showing toast: " + msg);
-		View view1 = view;
-		if (view1 == null) view1 = getContentView();
-		DicToastView.showWikiListToast(this, view1, s, msg, dicT, dicName, arrWA,
-				curDict, link, link2, curAction, listSkipCount, useFirstLink, fullScreen);
+		DictionaryToasts.showWikiListToast(this, s, msg, view, dicT, dicName, arrWA, curDict,
+				link, link2, curAction, listSkipCount, useFirstLink, fullScreen);
 	}
 
 	PopupWindow windowCenterPopup = null;
