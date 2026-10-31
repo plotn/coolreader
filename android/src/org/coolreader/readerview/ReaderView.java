@@ -5304,19 +5304,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			log.v("onKeyDown("+keyCode + ", " + event +")");
 			keyDownTimestampMap.put(keyCode, System.currentTimeMillis());
 
-			if (keyCode == KeyEvent.KEYCODE_BACK) {
-				// hide dictionary popup
-				if (DicToastView.toastWindow != null)
-					if (DicToastView.toastWindow instanceof PopupWindow) {
-						PopupWindow w = (PopupWindow) DicToastView.toastWindow;
-						if (w.isShowing()) {
-							DicToastView.hideToast(mActivity);
-							return true;
-						}
-				}
-				// force saving position on BACK key press
-				scheduleSaveCurrentPositionBookmark(1);
-			}
+			if (keyCode == KeyEvent.KEYCODE_BACK && handleBackKeyDown(keyCode))
+				return true;
 		}
 		if (keyCode == KeyEvent.KEYCODE_POWER || keyCode == KeyEvent.KEYCODE_ENDCALL) {
 			mActivity.releaseBacklightControl();
@@ -5346,6 +5335,61 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		//ReaderAction dblAction = ReaderAction.findForDoubleKey( keyCode, mSettings );
 
 		if (event.getRepeatCount() == 0) {
+			if (handleDoubleClickAction(keyCode, shouldIgnore))
+				return true;
+		}
+
+		if (event.getRepeatCount() > 0) {
+			handleRepeatingKeyDown(event, longAction);
+			return true;
+		}
+
+		if (!action.isNone() && action.canRepeat() && longAction.isRepeat()) {
+			// start tracking repeat
+			startTrackingKey(event);
+			actionToRepeat = action;
+			log.v("running action with scheduled autorepeat : " + actionToRepeat );
+			repeatActionActive = true;
+			onAction(actionToRepeat, () -> {
+				if (trackedKeyEvent == event) {
+					log.v("action is completed : " + actionToRepeat );
+					repeatActionActive = false;
+				}
+			});
+			return true;
+		} else {
+			actionToRepeat = null;
+		}
+
+/*		if ( keyCode>=KeyEvent.KEYCODE_0 && keyCode<=KeyEvent.KEYCODE_9 ) {
+			// will process in keyup handler
+			startTrackingKey(event);
+			return true;
+		}*/
+		if (action.isNone() && longAction.isNone())
+			return false;
+		startTrackingKey(event);
+		return true;
+	}
+
+	private boolean handleBackKeyDown(int keyCode) {
+		if (keyCode != KeyEvent.KEYCODE_BACK)
+			return false;
+				// hide dictionary popup
+				if (DicToastView.toastWindow != null)
+					if (DicToastView.toastWindow instanceof PopupWindow) {
+						PopupWindow w = (PopupWindow) DicToastView.toastWindow;
+						if (w.isShowing()) {
+							DicToastView.hideToast(mActivity);
+							return true;
+						}
+				}
+				// force saving position on BACK key press
+				scheduleSaveCurrentPositionBookmark(1);
+		return false;
+	}
+
+	private boolean handleDoubleClickAction(int keyCode, boolean shouldIgnore) {
 			if (keyCode == currentDoubleClickActionKeyCode && currentDoubleClickActionStart + getDoubleClickInterval() > android.os.SystemClock.uptimeMillis()) {
 				if (currentDoubleClickAction != null) {
 					log.d("executing doubleclick action " + currentDoubleClickAction);
@@ -5365,9 +5409,10 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				currentDoubleClickAction = null;
 				currentSingleClickAction = null;
 			}
-		}
+		return false;
+	}
 
-		if (event.getRepeatCount() > 0) {
+	private boolean handleRepeatingKeyDown(final KeyEvent event, ReaderAction longAction) {
 			if (!isTracked(event))
 				return true; // ignore
 			// repeating key down
@@ -5391,35 +5436,8 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 				}
 			}
 			return true;
-		}
-
-		if (!action.isNone() && action.canRepeat() && longAction.isRepeat()) {
-			// start tracking repeat
-			startTrackingKey(event);
-			actionToRepeat = action;
-			log.v("running action with scheduled autorepeat : " + actionToRepeat );
-			repeatActionActive = true;
-			onAction(actionToRepeat, () -> {
-				if (trackedKeyEvent == event) {
-					log.v("action is completed : " + actionToRepeat );
-					repeatActionActive = false;
-				}
-			});
-			return true;
-		} else {
-			actionToRepeat = null;
-		}
-		
-/*		if ( keyCode>=KeyEvent.KEYCODE_0 && keyCode<=KeyEvent.KEYCODE_9 ) {
-			// will process in keyup handler
-			startTrackingKey(event);
-			return true;
-		}*/
-		if (action.isNone() && longAction.isNone())
-			return false;
-		startTrackingKey(event);
-		return true;
 	}
+
 
 	public boolean onKeyUp(int keyCode, final KeyEvent event) {
 		if (keyCode == 0)
