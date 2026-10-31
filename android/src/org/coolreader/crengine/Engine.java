@@ -518,6 +518,8 @@ public class Engine {
 										(dialog, which) -> dialog.cancel());
 							mProgress.show();
 							progressShown = true;
+							// Use the same text/button colors as other app dialogs
+							mActivity.tintAlertDialog(mProgress);
 						}
 					} catch (Exception e) {
 						Log.e("cr3",
@@ -542,6 +544,7 @@ public class Engine {
 					if (!mProgress.isShowing()) {
 						mProgress.show();
 						progressShown = true;
+						mActivity.tintAlertDialog(mProgress);
 					}
 				}
 			});
