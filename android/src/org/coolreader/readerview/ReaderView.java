@@ -314,6 +314,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	private AutoscrollController autoscroll;
 	private ViewSettingsApplier viewSettings;
 	private DocLoadController docLoad;
+	private TapZoneController tapZones;
 	public long lastDuration;
 	public Bookmark hyplinkBookmark;
 
@@ -355,57 +356,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	private int overrideKey(int keyCode) {
 		return keyCode;
-	}
-
-	public int getTapZone(int x, int y, int dx, int dy) {
-		int nonSensL = mActivity.settings().getInt(Settings.PROP_APP_TAP_ZONE_NON_SENS_LEFT, 0);
-		nonSensL = nonSensL * dx / 2000;
-		int nonSensR = mActivity.settings().getInt(Settings.PROP_APP_TAP_ZONE_NON_SENS_RIGHT, 0);
-		nonSensR = nonSensR * dx / 2000;
-		if (x < nonSensL) return 0;
-		if (x > (dx - nonSensR)) return 0;
-		int x1 = (dx - nonSensL - nonSensR) / 3;
-		int x2 = (dx - nonSensL - nonSensR) * 2 / 3;
-		int y1 = dy / 3;
-		int y2 = dy * 2 / 3;
-		int zone = 0;
-		if (y < y1) {
-			if (x < x1 + nonSensL)
-				zone = 1;
-			else if (x < x2 + nonSensL)
-				zone = 2;
-			else
-				zone = 3;
-		} else if (y < y2) {
-			if (x < x1 + nonSensL)
-				zone = 4;
-			else if (x < x2 + nonSensL)
-				zone = 5;
-			else
-				zone = 6;
-		} else {
-			if (x < x1 + nonSensL)
-				zone = 7;
-			else if (x < x2 + nonSensL)
-				zone = 8;
-			else
-				zone = 9;
-		}
-		return zone;
-	}
-
-	public ReaderAction findTapZoneAction(int zone, int tapActionType) {
-		ReaderAction action = ReaderAction.NONE;
-		boolean isSecondaryAction = (secondaryTapActionType == tapActionType);
-		if (tapActionType == TAP_ACTION_TYPE_SHORT) {
-			action = ReaderAction.findForTap(zone, mSettings);
-		} else {
-			if (isSecondaryAction)
-				action = ReaderAction.findForLongTap(zone, mSettings);
-			else if (doubleTapSelectionEnabled || tapActionType == TAP_ACTION_TYPE_LONGPRESS)
-				action = ReaderAction.START_SELECTION;
-		}
-		return action;
 	}
 
 	public FileInfo getOpenedFileInfo() {
@@ -685,7 +635,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public int mGesturePageFlipPageCount;
 	private boolean mIsPageMode;
 	public boolean mDisableTwoPointerGestures;
-	private int secondaryTapActionType = TAP_ACTION_TYPE_LONGPRESS;
 	public boolean selectionModeActive = false;
 	public boolean selectionModeWasActive = false;
 	public boolean inspectorModeActive = false;
@@ -1456,6 +1405,12 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		if (docLoad == null)
 			docLoad = new DocLoadController(this);
 		return docLoad;
+	}
+
+	TapZoneController tapZones() {
+		if (tapZones == null)
+			tapZones = new TapZoneController(this);
+		return tapZones;
 	}
 	public void onCommand(final ReaderCommand cmd, final int param, final ReaderAction ra) {
 		onCommand(cmd, param, ra, null);
@@ -2444,15 +2399,14 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		return loadDocument(getManualFileName(), "", null, () -> mActivity.showToast(R.string.manual_open_error));
 	}
 
-	public boolean hiliteTapZoneOnTap = false;
 	private boolean enableVolumeKeys = true;
 	static private final int DEF_PAGE_FLIP_MS = 300;
 
 	public void applyAppSetting(String key, String value) {
 		boolean flg = "1".equals(value);
-		if (key.equals(PROP_APP_TAP_ZONE_HILIGHT)) {
-			hiliteTapZoneOnTap = flg;
-		} else if (key.equals(PROP_APP_DOUBLE_TAP_SELECTION)) {
+		if (tapZones().applySetting(key, value))
+			return;
+		if (key.equals(PROP_APP_DOUBLE_TAP_SELECTION)) {
 			doubleTapSelectionEnabled = flg;
 		} else if (key.equals(PROP_APP_BOUNCE_TAP_INTERVAL)) {
 			mBounceTapInterval = Utils.parseInt(value, -1, 50, 250);
@@ -2466,8 +2420,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			mGesturePageFlipPageCount = Integer.valueOf(value);
 		} else if (key.equals(PROP_APP_DISABLE_TWO_POINTER_GESTURES)) {
 			mDisableTwoPointerGestures = "1".equals(value);
-		}else if (key.equals(PROP_APP_SECONDARY_TAP_ACTION_TYPE)) {
-			secondaryTapActionType = flg ? TAP_ACTION_TYPE_DOUBLE : TAP_ACTION_TYPE_LONGPRESS;
 		} else if (key.equals(PROP_APP_FLICK_BACKLIGHT_CONTROL)) {
 			isBacklightControlFlick = 0;
 			try {
@@ -3439,22 +3391,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 		});
 	}
 
-	static private Rect tapZoneBounds(int startX, int startY, int maxX, int maxY) {
-		if (startX < 0)
-			startX=0;
-		if (startY < 0)
-			startY = 0;
-		if (startX > maxX)
-			startX = maxX;
-		if (startY > maxY)
-			startY = maxY;
-		int dx = (maxX + 2) / 3;
-		int dy = (maxY + 2) / 3;
-		int x0 = startX / dx * dx;
-		int y0 = startY / dy * dy;
-		return new Rect(x0, y0, x0+dx, y0+dy);
-	}
-
 	volatile public int nextHiliteId = 0;
 	private final static int HILITE_RECT_ALPHA = 64;
 	Rect hiliteRect = null;
@@ -3481,7 +3417,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			final BitmapInfo pageImage = preparePageImage(0);
 			if (pageImage != null && pageImage.bitmap != null && pageImage.position != null) {
 				//PositionProperties currPos = pageImage.position;
-				final Rect rc = hilite ? tapZoneBounds(startX, startY, maxX, maxY) : hiliteRect;
+				final Rect rc = hilite ? tapZones().tapZoneBounds(startX, startY, maxX, maxY) : hiliteRect;
 				if (hilite)
 					hiliteRect = rc;
 				else
@@ -5558,7 +5494,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 			if (event.getAction() == MotionEvent.ACTION_DOWN) {
 				int x = (int)event.getX();
 				int y = (int)event.getY();
-				int z = getTapZone(x, y, surface.getWidth(), surface.getHeight());
+				int z = tapZones().getTapZone(x, y, surface.getWidth(), surface.getHeight());
 				if (z == 7)
 					autoscroll().changeAutoScrollSpeed(-1);
 				else if (z == 9)

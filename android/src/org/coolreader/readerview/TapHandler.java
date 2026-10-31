@@ -468,7 +468,7 @@ public class TapHandler {
 			}
 			switch (state) {
 				case STATE_DOWN_1:
-					if (mReaderView.hiliteTapZoneOnTap) {
+					if (mReaderView.tapZones().isHiliteTapZoneOnTap()) {
 						mReaderView.hiliteTapZone( true, x, y, width, height );
 						mReaderView.scheduleUnhilite( mReaderView.LONG_KEYPRESS_TIME );
 					}
@@ -573,10 +573,10 @@ public class TapHandler {
 					fontSizeToSet = -1;
 					width = mReaderView.surface.getWidth();
 					height = mReaderView.surface.getHeight();
-					int zone = mReaderView.getTapZone(x, y, width, height);
-					shortTapAction = mReaderView.findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_SHORT);
-					longTapAction = mReaderView.findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_LONGPRESS);
-					doubleTapAction = mReaderView.findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_DOUBLE);
+					int zone = mReaderView.tapZones().getTapZone(x, y, width, height);
+					shortTapAction = mReaderView.tapZones().findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_SHORT);
+					longTapAction = mReaderView.tapZones().findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_LONGPRESS);
+					doubleTapAction = mReaderView.tapZones().findTapZoneAction(zone, mReaderView.TAP_ACTION_TYPE_DOUBLE);
 					firstDown = Utils.timeStamp();
 					mReaderView.firstTapTimeStamp = firstDown;
 					if (mReaderView.selectionModeActive || mReaderView.inspectorModeActive) {
