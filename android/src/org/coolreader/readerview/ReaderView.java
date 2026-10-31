@@ -310,6 +310,7 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 
 	public Selection lastSelection;
 	private SelectionController selection;
+	private PageNavigator pageNavigator;
 	public long lastDuration;
 	public Bookmark hyplinkBookmark;
 
@@ -5530,35 +5531,6 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	public interface PositionPropertiesCallback {
 		void onPositionProperties(PositionProperties props, String positionText);
 	}
-	public void getCurrentPositionProperties(final PositionPropertiesCallback callback) {
-		BackgroundThread.instance().postBackground(() -> {
-			final Bookmark bmk = (doc != null) ? doc.getCurrentPageBookmarkNoRender() : null;
-			final PositionProperties props = (bmk != null) ? doc.getPositionProps(bmk.getStartPos(), true) : null;
-			BackgroundThread.instance().postBackground(() -> {
-				String posText = null;
-				if (props != null) {
-					int percent = (int)(10000 * (long)props.y / props.fullHeight);
-					String percentText = "" + (percent/100) + "." + (percent%10) + "%";
-					posText = "" + props.pageNumber + " / " + props.pageCount + " (" + percentText + ")";
-				}
-				callback.onPositionProperties(props, posText);
-			});
-		});
-	}
-
-
-	public Bookmark getCurrentPositionBookmark() {
-		if (!mOpened)
-			return null;
-		Bookmark bmk = doc.getCurrentPageBookmarkNoRender();
-		if (bmk != null) {
-			bmk.setTimeStamp(System.currentTimeMillis());
-			bmk.setType(Bookmark.TYPE_LAST_POSITION);
-			if (mBookInfo != null)
-				mBookInfo.setLastPosition(bmk);
-		}
-		return bmk;
-	}
 
 	Bookmark lastSavedBookmark = null;
 
@@ -5924,8 +5896,21 @@ public class ReaderView implements android.view.SurfaceHolder.Callback, Settings
 	}
 
 	public void goToPosition(int position) {
-		BackgroundThread.ensureGUI();
-		doEngineCommand(ReaderCommand.DCMD_GO_POS, position);
+		pageNavigator().goToPosition(position);
+	}
+
+	public void getCurrentPositionProperties(final PositionPropertiesCallback callback) {
+		pageNavigator().getCurrentPositionProperties(callback);
+	}
+
+	public Bookmark getCurrentPositionBookmark() {
+		return pageNavigator().getCurrentPositionBookmark();
+	}
+
+	PageNavigator pageNavigator() {
+		if (pageNavigator == null)
+			pageNavigator = new PageNavigator(this);
+		return pageNavigator;
 	}
 
 	public void moveBy(final int delta) {
