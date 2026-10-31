@@ -58,13 +58,10 @@ import org.coolreader.cloud.CloudAction;
 import org.coolreader.cloud.CloudFileInfo;
 import org.coolreader.cloud.CloudSync;
 import org.coolreader.cloud.deepl.DeeplCloudSettings;
-import org.coolreader.cloud.dropbox.DBXConfig;
-import org.coolreader.cloud.dropbox.DBXFinishAuthorization;
 import org.coolreader.cloud.dropbox.DBXInputTokenDialog;
 import org.coolreader.cloud.lingvo.LingvoCloudSettings;
 import org.coolreader.cloud.litres.LitresCloudSettings;
 import org.coolreader.cloud.litres.LitresCredentialsDialog;
-import org.coolreader.cloud.yandex.YNDConfig;
 import org.coolreader.cloud.yandex.YNDInputTokenDialog;
 import org.coolreader.cloud.yandex.YndCloudSettings;
 import org.coolreader.crengine.AboutDialog;
@@ -86,11 +83,9 @@ import org.coolreader.crengine.CalibreCatalogEditDialog;
 import org.coolreader.crengine.CoverpageManager;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DeviceOrientation;
-import org.coolreader.crengine.DocConvertDialog;
 import org.coolreader.crengine.DocumentFormat;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.ErrorDialog;
-import org.coolreader.crengine.ExternalDocCameDialog;
 import org.coolreader.crengine.FileBrowser;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.FileInfoOperationListener;
@@ -124,7 +119,6 @@ import org.coolreader.db.MainDB;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.Dictionaries.DictionaryException;
 import org.coolreader.dic.DictionaryController;
-import org.coolreader.dic.DictsDlg;
 import org.coolreader.dic.TranslationDirectionDialog;
 import org.coolreader.eink.sony.android.ebookdownloader.SonyBookSelector;
 import org.coolreader.geo.GeoLastData;
@@ -966,72 +960,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		}, 500));
 	}
 
-	private boolean checkIntentIsYandex(String sUri) {
-		if (sUri.contains(YNDConfig.YND_REDIRECT_URL)) {
-			String token = "";
-			if (sUri.contains("#access_token=")) {
-				token = sUri.substring(sUri.indexOf("#access_token="));
-				if (token.contains("&")) token=token.split("\\&")[0];
-				token=token.replace("#access_token=","");
-			}
-			if (!StrUtils.isEmptyStr(token)) {
-				YNDConfig.didLogin = true;
-				CoolReader.this.showToast(R.string.ynd_auth_finished_ok);
-				if (yndInputTokenDialog!=null)
-					if (yndInputTokenDialog.isShowing()) {
-						yndInputTokenDialog.tokenEdit.setText(token);
-						yndInputTokenDialog.saveYNDToken();
-						yndInputTokenDialog.onPositiveButtonClick();
-					}
-			}
-			return true;
-		}
-		return false;
-	}
-
-	private boolean checkIntentIsDropbox(Uri uri, String sUri) {
-		if (sUri.contains(DBXConfig.DBX_REDIRECT_URL)) {
-			final String code = uri.getQueryParameter("code");
-			//showToast("code = "+code);
-			if (!StrUtils.isEmptyStr(code)) {
-				new DBXFinishAuthorization(this, uri, new DBXFinishAuthorization.Callback() {
-					@Override
-					public void onComplete(boolean result, String accessToken) {
-						DBXConfig.didLogin = result;
-						CoolReader.this.showToast(R.string.dbx_auth_finished_ok);
-						if (dbxInputTokenDialog!=null)
-							if (dbxInputTokenDialog.isShowing()) {
-								dbxInputTokenDialog.saveDBXToken(accessToken);
-								dbxInputTokenDialog.onPositiveButtonClick();
-							}
-					}
-
-					@Override
-					public void onError(Exception e) {
-						DBXConfig.didLogin = false;
-						CoolReader.this.showToast(getString(R.string.dbx_auth_finished_error) + ": " + e.getMessage());
-					}
-				}).execute(code);
-			}
-			return true;
-		}
-		return false;
-	}
-
-	private void processIntentMultipleImages(ArrayList<Uri> imageUris) {
-		showToast("Not implemented yet");
-	}
-
-	public void processIntentContent(String stype, Object obj, String fileToOpen) {
-		if (stype.startsWith("image/")) {
-			PictureCameDialog dlg = new PictureCameDialog(CoolReader.this, obj, stype, "");
-			dlg.show();
-		} else {
-			ExternalDocCameDialog dlg = new ExternalDocCameDialog(CoolReader.this, stype, obj, fileToOpen);
-			dlg.show();
-		}
-	}
-
 //	private boolean checkIntentIsBitmap(String fFName) {
 //		BitmapFactory.Options options = new BitmapFactory.Options();
 //		options.inJustDecodeBounds = true;
@@ -1058,204 +986,8 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 //		return false;
 //	}
 
-	private boolean checkIsShortcuts(String fileToOpen) {
-		if (fileToOpen.equals(FileInfo.RECENT_DIR_TAG)) {
-			this.showRecentBooks();
-			return true;
-		}
-		if (fileToOpen.equals(FileInfo.STATE_READING_TAG)) {
-			final FileInfo dir = new FileInfo();
-			dir.isDirectory = true;
-			dir.pathname = fileToOpen;
-			dir.setFilename(this.getString(R.string.folder_name_books_by_state_reading));
-			dir.isListed = true;
-			dir.isScanned = true;
-			waitForCRDBService(() -> showDirectory(dir, ""));
-			return true;
-		}
-		if (fileToOpen.equals(FileInfo.STATE_TO_READ_TAG)) {
-			final FileInfo dir = new FileInfo();
-			dir.isDirectory = true;
-			dir.pathname = fileToOpen;
-			dir.setFilename(this.getString(R.string.folder_name_books_by_state_to_read));
-			dir.isListed = true;
-			dir.isScanned = true;
-			waitForCRDBService(() -> showDirectory(dir, ""));
-			return true;
-		}
-		if (fileToOpen.equals(FileInfo.STATE_FINISHED_TAG)) {
-			final FileInfo dir = new FileInfo();
-			dir.isDirectory = true;
-			dir.pathname = fileToOpen;
-			dir.setFilename(this.getString(R.string.folder_name_books_by_state_finished));
-			dir.isListed = true;
-			dir.isScanned = true;
-			waitForCRDBService(() -> showDirectory(dir, ""));
-			return true;
-		}
-		if (fileToOpen.equals(FileInfo.ROOT_WINDOW_TAG)) {
-			waitForCRDBService(() -> showRootWindow());
-			return true;
-		}
-		return false;
-	}
-
-	private boolean checkOpenDocumentFormat(String fileToOpen) {
-		if (
-				//(fileToOpen.toUpperCase().endsWith(".ODT"))||
-				(fileToOpen.toUpperCase().endsWith(".ODS"))||
-				(fileToOpen.toUpperCase().endsWith(".ODP"))
-		) {
-			DocConvertDialog dlgConv = new DocConvertDialog(this, fileToOpen);
-			dlgConv.show();
-			return true;
-		}
-		return false;
-	}
-
-	private boolean checkPictureExtension(String fileToOpen) {
-		if (
-				(fileToOpen.toLowerCase().endsWith(".jpg"))||
-				(fileToOpen.toLowerCase().endsWith(".jpeg"))||
-				(fileToOpen.toLowerCase().endsWith(".png"))
-		) {
-			pictureCame(fileToOpen);
-			return true;
-		}
-		return false;
-	}
-
 	public boolean processIntent(final Intent intent) {
-		log.d("intent=" + intent);
-		if (intent == null)
-			return false;
-		String fileToOpen = null;
-		mFileToOpenFromExt = null;
-		Uri uri = null;
-		String intentAction = StrUtils.getNonEmptyStr(intent.getAction(),false);
-
-		for (ReaderAction ra: ReaderAction.getAvailActions(true)) {
-			String acname = "org.knownreader.cmd." + StrUtils.getNonEmptyStr(ra.id, true);
-			if (acname.equals(intentAction)) {
-				mReaderView.onCommand(ra.cmd, ra.param, null);
-				return true;
-			}
-		}
-
-		String processText = intent.getStringExtra("PROCESS_TEXT");
-		if (intentAction.equals("KnownReader.sendText")) {
-			processText = intent.getStringExtra("extraText").replace("\\n", "\n");
-			if ((processText.startsWith("\"")) && (processText.endsWith("\""))) {
-				processText = processText.substring(1, processText.length()-1);
-			}
-		}
-		if (Intent.ACTION_TRANSLATE.equals(intentAction)) {
-			String sText = StrUtils.getNonEmptyStr(intent.getStringExtra(Intent.EXTRA_TEXT),false);
-			DictsDlg dlg = new DictsDlg(this, this.getmReaderView(), sText, null, true);
-			dlg.show();
-			return true;
-		}
-		if (!StrUtils.isEmptyStr(processText)) {
-			boolean allOk = false;
-			if (getReaderView() != null)
-				if (getReaderView().getBookInfo() != null)
-					if (getReaderView().lastSelection!=null)
-						if (!getReaderView().lastSelection.isEmpty()) {
-							allOk = true;
-							getReaderView().showNewBookmarkDialog(getReaderView().lastSelection, Bookmark.TYPE_USER_DIC, processText);
-				}
-			if (!allOk) showToast(R.string.no_selection);
-			return true;
-		}
-		if (Intent.ACTION_MAIN.equals(intentAction)) intentAction = Intent.ACTION_VIEW; //hack for Onyx
-		if (Intent.ACTION_VIEW.equals(intentAction)) {
-			uri = intent.getData();
-			String stype = StrUtils.getNonEmptyStr(intent.getType(),false);
-			if (uri != null) uri.getLastPathSegment();
-			intent.setData(null);
-			String sUri = "";
-			if (uri != null) sUri = StrUtils.getNonEmptyStr(uri.toString(),false);
-			if (checkIntentIsYandex(sUri)) return true;
-			if (checkIntentIsDropbox(uri, sUri)) return true;
-			if (uri != null) fileToOpen = storageAccess().filePathFromUri(uri);
-			if ((sUri.startsWith("http")) && (StrUtils.isEmptyStr(fileToOpen))) {
-				if (!FlavourConstants.PREMIUM_FEATURES) {
-					showToast(R.string.only_in_premium);
-					return true;
-				}
-				processIntentContent("", sUri, "");
-				return true;
-			}
-			if ((sUri.startsWith("content")) && (StrUtils.isEmptyStr(fileToOpen))) {
-				processIntentContent(stype, uri, "");
-				return true;
-			}
-		}
-		if (Intent.ACTION_SEND_MULTIPLE.equals(intentAction)) {
-			if (StrUtils.getNonEmptyStr(intent.getType(),false).startsWith("image/")) {
-				ArrayList<Uri> imageUris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-				if (imageUris != null) processIntentMultipleImages(imageUris);
-			}
-			return true;
-		}
-		if (Intent.ACTION_SEND.equals(intentAction)) {
-			String sText = StrUtils.getNonEmptyStr(intent.getStringExtra(Intent.EXTRA_TEXT),false);
-			String stype = StrUtils.getNonEmptyStr(intent.getType(),false);
-			Uri imageUri1 = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
-			if (sText.toLowerCase().startsWith("http")) {
-				//processIntentHttp(sText);
-				if (!FlavourConstants.PREMIUM_FEATURES) {
-					showToast(R.string.only_in_premium);
-					return true;
-				}
-				processIntentContent("", sText, "");
-				return true;
-			}
-			if (StrUtils.getNonEmptyStr(intent.getType(),false).startsWith("image/")) {
-				Uri imageUri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
-				if (imageUri != null) {
-					PictureCameDialog dlg = new PictureCameDialog(CoolReader.this, imageUri, intent.getType(), "");
-					dlg.show();
-					return true;
-				}
-			} else {
-				fileToOpen = StrUtils.getNonEmptyStr(intent.getStringExtra(Intent.EXTRA_SUBJECT),false);
-				if (!StrUtils.isEmptyStr(fileToOpen)) {
-					if (checkIsShortcuts(fileToOpen)) return true;
-					String sText1 = StrUtils.getNonEmptyStr(intent.getStringExtra(Intent.EXTRA_TEXT),false);
-					if (StrUtils.isEmptyStr(sText1)) showToast(R.string.warn_empty_file_name);
-				}
-				return true;
-			}
-		}
-		if (StrUtils.isEmptyStr(fileToOpen) && intent.getExtras() != null) {
-			log.d("extras=" + intent.getExtras());
-			fileToOpen = StrUtils.getNonEmptyStr(intent.getExtras().getString(OPEN_FILE_PARAM),false);
-		}
-		if (!StrUtils.isEmptyStr(fileToOpen)) {
-			mFileToOpenFromExt = fileToOpen;
-			log.d("FILE_TO_OPEN = " + fileToOpen);
-			if (checkOpenDocumentFormat(fileToOpen)) return true;
-			if (checkPictureExtension(fileToOpen)) return true;
-			String stype = StrUtils.getNonEmptyStr(intent.getType(),false);
-			processIntentContent(stype, uri, fileToOpen);
-			//loadDocumentExt(fileToOpen, "");
-			return true;
-		} else if (null != uri) {
-			log.d("URI_TO_OPEN = " + uri);
-			final String uriString = uri.toString();
-			mFileToOpenFromExt = uriString;
-			loadDocumentFromUri(uri, null, () -> BackgroundThread.instance().postGUI(() -> {
-				// if document not loaded show error & then root window
-				ErrorDialog errDialog = new ErrorDialog(CoolReader.this, CoolReader.this.getString(R.string.error), CoolReader.this.getString(R.string.cant_open_file, uriString));
-				errDialog.setOnDismissListener(dialog -> showRootWindow());
-				errDialog.show();
-			}, 500));
-			return true;
-		} else {
-			log.d("No file to open");
-			return false;
-		}
+		return intentController().processIntent(intent);
 	}
 
 	@Override
@@ -2215,6 +1947,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	private BookStatusController bookStatusController;
 	private CloudSyncController cloudSync;
 	private StorageAccessController storageAccess;
+	private IntentController intentController;
 	private FrameController frameController;
 	private TtsLauncher ttsLauncher;
 
@@ -2236,10 +1969,16 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 		return cloudSync;
 	}
 
-	private StorageAccessController storageAccess() {
+	StorageAccessController storageAccess() {
 		if (storageAccess == null)
 			storageAccess = new StorageAccessController(this);
 		return storageAccess;
+	}
+
+	private IntentController intentController() {
+		if (intentController == null)
+			intentController = new IntentController(this);
+		return intentController;
 	}
 	private BookInfoController bookInfoController;
 
@@ -2698,7 +2437,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 							}
 						}
 						if (btnPressed.equals(getString(R.string.open_url_kr))) {
-							processIntentContent("", url, "");
+							intentController().processIntentContent("", url, "");
 							return;
 						}
 					});
@@ -3589,11 +3328,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener
 	public void showLastLocation() {
 		String location = null;
 		if (startBehaviour == 2) {
-			checkIsShortcuts(FileInfo.STATE_READING_TAG);
+			intentController().checkIsShortcuts(FileInfo.STATE_READING_TAG);
 			return;
 		}
 		if (startBehaviour == 3) {
-			checkIsShortcuts(FileInfo.STATE_TO_READ_TAG);
+			intentController().checkIsShortcuts(FileInfo.STATE_TO_READ_TAG);
 			return;
 		}
 		if (startBehaviour == 4) {
