@@ -2226,6 +2226,31 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		dismiss();
 	}
 
+	/**
+	 * Another UI theme was selected: apply it and reopen the options dialog on
+	 * the same tab, so the new colors are visible immediately instead of only
+	 * after leaving the settings.
+	 */
+	public void onThemeSelected() {
+		final int tab = mTabs != null ? mTabs.getCurrentTab() : -1;
+		final Mode m = mode;
+		final CoolReader cr = mActivity != null ? mActivity.asCoolReader() : null;
+		if (cr == null)
+			return;
+		// Apply the new theme right now (don't wait for the dialog to close)
+		apply();
+		cr.backupSettings();
+		dismiss();
+		BackgroundThread.instance().postGUI(() -> {
+			if (cr.isFinishing() || cr.isDestroyed())
+				return;
+			if (m == Mode.BROWSER || tab < 0)
+				cr.showOptionsDialog(m);
+			else
+				cr.showOptionsDialogTab(m, tab);
+		}, 500);
+	}
+
 	@Override
 	protected void onNegativeButtonClick() {
 		onPositiveButtonClick();
