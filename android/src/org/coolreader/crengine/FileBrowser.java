@@ -1638,6 +1638,7 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
 							items.add(file);
 						}
 						ArrayList<FileInfo> itemsF = new ArrayList<>();
+						if (mfavFolders != null)
 						for (FileInfo fi: mfavFolders) {
 							if ((fi.isOPDSDir())&&(fileOrDir.parent == null)) {
 								FileInfo fi2 = new FileInfo(fi);
