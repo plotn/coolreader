@@ -634,7 +634,10 @@ public class OPDSUtil {
     private OPDSUtil.LinkInfo findPublicationLink(EntryInfo entry) {
       for (OPDSUtil.LinkInfo link : entry.links) {
         if (link.href == null || link.type == null) continue;
-        if (link.type.contains("opds-publication+json")) return link;
+        if (!link.type.contains("opds-publication+json")) continue;
+        // Only Open Library edition documents (/opds/books/...) carry direct
+        // open-access acquisitions; archive.org loan links are borrow-only.
+        if (link.href.contains("/opds/books/")) return link;
       }
       return null;
     }
@@ -652,26 +655,37 @@ public class OPDSUtil {
         int code = conn.getResponseCode();
         if (code == 200) {
           String body = readAll(conn.getInputStream(), -1);
+          L.d("OPDS detail " + href + " bytes=" + body.length());
           OPDSUtil.EntryInfo pub = OPDSJsonParser.parsePublication(body, new URL(href));
           if (pub != null) {
             for (OPDSUtil.LinkInfo link : pub.links) {
               if (link.href == null || link.type == null) continue;
               if (link.rel != null && link.rel.contains("acquisition/borrow")) continue;
-              DocumentFormat fmt = DocumentFormat.byMimeType(link.type);
-              if (fmt != null && fmt != DocumentFormat.NONE) {
-                result = link;
-                break;
-              }
+              if (!isBookAcquisition(link)) continue;
+              L.d("OPDS resolved acquisition " + link.href + " type=" + link.type);
+              result = link;
+              break;
             }
           }
         }
       } catch (Exception e) {
-        L.d("OPDS: cannot resolve acquisition for " + href + ": " + e.getMessage());
+        L.i("OPDS: cannot resolve acquisition for " + href + ": " + e);
       } finally {
         if (conn != null) conn.disconnect();
       }
       acquisitionCache.put(href, result);
       return result;
+    }
+
+    private boolean isBookAcquisition(OPDSUtil.LinkInfo link) {
+      if (link == null || link.type == null || link.href == null) return false;
+      String type = link.type.toLowerCase();
+      return type.startsWith("application/epub")
+          || type.startsWith("application/pdf")
+          || type.startsWith("application/x-mobipocket")
+          || type.startsWith("application/fb2")
+          || type.startsWith("application/rtf")
+          || type.startsWith("application/vnd.ms-word");
     }
 
     private DocInfo currentDoc() {
@@ -1116,6 +1130,7 @@ public class OPDSUtil {
           is = new ProgressInputStream(is, startTimeStamp, progressMessage, contentLen, 80);
           final int MAX_CONTENT_LEN_TO_BUFFER = 256 * 1024;
           boolean isZip = contentType != null && contentType.equals("application/zip");
+          String actualContentType = contentType;
           if (expectedType != null) contentType = expectedType;
           else if (contentLen > 0 && contentLen < MAX_CONTENT_LEN_TO_BUFFER) { // autodetect type
             byte[] buf = new byte[contentLen];
@@ -1127,6 +1142,16 @@ public class OPDSUtil {
             is = new ByteArrayInputStream(buf);
             if (findSubstring(buf, "<?xml version=") >= 0 && findSubstring(buf, "<feed") >= 0)
               contentType = "application/atom+xml"; // override type
+          }
+          // Some servers answer a book link with an HTML interstitial page.
+          // Treat it as an error instead of saving HTML as an EPUB/PDF.
+          if (expectedType != null
+              && actualContentType != null
+              && actualContentType.startsWith("text/html")
+              && !expectedType.startsWith("text/html")) {
+            onError(url + " - HTML page returned instead of " + expectedType);
+            loadNext = false;
+            break;
           }
           if (contentType.startsWith("application/atom+xml")
               || contentType.contains("opds+json")) {
