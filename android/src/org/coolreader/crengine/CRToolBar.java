@@ -313,37 +313,7 @@ public class CRToolBar extends ViewGroup {
     toolbarScale = 1.0f;
     grayIcons = false;
     invIcons = false;
-    switch (optionAppearance) {
-      case Settings.VIEWER_TOOLBAR_100: // 0
-      case Settings.VIEWER_TOOLBAR_100_gray: // 1
-        grayIcons = true;
-        break;
-      case Settings.VIEWER_TOOLBAR_100_inv: // 2
-        invIcons = true;
-        break;
-      case Settings.VIEWER_TOOLBAR_75: // 3
-        toolbarScale = 0.75f;
-        break;
-      case Settings.VIEWER_TOOLBAR_75_gray: // 4
-        toolbarScale = 0.75f;
-        grayIcons = true;
-        break;
-      case Settings.VIEWER_TOOLBAR_75_inv: // 5
-        toolbarScale = 0.75f;
-        invIcons = true;
-        break;
-      case Settings.VIEWER_TOOLBAR_50: // 6
-        toolbarScale = 0.5f;
-        break;
-      case Settings.VIEWER_TOOLBAR_50_gray: // 7
-        toolbarScale = 0.5f;
-        grayIcons = true;
-        break;
-      case Settings.VIEWER_TOOLBAR_50_inv: // 8
-        toolbarScale = 0.5f;
-        invIcons = true;
-        break;
-    }
+    applyToolbarAppearance();
     // grayIcons = false; // there is no sense in grayIcons since new icons
     invIcons = false; // and inv...
     if (this.ignoreInv) invIcons = false;
@@ -354,30 +324,8 @@ public class CRToolBar extends ViewGroup {
                                  // BUTTON_SPACING : preferredItemHeight);
     buttonWidth = buttonHeight = sz - BUTTON_SPACING;
     if (isMultiline) buttonHeight = sz / 2;
-    for (int i = 0; i < actionsMore.size(); i++) {
-      ReaderAction item = actionsMore.get(i);
-      int iconId = item.iconId;
-      if (iconId == 0) {
-        iconId =
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_option_other_drawable, R.drawable.cr3_option_other);
-      }
-      iconActions.add(item);
-      Drawable d = mActivity.getResources().getDrawable(item.getIconIdWithDef(mActivity));
-      visibleButtonCount++;
-      int w = d.getIntrinsicWidth(); // * dpi / 160;
-      int h = d.getIntrinsicHeight(); // * dpi / 160;
-      if (buttonWidth < w) {
-        buttonWidth = w;
-      }
-      if (buttonHeight < h) {
-        buttonHeight = h;
-      }
-    }
-    if ((isMultiline) && (!iconActions.isEmpty())) {
-      LinearLayout item = inflateItem(iconActions.get(0));
-      itemHeight = item.getMeasuredHeight() + BUTTON_SPACING;
-    }
+    updateButtonSizesFromActions();
+    updateMultilineItemHeight();
   }
 
   private OnActionHandler onActionHandler;
@@ -1191,6 +1139,71 @@ public class CRToolBar extends ViewGroup {
           Utils.resolveResourceIdByAttr(
               mActivity, R.attr.cr3_button_more_drawable, R.drawable.cr3_button_more));
       Utils.setContentDescription(ib, getContext().getString(R.string.btn_toolbar_more));
+    }
+  }
+
+
+  private void applyToolbarAppearance() {
+    switch (optionAppearance) {
+      case Settings.VIEWER_TOOLBAR_100: // 0
+      case Settings.VIEWER_TOOLBAR_100_gray: // 1
+        grayIcons = true;
+        break;
+      case Settings.VIEWER_TOOLBAR_100_inv: // 2
+        invIcons = true;
+        break;
+      case Settings.VIEWER_TOOLBAR_75: // 3
+        toolbarScale = 0.75f;
+        break;
+      case Settings.VIEWER_TOOLBAR_75_gray: // 4
+        toolbarScale = 0.75f;
+        grayIcons = true;
+        break;
+      case Settings.VIEWER_TOOLBAR_75_inv: // 5
+        toolbarScale = 0.75f;
+        invIcons = true;
+        break;
+      case Settings.VIEWER_TOOLBAR_50: // 6
+        toolbarScale = 0.5f;
+        break;
+      case Settings.VIEWER_TOOLBAR_50_gray: // 7
+        toolbarScale = 0.5f;
+        grayIcons = true;
+        break;
+      case Settings.VIEWER_TOOLBAR_50_inv: // 8
+        toolbarScale = 0.5f;
+        invIcons = true;
+        break;
+    }
+  }
+
+  private void updateButtonSizesFromActions() {
+    for (int i = 0; i < actionsMore.size(); i++) {
+      ReaderAction item = actionsMore.get(i);
+      int iconId = item.iconId;
+      if (iconId == 0) {
+        iconId =
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.cr3_option_other_drawable, R.drawable.cr3_option_other);
+      }
+      iconActions.add(item);
+      Drawable d = mActivity.getResources().getDrawable(item.getIconIdWithDef(mActivity));
+      visibleButtonCount++;
+      int w = d.getIntrinsicWidth(); // * dpi / 160;
+      int h = d.getIntrinsicHeight(); // * dpi / 160;
+      if (buttonWidth < w) {
+        buttonWidth = w;
+      }
+      if (buttonHeight < h) {
+        buttonHeight = h;
+      }
+    }
+  }
+
+  private void updateMultilineItemHeight() {
+    if ((isMultiline) && (!iconActions.isEmpty())) {
+      LinearLayout item = inflateItem(iconActions.get(0));
+      itemHeight = item.getMeasuredHeight() + BUTTON_SPACING;
     }
   }
 
