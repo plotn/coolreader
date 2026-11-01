@@ -295,19 +295,18 @@ public class FilebrowserOption extends SubmenuOption {
                                         R.string.authors_aliases_source,
                                         result != null ? result : AuthorAlias.LAST_SOURCE);
                             Log.i("OPTIONS", "aliases loaded: " + message);
-                            android.widget.TextView tv = new android.widget.TextView(mActivity);
-                            int pad = Math.round(16 * mActivity.getResources().getDisplayMetrics().density);
-                            tv.setPadding(pad, pad, pad, pad);
-                            tv.setText(message);
-                            BaseDialog dlg =
-                                new BaseDialog(
-                                    "AliasesLoadedDialog",
-                                    mActivity,
-                                    mActivity.getString(R.string.authors_aliases_loaded),
-                                    false,
-                                    false);
-                            dlg.setView(tv);
-                            dlg.show();
+                            ArrayList<String> buttons = new ArrayList<>();
+                            buttons.add("*" + message);
+                            buttons.add(mActivity.getString(R.string.dlg_button_ok));
+                            SomeButtonsToolbarDlg.showDialog(
+                                cr,
+                                view,
+                                0,
+                                true,
+                                mActivity.getString(R.string.authors_aliases_loaded),
+                                buttons,
+                                null,
+                                (o22, btnPressed) -> {});
                           }
                         };
                     LongTaskService.addListener(listener);
