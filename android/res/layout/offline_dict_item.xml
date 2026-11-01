@@ -143,7 +143,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="6dip"
                 android:layout_gravity="center_vertical"
+                android:background="@null"
                 android:gravity="center"
+                android:paddingLeft="6dip"
+                android:paddingRight="6dip"
+                android:paddingTop="4dip"
+                android:paddingBottom="4dip"
                 android:singleLine="true"
                 android:text="en"/>
 
@@ -163,7 +168,12 @@
                 android:layout_width="64dip"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
+                android:background="@null"
                 android:gravity="center"
+                android:paddingLeft="6dip"
+                android:paddingRight="6dip"
+                android:paddingTop="4dip"
+                android:paddingBottom="4dip"
                 android:singleLine="true"
                 android:text="ru"/>
 

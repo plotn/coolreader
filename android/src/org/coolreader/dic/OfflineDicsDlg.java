@@ -177,10 +177,8 @@ public class OfflineDicsDlg extends BaseDialog {
       Button btnAsText = view.findViewById(R.id.btn_text);
       Button btnAsHtml = view.findViewById(R.id.btn_html);
       EditText langFrom = view.findViewById(R.id.lang_from);
-      langFrom.setPadding(10, 5, 10, 5);
-      EditText langTo = view.findViewById(R.id.lang_to);
-      langTo.setPadding(10, 5, 10, 5);
-      // TextView tvConverted = view.findViewById(R.id.tv_converted);
+            EditText langTo = view.findViewById(R.id.lang_to);
+            // TextView tvConverted = view.findViewById(R.id.tv_converted);
       OfflineDicInfo sdi = (OfflineDicInfo) getItem(position);
       setCheckedOption(valueView, sdi.dicEnabled);
       valueView.setOnClickListener(v -> {
@@ -217,7 +215,11 @@ public class OfflineDicsDlg extends BaseDialog {
       if (sdi.wordCount == 0) wcnt = "";
       if (StrUtils.isEmptyStr(sdi.dicVersion)) tvVersion.setText(wcnt);
       else tvVersion.setText(sdi.dicVersion + "; " + wcnt);
-      tvDesc.setText(sdi.dicDescription);
+      if (StrUtils.isEmptyStr(sdi.dicDescription)) tvDesc.setVisibility(View.GONE);
+      else {
+        tvDesc.setVisibility(View.VISIBLE);
+        tvDesc.setText(sdi.dicDescription);
+      }
       btnConvert.setText(R.string.convert_dic);
       btnConvert.setBackgroundColor(
           Color.argb(150, Color.red(colorGray), Color.green(colorGray), Color.blue(colorGray)));
