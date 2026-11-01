@@ -210,7 +210,10 @@ public class History extends FileInfoChangeSource {
                 }
                 visible.add(bi);
               }
-              if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+              for (String stalePath : stale) {
+                org.coolreader.crengine.FileInfo sf = new org.coolreader.crengine.FileInfo(stalePath);
+                db.deleteBook(sf);
+              }
               if (visible.isEmpty() && !mBooks.isEmpty()) return; // keep already loaded list
               mBooks = visible;
               updateRecentDir();
@@ -230,9 +233,20 @@ public class History extends FileInfoChangeSource {
     try {
       Log.i("cr3", "loadRecentBooksFromDB: start");
       ArrayList<BookInfo> list = db.getService().getMainDB().loadRecentBooks(200);
-      Log.i("cr3", "loadRecentBooksFromDB: got " + (list == null ? -1 : list.size()));
       if (list != null) {
-        mBooks = list;
+        ArrayList<BookInfo> visible = new ArrayList<>();
+        for (BookInfo bi : list) {
+          if (bi == null || bi.getFileInfo() == null) continue;
+          String path = bi.getFileInfo().pathname;
+          if (path != null
+              && (path.contains("/cache/bookCache/") || path.contains("/cache/pdf/"))) {
+            db.deleteBook(bi.getFileInfo());
+            continue;
+          }
+          visible.add(bi);
+        }
+        Log.i("cr3", "loadRecentBooksFromDB: got " + visible.size());
+        mBooks = visible;
         updateRecentDir();
       }
     } catch (Exception e) {

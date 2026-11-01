@@ -64,7 +64,9 @@ public class PdfConverter {
       File epub = new File(dir, "book.epub");
       if (epub.isFile()) stale.add(epub.getAbsolutePath());
     }
-    if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+    for (String stalePath : stale) {
+      db.deleteBook(new org.coolreader.crengine.FileInfo(stalePath));
+    }
     // The engine copies every stream-loaded document into its private bookCache; such copies must
     // never stay in the recent-books list (they are not real user files).
     try {
