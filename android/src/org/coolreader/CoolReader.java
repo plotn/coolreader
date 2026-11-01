@@ -234,6 +234,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   public CRRootView mHomeFrame;
   public Engine mEngine;
   private File currentPdfFile;
+  private String pdfCachePath;
   private byte[] pendingPdfCover;
   public PictureReceived picReceived = null;
 
@@ -1587,11 +1588,12 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (bookInfo == null || bookInfo.getFileInfo() == null) return;
     FileInfo fi = bookInfo.getFileInfo();
     String cachePath = fi.pathname;
+    if (!StrUtils.isEmptyStr(cachePath) && cachePath.contains("/cache/"))
+      pdfCachePath = cachePath;
     applyPdfIdentityTo(fi);
-    if (!StrUtils.isEmptyStr(cachePath) && !cachePath.equals(fi.pathname)) {
-      PdfConverter.registerIdentity(cachePath, pdf.getAbsolutePath());
-      FileInfo stale = new FileInfo(cachePath);
-      Services.getHistory().removeBookInfo(getDB(), stale, true, true);
+    if (pdfCachePath != null && !pdfCachePath.equals(fi.pathname)) {
+      PdfConverter.registerIdentity(pdfCachePath, pdf.getAbsolutePath());
+      getDB().deleteBookByPath(pdfCachePath);
       fixCurPosFiles(pdf);
     }
     // The stream load registered the cache file as "last book" and in the history; replace it

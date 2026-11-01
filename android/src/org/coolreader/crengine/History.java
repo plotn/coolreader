@@ -234,6 +234,7 @@ public class History extends FileInfoChangeSource {
       ArrayList<BookInfo> list = db.getService().getMainDB().loadRecentBooks(200);
       if (list != null) {
         ArrayList<BookInfo> visible = new ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
         for (BookInfo bi : list) {
           if (bi == null || bi.getFileInfo() == null) continue;
           String path = bi.getFileInfo().pathname;
@@ -242,6 +243,7 @@ public class History extends FileInfoChangeSource {
             db.deleteBookByPath(path);
             continue;
           }
+          if (!seen.add(bi.getFileInfo().getPathName())) continue;
           visible.add(bi);
         }
         Log.i("cr3", "loadRecentBooksFromDB: got " + visible.size());
