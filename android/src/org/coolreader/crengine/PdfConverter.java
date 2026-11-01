@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.coolreader.utils.FileUtils;
 import org.coolreader.utils.StrUtils;
 
 /**
@@ -37,7 +38,7 @@ public class PdfConverter {
     void onProgress(int percent);
   }
 
-  private static final int CACHE_VERSION = 10; // bump when the conversion changes
+  private static final int CACHE_VERSION = 11; // bump when the conversion changes
   private static final String META_FILE = "meta.properties";
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
@@ -313,7 +314,10 @@ public class PdfConverter {
     if (!s.matches(".*[\\u0080-\\u00FF].*")) return s;
     try {
       byte[] bytes = s.getBytes(Charset.forName("ISO-8859-1"));
-      String decoded = new String(bytes, Charset.forName("windows-1251"));
+      String decoded = FileUtils.decodeWithDetectedCharset(bytes);
+      if (decoded == null || !decoded.matches(".*[\\u0400-\\u04FF].*")) {
+        decoded = new String(bytes, Charset.forName("windows-1251"));
+      }
       if (decoded.matches(".*[\\u0400-\\u04FF].*")) return decoded;
     } catch (Exception e) {
       // keep the original text

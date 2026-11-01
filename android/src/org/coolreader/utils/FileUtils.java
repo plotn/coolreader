@@ -703,6 +703,19 @@ public class FileUtils {
     return s;
   }
 
+  /** Decodes bytes using ICU's charset detector; returns null when nothing is detected. */
+  public static String decodeWithDetectedCharset(byte[] data) {
+    try {
+      CharsetMatch match = new CharsetDetector().setText(data).detect();
+      if (match == null) return null;
+      Log.d("ENC", "guessed enc: " + match.getName() + " conf: " + match.getConfidence());
+      return match.getString();
+    } catch (Exception e) {
+      L.e("exception", e);
+      return null;
+    }
+  }
+
   public static String fileGuessEncoding(String filePath) {
     String s = null;
     try {
