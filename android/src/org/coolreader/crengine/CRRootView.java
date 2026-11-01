@@ -221,7 +221,13 @@ public class CRRootView extends ViewGroup {
     	
     	// set current book cover page
 		ImageView cover = mView.findViewById(R.id.book_cover);
-		if (currentBook != null) {
+		if (currentBook != null)
+			bindCurrentBook(cover);
+		else
+			clearCurrentBook(cover);
+	}
+
+	private void bindCurrentBook(ImageView cover) {
 			FileInfo item = currentBook.getFileInfo();
 			cover.setImageDrawable(mCoverpageManager.getCoverpageDrawableFor(mActivity.getDB(), item, coverWidth, coverHeight));
 			cover.setMinimumHeight(coverHeight);
@@ -251,7 +257,9 @@ public class CRRootView extends ViewGroup {
 			if (Services.getHistory() != null)
 				state = state + " " + Utils.formatLastPosition(mActivity, Services.getHistory().getLastPos(item));
 			setBookInfoItem(mView, R.id.lbl_book_info, state);
-		} else {
+	}
+
+	private void clearCurrentBook(ImageView cover) {
 			log.w("No current book in history");
 			cover.setImageDrawable(null);
 			cover.setMinimumHeight(0);
@@ -262,8 +270,8 @@ public class CRRootView extends ViewGroup {
 			setBookInfoItem(mView, R.id.lbl_book_author, "");
 			setBookInfoItem(mView, R.id.lbl_book_title, "No last book"); // TODO: i18n
 			setBookInfoItem(mView, R.id.lbl_book_series, "");
-		}
-	}	
+	}
+
 	
 	private final static int MAX_RECENT_BOOKS = 12;
 	private void updateRecentBooks(ArrayList<BookInfo> booksF) {
@@ -1570,7 +1578,90 @@ public class CRRootView extends ViewGroup {
 			ReaderAction.HIDE,
 			ReaderAction.EXIT,
 		};
-		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> {
+		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> handleRootMenuAction(item));
+	}
+
+	public void showAddCatalogMenu(View anchor, View parentAnchor) {
+		ReaderAction[] actions = {
+				ReaderAction.ADD_OPDS_CATALOG,
+				ReaderAction.ADD_REMOVE_LITRES_CATALOG,
+				ReaderAction.ADD_CALIBRE_CATALOG_LOCAL,
+				ReaderAction.ADD_CALIBRE_CATALOG_YD
+		};
+		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> handleAddCatalogMenuAction(item));
+	}
+
+	public void showCalibreMenu(View anchor, View parentAnchor, FileInfo calibreCatalog) {
+		ReaderAction[] actions = {
+				ReaderAction.CALIBRE_SEARCH,
+				ReaderAction.CALIBRE_SHOW_AUTHORS,
+				ReaderAction.CALIBRE_SHOW_TITLES,
+				ReaderAction.CALIBRE_SHOW_SERIES,
+				ReaderAction.CALIBRE_SHOW_RATING,
+				ReaderAction.CALIBRE_SHOW_PUB_DATES,
+				ReaderAction.CALIBRE_SHOW_TAGS
+		};
+		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> handleCalibreMenuAction(item, calibreCatalog));
+	}
+
+
+	private boolean handleCalibreMenuAction(ReaderAction item, FileInfo calibreCatalog) {
+			if (item == ReaderAction.CALIBRE_SHOW_AUTHORS) {
+				FileInfo fi = new FileInfo();
+				fi.isDirectory = true;
+				fi.isScanned = true;
+				fi.isListed = true;
+				fi.id = -1L;
+				fi.pathname = calibreCatalog.pathname;
+				fi.setFilename(AUTHORS_TAG);
+				mActivity.showDirectory(fi, "");
+				return true;
+			}
+//			else if (item == ReaderAction.ADD_LITRES_CATALOG) {
+//				mActivity.showToast("Coming soon...");
+//				return true;
+//			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_LOCAL) {
+//				mActivity.editCalibreCatalog(null);
+//				return true;
+//			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_YD) {
+//				mActivity.editCalibreCatalog(null);
+//				return true;
+//			}
+			return false;
+	}
+
+	private boolean handleAddCatalogMenuAction(ReaderAction item) {
+			if (item == ReaderAction.ADD_OPDS_CATALOG) {
+				mActivity.editOPDSCatalog(null);
+				return true;
+			} else if (item == ReaderAction.ADD_REMOVE_LITRES_CATALOG) {
+				bLitresHidden = !bLitresHidden;
+				Properties props = new Properties(mActivity.settings());
+				props.setProperty(Settings.PROP_CLOUD_LITRES_DISABLED, bLitresHidden?"1":"0");
+				mActivity.setSettings(props, -1, false);
+				mActivity.settings().setProperty(Settings.PROP_CLOUD_LITRES_DISABLED, bLitresHidden?"1":"0");
+				mOnlineCatalogsContainer.removeAllViews();
+				mActivity.waitForCRDBService(() -> mActivity.getDB().loadOPDSCatalogs(catalogs -> {
+					updateOnlineCatalogs(catalogs, false);
+				}));
+				return true;
+			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_LOCAL) {
+				//mActivity.showToast("Work in progress...");
+				//return false;
+				mActivity.addOrEditCalibreCatalog(null, true, "");
+				return true;
+			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_YD) {
+				mActivity.showToast(R.string.create_remote_calibre_msg);
+				//return false;
+				//mActivity.addOrEditCalibreCatalog(null, true, "");
+				return true;
+			} else if (item == ReaderAction.SAVE_LOGCAT) {
+				mActivity.createLogcatFile();
+			}
+			return false;
+	}
+
+	private boolean handleRootMenuAction(ReaderAction item) {
 			if (item == ReaderAction.EXIT) {
 				mActivity.finish();
 				return true;
@@ -1605,82 +1696,6 @@ public class CRRootView extends ViewGroup {
 				return true;
 			}
 			return false;
-		});
-	}
-
-	public void showAddCatalogMenu(View anchor, View parentAnchor) {
-		ReaderAction[] actions = {
-				ReaderAction.ADD_OPDS_CATALOG,
-				ReaderAction.ADD_REMOVE_LITRES_CATALOG,
-				ReaderAction.ADD_CALIBRE_CATALOG_LOCAL,
-				ReaderAction.ADD_CALIBRE_CATALOG_YD
-		};
-		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> {
-			if (item == ReaderAction.ADD_OPDS_CATALOG) {
-				mActivity.editOPDSCatalog(null);
-				return true;
-			} else if (item == ReaderAction.ADD_REMOVE_LITRES_CATALOG) {
-				bLitresHidden = !bLitresHidden;
-				Properties props = new Properties(mActivity.settings());
-				props.setProperty(Settings.PROP_CLOUD_LITRES_DISABLED, bLitresHidden?"1":"0");
-				mActivity.setSettings(props, -1, false);
-				mActivity.settings().setProperty(Settings.PROP_CLOUD_LITRES_DISABLED, bLitresHidden?"1":"0");
-				mOnlineCatalogsContainer.removeAllViews();
-				mActivity.waitForCRDBService(() -> mActivity.getDB().loadOPDSCatalogs(catalogs -> {
-					updateOnlineCatalogs(catalogs, false);
-				}));
-				return true;
-			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_LOCAL) {
-				//mActivity.showToast("Work in progress...");
-				//return false;
-				mActivity.addOrEditCalibreCatalog(null, true, "");
-				return true;
-			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_YD) {
-				mActivity.showToast(R.string.create_remote_calibre_msg);
-				//return false;
-				//mActivity.addOrEditCalibreCatalog(null, true, "");
-				return true;
-			} else if (item == ReaderAction.SAVE_LOGCAT) {
-				mActivity.createLogcatFile();
-			}
-			return false;
-		});
-	}
-
-	public void showCalibreMenu(View anchor, View parentAnchor, FileInfo calibreCatalog) {
-		ReaderAction[] actions = {
-				ReaderAction.CALIBRE_SEARCH,
-				ReaderAction.CALIBRE_SHOW_AUTHORS,
-				ReaderAction.CALIBRE_SHOW_TITLES,
-				ReaderAction.CALIBRE_SHOW_SERIES,
-				ReaderAction.CALIBRE_SHOW_RATING,
-				ReaderAction.CALIBRE_SHOW_PUB_DATES,
-				ReaderAction.CALIBRE_SHOW_TAGS
-		};
-		mActivity.showActionsToolbarMenu(actions, anchor, parentAnchor, item -> {
-			if (item == ReaderAction.CALIBRE_SHOW_AUTHORS) {
-				FileInfo fi = new FileInfo();
-				fi.isDirectory = true;
-				fi.isScanned = true;
-				fi.isListed = true;
-				fi.id = -1L;
-				fi.pathname = calibreCatalog.pathname;
-				fi.setFilename(AUTHORS_TAG);
-				mActivity.showDirectory(fi, "");
-				return true;
-			}
-//			else if (item == ReaderAction.ADD_LITRES_CATALOG) {
-//				mActivity.showToast("Coming soon...");
-//				return true;
-//			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_LOCAL) {
-//				mActivity.editCalibreCatalog(null);
-//				return true;
-//			} else if (item == ReaderAction.ADD_CALIBRE_CATALOG_YD) {
-//				mActivity.editCalibreCatalog(null);
-//				return true;
-//			}
-			return false;
-		});
 	}
 
 }
