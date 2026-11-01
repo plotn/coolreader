@@ -1676,29 +1676,34 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                     .postGUI(
                         () -> {
                           mEngine.hideProgress();
-                          // Load the generated HTML from a buffer but keep the PDF path as the
-                          // book identity, so the user never sees the cache file.
-                          try (java.io.InputStream is = new java.io.FileInputStream(html)) {
-                            Runnable onLoaded =
-                                () -> {
-                                  restorePdfBookIdentity(pdf);
-                                  // The engine may replace the FileInfo in updateLoadedBookInfo()
-                                  // right after the load callback, so restore it once more.
-                                  BackgroundThread.instance()
-                                      .postGUI(
-                                          () -> {
-                                            restorePdfBookIdentity(pdf);
-                                            savePendingPdfCover(pdf);
-                                          },
-                                          800);
-                                  if (doneCallback != null) doneCallback.run();
-                                };
-                            mReaderView.loadDocumentFromStream(
-                                is, pdf.getAbsolutePath(), onLoaded, errorCallback);
-                          } catch (Exception e) {
-                            L.e("PDF buffer open failed", e);
-                            if (errorCallback != null) errorCallback.run();
-                          }
+                          runInReader(
+                              () -> {
+                                // Load the generated HTML from a buffer but keep the PDF path as
+                                // the book identity, so the user never sees the cache file.
+                                try (java.io.InputStream is =
+                                    new java.io.FileInputStream(html)) {
+                                  Runnable onLoaded =
+                                      () -> {
+                                        restorePdfBookIdentity(pdf);
+                                        // The engine may replace the FileInfo in
+                                        // updateLoadedBookInfo() right after the load callback,
+                                        // so restore it once more.
+                                        BackgroundThread.instance()
+                                            .postGUI(
+                                                () -> {
+                                                  restorePdfBookIdentity(pdf);
+                                                  savePendingPdfCover(pdf);
+                                                },
+                                                800);
+                                        if (doneCallback != null) doneCallback.run();
+                                      };
+                                  mReaderView.loadDocumentFromStream(
+                                      is, pdf.getAbsolutePath(), onLoaded, errorCallback);
+                                } catch (Exception e) {
+                                  L.e("PDF buffer open failed", e);
+                                  if (errorCallback != null) errorCallback.run();
+                                }
+                              });
                         });
               } catch (Exception e) {
                 L.e("PDF conversion failed", e);
