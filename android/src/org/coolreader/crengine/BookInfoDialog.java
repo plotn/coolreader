@@ -342,160 +342,9 @@ public class BookInfoDialog extends BaseDialog {
 		if (name.equals(mActivity.getString(R.string.book_info_save_sentence_info))) tvSSI = valueView;
 		if (name.equals(mActivity.getString(R.string.book_info_stats_minutes_left))) tvML = valueView;
 		ReaderView rv = mCoolReader.getReaderView();
-		if (
-			(name.equals(mActivity.getString(R.string.book_info_book_symcount))) &&
-		   (value.equals("0")) && (rv != null)
-		)
-			if ((mBookInfo != null) && (rv.mBookInfo != null))
-				if (rv.mBookInfo.getFileInfo().getFilename().equals(mBookInfo.getFileInfo().getFilename())) {
-					Button countButton = new Button(mCoolReader);
-					btnCalc = countButton;
-					countButton.setText(mActivity.getString(R.string.calc_stats));
-					countButton.setTextColor(mActivity.getTextColor(colorIcon));
-					countButton.setBackgroundColor(colorGrayC);
-					LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-							ViewGroup.LayoutParams.MATCH_PARENT,
-							ViewGroup.LayoutParams.WRAP_CONTENT);
-					llp.setMargins(20, 0, 8, 0);
-					countButton.setLayoutParams(llp);
-					countButton.setMaxLines(3);
-					countButton.setEllipsize(TextUtils.TruncateAt.END);
-					final ViewGroup vg = (ViewGroup) valueView.getParent();
-					vg.addView(countButton);
-					countButton.setOnClickListener(v -> {
-						int iPageCnt = 0;
-						int iSymCnt = 0;
-						int iWordCnt = 0;
-						ReaderView rv1 = mCoolReader.getReaderView();
-						if ((rv1 != null) && (mBookInfo!=null)) {
-//							if (rv1.getArrAllPages() != null)
-//								iPageCnt = rv1.getArrAllPages().size();
-//							else {
-//								rv1.CheckAllPagesLoadVisual();
-//								iPageCnt = rv1.getArrAllPages().size();
-//							}
-							if (rv1.getDoc() != null) iPageCnt = rv1.getDoc().getPageCount();
-							for (int i = 0; i < iPageCnt; i++) {
-								//String sPage = rv1.getArrAllPages().get(i);
-								String sPage = "";
-								if (rv1.getDoc() != null) sPage = rv1.getDoc().getPageText(false, i);
-								if (sPage == null) sPage = "";
-								sPage = sPage.replace("\\n", " ");
-								sPage = sPage.replace("\\r", " ");
-								iSymCnt = iSymCnt + sPage.replaceAll("\\s+", " ").length();
-								iWordCnt = iWordCnt + sPage.replaceAll("\\p{Punct}", " ").
-										replaceAll("\\s+", " ").split("\\s").length;
-							}
-							mBookInfo.getFileInfo().symCount = iSymCnt;
-							mBookInfo.getFileInfo().wordCount = iWordCnt;
-							BookInfo bi = new BookInfo(mBookInfo.getFileInfo());
-							bi.getFileInfo().symCount = iSymCnt;
-							bi.getFileInfo().wordCount = iWordCnt;
-							mCoolReader.getDB().saveBookInfo(bi);
-							mCoolReader.getDB().flush();
-							Utils.removeView(countButton);
-							if (tvSC != null) tvSC.setText(""+iSymCnt);
-							if (tvWC != null) tvWC.setText(""+iWordCnt);
-							ReadingStatRes sres = mCoolReader.getReaderView().getBookInfo().getFileInfo().calcStats();
-							double speedKoef = sres.val;
-							int pagesLeft;
-							double msecLeft;
-							double msecFivePages;
-							PositionProperties currpos = mCoolReader.getReaderView().getDoc().getPositionProps(null, true);
-							if ((bi.getFileInfo().symCount>0) && (speedKoef > 0.000001)) {
-								pagesLeft = mCoolReader.getReaderView().getDoc().getPageCount() - currpos.pageNumber;
-								double msecAllPages;
-								msecAllPages = speedKoef * (double) bi.getFileInfo().symCount;
-								msecFivePages = msecAllPages / ((double) ((CoolReader) mCoolReader).getReaderView().getDoc().getPageCount()) * 5.0;
-								msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
-								String sLeft = " ";
-								int minutes = (int) ((msecLeft / 1000) / 60);
-								int hours = (int) ((msecLeft / 1000) / 60 / 60);
-								if (hours>0) {
-									minutes = minutes - (hours * 60);
-									sLeft = sLeft + hours + "h "+minutes + "min (calc count: "+ sres.cnt +")";
-								} else {
-									sLeft = sLeft + minutes + "min (calc count: "+ sres.cnt +")";
-								}
-								if (tvML != null) tvML.setText(sLeft);
-							}
-						}
-					});
-		}
-		if (
-			(name.equals(mActivity.getString(R.string.book_info_save_sentence_info))) && (rv != null)
-		)
-			if ((mBookInfo != null) && (rv.mBookInfo != null))
-				if (rv.mBookInfo.getFileInfo().getFilename().equals(mBookInfo.getFileInfo().getFilename())) {
-					Button saveButton = new Button(mCoolReader);
-					btnSaveSentenceInfo = saveButton;
-					saveButton.setText(mActivity.getString(R.string.save_to_file));
-					saveButton.setTextColor(mActivity.getTextColor(colorIcon));
-					saveButton.setBackgroundColor(colorGrayC);
-					LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-							ViewGroup.LayoutParams.MATCH_PARENT,
-							ViewGroup.LayoutParams.WRAP_CONTENT);
-					llp.setMargins(20, 0, 8, 0);
-					saveButton.setLayoutParams(llp);
-					saveButton.setMaxLines(3);
-					saveButton.setEllipsize(TextUtils.TruncateAt.END);
-					final ViewGroup vg = (ViewGroup) valueView.getParent();
-					vg.addView(saveButton);
-					saveButton.setOnClickListener(v -> {
-						List<SentenceInfo> allSentences;
-						allSentences = rv.getAllSentences();
-						if (allSentences.size() == 0) {
-							mActivity.showToast(mActivity.getString(R.string.error) + ": could not get sentences", v);
-						} else {
-							String pathName = mBookInfo.getFileInfo().getPathName();
-							String sentenceInfoPath = pathName.replaceAll("\\.\\w+$", ".sentenceinfo");
-							File sentenceInfoCacheFile = new File(sentenceInfoPath);
-							String res = SentenceInfoCache.writeCache(sentenceInfoCacheFile, allSentences);
-							if (StrUtils.isEmptyStr(res)) {
-								mActivity.showToast(mActivity.getString(R.string.saved_to) + ": " + sentenceInfoPath, v);
-							} else {
-								mActivity.showToast(mActivity.getString(R.string.error) + ": " + res, v);
-							}
-						}
-					});
-				}
-		if (
-			(name.equals(mActivity.getString(R.string.book_info_book_translation)))
-		) {
-			Button translButton = new Button(mCoolReader);
-			translButton.setText(mActivity.getString(R.string.specify_translation_dir));
-			translButton.setTextColor(mActivity.getTextColor(colorIcon));
-			translButton.setBackgroundColor(colorGrayC);
-			LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT,
-					ViewGroup.LayoutParams.WRAP_CONTENT);
-			llp.setMargins(20, 0, 8, 0);
-			translButton.setLayoutParams(llp);
-			translButton.setMaxLines(3);
-			translButton.setEllipsize(TextUtils.TruncateAt.END);
-			final CoolReader cr = mCoolReader;
-			translButton.setOnClickListener(v -> {
-				String lang = StrUtils.getNonEmptyStr(mBookInfo.getFileInfo().lang_to,true);
-				String langf = StrUtils.getNonEmptyStr(mBookInfo.getFileInfo().lang_from, true);
-				FileInfo fi = mBookInfo.getFileInfo();
-				FileInfo dfi = fi.parent;
-				if (dfi == null) {
-					dfi = Services.getScanner().findParent(fi, Services.getScanner().getRoot());
-				}
-				if (dfi != null) {
-					FileInfo finalDfi = dfi;
-					BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
-							() -> cr.editBookTransl(CoolReader.EDIT_BOOK_TRANSL_NORMAL, true,
-									translButton, finalDfi,
-									fi, langf, lang, "", null,
-									TranslationDirectionDialog.FOR_COMMON
-									, null), 200));
-				}
-				dismiss();
-			});
-			final ViewGroup vg = (ViewGroup) valueView.getParent();
-			vg.addView(translButton);
-		}
+		setupCalcStatsButton(valueView, name, value, rv);
+		setupSentenceInfoButton(valueView, name, rv);
+		setupTranslationButton(valueView, name);
 		setupValueClickHandler(valueView, typ);
 		table.addView(tableRow);
 	}
@@ -1215,6 +1064,170 @@ public class BookInfoDialog extends BaseDialog {
 					mActivity.showToast(mActivity.getString(R.string.copied_to_clipboard) + ": " + text, v);
 				}
 			});
+		}
+	}
+
+
+	private void setupCalcStatsButton(TextView valueView, String name, String value, ReaderView rv) {
+		if (
+			(name.equals(mActivity.getString(R.string.book_info_book_symcount))) &&
+		   (value.equals("0")) && (rv != null)
+		)
+			if ((mBookInfo != null) && (rv.mBookInfo != null))
+				if (rv.mBookInfo.getFileInfo().getFilename().equals(mBookInfo.getFileInfo().getFilename())) {
+					Button countButton = new Button(mCoolReader);
+					btnCalc = countButton;
+					countButton.setText(mActivity.getString(R.string.calc_stats));
+					countButton.setTextColor(mActivity.getTextColor(colorIcon));
+					countButton.setBackgroundColor(colorGrayC);
+					LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT,
+							ViewGroup.LayoutParams.WRAP_CONTENT);
+					llp.setMargins(20, 0, 8, 0);
+					countButton.setLayoutParams(llp);
+					countButton.setMaxLines(3);
+					countButton.setEllipsize(TextUtils.TruncateAt.END);
+					final ViewGroup vg = (ViewGroup) valueView.getParent();
+					vg.addView(countButton);
+					countButton.setOnClickListener(v -> {
+						int iPageCnt = 0;
+						int iSymCnt = 0;
+						int iWordCnt = 0;
+						ReaderView rv1 = mCoolReader.getReaderView();
+						if ((rv1 != null) && (mBookInfo!=null)) {
+//							if (rv1.getArrAllPages() != null)
+//								iPageCnt = rv1.getArrAllPages().size();
+//							else {
+//								rv1.CheckAllPagesLoadVisual();
+//								iPageCnt = rv1.getArrAllPages().size();
+//							}
+							if (rv1.getDoc() != null) iPageCnt = rv1.getDoc().getPageCount();
+							for (int i = 0; i < iPageCnt; i++) {
+								//String sPage = rv1.getArrAllPages().get(i);
+								String sPage = "";
+								if (rv1.getDoc() != null) sPage = rv1.getDoc().getPageText(false, i);
+								if (sPage == null) sPage = "";
+								sPage = sPage.replace("\\n", " ");
+								sPage = sPage.replace("\\r", " ");
+								iSymCnt = iSymCnt + sPage.replaceAll("\\s+", " ").length();
+								iWordCnt = iWordCnt + sPage.replaceAll("\\p{Punct}", " ").
+										replaceAll("\\s+", " ").split("\\s").length;
+							}
+							mBookInfo.getFileInfo().symCount = iSymCnt;
+							mBookInfo.getFileInfo().wordCount = iWordCnt;
+							BookInfo bi = new BookInfo(mBookInfo.getFileInfo());
+							bi.getFileInfo().symCount = iSymCnt;
+							bi.getFileInfo().wordCount = iWordCnt;
+							mCoolReader.getDB().saveBookInfo(bi);
+							mCoolReader.getDB().flush();
+							Utils.removeView(countButton);
+							if (tvSC != null) tvSC.setText(""+iSymCnt);
+							if (tvWC != null) tvWC.setText(""+iWordCnt);
+							ReadingStatRes sres = mCoolReader.getReaderView().getBookInfo().getFileInfo().calcStats();
+							double speedKoef = sres.val;
+							int pagesLeft;
+							double msecLeft;
+							double msecFivePages;
+							PositionProperties currpos = mCoolReader.getReaderView().getDoc().getPositionProps(null, true);
+							if ((bi.getFileInfo().symCount>0) && (speedKoef > 0.000001)) {
+								pagesLeft = mCoolReader.getReaderView().getDoc().getPageCount() - currpos.pageNumber;
+								double msecAllPages;
+								msecAllPages = speedKoef * (double) bi.getFileInfo().symCount;
+								msecFivePages = msecAllPages / ((double) ((CoolReader) mCoolReader).getReaderView().getDoc().getPageCount()) * 5.0;
+								msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
+								String sLeft = " ";
+								int minutes = (int) ((msecLeft / 1000) / 60);
+								int hours = (int) ((msecLeft / 1000) / 60 / 60);
+								if (hours>0) {
+									minutes = minutes - (hours * 60);
+									sLeft = sLeft + hours + "h "+minutes + "min (calc count: "+ sres.cnt +")";
+								} else {
+									sLeft = sLeft + minutes + "min (calc count: "+ sres.cnt +")";
+								}
+								if (tvML != null) tvML.setText(sLeft);
+							}
+						}
+					});
+		}
+	}
+
+	private void setupSentenceInfoButton(TextView valueView, String name, ReaderView rv) {
+		if (
+			(name.equals(mActivity.getString(R.string.book_info_save_sentence_info))) && (rv != null)
+		)
+			if ((mBookInfo != null) && (rv.mBookInfo != null))
+				if (rv.mBookInfo.getFileInfo().getFilename().equals(mBookInfo.getFileInfo().getFilename())) {
+					Button saveButton = new Button(mCoolReader);
+					btnSaveSentenceInfo = saveButton;
+					saveButton.setText(mActivity.getString(R.string.save_to_file));
+					saveButton.setTextColor(mActivity.getTextColor(colorIcon));
+					saveButton.setBackgroundColor(colorGrayC);
+					LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT,
+							ViewGroup.LayoutParams.WRAP_CONTENT);
+					llp.setMargins(20, 0, 8, 0);
+					saveButton.setLayoutParams(llp);
+					saveButton.setMaxLines(3);
+					saveButton.setEllipsize(TextUtils.TruncateAt.END);
+					final ViewGroup vg = (ViewGroup) valueView.getParent();
+					vg.addView(saveButton);
+					saveButton.setOnClickListener(v -> {
+						List<SentenceInfo> allSentences;
+						allSentences = rv.getAllSentences();
+						if (allSentences.size() == 0) {
+							mActivity.showToast(mActivity.getString(R.string.error) + ": could not get sentences", v);
+						} else {
+							String pathName = mBookInfo.getFileInfo().getPathName();
+							String sentenceInfoPath = pathName.replaceAll("\\.\\w+$", ".sentenceinfo");
+							File sentenceInfoCacheFile = new File(sentenceInfoPath);
+							String res = SentenceInfoCache.writeCache(sentenceInfoCacheFile, allSentences);
+							if (StrUtils.isEmptyStr(res)) {
+								mActivity.showToast(mActivity.getString(R.string.saved_to) + ": " + sentenceInfoPath, v);
+							} else {
+								mActivity.showToast(mActivity.getString(R.string.error) + ": " + res, v);
+							}
+						}
+					});
+				}
+	}
+
+	private void setupTranslationButton(TextView valueView, String name) {
+		if (
+			(name.equals(mActivity.getString(R.string.book_info_book_translation)))
+		) {
+			Button translButton = new Button(mCoolReader);
+			translButton.setText(mActivity.getString(R.string.specify_translation_dir));
+			translButton.setTextColor(mActivity.getTextColor(colorIcon));
+			translButton.setBackgroundColor(colorGrayC);
+			LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.WRAP_CONTENT);
+			llp.setMargins(20, 0, 8, 0);
+			translButton.setLayoutParams(llp);
+			translButton.setMaxLines(3);
+			translButton.setEllipsize(TextUtils.TruncateAt.END);
+			final CoolReader cr = mCoolReader;
+			translButton.setOnClickListener(v -> {
+				String lang = StrUtils.getNonEmptyStr(mBookInfo.getFileInfo().lang_to,true);
+				String langf = StrUtils.getNonEmptyStr(mBookInfo.getFileInfo().lang_from, true);
+				FileInfo fi = mBookInfo.getFileInfo();
+				FileInfo dfi = fi.parent;
+				if (dfi == null) {
+					dfi = Services.getScanner().findParent(fi, Services.getScanner().getRoot());
+				}
+				if (dfi != null) {
+					FileInfo finalDfi = dfi;
+					BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
+							() -> cr.editBookTransl(CoolReader.EDIT_BOOK_TRANSL_NORMAL, true,
+									translButton, finalDfi,
+									fi, langf, lang, "", null,
+									TranslationDirectionDialog.FOR_COMMON
+									, null), 200));
+				}
+				dismiss();
+			});
+			final ViewGroup vg = (ViewGroup) valueView.getParent();
+			vg.addView(translButton);
 		}
 	}
 
