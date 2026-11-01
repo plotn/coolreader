@@ -41,7 +41,18 @@ public class AuthorAlias {
     return null;
   }
 
-  public static void initAliasesList(android.content.Context context) throws FileNotFoundException {
+  public interface ProgressListener {
+    void onProgress(int percent);
+  }
+
+  public static void initAliasesList(android.content.Context context)
+      throws FileNotFoundException {
+    initAliasesList(context, null);
+  }
+
+  public static void initAliasesList(
+      android.content.Context context, ProgressListener progressListener)
+      throws FileNotFoundException {
     AUTHOR_ALIASES.clear();
     File existingFile = findAliasesFile();
     LAST_SOURCE =
@@ -55,8 +66,23 @@ public class AuthorAlias {
       try {
         // FILE_SIZE = targetStream.available();
         BufferedReader reader = new BufferedReader(new InputStreamReader(targetStream));
+        long total = 0;
+        try {
+          if (existingFile != null) total = existingFile.length();
+        } catch (Exception ignored) {
+        }
+        long consumed = 0;
+        int lastPercent = -1;
         String str = "";
         while ((str = reader.readLine()) != null) {
+          if (progressListener != null && total > 0) {
+            consumed += str.length() + 1;
+            int percent = (int) Math.min(99, consumed * 100 / total);
+            if (percent != lastPercent) {
+              lastPercent = percent;
+              progressListener.onProgress(percent);
+            }
+          }
           if (str.contains("=")) {
             AuthorAlias al = new AuthorAlias();
             String orig = StrUtils.getNonEmptyStr(str.split("=")[0], true);

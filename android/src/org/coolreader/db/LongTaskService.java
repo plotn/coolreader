@@ -121,6 +121,8 @@ public class LongTaskService extends Service {
     }
   }
 
+  private static volatile LongTaskService instance;
+  private long lastProgressAt = 0L;
   private final Scanner.ScanControl control = new Scanner.ScanControl();
   private final Handler handler = new Handler(Looper.getMainLooper());
   private CRDBService.LocalBinder db;
@@ -151,7 +153,19 @@ public class LongTaskService extends Service {
   @Override
   public void onCreate() {
     super.onCreate();
+    instance = this;
     createChannel();
+  }
+
+  private static void setProgress(int percent) {
+    LongTaskService s = instance;
+    if (s == null) return;
+    long now = System.currentTimeMillis();
+    if (now - s.lastProgressAt < 300) return;
+    s.lastProgressAt = now;
+    NotificationManager nm = (NotificationManager) s.getSystemService(NOTIFICATION_SERVICE);
+    if (nm == null) return;
+    nm.notify(NOTIFICATION_ID, s.buildProgressNotification(percent));
   }
 
   @Override
@@ -221,7 +235,8 @@ public class LongTaskService extends Service {
           .postBackground(
               () -> {
                 try {
-                  AuthorAlias.initAliasesList(getApplicationContext());
+                  AuthorAlias.initAliasesList(
+                      getApplicationContext(), LongTaskService::setProgress);
                   final ArrayList<AuthorAlias> list =
                       new ArrayList<>(AuthorAlias.AUTHOR_ALIASES);
                   db.saveAuthorsAliasesInfo(
@@ -265,8 +280,22 @@ public class LongTaskService extends Service {
 
   @Override
   public void onDestroy() {
+    instance = null;
     control.stop();
     super.onDestroy();
+  }
+
+  private Notification buildProgressNotification(int percent) {
+    Notification.Builder b =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
+    b.setSmallIcon(R.drawable.icons8_book)
+        .setContentTitle(title != null && !title.isEmpty() ? title : "KnownReader")
+        .setContentText(getString(R.string.long_op))
+        .setProgress(100, percent, false)
+        .setOngoing(true);
+    return b.build();
   }
 
   @Override
