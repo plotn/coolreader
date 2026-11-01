@@ -970,6 +970,16 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 	public void createOptions() {
 		//TODO: Finish this work
 		ALL_OPTIONS.clear();
+		createReaderBoolOptions();
+		createBacklightBoolOptions();
+		createTtsBoolOptions();
+		createDictionaryBoolOptions();
+		createToolbarBoolOptions();
+		createFontTweakBoolOptions();
+		createFileBrowserBoolOptions();
+	}
+
+	private void createReaderBoolOptions() {
 		new BoolOption(this, getString(R.string.mi_book_styles_enable_def), PROP_EMBEDDED_STYLES_DEF,
 				getString(R.string.mi_book_styles_enable_def_add_info), "", true).setDefaultValue("0").noIcon();
 		new BoolOption( this, getString(R.string.options_app_fullscreen), PROP_APP_FULLSCREEN,
@@ -1006,12 +1016,18 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		new BoolOption(this, mActivity.getString(R.string.options_app_tapzone_hilite), Settings.PROP_APP_TAP_ZONE_HILIGHT,
 				mActivity.getString(R.string.options_app_tapzone_hilite_add_info), "", true).setDefaultValue("0").
 				setIconIdByAttr(R.attr.attr_icons8_highlight_tap_zone, R.drawable.	icons8_highlight_tap_zone);
+	}
+
+	private void createBacklightBoolOptions() {
 		// Backlight options
 		new BoolOption(this, mActivity.getString(R.string.fix_double_backlight_delta), Settings.PROP_APP_SCREEN_BACKLIGHT_FIX_DELTA,
 				mActivity.getString(R.string.fix_double_backlight_delta_add_info),
 				"", true).setDefaultValue("0").noIcon();
 		new BoolOption(this, mActivity.getString(R.string.options_app_key_backlight_off), Settings.PROP_APP_KEY_BACKLIGHT_OFF,
 				mActivity.getString(R.string.options_app_key_backlight_off_add_info), "", true).setDefaultValue("1").noIcon();
+	}
+
+	private void createTtsBoolOptions() {
 		// TTS options
 		new BoolOption(this, mActivity.getString(R.string.options_tts_use_doc_lang), Settings.PROP_APP_TTS_USE_DOC_LANG,
 				mActivity.getString(R.string.option_add_info_empty_text), "", true).setDefaultValue("1").setIconIdByAttr(R.attr.attr_icons8_document_lang,R.drawable.icons8_document_lang);
@@ -1023,6 +1039,9 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		new BoolOption(this, mActivity.getString(R.string.tts_page_mode_dont_change), Settings.PROP_PAGE_VIEW_MODE_TTS_DONT_CHANGE,
 				mActivity.getString(R.string.tts_page_mode_dont_change_add_info), "", true).setDefaultValue("0").
 				setIconIdByAttr(R.attr.cr3_option_view_mode_scroll_drawable, R.drawable.cr3_option_view_mode_scroll);
+	}
+
+	private void createDictionaryBoolOptions() {
 		//DictionariesOption
 		new BoolOption(this, mActivity.getString(R.string.options_selection_keep_selection_after_dictionary), Settings.PROP_APP_SELECTION_PERSIST,
 				mActivity.getString(R.string.options_selection_keep_selection_after_dictionary_add_info), "", true).setDefaultValue("0").
@@ -1038,6 +1057,9 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		new BoolOption(this, mActivity.getString(R.string.options_app_dict_word_correction),
 				Settings.PROP_APP_DICT_WORD_CORRECTION, mActivity.getString(R.string.options_app_dict_word_correction_add_info), "", true).
 				setIconIdByAttr(R.attr.attr_icons8_l_h,R.drawable.icons8_l_h);
+	}
+
+	private void createToolbarBoolOptions() {
 		// ToolbarOption
 		new BoolOption(this, mActivity.getString(R.string.options_view_toolbar_hide_in_fullscreen), Settings.PROP_TOOLBAR_HIDE_IN_FULLSCREEN,
 				mActivity.getString(R.string.options_view_toolbar_hide_in_fullscreen_add_info), "", true).setDefaultValue("0").
@@ -1057,9 +1079,15 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 						mActivity.getString(R.string.option_add_info_empty_text), "", true).
 						setDefaultValue("1").
 						setIconIdByAttr(R.attr.attr_icons8_eink_snow, R.drawable.icons8_eink_snow);
+	}
+
+	private void createFontTweakBoolOptions() {
 		// FontTweaksOption
 		new BoolOption(this, mActivity.getString(R.string.options_font_kerning), Settings.PROP_FONT_KERNING_ENABLED,
 				mActivity.getString(R.string.option_add_info_empty_text), "", true).setDefaultValue("1").setIconIdByAttr(R.attr.cr3_option_text_kerning_drawable, R.drawable.cr3_option_text_kerning);
+	}
+
+	private void createFileBrowserBoolOptions() {
 		// FilebrowserOption
 		new BoolOption(this, mActivity.getString(R.string.options_app_show_cover_pages), Settings.PROP_APP_SHOW_COVERPAGES,
 				mActivity.getString(R.string.options_app_show_cover_pages_add_info), "", true).
@@ -1080,6 +1108,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				getString(R.string.option_add_info_empty_text), "", true).
 				setIconIdByAttr(R.attr.attr_icons8_page_turn, R.drawable.icons8_page_turn);
 	}
+
 	
 	private void setupBrowserOptions(String filter)
 	{
