@@ -1,5 +1,7 @@
 package org.coolreader.options;
 
+import java.util.ArrayList;
+
 import android.content.Context;
 import android.util.Log;
 import org.coolreader.CoolReader;
@@ -9,6 +11,7 @@ import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.OptionOwner;
 import org.coolreader.crengine.Settings;
+import org.coolreader.crengine.SomeButtonsToolbarDlg;
 import org.coolreader.db.CRDBService;
 import org.coolreader.db.LongTaskService;
 import org.coolreader.library.AuthorAlias;
@@ -275,16 +278,26 @@ public class FilebrowserOption extends SubmenuOption {
                               cr.showToast(error);
                               return;
                             }
-                            String loaded =
-                                mActivity.getString(R.string.authors_aliases_loaded)
-                                    + " "
+                            ArrayList<String> buttons = new ArrayList<>();
+                            buttons.add(
+                                "*"
+                                    + mActivity.getString(R.string.authors_aliases_total)
+                                    + ": "
                                     + cnt
                                     + "\n"
                                     + mActivity.getString(
                                         R.string.authors_aliases_source,
-                                        result != null ? result : AuthorAlias.LAST_SOURCE);
-                            cr.showPopup(view, loaded, 2000, true, true, false);
-                            cr.showToast(loaded);
+                                        result != null ? result : AuthorAlias.LAST_SOURCE));
+                            buttons.add(mActivity.getString(R.string.dlg_button_ok));
+                            SomeButtonsToolbarDlg.showDialog(
+                                cr,
+                                view,
+                                0,
+                                true,
+                                "",
+                                buttons,
+                                null,
+                                (o22, btnPressed) -> {});
                           }
                         };
                     LongTaskService.addListener(listener);

@@ -2206,4 +2206,5 @@
     <string name="authors_aliases_loading_from">Loading author aliases from: %1$s</string>
     <string name="authors_aliases_builtin_source">built-in resource res/raw/aliases_utf8</string>
     <string name="long_task_interrupted">Previous long operation was interrupted</string>
+    <string name="authors_aliases_total">Total author aliases in the database</string>
 </resources>
