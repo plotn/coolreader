@@ -154,6 +154,19 @@
                 android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="ru"/>
+
+            <View
+                android:layout_width="0dip"
+                android:layout_height="1dip"
+                android:layout_weight="1"/>
+
+            <Button
+                android:id="@+id/btn_convert"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:maxLines="1"
+                android:text="@string/convert_dic"/>
         </LinearLayout>
 
         <LinearLayout
@@ -197,17 +210,6 @@
                     android:text="@string/display_as_html"/>
             </LinearLayout>
 
-            <View
-                android:layout_width="0dip"
-                android:layout_height="1dip"
-                android:layout_weight="1"/>
-
-            <Button
-                android:id="@+id/btn_convert"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="@string/convert_dic"/>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
