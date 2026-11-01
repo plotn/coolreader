@@ -240,82 +240,16 @@ public class BaseDialog extends Dialog {
     ImageButton backButton = layout.findViewById(R.id.base_dlg_btn_back);
     ImageButton addButton = layout.findViewById(R.id.base_dlg_btn_add);
     mActivity.tintViewIcons(layout);
-    if (positiveButtonImage != 0) {
-      positiveButton.setImageResource(positiveButtonImage);
-      if (positiveButtonContentDescriptionId != 0)
-        Utils.setContentDescription(
-            positiveButton, getContext().getString(positiveButtonContentDescriptionId));
-      // backButton.setImageResource(positiveButtonImage);
-      mActivity.tintViewIcons(positiveButton, true);
-    }
-    if (thirdButtonImage != 0) {
-      negativeButton.setImageResource(thirdButtonImage);
-      if (thirdButtonContentDescriptionId != 0)
-        Utils.setContentDescription(
-            negativeButton, getContext().getString(thirdButtonContentDescriptionId));
-      mActivity.tintViewIcons(negativeButton, true);
-    }
-    if (addButtonImage != 0) {
-      addButton.setImageResource(addButtonImage);
-      if (addButtonContentDescriptionId != 0) {
-        Utils.setContentDescription(
-            addButton, getContext().getString(addButtonContentDescriptionId));
-        addButton.setOnClickListener(v -> onAddButtonClick());
-      }
-      mActivity.tintViewIcons(addButton, true);
-    }
-    if (negativeButtonImage != 0) {
-      if (thirdButtonImage == 0) {
-        negativeButton.setImageResource(negativeButtonImage);
-        if (negativeButtonContentDescriptionId != 0)
-          Utils.setContentDescription(
-              negativeButton, getContext().getString(negativeButtonContentDescriptionId));
-      }
-      backButton.setImageResource(negativeButtonImage);
-      if (negativeButtonContentDescriptionId != 0)
-        Utils.setContentDescription(
-            backButton, getContext().getString(negativeButtonContentDescriptionId));
-    }
-    if (needCancelButton) {
-      // layout.removeView(backButton);
-      if (thirdButtonImage == 0) {
-        layout.removeView(negativeButton);
-      } else {
-        negativeButton.setOnClickListener(v -> onThirdButtonClick());
-      }
-      positiveButton.setOnClickListener(v -> onPositiveButtonClick());
-      // negativeButton.setOnClickListener(new View.OnClickListener() {
-      backButton.setOnClickListener(v -> onNegativeButtonClick());
-    } else {
-      layout.removeView(positiveButton);
-      layout.removeView(negativeButton);
-      if (title != null) {
-        backButton.setOnClickListener(v -> onPositiveButtonClick());
-      } else {
-        parent.removeView(layout);
-        buttonsLayout = null;
-      }
-    }
+    setupPositiveButton(positiveButton);
+    setupThirdButton(negativeButton);
+    setupAddButton(addButton);
+    setupNegativeButton(negativeButton, backButton);
+    setupDialogButtonVisibility(parent, layout, positiveButton, negativeButton, backButton);
     if (title != null) setTitle(title);
     if (upperText != null) setUpperText(upperText);
     setSearchEnabled(searchEnabled);
     setBackEnabled();
-    if (buttonsLayout != null) {
-      buttonsLayout.setOnTouchListener((v, event) -> {
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-          int x = (int) event.getX();
-          int dx = v.getWidth();
-          if (x < dx / 3) {
-            if (needCancelButton) onNegativeButtonClick();
-            else onPositiveButtonClick();
-          } else if (x > dx * 2 / 3) {
-            onPositiveButtonClick();
-          }
-          return true;
-        }
-        return false;
-      });
-    }
+    setupButtonsTouchHandler();
   }
 
   @Override
@@ -517,4 +451,95 @@ public class BaseDialog extends Dialog {
   }
 
   protected View view;
+
+  private void setupPositiveButton(ImageButton positiveButton) {
+    if (positiveButtonImage != 0) {
+      positiveButton.setImageResource(positiveButtonImage);
+      if (positiveButtonContentDescriptionId != 0)
+        Utils.setContentDescription(
+            positiveButton, getContext().getString(positiveButtonContentDescriptionId));
+      // backButton.setImageResource(positiveButtonImage);
+      mActivity.tintViewIcons(positiveButton, true);
+    }
+  }
+
+  private void setupThirdButton(ImageButton negativeButton) {
+    if (thirdButtonImage != 0) {
+      negativeButton.setImageResource(thirdButtonImage);
+      if (thirdButtonContentDescriptionId != 0)
+        Utils.setContentDescription(
+            negativeButton, getContext().getString(thirdButtonContentDescriptionId));
+      mActivity.tintViewIcons(negativeButton, true);
+    }
+  }
+
+  private void setupAddButton(ImageButton addButton) {
+    if (addButtonImage != 0) {
+      addButton.setImageResource(addButtonImage);
+      if (addButtonContentDescriptionId != 0) {
+        Utils.setContentDescription(
+            addButton, getContext().getString(addButtonContentDescriptionId));
+        addButton.setOnClickListener(v -> onAddButtonClick());
+      }
+      mActivity.tintViewIcons(addButton, true);
+    }
+  }
+
+  private void setupNegativeButton(ImageButton negativeButton, ImageButton backButton) {
+    if (negativeButtonImage != 0) {
+      if (thirdButtonImage == 0) {
+        negativeButton.setImageResource(negativeButtonImage);
+        if (negativeButtonContentDescriptionId != 0)
+          Utils.setContentDescription(
+              negativeButton, getContext().getString(negativeButtonContentDescriptionId));
+      }
+      backButton.setImageResource(negativeButtonImage);
+      if (negativeButtonContentDescriptionId != 0)
+        Utils.setContentDescription(
+            backButton, getContext().getString(negativeButtonContentDescriptionId));
+    }
+  }
+
+  private void setupDialogButtonVisibility(ViewGroup parent, ViewGroup layout, ImageButton positiveButton, ImageButton negativeButton, ImageButton backButton) {
+    if (needCancelButton) {
+      // layout.removeView(backButton);
+      if (thirdButtonImage == 0) {
+        layout.removeView(negativeButton);
+      } else {
+        negativeButton.setOnClickListener(v -> onThirdButtonClick());
+      }
+      positiveButton.setOnClickListener(v -> onPositiveButtonClick());
+      // negativeButton.setOnClickListener(new View.OnClickListener() {
+      backButton.setOnClickListener(v -> onNegativeButtonClick());
+    } else {
+      layout.removeView(positiveButton);
+      layout.removeView(negativeButton);
+      if (title != null) {
+        backButton.setOnClickListener(v -> onPositiveButtonClick());
+      } else {
+        parent.removeView(layout);
+        buttonsLayout = null;
+      }
+    }
+  }
+
+  private void setupButtonsTouchHandler() {
+    if (buttonsLayout != null) {
+      buttonsLayout.setOnTouchListener((v, event) -> {
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+          int x = (int) event.getX();
+          int dx = v.getWidth();
+          if (x < dx / 3) {
+            if (needCancelButton) onNegativeButtonClick();
+            else onPositiveButtonClick();
+          } else if (x > dx * 2 / 3) {
+            onPositiveButtonClick();
+          }
+          return true;
+        }
+        return false;
+      });
+    }
+  }
+
 }
