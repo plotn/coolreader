@@ -51,8 +51,12 @@ public class BookInfo implements Parcelable {
   }
 
   public void updateAccess() {
+    // lastAccessTime drives the recent books list; it must be updated even when the book has no
+    // saved position yet (otherwise the row stays NULL and the book disappears after a restart).
+    long now = System.currentTimeMillis();
+    fileInfo.lastAccessTime = now;
     if (lastPosition != null) {
-      lastPosition.setTimeStamp(System.currentTimeMillis());
+      lastPosition.setTimeStamp(now);
     }
   }
 
