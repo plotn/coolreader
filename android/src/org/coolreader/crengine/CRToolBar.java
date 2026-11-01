@@ -599,93 +599,7 @@ public class CRToolBar extends ViewGroup {
     overflowButton = null;
 
     if (isMultiline) {
-      itemsOverflow.clear();
-      int lastButtonIndex = -1;
-
-      int lineCount = calcLineCount(right);
-      int btnCount = iconActions.size() + (visibleNonButtonCount > 0 ? 1 : 0);
-      int buttonsPerLine = (btnCount + lineCount - 1) / lineCount;
-
-      int y0 = 0;
-      // plotn - let it be always
-      // if (popupLocation == Settings.VIEWER_TOOLBAR_BOTTOM) {
-      View separator = new View(mActivity);
-      // separator.setBackgroundResource(activity.getCurrentTheme().getBrowserStatusBackground());
-      separator.setBackgroundColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
-      addView(separator);
-      separator.layout(left, top, right, top + windowDividerHeight);
-      View separator2 = new View(mActivity);
-      separator2.setBackgroundResource(mActivity.getCurrentTheme().getBrowserStatusBackground());
-      addView(separator2);
-      separator2.layout(left, top + windowDividerHeight, right, top + (2 * windowDividerHeight));
-      y0 = (2 * windowDividerHeight) + 4;
-      layoutRect.set(
-          left + getPaddingLeft() + BUTTON_SPACING,
-          top + getPaddingTop() + BUTTON_SPACING,
-          right - getPaddingRight() - BUTTON_SPACING,
-          bottom - getPaddingBottom() - BUTTON_SPACING - y0);
-      int lineH = itemHeight; // rect.height() / lineCount;
-      int spacing = 0;
-      int maxLines = bottom / lineH;
-      if (maxLines > maxMultilineLines) maxLines = maxMultilineLines;
-      Boolean nightEInk =
-          mActivity.settings().getBool(BaseActivity.PROP_NIGHT_MODE, false)
-              && mActivity.getScreenForceEink();
-      for (int currentLine = 0; currentLine < lineCount && currentLine < maxLines; currentLine++) {
-        int startBtn = currentLine * buttonsPerLine;
-        int endBtn = (currentLine + 1) * buttonsPerLine;
-        if (endBtn > btnCount) endBtn = btnCount;
-        int currentLineButtons = endBtn - startBtn;
-        layoutLineRect.set(layoutRect);
-        layoutLineRect.top += currentLine * lineH + spacing + y0;
-        layoutLineRect.bottom = layoutLineRect.top + lineH - spacing;
-        int itemWidth = layoutLineRect.width() / currentLineButtons;
-        for (int i = 0; i < currentLineButtons; i++) {
-          layoutItemRect.set(layoutLineRect);
-          layoutItemRect.left += i * itemWidth + spacing;
-          layoutItemRect.right = layoutItemRect.left + itemWidth - spacing;
-          final ReaderAction action =
-              (visibleNonButtonCount > 0 && i + startBtn == iconActions.size())
-                      || (lineCount > maxLines
-                          && currentLine == maxLines - 1
-                          && i == currentLineButtons - 1)
-                  ? null
-                  : iconActions.get(startBtn + i);
-          if (action != null) lastButtonIndex = startBtn + i;
-          final LinearLayout item = inflateItem(action);
-          item.measure(
-              MeasureSpec.makeMeasureSpec(layoutItemRect.width(), MeasureSpec.EXACTLY),
-              MeasureSpec.makeMeasureSpec(layoutItemRect.height(), MeasureSpec.EXACTLY));
-          item.layout(
-              layoutItemRect.left, layoutItemRect.top, layoutItemRect.right, layoutItemRect.bottom);
-          addView(item);
-          // this is overflow panel
-          item.setOnClickListener(v -> {
-            if (action != null) onButtonClick(action);
-            else showOverflowMenu();
-          });
-          mActivity.tintViewIcons(item, PorterDuff.Mode.SRC_ATOP, false, false, 0, nightEInk);
-          item.setOnLongClickListener(v -> {
-            ReaderAction ram = action.getMirrorAction();
-            if (ram != null) onButtonClick(ram);
-            return true;
-          });
-        }
-        //        		addView(scroll);
-      }
-      // if (popupLocation != Settings.VIEWER_TOOLBAR_BOTTOM) {
-      View separator3 = new View(mActivity);
-      separator3.setBackgroundResource(mActivity.getCurrentTheme().getBrowserStatusBackground());
-      addView(separator3);
-      separator3.layout(left, bottom - (2 * windowDividerHeight), right, bottom);
-      View separator4 = new View(mActivity);
-      separator4.setBackgroundColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
-      addView(separator4);
-      separator4.layout(left, bottom - windowDividerHeight, right, bottom);
-      // }
-      if (lastButtonIndex > 0)
-        for (int i = lastButtonIndex + 1; i < actions.size(); i++)
-          if (actionsMore.contains(actions.get(i))) itemsOverflow.add(actions.get(i));
+      layoutMultiline(left, top, right, bottom);
       return;
     }
 
@@ -1204,6 +1118,166 @@ public class CRToolBar extends ViewGroup {
     if ((isMultiline) && (!iconActions.isEmpty())) {
       LinearLayout item = inflateItem(iconActions.get(0));
       itemHeight = item.getMeasuredHeight() + BUTTON_SPACING;
+    }
+  }
+
+
+  private void layoutMultiline(int left, int top, int right, int bottom) {
+      itemsOverflow.clear();
+      int lastButtonIndex = -1;
+
+      int lineCount = calcLineCount(right);
+      int btnCount = iconActions.size() + (visibleNonButtonCount > 0 ? 1 : 0);
+      int buttonsPerLine = (btnCount + lineCount - 1) / lineCount;
+
+      int y0 = 0;
+      // plotn - let it be always
+      // if (popupLocation == Settings.VIEWER_TOOLBAR_BOTTOM) {
+      View separator = new View(mActivity);
+      // separator.setBackgroundResource(activity.getCurrentTheme().getBrowserStatusBackground());
+      separator.setBackgroundColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+      addView(separator);
+      separator.layout(left, top, right, top + windowDividerHeight);
+      View separator2 = new View(mActivity);
+      separator2.setBackgroundResource(mActivity.getCurrentTheme().getBrowserStatusBackground());
+      addView(separator2);
+      separator2.layout(left, top + windowDividerHeight, right, top + (2 * windowDividerHeight));
+      y0 = (2 * windowDividerHeight) + 4;
+      layoutRect.set(
+          left + getPaddingLeft() + BUTTON_SPACING,
+          top + getPaddingTop() + BUTTON_SPACING,
+          right - getPaddingRight() - BUTTON_SPACING,
+          bottom - getPaddingBottom() - BUTTON_SPACING - y0);
+      int lineH = itemHeight; // rect.height() / lineCount;
+      int spacing = 0;
+      int maxLines = bottom / lineH;
+      if (maxLines > maxMultilineLines) maxLines = maxMultilineLines;
+      Boolean nightEInk =
+          mActivity.settings().getBool(BaseActivity.PROP_NIGHT_MODE, false)
+              && mActivity.getScreenForceEink();
+      for (int currentLine = 0; currentLine < lineCount && currentLine < maxLines; currentLine++) {
+        int startBtn = currentLine * buttonsPerLine;
+        int endBtn = (currentLine + 1) * buttonsPerLine;
+        if (endBtn > btnCount) endBtn = btnCount;
+        int currentLineButtons = endBtn - startBtn;
+        layoutLineRect.set(layoutRect);
+        layoutLineRect.top += currentLine * lineH + spacing + y0;
+        layoutLineRect.bottom = layoutLineRect.top + lineH - spacing;
+        int itemWidth = layoutLineRect.width() / currentLineButtons;
+        for (int i = 0; i < currentLineButtons; i++) {
+          layoutItemRect.set(layoutLineRect);
+          layoutItemRect.left += i * itemWidth + spacing;
+          layoutItemRect.right = layoutItemRect.left + itemWidth - spacing;
+          final ReaderAction action =
+              (visibleNonButtonCount > 0 && i + startBtn == iconActions.size())
+                      || (lineCount > maxLines
+                          && currentLine == maxLines - 1
+                          && i == currentLineButtons - 1)
+                  ? null
+                  : iconActions.get(startBtn + i);
+          if (action != null) lastButtonIndex = startBtn + i;
+          final LinearLayout item = inflateItem(action);
+          item.measure(
+              MeasureSpec.makeMeasureSpec(layoutItemRect.width(), MeasureSpec.EXACTLY),
+              MeasureSpec.makeMeasureSpec(layoutItemRect.height(), MeasureSpec.EXACTLY));
+          item.layout(
+              layoutItemRect.left, layoutItemRect.top, layoutItemRect.right, layoutItemRect.bottom);
+          addView(item);
+          // this is overflow panel
+          item.setOnClickListener(v -> {
+            if (action != null) onButtonClick(action);
+            else showOverflowMenu();
+          });
+          mActivity.tintViewIcons(item, PorterDuff.Mode.SRC_ATOP, false, false, 0, nightEInk);
+          item.setOnLongClickListener(v -> {
+            ReaderAction ram = action.getMirrorAction();
+            if (ram != null) onButtonClick(ram);
+            return true;
+          });
+        }
+        //        		addView(scroll);
+      }
+      // if (popupLocation != Settings.VIEWER_TOOLBAR_BOTTOM) {
+      View separator3 = new View(mActivity);
+      separator3.setBackgroundResource(mActivity.getCurrentTheme().getBrowserStatusBackground());
+      addView(separator3);
+      separator3.layout(left, bottom - (2 * windowDividerHeight), right, bottom);
+      View separator4 = new View(mActivity);
+      separator4.setBackgroundColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+      addView(separator4);
+      separator4.layout(left, bottom - windowDividerHeight, right, bottom);
+      // }
+      if (lastButtonIndex > 0)
+        for (int i = lastButtonIndex + 1; i < actions.size(); i++)
+          if (actionsMore.contains(actions.get(i))) itemsOverflow.add(actions.get(i));
+      return;
+  }
+
+  private void layoutSingleLine(int left, int top, int right, int bottom) {
+
+    //		View divider = new View(getContext());
+    //		addView(divider);
+    //		if (isVertical()) {
+    //			divider.setBackgroundResource(R.drawable.divider_light_vertical_tiled);
+    //			divider.layout(right - 8, top, right, bottom);
+    //		} else {
+    //			divider.setBackgroundResource(R.drawable.divider_light_tiled);
+    //			divider.layout(left, bottom - 8, right, bottom);
+    //		}
+
+    visibleButtonCount = 0;
+    for (int i = 0; i < actions.size(); i++) {
+      // if (actions.get(i).iconId != 0)
+      if (actionsToolbar.contains(actions.get(i))) visibleButtonCount++;
+    }
+
+    Rect rect =
+        new Rect(
+            left + getPaddingLeft() + BUTTON_SPACING,
+            top + getPaddingTop() + BUTTON_SPACING,
+            right - getPaddingRight() - BUTTON_SPACING,
+            bottom - getPaddingBottom() - BUTTON_SPACING);
+    if (rect.isEmpty()) return;
+    ArrayList<ReaderAction> itemsToShow = new ArrayList<ReaderAction>();
+    itemsOverflow.clear();
+    int maxButtonCount = 1;
+    boolean addEllipsis = true; // visibleButtonCount > maxButtonCount || visibleNonButtonCount > 0;
+    if (isVertical) {
+      rect.right -= BAR_SPACING;
+      int maxHeight =
+          bottom - top - getPaddingTop() - getPaddingBottom() + BUTTON_SPACING - buttonHeight;
+      maxButtonCount = maxHeight / (buttonHeight + BUTTON_SPACING);
+    } else {
+      rect.bottom -= BAR_SPACING;
+      int maxWidth =
+          right - left - getPaddingLeft() - getPaddingRight() + BUTTON_SPACING - buttonWidth;
+      if ((buttonWidth + BUTTON_SPACING) > 0)
+        maxButtonCount = maxWidth / (buttonWidth + BUTTON_SPACING);
+    }
+    int count = 0;
+    int diff = 0;
+    if (maxButtonCount > visibleButtonCount) {
+      diff = maxButtonCount - visibleButtonCount;
+      if (isVertical) diff = diff * (buttonHeight + BUTTON_SPACING);
+      else diff = diff * (buttonWidth + BUTTON_SPACING);
+      //			if ((visibleButtonCount + (addEllipsis? 1: 0)) > 0)
+      //				diff = diff / (visibleButtonCount + (addEllipsis? 1: 0));
+      if (visibleButtonCount > 0) diff = diff / visibleButtonCount;
+    }
+    // if (addEllipsis) maxButtonCount--;
+    if (addEllipsis) addButton(rect, null, false, diff);
+    for (int i = 0; i < actionsToolbar.size(); i++) {
+      ReaderAction item = actionsToolbar.get(i);
+      if (count >= maxButtonCount) {
+        break;
+      }
+      itemsToShow.add(item);
+      count++;
+      addButton(rect, item, true, diff);
+    }
+    for (int i = 0; i < actionsMore.size(); i++) {
+      ReaderAction item = actionsMore.get(i);
+      itemsOverflow.add(item);
     }
   }
 
