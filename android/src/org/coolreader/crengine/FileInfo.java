@@ -2277,6 +2277,10 @@ public class FileInfo implements Parcelable {
     if (obj == null) return false;
     if (getClass() != obj.getClass()) return false;
     FileInfo other = (FileInfo) obj;
+    return equalsFileIdentity(other) && equalsMetadata(other) && equalsTitleAndRendering(other);
+  }
+
+  private boolean equalsFileIdentity(FileInfo other) {
     if (arcname == null) {
       if (other.arcname != null) return false;
     } else if (!arcname.equals(other.arcname)) return false;
@@ -2298,6 +2302,10 @@ public class FileInfo implements Parcelable {
     if (isDirectory != other.isDirectory) return false;
     if (isListed != other.isListed) return false;
     if (isScanned != other.isScanned) return false;
+    return true;
+  }
+
+  private boolean equalsMetadata(FileInfo other) {
     if (!StrUtils.euqalsIgnoreNulls(language, other.language, true)) return false;
     if (!StrUtils.euqalsIgnoreNulls(description, other.description, true)) return false;
     if (name_crc32 != other.name_crc32) return false;
@@ -2341,6 +2349,10 @@ public class FileInfo implements Parcelable {
     if (bookDateN != other.bookDateN) return false;
     if (docDateN != other.docDateN) return false;
     if (publYearN != other.publYearN) return false;
+    return true;
+  }
+
+  private boolean equalsTitleAndRendering(FileInfo other) {
     if (title == null) {
       if (other.title != null) return false;
     } else if (!title.equals(other.title)) return false;
@@ -2349,6 +2361,7 @@ public class FileInfo implements Parcelable {
     // Base check: fingerprint (for now only crc32)
     return crc32 == other.crc32;
   }
+
 
   public boolean baseEquals(FileInfo other) {
     if (this == other) return true;
