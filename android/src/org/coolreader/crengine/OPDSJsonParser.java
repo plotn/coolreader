@@ -36,6 +36,16 @@ public class OPDSJsonParser {
     return feed;
   }
 
+
+  /** Parses a single publication document (application/opds-publication+json). */
+  public static OPDSUtil.EntryInfo parsePublication(String body, URL baseUrl) {
+    try {
+      return makeEntry(new JSONObject(body), baseUrl);
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
   private static void fillDoc(OPDSUtil.DocInfo doc, JSONObject root, URL baseUrl) {
     JSONObject md = root.optJSONObject("metadata");
     if (md != null) doc.title = md.optString("title", null);

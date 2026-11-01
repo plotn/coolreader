@@ -23,7 +23,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Stack;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -499,6 +503,10 @@ public class OPDSUtil {
     private OPDSUtil.DocInfo jsonDocInfo;
     private final ArrayList<EntryInfo> jsonEntries = new ArrayList<>();
     private boolean jsonFeed;
+    private final HashMap<String, LinkInfo> acquisitionCache = new HashMap<>();
+    private static final int MAX_ACQUISITION_RESOLVES = 40;
+    private static final int MAX_JSON_PAGES = 3;
+    private int jsonPages;
 
 
     public DownloadTask(
@@ -571,6 +579,7 @@ public class OPDSUtil {
       int b = pis.read();
       while (b >= 0 && Character.isWhitespace((char) b)) b = pis.read();
       if (b == '{') {
+        jsonPages++;
         OPDSJsonParser.Feed feed = OPDSJsonParser.parse(readAll(pis, b), url);
         if (jsonDocInfo == null) {
           jsonDocInfo = feed.doc;
@@ -578,6 +587,7 @@ public class OPDSUtil {
           jsonDocInfo.nextLink = feed.doc.nextLink;
           if (jsonDocInfo.searchLink == null) jsonDocInfo.searchLink = feed.doc.searchLink;
         }
+        resolveMissingAcquisitions(feed.entries);
         jsonEntries.addAll(feed.entries);
         jsonFeed = true;
         return jsonDocInfo;
@@ -585,6 +595,83 @@ public class OPDSUtil {
       if (b >= 0) pis.unread(b);
       parseFeed(pis);
       return handler.docInfo;
+    }
+
+    private void resolveMissingAcquisitions(ArrayList<EntryInfo> entries) {
+      ArrayList<EntryInfo> pending = new ArrayList<>();
+      for (EntryInfo entry : entries) {
+        if (entry.getBestAcquisitionLink() != null) continue;
+        if (findPublicationLink(entry) == null) continue;
+        if (pending.size() >= MAX_ACQUISITION_RESOLVES) break;
+        pending.add(entry);
+      }
+      if (pending.isEmpty()) return;
+      ExecutorService pool = Executors.newFixedThreadPool(4);
+      try {
+        List<Future<?>> futures = new ArrayList<>();
+        for (final EntryInfo entry : pending) {
+          futures.add(
+              pool.submit(
+                  () -> {
+                    OPDSUtil.LinkInfo detail = findPublicationLink(entry);
+                    if (detail == null) return;
+                    OPDSUtil.LinkInfo acquisition = fetchAcquisition(detail.href);
+                    if (acquisition != null) entry.links.add(acquisition);
+                  }));
+        }
+        for (Future<?> f : futures) {
+          try {
+            f.get();
+          } catch (Exception e) {
+            // ignore single resolution failures
+          }
+        }
+      } finally {
+        pool.shutdown();
+      }
+    }
+
+    private OPDSUtil.LinkInfo findPublicationLink(EntryInfo entry) {
+      for (OPDSUtil.LinkInfo link : entry.links) {
+        if (link.href == null || link.type == null) continue;
+        if (link.type.contains("opds-publication+json")) return link;
+      }
+      return null;
+    }
+
+    private OPDSUtil.LinkInfo fetchAcquisition(String href) {
+      if (href == null || acquisitionCache.containsKey(href)) return acquisitionCache.get(href);
+      HttpURLConnection conn = null;
+      OPDSUtil.LinkInfo result = null;
+      try {
+        conn = (HttpURLConnection) new URL(href).openConnection();
+        conn.setRequestProperty("User-Agent", "KnownReader (Android)");
+        conn.setInstanceFollowRedirects(true);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(20000);
+        int code = conn.getResponseCode();
+        if (code == 200) {
+          String body = readAll(conn.getInputStream(), -1);
+          OPDSUtil.EntryInfo pub = OPDSJsonParser.parsePublication(body, new URL(href));
+          if (pub != null) {
+            for (OPDSUtil.LinkInfo link : pub.links) {
+              if (link.href == null || link.type == null) continue;
+              if (link.rel != null && link.rel.contains("acquisition/borrow")) continue;
+              DocumentFormat fmt = DocumentFormat.byMimeType(link.type);
+              if (fmt != null && fmt != DocumentFormat.NONE) {
+                result = link;
+                break;
+              }
+            }
+          }
+        }
+      } catch (Exception e) {
+        L.d("OPDS: cannot resolve acquisition for " + href + ": " + e.getMessage());
+      } finally {
+        if (conn != null) conn.disconnect();
+      }
+      acquisitionCache.put(href, result);
+      return result;
     }
 
     private DocInfo currentDoc() {
@@ -1046,7 +1133,7 @@ public class OPDSUtil {
             if (EXTENDED_LOG) L.d("Parsing feed");
             DocInfo doc = parseFeedAuto(is);
             itemsLoadedPartially = true;
-            if (isFeedLink(doc.nextLink)) {
+            if (isFeedLink(doc.nextLink) && !(jsonFeed && jsonPages >= MAX_JSON_PAGES)) {
               if (currentEntries().size() < MAX_OPDS_ITEMS) {
                 url = new URL(doc.nextLink.href);
                 loadNext = !visited.contains(url.toString());
