@@ -13,7 +13,13 @@ import org.coolreader.R;
 public class ActionIconsMapper {
 
   public static void update(Activity activity) {
-    int[] attrs = {
+    TypedArray a = activity.getTheme().obtainStyledAttributes(themeAttrs());
+    applyIcons(a);
+    a.recycle();
+  }
+
+  private static int[] themeAttrs() {
+    return new int[] {
       R.attr.cr3_button_prev_drawable,
       R.attr.cr3_button_next_drawable,
       R.attr.cr3_viewer_toc_drawable,
@@ -132,7 +138,9 @@ public class ActionIconsMapper {
       R.attr.attr_icons8_speaker_stop,
       R.attr.cr3_button_tts_drawable
     };
-    TypedArray a = activity.getTheme().obtainStyledAttributes(attrs);
+  }
+
+  private static void applyIcons(TypedArray a) {
     int btnPrevDrawableRes = a.getResourceId(0, 0);
     int btnNextDrawableRes = a.getResourceId(1, 0);
     int viewerTocDrawableRes = a.getResourceId(2, 0);
@@ -264,7 +272,6 @@ public class ActionIconsMapper {
 
     int brTtsDrawable = a.getResourceId(116, 0);
 
-    a.recycle();
     if (btnPrevDrawableRes != 0) {
       ReaderAction.GO_BACK.setIconId(btnPrevDrawableRes);
       ReaderAction.FILE_BROWSER_UP.setIconId(btnPrevDrawableRes);
@@ -439,4 +446,5 @@ public class ActionIconsMapper {
 
     if (brTtsDrawable != 0) ReaderAction.SPEAK_SELECTION.setIconId(brTtsDrawable);
   }
+
 }
