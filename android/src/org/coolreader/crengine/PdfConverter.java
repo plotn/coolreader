@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.nio.charset.Charset;
 import java.security.MessageDigest;
 import java.util.Properties;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ public class PdfConverter {
     void onProgress(int percent);
   }
 
-  private static final int CACHE_VERSION = 7; // bump when the conversion changes
+  private static final int CACHE_VERSION = 10; // bump when the conversion changes
   private static final String META_FILE = "meta.properties";
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
@@ -143,9 +144,14 @@ public class PdfConverter {
           html.append("<p>");
           paragraphOpen = true;
         } else {
-          html.append(' ');
+          int len = html.length();
+          if (len > 0 && html.charAt(len - 1) == '-') {
+            html.setLength(len - 1); // join hyphenated line break
+          } else {
+            html.append(' ');
+          }
         }
-        appendJoined(html, text);
+        html.append(escape(text));
       }
       prevY = line.y;
       prevPage = line.page;
@@ -156,14 +162,6 @@ public class PdfConverter {
     }
     if (paragraphOpen) html.append("</p>\n");
     return html.toString();
-  }
-
-  private static void appendJoined(StringBuilder html, String text) {
-    int len = html.length();
-    if (len > 0 && html.charAt(len - 1) == '-') {
-      html.setLength(len - 1); // join hyphenated line break
-    }
-    html.append(escape(text));
   }
 
   private static float medianFontSize(List<Line> lines) {
@@ -301,6 +299,26 @@ public class PdfConverter {
       writer.write(body);
       writer.write("\n</body></html>\n");
     }
+  }
+
+  /**
+   * Some PDFs embed fonts with CP1251 bytes but no usable Unicode mapping, so the extracted line
+   * looks like Latin-1 text ("ÓÄÊ 613"). Re-decode such lines from CP1251 when the result becomes
+   * Cyrillic and the original had none.
+   */
+  private static String fixEncoding(String s) {
+    if (s == null || s.length() == 0) return s;
+    boolean hasCyrillic = s.matches(".*[\\u0400-\\u04FF].*");
+    if (hasCyrillic) return s;
+    if (!s.matches(".*[\\u0080-\\u00FF].*")) return s;
+    try {
+      byte[] bytes = s.getBytes(Charset.forName("ISO-8859-1"));
+      String decoded = new String(bytes, Charset.forName("windows-1251"));
+      if (decoded.matches(".*[\\u0400-\\u04FF].*")) return decoded;
+    } catch (Exception e) {
+      // keep the original text
+    }
+    return s;
   }
 
   private static String escape(String s) {
@@ -463,13 +481,13 @@ public class PdfConverter {
       for (TextPosition t : line) {
         if (prev != null) {
           float gap = t.getXDirAdj() - (prev.getXDirAdj() + prev.getWidthDirAdj());
-          if (gap > Math.max(1f, t.getFontSizeInPt() * 0.18f)) sb.append(' ');
+          if (gap > Math.max(0.5f, t.getFontSizeInPt() * 0.10f)) sb.append(' ');
         }
         sb.append(t.getUnicode());
         size += t.getFontSizeInPt();
         prev = t;
       }
-      String text = sb.toString().trim();
+      String text = fixEncoding(sb.toString().trim());
       if (text.length() == 0) return;
       lines.add(new Line(page, text, size / line.size(), line.get(0).getYDirAdj()));
     }
