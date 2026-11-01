@@ -1009,41 +1009,26 @@ public class Utils {
   }
 
   public static void copyFile(String fromPath, String toPath) throws IOException {
-    File f = new File(fromPath);
-    FileInputStream is = new FileInputStream(f);
-    byte[] bytesArray = new byte[1000];
-    int bytesRead = 1000;
-    OutputStream os = new FileOutputStream(toPath);
-    while (bytesRead != -1) {
-      bytesRead = is.read(bytesArray, 0, 1000);
-      if (bytesRead != -1) os.write(bytesArray, 0, bytesRead);
-    }
-    os.close();
-    is.close();
+    saveStreamToFile(new FileInputStream(new File(fromPath)), toPath);
   }
 
   public static void saveStreamToFile(InputStream is, String toPath) throws IOException {
-    byte[] bytesArray = new byte[1000];
-    int bytesRead = 1000;
-    OutputStream os = new FileOutputStream(toPath);
-    while (bytesRead != -1) {
-      bytesRead = is.read(bytesArray, 0, 1000);
-      if (bytesRead != -1) os.write(bytesArray, 0, bytesRead);
-    }
-    os.close();
-    is.close();
+    copyStreamToFile(is, toPath, true);
   }
 
   public static void saveStreamToFileDontClose(InputStream is, String toPath) throws IOException {
-    byte[] bytesArray = new byte[1000];
-    int bytesRead = 1000;
+    copyStreamToFile(is, toPath, false);
+  }
+
+  private static void copyStreamToFile(InputStream is, String toPath, boolean closeInput)
+      throws IOException {
     OutputStream os = new FileOutputStream(toPath);
-    while (bytesRead != -1) {
-      bytesRead = is.read(bytesArray, 0, 1000);
-      if (bytesRead != -1) os.write(bytesArray, 0, bytesRead);
+    try {
+      copyStreamContent(os, is);
+    } finally {
+      os.close();
+      if (closeInput) is.close();
     }
-    os.close();
-    // is.close();
   }
 
   public static void saveStringToFileSafe(String data, String toPath) {
