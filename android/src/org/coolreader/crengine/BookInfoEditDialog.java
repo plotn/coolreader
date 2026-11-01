@@ -380,48 +380,7 @@ public class BookInfoEditDialog extends BaseDialog {
     FileInfo file = mBookInfo.getFileInfo();
     mainView = (ScrollView) mInflater.inflate(R.layout.book_info_edit_dialog, null);
 
-    ImageButton btnBack = mainView.findViewById(R.id.base_dlg_btn_back);
-    btnBack.setOnClickListener(v -> onNegativeButtonClick());
-    ImageButton btnBack1 = mainView.findViewById(R.id.base_dlg_btn_back1);
-    btnBack1.setOnClickListener(v -> onNegativeButtonClick());
-    ImageButton btnOk = mainView.findViewById(R.id.base_dlg_btn_positive);
-    btnOk.setOnClickListener(v -> onOkButtonClick());
-    ImageButton btnOk1 = mainView.findViewById(R.id.base_dlg_btn_positive1);
-    btnOk1.setOnClickListener(v -> onOkButtonClick());
-    ImageButton btnOpenBook = mainView.findViewById(R.id.btn_open_book);
-    btnOpenBook.setOnClickListener(v -> onPositiveButtonClick());
-    ImageButton btnDeleteBook = mainView.findViewById(R.id.book_delete);
-    btnDeleteBook.setOnClickListener(v -> {
-      mActivity.askDeleteBook(mBookInfo.getFileInfo(), null);
-      dismiss();
-    });
-    ImageButton btnCustomCover = mainView.findViewById(R.id.book_custom_cover);
-    btnCustomCover.setOnClickListener(v -> {
-      if (mActivity.picReceived != null) {
-        if (mActivity.picReceived.bmpReceived != null) {
-          PictureCameDialog dlg =
-              new PictureCameDialog(((CoolReader) this.mActivity), mBookInfo, "", "");
-          dlg.show();
-        }
-      } else {
-        this.mActivity.showToast(R.string.pic_no_pic);
-      }
-    });
-
-    ImageButton btnShortcutBook = mainView.findViewById(R.id.book_shortcut);
-    btnShortcutBook.setOnClickListener(v -> {
-      mActivity.createBookShortcut(mBookInfo.getFileInfo(), mBookCover);
-      dismiss();
-    });
-
-    ImageButton btnSendByEmail = mainView.findViewById(R.id.save_to_email);
-
-    btnSendByEmail.setOnClickListener(v -> CloudAction.emailSendBook(mActivity, mBookInfo));
-
-    ImageButton btnSendByYnd = mainView.findViewById(R.id.save_to_ynd);
-
-    btnSendByYnd.setOnClickListener(
-        v -> CloudAction.yndOpenBookDialog(mActivity, mBookInfo.getFileInfo(), true));
+    initActionButtons();
 
     btnStateNone = mainView.findViewById(R.id.book_state_new);
     btnStateToRead = mainView.findViewById(R.id.book_state_toread);
@@ -482,31 +441,7 @@ public class BookInfoEditDialog extends BaseDialog {
       dlg.show();
       dismiss();
     });
-    tvFileName = mainView.findViewById(R.id.file_name);
-    edTitle = mainView.findViewById(R.id.book_title);
-    edLanguage = mainView.findViewById(R.id.book_language);
-    edSeriesName = mainView.findViewById(R.id.book_series_name);
-    edSeriesNumber = mainView.findViewById(R.id.book_series_number);
-    edLangFrom = mainView.findViewById(R.id.book_lang_from);
-    edLangTo = mainView.findViewById(R.id.book_lang_to);
-    edGenre = mainView.findViewById(R.id.genre);
-    edAnnotation = mainView.findViewById(R.id.annotation);
-    edSrclang = mainView.findViewById(R.id.srclang);
-    edBookdate = mainView.findViewById(R.id.bookdate);
-    edTranslator = mainView.findViewById(R.id.translator);
-    edDocauthor = mainView.findViewById(R.id.docauthor);
-    edDocprogram = mainView.findViewById(R.id.docprogram);
-    edDocdate = mainView.findViewById(R.id.docdate);
-    edDocsrcurl = mainView.findViewById(R.id.docsrcurl);
-    edDocsrcocr = mainView.findViewById(R.id.docsrcocr);
-    edDocversion = mainView.findViewById(R.id.docversion);
-    edPublname = mainView.findViewById(R.id.publname);
-    edPublisher = mainView.findViewById(R.id.publisher);
-    edPublcity = mainView.findViewById(R.id.publcity);
-    edPublyear = mainView.findViewById(R.id.publyear);
-    edPublisbn = mainView.findViewById(R.id.publisbn);
-    edPublseriesName = mainView.findViewById(R.id.book_publseries_name);
-    edPublseriesNumber = mainView.findViewById(R.id.book_publseries_number);
+    initEditorFields();
     int state = file.getReadingState();
     setChecked(btnStateNone);
     if (state == FileInfo.STATE_TO_READ) setChecked(btnStateToRead);
@@ -884,4 +819,78 @@ public class BookInfoEditDialog extends BaseDialog {
     btnStar4.setImageResource(mChosenRate >= 4 ? attrStarFilled : attrStar);
     btnStar5.setImageResource(mChosenRate >= 5 ? attrStarFilled : attrStar);
   }
+
+  private void initActionButtons() {
+    ImageButton btnBack = mainView.findViewById(R.id.base_dlg_btn_back);
+    btnBack.setOnClickListener(v -> onNegativeButtonClick());
+    ImageButton btnBack1 = mainView.findViewById(R.id.base_dlg_btn_back1);
+    btnBack1.setOnClickListener(v -> onNegativeButtonClick());
+    ImageButton btnOk = mainView.findViewById(R.id.base_dlg_btn_positive);
+    btnOk.setOnClickListener(v -> onOkButtonClick());
+    ImageButton btnOk1 = mainView.findViewById(R.id.base_dlg_btn_positive1);
+    btnOk1.setOnClickListener(v -> onOkButtonClick());
+    ImageButton btnOpenBook = mainView.findViewById(R.id.btn_open_book);
+    btnOpenBook.setOnClickListener(v -> onPositiveButtonClick());
+    ImageButton btnDeleteBook = mainView.findViewById(R.id.book_delete);
+    btnDeleteBook.setOnClickListener(v -> {
+      mActivity.askDeleteBook(mBookInfo.getFileInfo(), null);
+      dismiss();
+    });
+    ImageButton btnCustomCover = mainView.findViewById(R.id.book_custom_cover);
+    btnCustomCover.setOnClickListener(v -> {
+      if (mActivity.picReceived != null) {
+        if (mActivity.picReceived.bmpReceived != null) {
+          PictureCameDialog dlg =
+              new PictureCameDialog(((CoolReader) this.mActivity), mBookInfo, "", "");
+          dlg.show();
+        }
+      } else {
+        this.mActivity.showToast(R.string.pic_no_pic);
+      }
+    });
+
+    ImageButton btnShortcutBook = mainView.findViewById(R.id.book_shortcut);
+    btnShortcutBook.setOnClickListener(v -> {
+      mActivity.createBookShortcut(mBookInfo.getFileInfo(), mBookCover);
+      dismiss();
+    });
+
+    ImageButton btnSendByEmail = mainView.findViewById(R.id.save_to_email);
+
+    btnSendByEmail.setOnClickListener(v -> CloudAction.emailSendBook(mActivity, mBookInfo));
+
+    ImageButton btnSendByYnd = mainView.findViewById(R.id.save_to_ynd);
+
+    btnSendByYnd.setOnClickListener(
+        v -> CloudAction.yndOpenBookDialog(mActivity, mBookInfo.getFileInfo(), true));
+  }
+
+  private void initEditorFields() {
+    tvFileName = mainView.findViewById(R.id.file_name);
+    edTitle = mainView.findViewById(R.id.book_title);
+    edLanguage = mainView.findViewById(R.id.book_language);
+    edSeriesName = mainView.findViewById(R.id.book_series_name);
+    edSeriesNumber = mainView.findViewById(R.id.book_series_number);
+    edLangFrom = mainView.findViewById(R.id.book_lang_from);
+    edLangTo = mainView.findViewById(R.id.book_lang_to);
+    edGenre = mainView.findViewById(R.id.genre);
+    edAnnotation = mainView.findViewById(R.id.annotation);
+    edSrclang = mainView.findViewById(R.id.srclang);
+    edBookdate = mainView.findViewById(R.id.bookdate);
+    edTranslator = mainView.findViewById(R.id.translator);
+    edDocauthor = mainView.findViewById(R.id.docauthor);
+    edDocprogram = mainView.findViewById(R.id.docprogram);
+    edDocdate = mainView.findViewById(R.id.docdate);
+    edDocsrcurl = mainView.findViewById(R.id.docsrcurl);
+    edDocsrcocr = mainView.findViewById(R.id.docsrcocr);
+    edDocversion = mainView.findViewById(R.id.docversion);
+    edPublname = mainView.findViewById(R.id.publname);
+    edPublisher = mainView.findViewById(R.id.publisher);
+    edPublcity = mainView.findViewById(R.id.publcity);
+    edPublyear = mainView.findViewById(R.id.publyear);
+    edPublisbn = mainView.findViewById(R.id.publisbn);
+    edPublseriesName = mainView.findViewById(R.id.book_publseries_name);
+    edPublseriesNumber = mainView.findViewById(R.id.book_publseries_number);
+  }
+
 }
