@@ -139,6 +139,14 @@ public class LoadDocumentTask extends Task {
   @Override
   public void work() throws IOException {
     BackgroundThread.ensureBackground();
+    // Apply the stored settings (page margins, font, etc.) before loading the document: the view
+    // may have been created before the settings were read, and settings changes only re-applied
+    // them later.
+    try {
+      mReaderView.applySettings(mActivity.settings());
+    } catch (Exception e) {
+      log.e("Cannot apply settings before loading document", e);
+    }
     // Onyx - to prevent flicker
     mReaderView.toggleScreenUpdateModeMode(true);
     mReaderView.coverPageBytes = null;

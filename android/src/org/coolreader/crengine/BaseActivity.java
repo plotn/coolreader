@@ -2492,6 +2492,15 @@ public class BaseActivity extends Activity implements Settings {
         }
       }
 
+      log.i(
+          "settings load: "
+              + file.getAbsolutePath()
+              + " top="
+              + props.getProperty(ReaderView.PROP_PAGE_MARGIN_TOP)
+              + " bottom="
+              + props.getProperty(ReaderView.PROP_PAGE_MARGIN_BOTTOM)
+              + " size="
+              + props.size());
       applyDefaultKeyAndTapActions(props);
 
       if (DeviceInfo.EINK_NOOK) {
@@ -2984,6 +2993,15 @@ public class BaseActivity extends Activity implements Settings {
 
     public void saveSettings(File f, Properties settings) {
       try {
+        log.i(
+            "settings save: "
+                + f.getAbsolutePath()
+                + " top="
+                + settings.getProperty(ReaderView.PROP_PAGE_MARGIN_TOP)
+                + " bottom="
+                + settings.getProperty(ReaderView.PROP_PAGE_MARGIN_BOTTOM)
+                + " size="
+                + settings.size());
         log.v("saveSettings()");
         FileOutputStream os = new FileOutputStream(f);
         Properties props = filterNotSaveSettings(settings);
