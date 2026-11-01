@@ -1616,11 +1616,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   BackgroundThread.instance()
                       .postBackground(
                           () -> {
+                            org.coolreader.db.CRDBService.LocalBinder db = getDB();
+                            if (db == null) return; // service may be disconnected already
                             Services.getCoverpageManager()
-                                .setCoverpageData(getDB(), new FileInfo(canonical), cover);
+                                .setCoverpageData(db, new FileInfo(canonical), cover);
                             if (sdcardAlias != null) {
                               Services.getCoverpageManager()
-                                  .setCoverpageData(getDB(), new FileInfo(sdcardAlias), cover);
+                                  .setCoverpageData(db, new FileInfo(sdcardAlias), cover);
                             }
                           }),
               delay);
