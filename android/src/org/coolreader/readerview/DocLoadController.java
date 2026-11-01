@@ -361,9 +361,11 @@ public class DocLoadController {
       final Runnable doneHandler,
       final Runnable errorHandler) {
     Bookmark bmk = new Bookmark();
-    bmk.bookFile = "stream";
-    bmk.bookPath = "stream";
-    bmk.bookFileArc = "stream";
+    // Keep the real document identity (for PDF it is the original PDF path), so that safe-mode
+    // detection and the recent list never expose the engine's internal "stream" or bookCache copy.
+    bmk.bookFile = StrUtils.getNonEmptyStr(fileInfo.getFilename(), true);
+    bmk.bookPath = StrUtils.getNonEmptyStr(fileInfo.getPathName(), true);
+    bmk.bookFileArc = StrUtils.getNonEmptyStr(fileInfo.getArchiveName(), true);
     Gson gson = new GsonBuilder().setPrettyPrinting().create();
     final String prettyJson = gson.toJson(bmk);
     mActivity.saveCurPosFile(true, prettyJson);
@@ -414,11 +416,14 @@ public class DocLoadController {
     boolean needAsk = false;
     Bookmark bmk = mActivity.readCurPosFile(true);
     if (bmk != null) {
-      if (StrUtils.getNonEmptyStr(bmk.bookFile, true).equals("stream")
-          && StrUtils.getNonEmptyStr(bmk.bookPath, true).equals("stream")
-          && StrUtils.getNonEmptyStr(bmk.bookFileArc, true).equals("stream")) {
-        needAsk = true;
-      }
+      String bf = StrUtils.getNonEmptyStr(bmk.bookFile, true);
+      String bp = StrUtils.getNonEmptyStr(bmk.bookPath, true);
+      String ba = StrUtils.getNonEmptyStr(bmk.bookFileArc, true);
+      boolean sameFile =
+          bf.equals(StrUtils.getNonEmptyStr(fileInfo.getFilename(), true))
+              && bp.equals(StrUtils.getNonEmptyStr(fileInfo.getPathName(), true));
+      boolean legacyStream = bf.equals("stream") && bp.equals("stream") && ba.equals("stream");
+      if (sameFile || legacyStream) needAsk = true;
     }
     if (copyOk) {
       if ((needAsk)

@@ -1573,6 +1573,20 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       stale.add(cachePath);
       getDB().deleteBookEntries(stale, o -> {});
     }
+    fixCurPosFiles(pdf);
+  }
+
+  /** Rewrites cur_pos*.json so that safe-mode detection sees the PDF and not the engine cache. */
+  private void fixCurPosFiles(File pdf) {
+    for (boolean is0 : new boolean[] {true, false}) {
+      Bookmark bmk = readCurPosFile(is0);
+      if (bmk == null || StrUtils.isEmptyStr(bmk.bookPath)) continue;
+      if (!"stream".equals(bmk.bookPath) && !bmk.bookPath.contains("/cache/bookCache/")) continue;
+      bmk.bookFile = pdf.getName();
+      bmk.bookPath = pdf.getAbsolutePath();
+      bmk.bookFileArc = "";
+      saveCurPosFile(is0, new GsonBuilder().setPrettyPrinting().create().toJson(bmk));
+    }
   }
 
   /** Converts a PDF to HTML in the background and then opens the generated book. */

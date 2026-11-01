@@ -63,6 +63,32 @@ public class PdfConverter {
       if (epub.isFile()) stale.add(epub.getAbsolutePath());
     }
     if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+    // The engine copies every stream-loaded document into its private bookCache; such copies must
+    // never stay in the recent-books list (they are not real user files).
+    try {
+      Services.getHistory()
+          .getOrLoadRecentBooks(
+              db,
+              new org.coolreader.db.CRDBService.RecentBooksLoadingCallback() {
+                @Override
+                public void onRecentBooksListLoadBegin() {}
+
+                @Override
+                public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
+                  if (bookList == null) return;
+                  ArrayList<String> cached = new ArrayList<>();
+                  for (BookInfo bi : bookList) {
+                    FileInfo fi = bi.getFileInfo();
+                    if (fi != null
+                        && fi.pathname != null
+                        && fi.pathname.contains("/cache/bookCache/")) cached.add(fi.pathname);
+                  }
+                  if (!cached.isEmpty()) db.deleteBookEntries(cached, o -> {});
+                }
+              });
+    } catch (Exception e) {
+      // history may not be ready yet; the per-book restore below handles the open book
+    }
   }
 
   public static File convert(Context context, File pdf, Progress progress) throws IOException {
