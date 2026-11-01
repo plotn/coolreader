@@ -1281,22 +1281,8 @@ public class Utils {
   }
 
   public static Integer findNearestValue(List<Integer> list, int value) {
-    Integer res = null;
-    if (list != null && list.size() > 0) {
-      int min = Math.abs(list.get(0) - value);
-      int index = 0;
-      int diff;
-      for (int i = 1; i < list.size(); i++) {
-        diff = Math.abs(list.get(i) - value);
-        if (diff < min) {
-          min = diff;
-          index = i;
-        }
-        if (diff == 0) break;
-      }
-      res = list.get(index);
-    }
-    return res;
+    int index = findNearestIndex(list, value);
+    return index >= 0 ? list.get(index) : null;
   }
 
   public static HashMap<Integer, Integer> getThemeColors(CoolReader cr, boolean forEink) {
