@@ -226,7 +226,18 @@ public class LoadDocumentTask extends Task {
               bSameBook = false;
           if (bSameBook) {
             pos = bmk.getStartPos();
-            mActivity.showToast(mActivity.getString(R.string.pos_recovered));
+            boolean samePage = false;
+            try {
+              if (mReaderView.doc != null) {
+                Bookmark current = mReaderView.doc.getCurrentPageBookmark();
+                samePage =
+                    current != null
+                        && current.getStartPos() != null
+                        && current.getStartPos().equals(bmk.getStartPos());
+              }
+            } catch (Exception ignored) {
+            }
+            if (!samePage) mActivity.showToast(mActivity.getString(R.string.pos_recovered));
             // Persist the recovered position so the next open finds it in the database and does
             // not show the recovery toast again.
             if (mReaderView.mBookInfo != null) {
