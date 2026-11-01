@@ -1,5 +1,6 @@
 package org.coolreader.dic;
 
+import org.coolreader.crengine.LongTaskDialog;
 import android.content.Context;
 import android.database.DataSetObserver;
 import android.graphics.Color;
@@ -553,28 +554,24 @@ public class OfflineDicsDlg extends BaseDialog {
     sButtons.add(mActivity.getString(R.string.ok));
     final String lDicPath = sdi.dicPath;
     final String lDicName = sdi.dicNameWOExt;
-    progressDlg =
-        ProgressDialog.show(
+    final LongTaskDialog lpd =
+        LongTaskDialog.show(
             mCoolReader,
             mCoolReader.getString(R.string.dic_index_create),
             mCoolReader.getString(R.string.dic_index_create),
-            true,
-            true,
-            (dialog) -> LongTaskService.cancel(mActivity));
+            () -> LongTaskService.cancel(mActivity));
     LongTaskService.Listener listener =
         new LongTaskService.Listener() {
           @Override
           public void onLongTaskProgress(String type, int percent) {
             if (!LongTaskService.TYPE_DSL.equals(type)) return;
+            log.i("ui dsl progress " + percent);
             BackgroundThread.instance()
                 .postGUI(
                     () -> {
-                      if (progressDlg != null && progressDlg.isShowing())
-                        progressDlg.setMessage(
-                            mCoolReader.getString(R.string.dic_index_create)
-                                + " "
-                                + percent
-                                + "%");
+                      if (lpd != null && lpd.isShowing())
+                        lpd.setPercent(
+                            percent, mCoolReader.getString(R.string.dic_index_create));
                     });
           }
 
@@ -586,7 +583,7 @@ public class OfflineDicsDlg extends BaseDialog {
             BackgroundThread.instance()
                 .postGUI(
                     () -> {
-                      if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                      if (lpd != null && lpd.isShowing()) lpd.dismiss();
                       if (cancelled) {
                         mActivity.showToast(mActivity.getString(R.string.cancelled_op));
                         return;
@@ -640,29 +637,24 @@ public class OfflineDicsDlg extends BaseDialog {
     final String dicName = sdi.dicNameWOExt;
     final ArrayList<String> sButtons = new ArrayList<>();
     sButtons.add(mActivity.getString(R.string.ok));
-    final ProgressDialog pd =
-        ProgressDialog.show(
+    final LongTaskDialog pd =
+        LongTaskDialog.show(
             mCoolReader,
             mCoolReader.getString(R.string.dic_converting),
             mCoolReader.getString(R.string.dic_converting),
-            true,
-            true,
-            (dialog) -> LongTaskService.cancel(mActivity));
+            () -> LongTaskService.cancel(mActivity));
     LongTaskService.Listener listener =
         new LongTaskService.Listener() {
           @Override
           public void onLongTaskProgress(String type, int percent) {
             if (!LongTaskService.TYPE_DICT.equals(type)) return;
+            log.i("ui dict progress " + percent);
             BackgroundThread.instance()
                 .postGUI(
                     () -> {
-                      if (pd != null && pd.isShowing()) {
-                        pd.setMessage(
-                            mCoolReader.getString(R.string.dic_converting)
-                                + " "
-                                + percent
-                                + "%");
-                      }
+                      if (pd != null && pd.isShowing())
+                        pd.setPercent(
+                            percent, mCoolReader.getString(R.string.dic_converting));
                     });
           }
 

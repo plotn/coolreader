@@ -9,7 +9,7 @@ import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
-import org.coolreader.crengine.ProgressDialog;
+import org.coolreader.crengine.LongTaskDialog;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.OptionOwner;
 import org.coolreader.crengine.Settings;
@@ -246,29 +246,25 @@ public class FilebrowserOption extends SubmenuOption {
                         aliasesFile != null
                             ? aliasesFile.getAbsolutePath()
                             : mActivity.getString(R.string.authors_aliases_builtin_source);
-                    final ProgressDialog pd =
-                        ProgressDialog.show(
+                    final LongTaskDialog pd =
+                        LongTaskDialog.show(
                             mActivity,
                             mActivity.getString(R.string.authors_aliases_loading),
                             mActivity.getString(R.string.authors_aliases_loading_from, source),
-                            true,
-                            true,
-                            (dialog) -> LongTaskService.cancel(mActivity));
+                            () -> LongTaskService.cancel(mActivity));
                     LongTaskService.Listener listener =
                         new LongTaskService.Listener() {
                           @Override
                           public void onLongTaskProgress(String type, int percent) {
                             if (!LongTaskService.TYPE_ALIASES.equals(type)) return;
+                            Log.i("OPTIONS", "ui alias progress " + percent);
                             BackgroundThread.instance()
                                 .postGUI(
                                     () -> {
-                                      if (pd != null && pd.isShowing()) {
-                                        pd.setMessage(
-                                            mActivity.getString(R.string.authors_aliases_loading)
-                                                + " "
-                                                + percent
-                                                + "%");
-                                      }
+                                      if (pd != null && pd.isShowing())
+                                        pd.setPercent(
+                                            percent,
+                                            mActivity.getString(R.string.authors_aliases_loading));
                                     });
                           }
 
