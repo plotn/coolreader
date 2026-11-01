@@ -1161,6 +1161,21 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		ViewGroup body = view.findViewById(R.id.body);
 
 		mOptionsTTS = new OptionsListView(getContext(), null);
+		createTtsEngineOption(filter);
+		mTTSUseDocLangOption = getOption(PROP_APP_TTS_USE_DOC_LANG, filter);
+		mOptionsTTS.add(mTTSUseDocLangOption);
+		createTtsLanguageAndVoiceOptions(filter);
+		mOptionsTTS.add(getOption(PROP_APP_TTS_GOOGLE_END_OF_SENTENCE_ABBR, filter));
+		mOptionsTTS.add(new ListOption(this, getString(R.string.options_app_tts_stop_motion_timeout), PROP_APP_MOTION_TIMEOUT,
+				getString(R.string.option_add_info_empty_text), filter).
+				add(mMotionTimeouts, mMotionTimeoutsTitles).setDefaultValue(Integer.toString(mMotionTimeouts[0])).noIcon());
+		mOptionsTTS.refresh();
+		body.addView(mOptionsTTS);
+		this.mActivity.tintViewIcons(view,false);
+		setView(view);
+	}
+
+	private void createTtsEngineOption(String filter) {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
 			mTTSEngineOption = new ListOption(this, getString(R.string.options_tts_engine), PROP_APP_TTS_ENGINE,
 					getString(R.string.option_add_info_empty_text), filter);
@@ -1202,8 +1217,9 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				});
 			});
 		}
-		mTTSUseDocLangOption = getOption(PROP_APP_TTS_USE_DOC_LANG, filter);
-		mOptionsTTS.add(mTTSUseDocLangOption);
+	}
+
+	private void createTtsLanguageAndVoiceOptions(String filter) {
 		if (Build.VERSION.SDK_INT > Build.VERSION_CODES.LOLLIPOP) {
 			boolean useDocLang = mProperties.getBool(PROP_APP_TTS_USE_DOC_LANG, true);
 			mTTSLanguageOption = new ListOption(this, getString(R.string.options_tts_language), PROP_APP_TTS_FORCE_LANGUAGE,
@@ -1229,15 +1245,8 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 			mTTSVoiceOption.setEnabled(!useDocLang);
 			mOptionsTTS.add(mTTSVoiceOption);
 		}
-		mOptionsTTS.add(getOption(PROP_APP_TTS_GOOGLE_END_OF_SENTENCE_ABBR, filter));
-		mOptionsTTS.add(new ListOption(this, getString(R.string.options_app_tts_stop_motion_timeout), PROP_APP_MOTION_TIMEOUT,
-				getString(R.string.option_add_info_empty_text), filter).
-				add(mMotionTimeouts, mMotionTimeoutsTitles).setDefaultValue(Integer.toString(mMotionTimeouts[0])).noIcon());
-		mOptionsTTS.refresh();
-		body.addView(mOptionsTTS);
-		this.mActivity.tintViewIcons(view,false);
-		setView(view);
 	}
+
 
 
 
