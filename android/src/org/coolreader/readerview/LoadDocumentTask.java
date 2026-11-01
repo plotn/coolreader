@@ -227,6 +227,13 @@ public class LoadDocumentTask extends Task {
           if (bSameBook) {
             pos = bmk.getStartPos();
             mActivity.showToast(mActivity.getString(R.string.pos_recovered));
+            // Persist the recovered position so the next open finds it in the database and does
+            // not show the recovery toast again.
+            if (mReaderView.mBookInfo != null) {
+              mReaderView.mBookInfo.setLastPosition(bmk);
+              final BookInfo recoveredInfo = new BookInfo(mReaderView.mBookInfo);
+              mActivity.waitForCRDBService(() -> mActivity.getDB().saveBookInfo(recoveredInfo));
+            }
           }
         }
       }
