@@ -661,6 +661,22 @@ public class OfflineDicsDlg extends BaseDialog {
     LongTaskService.Listener listener =
         new LongTaskService.Listener() {
           @Override
+          public void onLongTaskProgress(String type, int percent) {
+            if (!LongTaskService.TYPE_DICT.equals(type)) return;
+            BackgroundThread.instance()
+                .postGUI(
+                    () -> {
+                      if (pd != null && pd.isShowing()) {
+                        pd.setMessage(
+                            mCoolReader.getString(R.string.dic_converting)
+                                + " "
+                                + percent
+                                + "%");
+                      }
+                    });
+          }
+
+          @Override
           public void onLongTaskFinished(
               String type, boolean cancelled, long cnt, String result, String error) {
             if (!LongTaskService.TYPE_DICT.equals(type)) return;
