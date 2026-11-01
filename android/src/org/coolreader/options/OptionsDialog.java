@@ -1631,6 +1631,31 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 	protected void onStart() {
 		if (!StrUtils.isEmptyStr(selectedOption)) {
 			BackgroundThread.instance().postGUI(() -> {
+				OptionBase selOpt = findOptionByProperty(selectedOption);
+				if (selOpt != null) {
+					selOpt.onSelect();
+					if (selOpt.optionsListView != null) {
+						if (selOpt.optionsListView == mOptionsStyles) mTabs.setCurrentTab(0);
+						if (selOpt.optionsListView == mOptionsCSS) mTabs.setCurrentTab(1);
+						if (selOpt.optionsListView == mOptionsPage) mTabs.setCurrentTab(2);
+						if (selOpt.optionsListView == mOptionsControls) mTabs.setCurrentTab(3);
+						if (selOpt.optionsListView == mOptionsApplication)
+							mTabs.setCurrentTab(4);
+					}
+				}
+				selectedOption = "";
+			}, 100);
+		} else {
+			if (selectedTab != -1) {
+				BackgroundThread.instance().postGUI(() -> {
+					mTabs.setCurrentTab(selectedTab);
+					selectedTab = -1;
+				}, 100);
+			}
+		}
+	}
+
+	private OptionBase findOptionByProperty(String property) {
 				OptionBase selOpt = null;
 				if (mOptionsStyles != null)
 					for (OptionBase opt : mOptionsStyles.mOptions) {
@@ -1656,28 +1681,9 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 					for (OptionBase opt : mOptionsBrowser.mOptions) {
 						if (opt.property.equals(selectedOption)) selOpt = opt;
 					}
-				if (selOpt != null) {
-					selOpt.onSelect();
-					if (selOpt.optionsListView != null) {
-						if (selOpt.optionsListView == mOptionsStyles) mTabs.setCurrentTab(0);
-						if (selOpt.optionsListView == mOptionsCSS) mTabs.setCurrentTab(1);
-						if (selOpt.optionsListView == mOptionsPage) mTabs.setCurrentTab(2);
-						if (selOpt.optionsListView == mOptionsControls) mTabs.setCurrentTab(3);
-						if (selOpt.optionsListView == mOptionsApplication)
-							mTabs.setCurrentTab(4);
-					}
-				}
-				selectedOption = "";
-			}, 100);
-		} else {
-			if (selectedTab != -1) {
-				BackgroundThread.instance().postGUI(() -> {
-					mTabs.setCurrentTab(selectedTab);
-					selectedTab = -1;
-				}, 100);
-			}
-		}
+		return selOpt;
 	}
+
 
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
@@ -1690,42 +1696,14 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		setCancelable(true);
 		setCanceledOnTouchOutside(true);
 
-		mMotionTimeoutsTitles = this.mActivity.getResources().getStringArray(R.array.motion_timeout_titles);
-		mMotionTimeouts = this.mActivity.getResources().getIntArray(R.array.motion_timeout_values);
-		mMotionTimeoutsAddInfos = this.mActivity.getResources().getIntArray(R.array.motion_timeout_add_infos);
-		mMotionTimeoutsTitlesSec = this.mActivity.getResources().getStringArray(R.array.motion_timeout_sec_titles);
-		mMotionTimeoutsSec = this.mActivity.getResources().getIntArray(R.array.motion_timeout_sec_values);
-		mMotionTimeoutsAddInfosSec = this.mActivity.getResources().getIntArray(R.array.motion_timeout_sec_add_infos);
-		for (int i=0;i<mMotionTimeouts.length; i++) mMotionTimeoutsAddInfos[i] = R.string.option_add_info_empty_text;
-		for (int i=0;i<mMotionTimeoutsSec.length; i++) mMotionTimeoutsAddInfosSec[i] = R.string.option_add_info_empty_text;
-		mMotionTimeoutsTitles1 = Arrays.copyOfRange(mMotionTimeoutsTitles,1,mMotionTimeoutsTitles.length-1);
-		mMotionTimeouts1 = Arrays.copyOfRange(mMotionTimeouts,1,mMotionTimeouts.length-1);
-		mMotionTimeoutsAddInfos1 = Arrays.copyOfRange(mMotionTimeoutsAddInfos,1,mMotionTimeoutsAddInfos.length-1);
+		initMotionTimeoutArrays();
 
-		mPagesPerFullSwipeTitles = this.mActivity.getResources().getStringArray(R.array.pages_per_full_swipe_titles);
-		mPagesPerFullSwipe = this.mActivity.getResources().getIntArray(R.array.pages_per_full_swipe_values);
-		mPagesPerFullSwipeAddInfos = this.mActivity.getResources().getIntArray(R.array.pages_per_full_swipe_add_infos);
-		for (int i=0;i<mPagesPerFullSwipeAddInfos.length; i++) mPagesPerFullSwipeAddInfos[i] = R.string.option_add_info_empty_text;
-
-		mForceTTSTitles = this.mActivity.getResources().getStringArray(R.array.force_tts_titles);
-		mForceTTS = this.mActivity.getResources().getIntArray(R.array.force_tts_values);
-		mForceTTSAddInfos = this.mActivity.getResources().getIntArray(R.array.force_tts_add_infos);
-		for (int i=0;i<mForceTTSAddInfos.length; i++) mForceTTSAddInfos[i] = R.string.option_add_info_empty_text;
+		initSwipeAndTtsArrays();
 
 		String filter = this.mActivity.optionsFilter;
 		this.optionFilter = filter;
 
-		switch (mode) {
-			case READER:
-				setupReaderOptions(filter);
-				break;
-			case BROWSER:
-				setupBrowserOptions("");
-				break;
-			case TTS:
-				setupTTSOptions(filter);
-				break;
-		}
+		initModeOptions(filter);
 
 		setOnCancelListener(dialog -> onPositiveButtonClick());
 
@@ -1738,6 +1716,52 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 //				onNegativeButtonClick();
 //			}
 //		});
+		initProfileLink();
+		super.onCreate(savedInstanceState);
+		L.v("OptionsDialog is created");
+	}
+
+	private void initMotionTimeoutArrays() {
+		mMotionTimeoutsTitles = this.mActivity.getResources().getStringArray(R.array.motion_timeout_titles);
+		mMotionTimeouts = this.mActivity.getResources().getIntArray(R.array.motion_timeout_values);
+		mMotionTimeoutsAddInfos = this.mActivity.getResources().getIntArray(R.array.motion_timeout_add_infos);
+		mMotionTimeoutsTitlesSec = this.mActivity.getResources().getStringArray(R.array.motion_timeout_sec_titles);
+		mMotionTimeoutsSec = this.mActivity.getResources().getIntArray(R.array.motion_timeout_sec_values);
+		mMotionTimeoutsAddInfosSec = this.mActivity.getResources().getIntArray(R.array.motion_timeout_sec_add_infos);
+		for (int i=0;i<mMotionTimeouts.length; i++) mMotionTimeoutsAddInfos[i] = R.string.option_add_info_empty_text;
+		for (int i=0;i<mMotionTimeoutsSec.length; i++) mMotionTimeoutsAddInfosSec[i] = R.string.option_add_info_empty_text;
+		mMotionTimeoutsTitles1 = Arrays.copyOfRange(mMotionTimeoutsTitles,1,mMotionTimeoutsTitles.length-1);
+		mMotionTimeouts1 = Arrays.copyOfRange(mMotionTimeouts,1,mMotionTimeouts.length-1);
+		mMotionTimeoutsAddInfos1 = Arrays.copyOfRange(mMotionTimeoutsAddInfos,1,mMotionTimeoutsAddInfos.length-1);
+	}
+
+	private void initSwipeAndTtsArrays() {
+		mPagesPerFullSwipeTitles = this.mActivity.getResources().getStringArray(R.array.pages_per_full_swipe_titles);
+		mPagesPerFullSwipe = this.mActivity.getResources().getIntArray(R.array.pages_per_full_swipe_values);
+		mPagesPerFullSwipeAddInfos = this.mActivity.getResources().getIntArray(R.array.pages_per_full_swipe_add_infos);
+		for (int i=0;i<mPagesPerFullSwipeAddInfos.length; i++) mPagesPerFullSwipeAddInfos[i] = R.string.option_add_info_empty_text;
+
+		mForceTTSTitles = this.mActivity.getResources().getStringArray(R.array.force_tts_titles);
+		mForceTTS = this.mActivity.getResources().getIntArray(R.array.force_tts_values);
+		mForceTTSAddInfos = this.mActivity.getResources().getIntArray(R.array.force_tts_add_infos);
+		for (int i=0;i<mForceTTSAddInfos.length; i++) mForceTTSAddInfos[i] = R.string.option_add_info_empty_text;
+	}
+
+	private void initModeOptions(String filter) {
+		switch (mode) {
+			case READER:
+				setupReaderOptions(filter);
+				break;
+			case BROWSER:
+				setupBrowserOptions("");
+				break;
+			case TTS:
+				setupTTSOptions(filter);
+				break;
+		}
+	}
+
+	private void initProfileLink() {
 		String filterOptions = "";
 		filterOptions = mActivity.optionsFilter;
 		if (StrUtils.isEmptyStr(filterOptions)) {
@@ -1757,9 +1781,8 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				}
 			}
 		}
-		super.onCreate(savedInstanceState);
-		L.v("OptionsDialog is created");
 	}
+
 
 //	private void askApply()
 //	{
@@ -1793,7 +1816,19 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 	}
 
 	public void apply() {
-		if (mode == Mode.READER) {
+		if (mode == Mode.READER)
+			applyReaderBookOptions();
+		mActivity.setSettings(mProperties, 0, true);
+		try {
+			if (mActivity.asCoolReader().getmReaderFrame() != null)
+				mActivity.asCoolReader().getmReaderFrame().updateCRToolbar(mActivity.asCoolReader());
+			mActivity.setCutoutMode(mActivity.settings().getInt(PROP_EXT_FULLSCREEN_MARGIN, 0));
+		} catch (Exception e) {
+		}
+		//mReaderView.setSettings(mProperties, mOldProperties);
+	}
+
+	private void applyReaderBookOptions() {
 			int domVersion = mProperties.getInt(PROP_REQUESTED_DOM_VERSION, Engine.DOM_VERSION_CURRENT);
 			int rendFlags = mProperties.getInt(PROP_RENDER_BLOCK_RENDERING_FLAGS, Engine.BLOCK_RENDERING_FLAGS_WEB);
 			// Another book may have been opened while this dialog was shown (e.g. from a
@@ -1818,16 +1853,8 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 					mReaderView.setBlockRenderingFlags(rendFlags);
 				}
 			}
-		}
-		mActivity.setSettings(mProperties, 0, true);
-		try {
-			if (mActivity.asCoolReader().getmReaderFrame() != null)
-				mActivity.asCoolReader().getmReaderFrame().updateCRToolbar(mActivity.asCoolReader());
-			mActivity.setCutoutMode(mActivity.settings().getInt(PROP_EXT_FULLSCREEN_MARGIN, 0));
-		} catch (Exception e) {
-		}
-		//mReaderView.setSettings(mProperties, mOldProperties);
 	}
+
 
 	@Override
 	protected void onPositiveButtonClick() {
