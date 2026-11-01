@@ -11,11 +11,13 @@ import com.tom_roush.pdfbox.text.PDFTextStripper;
 import com.tom_roush.pdfbox.text.TextPosition;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.security.MessageDigest;
+import java.util.Properties;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -35,6 +37,7 @@ public class PdfConverter {
   }
 
   private static final int CACHE_VERSION = 7; // bump when the conversion changes
+  private static final String META_FILE = "meta.properties";
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
 
@@ -46,9 +49,11 @@ public class PdfConverter {
     File outDir = new File(cacheDir, cacheKey(pdf));
     File html = new File(outDir, "book.html");
     File epub = new File(outDir, "book.epub");
-    if (html.exists() && html.lastModified() >= pdf.lastModified()) return html;
-    if (epub.exists() && epub.lastModified() >= pdf.lastModified()) return epub;
-    if (!outDir.exists()) outDir.mkdirs();
+    File cached = html.exists() ? html : (epub.exists() ? epub : null);
+    if (cached != null && isCacheValid(outDir, pdf, cached)) return cached;
+    // invalid or missing cache: rebuild from scratch
+    deleteDir(outDir);
+    outDir.mkdirs();
     if (progress != null) progress.onProgress(1);
     PDFBoxResourceLoader.init(context.getApplicationContext());
     String body;
@@ -64,11 +69,13 @@ public class PdfConverter {
       if (progress != null) progress.onProgress(10);
       File scanBook =
           buildScannedEpub(pdf, outDir, StrUtils.getNonEmptyStr(title, true), progress);
+      writeCacheMeta(outDir, pdf, scanBook);
       if (progress != null) progress.onProgress(100);
       return scanBook;
     }
     if (progress != null) progress.onProgress(95);
     writeHtml(html, StrUtils.getNonEmptyStr(title, true), body, false);
+    writeCacheMeta(outDir, pdf, html);
     if (progress != null) progress.onProgress(100);
     return html;
   }
@@ -276,6 +283,77 @@ public class PdfConverter {
 
   private static String escape(String s) {
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+  }
+
+  /**
+   * A cached conversion is valid only if it was produced by this converter version, the PDF
+   * content matches the stored checksum and the generated file itself is intact.
+   */
+  private static boolean isCacheValid(File outDir, File pdf, File cached) {
+    File metaFile = new File(outDir, META_FILE);
+    if (!metaFile.isFile()) return false;
+    Properties meta = new Properties();
+    try (FileInputStream in = new FileInputStream(metaFile)) {
+      meta.load(in);
+    } catch (Exception e) {
+      return false;
+    }
+    if (!String.valueOf(CACHE_VERSION).equals(meta.getProperty("version"))) return false;
+    if (!sha256(pdf).equals(meta.getProperty("pdf.sha256"))) return false;
+    String expected = meta.getProperty("result.sha256");
+    String expectedName = meta.getProperty("result.name");
+    if (expected == null || expectedName == null) return false;
+    if (!cached.getName().equals(expectedName)) return false;
+    return sha256(cached).equals(expected);
+  }
+
+  private static void writeCacheMeta(File outDir, File pdf, File result) {
+    Properties meta = new Properties();
+    meta.setProperty("version", String.valueOf(CACHE_VERSION));
+    meta.setProperty("pdf.sha256", sha256(pdf));
+    meta.setProperty("pdf.size", String.valueOf(pdf.length()));
+    meta.setProperty("pdf.mtime", String.valueOf(pdf.lastModified()));
+    meta.setProperty("result.name", result.getName());
+    meta.setProperty("result.sha256", sha256(result));
+    meta.setProperty("result.size", String.valueOf(result.length()));
+    File tmp = new File(outDir, META_FILE + ".tmp");
+    try (FileOutputStream out = new FileOutputStream(tmp)) {
+      meta.store(out, "PDF conversion cache");
+    } catch (Exception e) {
+      L.e("PDF cache meta write failed", e);
+      return;
+    }
+    File metaFile = new File(outDir, META_FILE);
+    if (!tmp.renameTo(metaFile)) {
+      metaFile.delete();
+      tmp.renameTo(metaFile);
+    }
+  }
+
+  private static String sha256(File file) {
+    try (FileInputStream in = new FileInputStream(file)) {
+      MessageDigest md = MessageDigest.getInstance("SHA-256");
+      byte[] buf = new byte[64 * 1024];
+      int n;
+      while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+      StringBuilder sb = new StringBuilder();
+      for (byte b : md.digest()) sb.append(String.format("%02x", b));
+      return sb.toString();
+    } catch (Exception e) {
+      return "";
+    }
+  }
+
+  private static void deleteDir(File dir) {
+    if (dir == null || !dir.exists()) return;
+    File[] files = dir.listFiles();
+    if (files != null) {
+      for (File f : files) {
+        if (f.isDirectory()) deleteDir(f);
+        else f.delete();
+      }
+    }
+    dir.delete();
   }
 
   private static String cacheKey(File pdf) {
