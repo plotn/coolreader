@@ -63,7 +63,7 @@ public class MainDB extends BaseDB {
   public static int iMaxGroupSizeDates = 0;
 
   private boolean pathCorrectionRequired = false;
-  public static final int DB_VERSION = 68;
+  public static final int DB_VERSION = 69;
 
   @Override
   protected boolean upgradeSchema() {
@@ -862,8 +862,10 @@ public class MainDB extends BaseDB {
         // Remove Open Library catalog from older installs.
         removeOPDSCatalogsByURLs("https://openlibrary.org/opds");
       }
-      if (currentVersion < 68) {
-        addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD4);
+      if (currentVersion < 69) {
+        // Open Library's download links are blocked by the provider; keep it
+        // out of the built-in list (the JSON parser still supports it).
+        removeOPDSCatalogsByURLs("https://openlibrary.org/opds");
       }
       // ==============================================================
       // add more updates above this line
@@ -1107,14 +1109,11 @@ public class MainDB extends BaseDB {
   };
 
   // OPDS 2.0 JSON catalogs (application/opds+json).
+  // Open Library (https://openlibrary.org/opds) is intentionally not listed:
+  // its Standard Ebooks links answer the app with an HTML interstitial instead
+  // of an EPUB, so titles can be browsed but not downloaded.
   private static final String[] DEF_OPDS_URLS_2026_ADD3 = {
     "https://www.fulcrum.org/api/opds/bigten", "Big Ten Open Books",
-  };
-
-  // Open Library: acquisition links live in second-level opds-publication docs,
-  // which OPDSUtil now resolves while loading a feed.
-  private static final String[] DEF_OPDS_URLS_2026_ADD4 = {
-    "https://openlibrary.org/opds", "Open Library",
   };
 
   // Built-in catalogs that are dead or don't open in the app anymore.
