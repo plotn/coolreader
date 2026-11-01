@@ -82,13 +82,14 @@ public class OfflineDicInfo {
     File dsl = new File(dicPath + "/" + dicNameWOExt + ".dsl");
     if (!dsl.isFile()) dsl = new File(dicPath + "/" + dicNameWOExt + ".dsl.dz");
     if (dsl.isFile()) {
+      String cs = detectDslCharset(dsl);
       try (BufferedReader r =
           new BufferedReader(
               new InputStreamReader(
                   dsl.getName().endsWith(".dz")
                       ? new GZIPInputStream(new FileInputStream(dsl))
                       : new FileInputStream(dsl),
-                  "UTF-8"))) {
+                  cs))) {
         String line;
         int n = 0;
         while ((line = r.readLine()) != null && n++ < 300) {
@@ -129,6 +130,18 @@ public class OfflineDicInfo {
     }
     if (from != null && StrUtils.isEmptyStr(langFrom)) langFrom = from;
     if (to != null && StrUtils.isEmptyStr(langTo)) langTo = to;
+  }
+
+  private static String detectDslCharset(File dsl) {
+    try (FileInputStream in = new FileInputStream(dsl)) {
+      int b0 = in.read();
+      int b1 = in.read();
+      if (b0 == 0xFF && b1 == 0xFE) return "UTF-16LE";
+      if (b0 == 0xFE && b1 == 0xFF) return "UTF-16BE";
+      if (b0 == 0xEF && b1 == 0xBB) return "UTF-8";
+    } catch (Exception ignored) {
+    }
+    return "UTF-8";
   }
 
   private static String stripQuotes(String s) {

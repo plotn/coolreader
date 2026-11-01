@@ -43,6 +43,7 @@ public class LongTaskService extends Service {
 
   public static final String TYPE_MAINTENANCE = "maintenance";
   public static final String TYPE_DICT = "dict";
+  public static final String TYPE_DSL = "dsl";
   public static final String TYPE_ALIASES = "aliases";
 
   private static final String PREFS = "long_tasks";
@@ -97,6 +98,15 @@ public class LongTaskService extends Service {
     Intent i = new Intent(context, LongTaskService.class);
     i.setAction(ACTION_START);
     i.putExtra(EXTRA_TYPE, TYPE_DICT);
+    i.putExtra(EXTRA_DIC_PATH, dicPath);
+    i.putExtra(EXTRA_DIC_NAME, dicName);
+    start(context, i);
+  }
+
+  public static void startDslConvert(Context context, String dicPath, String dicName) {
+    Intent i = new Intent(context, LongTaskService.class);
+    i.setAction(ACTION_START);
+    i.putExtra(EXTRA_TYPE, TYPE_DSL);
     i.putExtra(EXTRA_DIC_PATH, dicPath);
     i.putExtra(EXTRA_DIC_NAME, dicName);
     start(context, i);
@@ -244,6 +254,34 @@ public class LongTaskService extends Service {
                   0,
                   o == null ? null : String.valueOf(o),
                   null));
+    } else if (TYPE_DSL.equals(type)) {
+      BackgroundThread.instance()
+          .postBackground(
+              () -> {
+                if (control.isStopped()) {
+                  finish(TYPE_DSL, true, 0, null, null);
+                  return;
+                }
+                setProgress(10);
+                try {
+                  java.io.File dsl = new java.io.File(dicPath + "/" + dicName + ".dsl");
+                  java.io.File src =
+                      dsl.isFile() ? dsl : new java.io.File(dicPath + "/" + dicName + ".dsl.dz");
+                  io.github.eb4j.dsl.DslDictionary.loadDictionary(
+                      java.nio.file.Paths.get(src.getAbsolutePath()),
+                      java.nio.file.Paths.get(dicPath + "/" + dicName + ".idx"));
+                  if (control.isStopped()) {
+                    java.io.File idx = new java.io.File(dicPath + "/" + dicName + ".idx");
+                    if (idx.exists()) idx.delete();
+                    finish(TYPE_DSL, true, 0, null, null);
+                    return;
+                  }
+                  setProgress(100);
+                  finish(TYPE_DSL, false, 0, null, null);
+                } catch (Exception e) {
+                  finish(TYPE_DSL, false, 0, null, e.getMessage());
+                }
+              });
     } else if (TYPE_ALIASES.equals(type)) {
       BackgroundThread.instance()
           .postBackground(
