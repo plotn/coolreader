@@ -1568,6 +1568,10 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                         percent ->
                             mEngine.showProgress(
                                 percent * 100, getString(R.string.pdf_converting), ""));
+                byte[] cover = PdfConverter.renderCover(this, pdf);
+                if (cover != null)
+                  Services.getCoverpageManager()
+                      .setCoverpageData(getDB(), new FileInfo(pdf), cover);
                 BackgroundThread.instance()
                     .postGUI(
                         () -> {

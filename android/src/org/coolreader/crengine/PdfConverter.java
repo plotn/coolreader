@@ -18,6 +18,8 @@ import java.io.Writer;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.coolreader.utils.StrUtils;
 
 /**
@@ -32,7 +34,7 @@ public class PdfConverter {
     void onProgress(int percent);
   }
 
-  private static final int CACHE_VERSION = 4; // bump when the conversion changes
+  private static final int CACHE_VERSION = 7; // bump when the conversion changes
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
 
@@ -43,7 +45,9 @@ public class PdfConverter {
     if (!cacheDir.exists()) cacheDir.mkdirs();
     File outDir = new File(cacheDir, cacheKey(pdf));
     File html = new File(outDir, "book.html");
+    File epub = new File(outDir, "book.epub");
     if (html.exists() && html.lastModified() >= pdf.lastModified()) return html;
+    if (epub.exists() && epub.lastModified() >= pdf.lastModified()) return epub;
     if (!outDir.exists()) outDir.mkdirs();
     if (progress != null) progress.onProgress(1);
     PDFBoxResourceLoader.init(context.getApplicationContext());
@@ -58,11 +62,13 @@ public class PdfConverter {
     int textChars = body.replaceAll("<[^>]+>", "").trim().length();
     if (textChars < Math.max(SCAN_TEXT_THRESHOLD, pages * SCAN_TEXT_THRESHOLD / 4)) {
       if (progress != null) progress.onProgress(10);
-      body = renderPages(context, pdf, outDir, pages, progress);
-      textChars = 0;
+      File scanBook =
+          buildScannedEpub(pdf, outDir, StrUtils.getNonEmptyStr(title, true), progress);
+      if (progress != null) progress.onProgress(100);
+      return scanBook;
     }
     if (progress != null) progress.onProgress(95);
-    writeHtml(html, StrUtils.getNonEmptyStr(title, true), body, textChars == 0);
+    writeHtml(html, StrUtils.getNonEmptyStr(title, true), body, false);
     if (progress != null) progress.onProgress(100);
     return html;
   }
@@ -153,29 +159,108 @@ public class PdfConverter {
     return repeated;
   }
 
-  private static String renderPages(
-      Context context, File pdf, File outDir, int pages, Progress progress) throws IOException {
-    StringBuilder html = new StringBuilder();
+  /** Renders the first PDF page to JPEG bytes for use as the book cover. */
+  public static byte[] renderCover(Context context, File pdf) {
     try (ParcelFileDescriptor pfd =
             ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY);
         PdfRenderer renderer = new PdfRenderer(pfd)) {
-      for (int i = 0; i < renderer.getPageCount(); i++) {
+      if (renderer.getPageCount() <= 0) return null;
+      try (PdfRenderer.Page page = renderer.openPage(0)) {
+        int width = 600;
+        int height = Math.max(1, page.getHeight() * width / Math.max(1, page.getWidth()));
+        Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        bmp.compress(Bitmap.CompressFormat.JPEG, 85, bos);
+        bmp.recycle();
+        return bos.toByteArray();
+      }
+    } catch (Exception e) {
+      L.e("PDF cover rendering failed", e);
+      return null;
+    }
+  }
+
+  private static File buildScannedEpub(
+      File pdf, File outDir, String title, Progress progress) throws IOException {
+    File epub = new File(outDir, "book.epub");
+    try (ParcelFileDescriptor pfd =
+            ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY);
+        PdfRenderer renderer = new PdfRenderer(pfd);
+        ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(epub))) {
+      int count = renderer.getPageCount();
+      zip.putNextEntry(new ZipEntry("mimetype"));
+      zip.write("application/epub+zip".getBytes("UTF-8"));
+      zip.closeEntry();
+      zip.putNextEntry(new ZipEntry("META-INF/container.xml"));
+      zip.write(
+          ("<?xml version=\"1.0\"?><container version=\"1.0\" "
+                  + "xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles>"
+                  + "<rootfile full-path=\"OEBPS/content.opf\" "
+                  + "media-type=\"application/oebps-package+xml\"/></rootfiles></container>")
+              .getBytes("UTF-8"));
+      zip.closeEntry();
+      StringBuilder manifest = new StringBuilder();
+      StringBuilder spine = new StringBuilder();
+      for (int i = 0; i < count; i++) {
+        int n = i + 1;
         try (PdfRenderer.Page page = renderer.openPage(i)) {
           int width = SCAN_RENDER_WIDTH;
           int height = Math.max(1, page.getHeight() * width / Math.max(1, page.getWidth()));
           Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
           page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-          File img = new File(outDir, "page-" + (i + 1) + ".jpg");
-          try (FileOutputStream os = new FileOutputStream(img)) {
-            bmp.compress(Bitmap.CompressFormat.JPEG, 82, os);
-          }
+          ByteArrayOutputStream bos = new ByteArrayOutputStream();
+          bmp.compress(Bitmap.CompressFormat.JPEG, 82, bos);
           bmp.recycle();
-          html.append("<p><img src=\"").append(img.toURI()).append("\"/></p>\n");
+          String imgName = "page" + n + ".jpg";
+          zip.putNextEntry(new ZipEntry("OEBPS/" + imgName));
+          zip.write(bos.toByteArray());
+          zip.closeEntry();
+          String xhtmlName = "page" + n + ".xhtml";
+          zip.putNextEntry(new ZipEntry("OEBPS/" + xhtmlName));
+          zip.write(
+              ("<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                      + "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>"
+                      + escape(title)
+                      + "</title><style>body{margin:0;padding:0}img{width:100%}</style></head>"
+                      + "<body><img src=\""
+                      + imgName
+                      + "\" alt=\"\"/></body></html>")
+                  .getBytes("UTF-8"));
+          zip.closeEntry();
+          manifest
+              .append("<item id=\"p")
+              .append(n)
+              .append("\" href=\"")
+              .append(xhtmlName)
+              .append("\" media-type=\"application/xhtml+xml\"/>")
+              .append("<item id=\"i")
+              .append(n)
+              .append("\" href=\"")
+              .append(imgName)
+              .append("\" media-type=\"image/jpeg\"/>");
+          spine.append("<itemref idref=\"p").append(n).append("\"/>");
         }
-        if (progress != null) progress.onProgress(10 + 80 * (i + 1) / Math.max(1, pages));
+        if (progress != null) progress.onProgress(10 + 85 * (i + 1) / Math.max(1, count));
       }
+      zip.putNextEntry(new ZipEntry("OEBPS/content.opf"));
+      zip.write(
+          ("<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                  + "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"2.0\" "
+                  + "unique-identifier=\"bookid\"><metadata "
+                  + "xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+                  + "<dc:title>"
+                  + escape(title)
+                  + "</dc:title><dc:identifier id=\"bookid\">pdf-scan</dc:identifier>"
+                  + "<dc:language>und</dc:language></metadata><manifest>"
+                  + manifest
+                  + "</manifest><spine>"
+                  + spine
+                  + "</spine></package>")
+              .getBytes("UTF-8"));
+      zip.closeEntry();
     }
-    return html.toString();
+    return epub;
   }
 
   private static void writeHtml(File out, String title, String body, boolean scanned)
