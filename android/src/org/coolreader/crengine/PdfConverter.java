@@ -66,29 +66,68 @@ public class PdfConverter {
     // The engine copies every stream-loaded document into its private bookCache; such copies must
     // never stay in the recent-books list (they are not real user files).
     try {
-      Services.getHistory()
-          .getOrLoadRecentBooks(
-              db,
-              new org.coolreader.db.CRDBService.RecentBooksLoadingCallback() {
+      db.loadRecentBooks(
+          300,
+          new org.coolreader.db.CRDBService.RecentBooksLoadingCallback() {
                 @Override
                 public void onRecentBooksListLoadBegin() {}
 
                 @Override
                 public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
                   if (bookList == null) return;
-                  ArrayList<String> cached = new ArrayList<>();
                   for (BookInfo bi : bookList) {
                     FileInfo fi = bi.getFileInfo();
-                    if (fi != null
-                        && fi.pathname != null
-                        && fi.pathname.contains("/cache/bookCache/")) cached.add(fi.pathname);
+                    if (fi == null || fi.pathname == null) continue;
+                    if (fi.pathname.contains("/cache/bookCache/")) {
+                      // Remove from DB and from the in-memory list, otherwise the app reopens the
+                      // cached copy as "last book" and writes it back into the database.
+                      Services.getHistory().removeBookInfo(db, fi, true, true);
+                    }
                   }
-                  if (!cached.isEmpty()) db.deleteBookEntries(cached, o -> {});
-                }
-              });
+            }
+          });
     } catch (Exception e) {
       // history may not be ready yet; the per-book restore below handles the open book
     }
+  }
+
+  private static final String IDENTITY_MAP = "identity.properties";
+
+  /** Remembers the PDF that produced an engine bookCache copy, so stale paths can be resolved. */
+  public static synchronized void registerIdentity(String cachePath, String pdfPath) {
+    if (cachePath == null || pdfPath == null) return;
+    File base = Engine.getCacheDirectory();
+    if (base == null) return;
+    File dir = new File(base, "pdf");
+    if (!dir.exists()) dir.mkdirs();
+    File f = new File(dir, IDENTITY_MAP);
+    Properties p = new Properties();
+    try (FileInputStream in = new FileInputStream(f)) {
+      p.load(in);
+    } catch (Exception ignored) {
+    }
+    p.setProperty(cachePath, pdfPath);
+    try (FileOutputStream out = new FileOutputStream(f)) {
+      p.store(out, "pdf cache identity");
+    } catch (Exception e) {
+      // not critical
+    }
+  }
+
+  /** @return the original PDF path for an engine bookCache copy, or null. */
+  public static String resolveIdentity(String cachePath) {
+    if (cachePath == null) return null;
+    File base = Engine.getCacheDirectory();
+    if (base == null) return null;
+    File f = new File(new File(base, "pdf"), IDENTITY_MAP);
+    if (!f.isFile()) return null;
+    Properties p = new Properties();
+    try (FileInputStream in = new FileInputStream(f)) {
+      p.load(in);
+    } catch (Exception e) {
+      return null;
+    }
+    return p.getProperty(cachePath);
   }
 
   public static File convert(Context context, File pdf, Progress progress) throws IOException {

@@ -1569,11 +1569,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     applyPdfIdentityTo(fi);
     getDB().saveBookInfo(bookInfo);
     if (!StrUtils.isEmptyStr(cachePath) && !cachePath.equals(fi.pathname)) {
-      ArrayList<String> stale = new ArrayList<>();
-      stale.add(cachePath);
-      getDB().deleteBookEntries(stale, o -> {});
+      PdfConverter.registerIdentity(cachePath, pdf.getAbsolutePath());
+      FileInfo stale = new FileInfo(cachePath);
+      Services.getHistory().removeBookInfo(getDB(), stale, true, true);
+      fixCurPosFiles(pdf);
     }
-    fixCurPosFiles(pdf);
   }
 
   /** Rewrites cur_pos*.json so that safe-mode detection sees the PDF and not the engine cache. */
@@ -2995,6 +2995,18 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
    */
   private String getLastLocation() {
     String res = getPrefs().getString(PREF_LAST_LOCATION, null);
+    if (res != null && res.contains("/cache/bookCache/")) {
+      // Older builds stored the engine's bookCache copy as the last location.
+      String raw = res.startsWith(BOOK_LOCATION_PREFIX)
+          ? res.substring(BOOK_LOCATION_PREFIX.length()) : res;
+      String mapped = PdfConverter.resolveIdentity(raw);
+      res = mapped != null ? BOOK_LOCATION_PREFIX + mapped : null;
+      if (mapped != null) {
+        getPrefs().edit().putString(PREF_LAST_LOCATION, res).commit();
+      } else {
+        getPrefs().edit().remove(PREF_LAST_LOCATION).commit();
+      }
+    }
     if (res == null) {
       // import last book value from previous releases
       res = getPrefs().getString(PREF_LAST_BOOK, null);
