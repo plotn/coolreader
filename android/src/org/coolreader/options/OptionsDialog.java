@@ -475,139 +475,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		}
 	}
 
-	// KR - since we have our own font select dialog we'll disable this - maybe later
-	/*
-	protected class FontSelectOption extends ListOption {
-		protected ArrayList<Pair> sourceList;
-		private String langTag;
-		private String langDescr;
-		private ListOptionAdapter listAdapter;
-
-		public FontSelectOption(OptionOwner owner, String label, String property ) {
-			super(owner, label, property);
-			langTag = null;
-			langDescr = null;
-			BookInfo bookInfo = mReaderView.getBookInfo();
-			if (null != bookInfo) {
-				FileInfo fileInfo = bookInfo.getFileInfo();
-				if (null != fileInfo) {
-					langTag = fileInfo.language;
-					langDescr = Engine.getHumanReadableLocaleName(langTag);
-				}
-			}
-		}
-
-		private void asyncFilterFontsByLanguage(String langTag, FontScanCompleted onComplete) {
-			BackgroundThread.ensureGUI();
-			final Scanner.ScanControl control = new Scanner.ScanControl();
-			final Engine.ProgressControl progress = Services.getEngine().createProgress(R.string.scanning_font_files, control);
-			final ArrayList<Pair> filtered = new ArrayList<Pair>();
-			BackgroundThread.instance().postBackground(() -> {
-				int i = 0;
-				for (Pair pair : list) {
-					if (control.isStopped())
-						break;
-					String faceName = pair.value;
-					Engine.font_lang_compat status = Engine.checkFontLanguageCompatibility(faceName, langTag);
-					switch (status) {
-						case font_lang_compat_full:
-						case font_lang_compat_partial:
-							filtered.add(new Pair(faceName, faceName));
-							break;
-						default:
-							break;
-					}
-					i++;
-					progress.setProgress(10000*i/list.size());
-				}
-				onComplete.onComplete(filtered, control.isStopped());
-				progress.hide();
-			});
-		}
-
-		public void onSelect() {
-			if (!enabled)
-				return;
-			final BaseDialog dlg = new BaseDialog(mActivity, label, false, false);
-
-			LinearLayout layout = new LinearLayout(mActivity);
-			layout.setOrientation(LinearLayout.VERTICAL);
-
-			View panel = mInflater.inflate(R.layout.option_lang_filter, null);
-			layout.addView(panel);
-			CompoundButton filter_by_lang = panel.findViewById(R.id.filter_by_lang);
-			if (null != langDescr && langDescr.length() > 0) {
-				filter_by_lang.setText(mActivity.getString(R.string.filter_by_book_language_s, langDescr));
-			} else {
-				filter_by_lang.setText(mActivity.getString(R.string.filter_by_book_language_s, mActivity.getString(R.string.undetermined)));
-				filter_by_lang.setEnabled(false);
-			}
-			final ListView listView = new BaseListView(mActivity, false);
-			listAdapter = new ListOptionAdapter(listView, list);
-			int selItem = getSelectedItemIndex();
-			if ( selItem<0 )
-				selItem = 0;
-			listView.setAdapter(listAdapter);
-			listView.setSelection(selItem);
-			layout.addView(listView);
-
-			listView.setOnItemClickListener((adapter, listview, position, id) -> {
-				Pair item = (Pair) listAdapter.getItem(position);
-				onClick(item);
-				dlg.dismiss();
-				closed();
-			});
-
-			filter_by_lang.setOnCheckedChangeListener((buttonView, isChecked) -> {
-				if (isChecked) {
-					asyncFilterFontsByLanguage(langTag, (list, canceled) -> {
-						if (!canceled) {
-							BackgroundThread.instance().executeGUI(() -> {
-								FontSelectOption.this.sourceList = FontSelectOption.this.list;
-								FontSelectOption.this.list = list;
-								listAdapter = new ListOptionAdapter(listView, list);
-								int selindex = getSelectedItemIndex();
-								if ( selindex<0 )
-									selindex = 0;
-								listView.setAdapter(listAdapter);
-								listView.setSelection(selindex);
-							});
-						} else {
-							BackgroundThread.instance().executeGUI(() -> {
-								filter_by_lang.setChecked(false);
-							});
-						}
-					});
-				} else {
-					if (null != sourceList) {
-						list = sourceList;
-						listAdapter = new ListOptionAdapter(listView, list);
-						int selindex = getSelectedItemIndex();
-						if (selindex < 0)
-							selindex = 0;
-						listView.setAdapter(listAdapter);
-						listView.setSelection(selindex);
-					}
-				}
-			});
-
-			dlg.setOnDismissListener(dialog -> closed());
-
-			// TODO: set checked for for filter_by_lang (save in settings)
-
-			dlg.setView(layout);
-			dlg.show();
-		}
-
-		protected void closed() {
-			if (null != sourceList)
-				list = sourceList;
-		}
-	}
-	*/
-
-
-
 	class ThumbnailCache {
 		final int maxcount;
 		final int dx;
@@ -715,7 +582,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 	
 	ThumbnailCache textureSampleCache = new ThumbnailCache(64, 64, 100);
 	
-
 //  commented out - not used in KR, but maintain in actual state
 //	class NumberPickerOption extends OptionBase {
 //		private int minValue = 9;
@@ -1109,14 +975,12 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				setIconIdByAttr(R.attr.attr_icons8_page_turn, R.drawable.icons8_page_turn);
 	}
 
-	
 	private void setupBrowserOptions(String filter)
 	{
         mInflater = LayoutInflater.from(getContext());
 		createOptions();
         ViewGroup view = (ViewGroup)mInflater.inflate(R.layout.options_browser, null);
         ViewGroup body = view.findViewById(R.id.body);
-        
         
         mOptionsBrowser = new OptionsListView(getContext(), null);
 
@@ -1246,9 +1110,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 			mOptionsTTS.add(mTTSVoiceOption);
 		}
 	}
-
-
-
 
 	private void setupReaderOptions(String filter)
 	{
@@ -1684,7 +1545,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		return selOpt;
 	}
 
-
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		L.v("creating OptionsDialog");
@@ -1783,7 +1643,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 		}
 	}
 
-
 //	private void askApply()
 //	{
 //		Properties diff = mProperties.diff(mOldProperties);
@@ -1854,7 +1713,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
 				}
 			}
 	}
-
 
 	@Override
 	protected void onPositiveButtonClick() {
