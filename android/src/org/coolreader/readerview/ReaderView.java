@@ -4724,8 +4724,8 @@ public class ReaderView
   }
 
   protected void doDrawProgress(Canvas canvas, int position, String title) {
-    // No page image yet (the book is being opened or re-rendered): show a status
-    // text over the empty page background instead of leaving a blank page.
+    // Loading progress is shown by the popup window only; do not paint status text over the page.
+    if (true) return;
     if (title == null) title = mActivity.getString(R.string.progress_loading);
     int w = canvas.getWidth();
     int h = canvas.getHeight();
