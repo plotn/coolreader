@@ -245,108 +245,19 @@ public class BookInfoDialog extends BaseDialog {
 	}
 	
 	private void addItem(TableLayout table, BookInfoEntry item) {
-		String name = item.infoTitle;
-		String name1 = name;
-		String value = item.infoValue;
-		String typ = item.infoType;
-		if (name.length() == 0 || value.length() == 0)
+		ItemRow r = createItemRow(item);
+		if (r == null)
 			return;
-		boolean isSection = false;
-		if ("section".equals(name)) {
-			name = "";
-			Integer id = mLabelMap.get(value);
-			if (id == null)
-				return;
-			String section = getContext().getString(id);
-			if (section != null)
-				value = section;
-			isSection = true;
-// 		CR implementation
-//		} else if ("book.genres".equals(name)) {
-//			// genres ids separated by "|", see MainDB.READ_FILEINFO_FIELDS:
-//			StringBuilder genres = new StringBuilder();
-//			String[] parts = value.split("\\|");
-//			for (String code : parts) {
-//				code = code.trim();
-//				if (code.length() > 0) {
-//					if (genres.length() > 0)
-//						genres.append("\n");
-//					genres.append(Services.getGenresCollection().translate(code));
-//				}
-//			}
-//			value = genres.toString();
-//			Integer id = mLabelMap.get(name);
-//			String title = id!=null ? getContext().getString(id) : name;
-//			if ( title!=null )
-//				name = title;
-		} else {
-			if ("book.language".equals(name))
-				value = Engine.getHumanReadableLocaleName(value);
-			Integer id = mLabelMap.get(name);
-			String title = id!=null ? getContext().getString(id) : name;
-			if (title != null)
-				name = title;
-		}
-		TableRow tableRow = (TableRow)mInflater.inflate(isSection ? R.layout.book_info_section : R.layout.book_info_item, null);
-		ImageView btnOptionAddInfo = null;
-		if (isSection) btnOptionAddInfo = (ImageView)tableRow.findViewById(R.id.btn_book_add_info);
-		if ((!item.infoValue.equals("section.book"))||((StrUtils.isEmptyStr(sBookTitle))&&(StrUtils.isEmptyStr(sFileName)))) {
-		//if (name.equals("section=section.book")) {
-			if (btnOptionAddInfo!=null) btnOptionAddInfo.setVisibility(View.INVISIBLE);
-		} else {
-			if (btnOptionAddInfo!=null) {
-				String sFind = sBookTitle;
-				if (StrUtils.isEmptyStr(sBookTitle)) sFind = StrUtils.stripExtension(sFileName);
-				if (!StrUtils.isEmptyStr(sAuthors)) sFind = sFind + ", " + sAuthors;
-				btnOptionAddInfo.setImageDrawable(
-						mActivity.getResources().getDrawable(Utils.resolveResourceIdByAttr(mActivity,
-								R.attr.attr_icons8_option_info, R.drawable.icons8_ask_question)));
-				final String sFind1 = sFind;
-				if (btnOptionAddInfo != null)
-					btnOptionAddInfo.setOnClickListener(v -> {
-						final Intent emailIntent = new Intent(Intent.ACTION_WEB_SEARCH);
-						emailIntent.putExtra(SearchManager.QUERY, sFind1.trim());
-						mCoolReader.startActivity(emailIntent);
-					});
-			}
-		}
-		TextView nameView = tableRow.findViewById(R.id.name);
-		TextView valueView = tableRow.findViewById(R.id.value);
-		nameView.setText(name);
-		valueView.setText(value);
-		if (item.infoTitle.equals("book.status")) {
-			valueView.setTextColor(mActivity.getTextColor(colorIcon));
-			if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
-					contains("[" + mCoolReader.getString(R.string.book_state_reading) + "]")) {
-				valueView.setTag("notint");
-				valueView.setTextColor(colorGreen);
-			}
-			else if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
-					contains("[" + mCoolReader.getString(R.string.book_state_toread) + "]")) {
-				valueView.setTag("notint");
-				valueView.setTextColor(colorBlue);
-			}
-			else if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
-					contains("[" + mCoolReader.getString(R.string.book_state_finished) + "]")) {
-				valueView.setTag("notint");
-				valueView.setTextColor(colorGray);
-			}
-		}
-		String ttag = "";
-		if (valueView.getTag() != null)
-			ttag = valueView.getTag().toString();
-		if (StrUtils.isEmptyStr(ttag))
-			valueView.setTag(name);
-		if (name.equals(mActivity.getString(R.string.book_info_book_symcount))) tvSC = valueView;
-		if (name.equals(mActivity.getString(R.string.book_info_book_wordcount))) tvWC = valueView;
-		if (name.equals(mActivity.getString(R.string.book_info_save_sentence_info))) tvSSI = valueView;
-		if (name.equals(mActivity.getString(R.string.book_info_stats_minutes_left))) tvML = valueView;
+		String name = r.name;
+		String value = r.value;
+		String typ = r.typ;
+		TextView valueView = r.valueView;
 		ReaderView rv = mCoolReader.getReaderView();
 		setupCalcStatsButton(valueView, name, value, rv);
 		setupSentenceInfoButton(valueView, name, rv);
 		setupTranslationButton(valueView, name);
 		setupValueClickHandler(valueView, typ);
-		table.addView(tableRow);
+		table.addView(r.row);
 	}
 
 	private void paintMarkButton() {
@@ -1229,6 +1140,121 @@ public class BookInfoDialog extends BaseDialog {
 			final ViewGroup vg = (ViewGroup) valueView.getParent();
 			vg.addView(translButton);
 		}
+	}
+
+
+	private static class ItemRow {
+		TableRow row;
+		TextView valueView;
+		String name;
+		String value;
+		String typ;
+	}
+
+	private ItemRow createItemRow(BookInfoEntry item) {
+		String name = item.infoTitle;
+		String name1 = name;
+		String value = item.infoValue;
+		String typ = item.infoType;
+		if (name.length() == 0 || value.length() == 0)
+			return null;
+		boolean isSection = false;
+		if ("section".equals(name)) {
+			name = "";
+			Integer id = mLabelMap.get(value);
+			if (id == null)
+				return null;
+			String section = getContext().getString(id);
+			if (section != null)
+				value = section;
+			isSection = true;
+// 		CR implementation
+//		} else if ("book.genres".equals(name)) {
+//			// genres ids separated by "|", see MainDB.READ_FILEINFO_FIELDS:
+//			StringBuilder genres = new StringBuilder();
+//			String[] parts = value.split("\\|");
+//			for (String code : parts) {
+//				code = code.trim();
+//				if (code.length() > 0) {
+//					if (genres.length() > 0)
+//						genres.append("\n");
+//					genres.append(Services.getGenresCollection().translate(code));
+//				}
+//			}
+//			value = genres.toString();
+//			Integer id = mLabelMap.get(name);
+//			String title = id!=null ? getContext().getString(id) : name;
+//			if ( title!=null )
+//				name = title;
+		} else {
+			if ("book.language".equals(name))
+				value = Engine.getHumanReadableLocaleName(value);
+			Integer id = mLabelMap.get(name);
+			String title = id!=null ? getContext().getString(id) : name;
+			if (title != null)
+				name = title;
+		}
+		TableRow tableRow = (TableRow)mInflater.inflate(isSection ? R.layout.book_info_section : R.layout.book_info_item, null);
+		ImageView btnOptionAddInfo = null;
+		if (isSection) btnOptionAddInfo = (ImageView)tableRow.findViewById(R.id.btn_book_add_info);
+		if ((!item.infoValue.equals("section.book"))||((StrUtils.isEmptyStr(sBookTitle))&&(StrUtils.isEmptyStr(sFileName)))) {
+		//if (name.equals("section=section.book")) {
+			if (btnOptionAddInfo!=null) btnOptionAddInfo.setVisibility(View.INVISIBLE);
+		} else {
+			if (btnOptionAddInfo!=null) {
+				String sFind = sBookTitle;
+				if (StrUtils.isEmptyStr(sBookTitle)) sFind = StrUtils.stripExtension(sFileName);
+				if (!StrUtils.isEmptyStr(sAuthors)) sFind = sFind + ", " + sAuthors;
+				btnOptionAddInfo.setImageDrawable(
+						mActivity.getResources().getDrawable(Utils.resolveResourceIdByAttr(mActivity,
+								R.attr.attr_icons8_option_info, R.drawable.icons8_ask_question)));
+				final String sFind1 = sFind;
+				if (btnOptionAddInfo != null)
+					btnOptionAddInfo.setOnClickListener(v -> {
+						final Intent emailIntent = new Intent(Intent.ACTION_WEB_SEARCH);
+						emailIntent.putExtra(SearchManager.QUERY, sFind1.trim());
+						mCoolReader.startActivity(emailIntent);
+					});
+			}
+		}
+		TextView nameView = tableRow.findViewById(R.id.name);
+		TextView valueView = tableRow.findViewById(R.id.value);
+		nameView.setText(name);
+		valueView.setText(value);
+		if (item.infoTitle.equals("book.status")) {
+			valueView.setTextColor(mActivity.getTextColor(colorIcon));
+			if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
+					contains("[" + mCoolReader.getString(R.string.book_state_reading) + "]")) {
+				valueView.setTag("notint");
+				valueView.setTextColor(colorGreen);
+			}
+			else if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
+					contains("[" + mCoolReader.getString(R.string.book_state_toread) + "]")) {
+				valueView.setTag("notint");
+				valueView.setTextColor(colorBlue);
+			}
+			else if (StrUtils.getNonEmptyStr(valueView.getText().toString(), true).
+					contains("[" + mCoolReader.getString(R.string.book_state_finished) + "]")) {
+				valueView.setTag("notint");
+				valueView.setTextColor(colorGray);
+			}
+		}
+		String ttag = "";
+		if (valueView.getTag() != null)
+			ttag = valueView.getTag().toString();
+		if (StrUtils.isEmptyStr(ttag))
+			valueView.setTag(name);
+		if (name.equals(mActivity.getString(R.string.book_info_book_symcount))) tvSC = valueView;
+		if (name.equals(mActivity.getString(R.string.book_info_book_wordcount))) tvWC = valueView;
+		if (name.equals(mActivity.getString(R.string.book_info_save_sentence_info))) tvSSI = valueView;
+		if (name.equals(mActivity.getString(R.string.book_info_stats_minutes_left))) tvML = valueView;
+		ItemRow r = new ItemRow();
+		r.row = tableRow;
+		r.valueView = valueView;
+		r.name = name;
+		r.value = value;
+		r.typ = typ;
+		return r;
 	}
 
 }
