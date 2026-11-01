@@ -19,6 +19,7 @@ import org.coolreader.tts.TTSControlService;
 public class NotificationPermissionHelper {
 
   public static final int REQUEST_CODE = 4;
+  private static final String PROP_ASKED = "app.notification.permission.asked";
 
   private static final Logger log = L.create("ba");
 
@@ -42,11 +43,12 @@ public class NotificationPermissionHelper {
       action.run();
       return;
     }
-    if (asked) {
+    if (asked || activity.settings().getBool(PROP_ASKED, false)) {
       action.run();
       return;
     }
     asked = true;
+    activity.setSetting(PROP_ASKED, "1", false);
     // Apps targeting Android 13+ can request the permission directly.
     // Older apps (this build targets API 30) cannot: Android shows its own
     // permission dialog when the app creates its first notification channel

@@ -2144,7 +2144,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   OptionsDialog.toastShowCnt++;
                   // if (OptionsDialog.toastShowCnt < 5)
                   // showToast(getString(R.string.settings_info));
-                  if (ttsControlServiceAccessor == null) initTTS(null /*, true*/);
+                  if (ttsControlServiceAccessor == null) doInitTTS(null /*, true*/);
                   // if (optionsDialog == null)
                   optionsDialog = new OptionsDialog(CoolReader.this);
                   optionsDialog.init(
@@ -2171,7 +2171,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
             final String[] mFontFacesFiles = Engine.getFontFaceAndFileNameList();
             BackgroundThread.instance()
                 .executeGUI(() -> {
-                  if (ttsControlServiceAccessor == null) initTTS(null /*, true*/);
+                  if (ttsControlServiceAccessor == null) doInitTTS(null /*, true*/);
                   // if (optionsDialog == null)
                   optionsDialog = new OptionsDialog(CoolReader.this);
                   optionsDialog.init(
@@ -2205,7 +2205,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   // if (OptionsDialog.toastShowCnt < 5)
                   // showToast(getString(R.string.settings_info));
                 }
-                if (ttsControlServiceAccessor == null) initTTS(null /*, true*/);
+                if (ttsControlServiceAccessor == null) doInitTTS(null /*, true*/);
                 // if (optionsDialog == null)
                 optionsDialog = new OptionsDialog(CoolReader.this);
                 optionsDialog.init(
