@@ -278,26 +278,28 @@ public class FilebrowserOption extends SubmenuOption {
                               cr.showToast(error);
                               return;
                             }
-                            ArrayList<String> buttons = new ArrayList<>();
-                            buttons.add(
-                                "*"
-                                    + mActivity.getString(R.string.authors_aliases_total)
+                            String message =
+                                mActivity.getString(R.string.authors_aliases_total)
                                     + ": "
                                     + cnt
                                     + "\n"
                                     + mActivity.getString(
                                         R.string.authors_aliases_source,
-                                        result != null ? result : AuthorAlias.LAST_SOURCE));
-                            buttons.add(mActivity.getString(R.string.dlg_button_ok));
-                            SomeButtonsToolbarDlg.showDialog(
-                                cr,
-                                view,
-                                0,
-                                true,
-                                "",
-                                buttons,
-                                null,
-                                (o22, btnPressed) -> {});
+                                        result != null ? result : AuthorAlias.LAST_SOURCE);
+                            Log.i("OPTIONS", "aliases loaded: " + message);
+                            android.widget.TextView tv = new android.widget.TextView(mActivity);
+                            int pad = Math.round(16 * mActivity.getResources().getDisplayMetrics().density);
+                            tv.setPadding(pad, pad, pad, pad);
+                            tv.setText(message);
+                            BaseDialog dlg =
+                                new BaseDialog(
+                                    "AliasesLoadedDialog",
+                                    mActivity,
+                                    mActivity.getString(R.string.authors_aliases_loaded),
+                                    false,
+                                    false);
+                            dlg.setView(tv);
+                            dlg.show();
                           }
                         };
                     LongTaskService.addListener(listener);

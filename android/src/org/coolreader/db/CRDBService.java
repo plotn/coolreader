@@ -1074,24 +1074,15 @@ public class CRDBService extends BaseService {
         new Task("saveAuthorsAliasesInfo") {
           @Override
           public void work() {
-            mainDB.deleteAuthorsAliasesInfo();
-            int i = 0;
-            int wasperc = 0;
-            if (list.size() > 0) {
-              for (AuthorAlias al : list) {
-                i++;
-                final int perc = (int) i * 100 / list.size();
-                if (wasperc != perc)
-                  sendTask(handler, () -> callback.onAuthorsAliasesLoadProgress(perc));
-                mainDB.saveAuthorAliasInfo(al);
-              }
-            } else {
-              sendTask(handler, () -> callback.onAuthorsAliasesLoaded(0));
-            }
-            mainDB.createUniqueAliasesList();
-            mainDB.flushAndTransaction();
-            final int iF = i;
-            sendTask(handler, () -> callback.onAuthorsAliasesLoaded(iF));
+            sendTask(handler, () -> callback.onAuthorsAliasesLoadProgress(5));
+            final int cnt =
+                mainDB.saveAuthorsAliasesBatch(
+                    list,
+                    p ->
+                        sendTask(
+                            handler, () -> callback.onAuthorsAliasesLoadProgress(p)));
+            sendTask(handler, () -> callback.onAuthorsAliasesLoadProgress(100));
+            sendTask(handler, () -> callback.onAuthorsAliasesLoaded(cnt));
           }
         });
     flush();

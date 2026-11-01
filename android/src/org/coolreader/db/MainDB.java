@@ -5542,6 +5542,40 @@ public class MainDB extends BaseDB {
     execSQL("DELETE FROM author_aliases_eq");
   }
 
+  public int saveAuthorsAliasesBatch(ArrayList<AuthorAlias> list) {
+    return saveAuthorsAliasesBatch(list, null);
+  }
+
+  public int saveAuthorsAliasesBatch(
+      ArrayList<AuthorAlias> list,
+      final org.coolreader.db.LongTaskService.ProgressCallback progress) {
+    deleteAuthorsAliasesInfo();
+    if (list == null || list.isEmpty()) {
+      createUniqueAliasesList();
+      return 0;
+    }
+    mDB.beginTransaction();
+    try {
+      int done = 0;
+      for (AuthorAlias al : list) {
+        saveAuthorAliasInfo(al);
+        done++;
+        if (progress != null && done % 200 == 0) progress.onProgress(done * 100 / list.size());
+      }
+      mDB.setTransactionSuccessful();
+    } finally {
+      mDB.endTransaction();
+    }
+    createUniqueAliasesList();
+    flushAndTransaction();
+    int cnt = 0;
+    try (Cursor rs = mDB.rawQuery("select count(*) from author_aliases", null)) {
+      if (rs.moveToFirst()) cnt = rs.getInt(0);
+    }
+    L.i("saveAuthorsAliasesBatch: " + cnt);
+    return cnt;
+  }
+
   public int rebuildUniqueAliasesList() {
     execSQLIgnoreErrors("delete from author_aliases");
     execSQLIgnoreErrors(

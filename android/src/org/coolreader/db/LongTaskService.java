@@ -249,8 +249,10 @@ public class LongTaskService extends Service {
           .postBackground(
               () -> {
                 try {
+                  log.i("aliases task: start");
                   AuthorAlias.initAliasesList(
-                      getApplicationContext(), LongTaskService::setProgress);
+                      getApplicationContext(), p -> setProgress(p * 40 / 100));
+                  log.i("aliases task: parsed " + AuthorAlias.AUTHOR_ALIASES.size());
                   final ArrayList<AuthorAlias> list =
                       new ArrayList<>(AuthorAlias.AUTHOR_ALIASES);
                   db.saveAuthorsAliasesInfo(
@@ -258,18 +260,14 @@ public class LongTaskService extends Service {
                       new CRDBService.AuthorsAliasesLoadingCallback() {
                         @Override
                         public void onAuthorsAliasesLoaded(int cnt) {
-                          db.rebuildUniqueAliases(
-                              unique ->
-                                  finish(
-                                      TYPE_ALIASES,
-                                      false,
-                                      unique instanceof Long ? (Long) unique : cnt,
-                                      AuthorAlias.LAST_SOURCE,
-                                      null));
+                          log.i("aliases saved: " + cnt);
+                          finish(TYPE_ALIASES, false, cnt, AuthorAlias.LAST_SOURCE, null);
                         }
 
                         @Override
-                        public void onAuthorsAliasesLoadProgress(int percent) {}
+                        public void onAuthorsAliasesLoadProgress(int percent) {
+                          setProgress(40 + percent * 60 / 100);
+                        }
                       });
                 } catch (Exception e) {
                   finish(TYPE_ALIASES, false, 0, null, e.getMessage());
@@ -282,6 +280,7 @@ public class LongTaskService extends Service {
 
   private void finish(
       String taskType, boolean cancelled, long count, String result, String error) {
+    log.i("finish: " + taskType + " count=" + count + " cancelled=" + cancelled);
     if (finished) return;
     finished = true;
     handler.post(
