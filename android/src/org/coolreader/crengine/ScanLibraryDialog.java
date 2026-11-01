@@ -110,117 +110,19 @@ public class ScanLibraryDialog extends BaseDialog {
 	}
 
 	private void buttonPressed(Button btn) {
-		mActivity.tintViewIcons(mBtnScanWholeDevice, PorterDuff.Mode.CLEAR,true);
-		for (Button btnCard: cardButtons) {
-			mActivity.tintViewIcons(btnCard, PorterDuff.Mode.CLEAR,true);
-		}
-		mActivity.tintViewIcons(mBtnScanBooks, PorterDuff.Mode.CLEAR,true);
-		mActivity.tintViewIcons(mBtnScanFav, PorterDuff.Mode.CLEAR,true);
-		mActivity.tintViewIcons(mBtnScanDownl, PorterDuff.Mode.CLEAR,true);
-
-		if (btn == mBtnScanWholeDevice) {
-			if (bScanWholeDevice) {
-				bScanWholeDevice = false;
-				for (Button btnCard: cardButtons) {
-					cardButtonsSelected.put(btnCard.getContentDescription().toString(), false);
-				}
-				bScanBooks = true;
-				bScanFav = false;
-				bScanDownl = false;
-			} else {
-				bScanWholeDevice = true;
-				for (Button btnCard: cardButtons) {
-					cardButtonsSelected.put(btnCard.getContentDescription().toString(), true);
-				}
-				bScanBooks = true;
-				bScanFav = true;
-				bScanDownl = true;
-			}
-		}
-
-		for (Button btnCard: cardButtons) {
-			if (btn == btnCard) {
-				String cardPath = btnCard.getContentDescription().toString();
-				boolean curV = cardButtonsSelected.get(cardPath);
-				cardButtonsSelected.put(cardPath, !curV);
-				if (curV) {
-					bScanWholeDevice = false;
-				} else {
-					bScanBooks = isPathOnCards(mBtnScanBooksPath);
-					bScanDownl = isPathOnCards(mBtnScanDownlPath);
-					bScanWholeDevice = isAllCardSelected();
-					bScanFav = isAllCardSelected();
-				}
-			}
-		}
-
-		if (btn == mBtnScanBooks) {
-			if (bScanBooks) {
-				bScanBooks = false;
-				disableCardsForPath(mBtnScanBooksPath);
-				bScanWholeDevice = false;
-			} else {
-				bScanBooks = true;
-				bScanWholeDevice = isAllCardSelected();
-				bScanFav = bScanFav || (isAllCardSelected());
-				bScanDownl = bScanDownl || isPathOnCards(mBtnScanDownlPath);
-			}
-		}
-
-		if (btn == mBtnScanFav) {
-			if (bScanFav) {
-				bScanFav = false;
-				disableAllCards();
-				bScanWholeDevice = false;
-			} else {
-				bScanFav = true;
-			}
-		}
-
-		if (btn == mBtnScanDownl) {
-			if (bScanDownl) {
-				bScanDownl = false;
-				disableCardsForPath(mBtnScanDownlPath);
-				bScanWholeDevice = false;
-			} else {
-				bScanDownl = true;
-				bScanWholeDevice = isAllCardSelected();
-			}
-		}
-
-		mBtnScanWholeDevice.setBackgroundColor(colorGrayCT);
-		for (Button btnCard: cardButtons) btnCard.setBackgroundColor(colorGrayCT);
-		mBtnScanBooks.setBackgroundColor(colorGrayCT);
-		mBtnScanFav.setBackgroundColor(colorGrayCT);
-		mBtnScanDownl.setBackgroundColor(colorGrayCT);
-
-		if (bScanWholeDevice) {
-			mBtnScanWholeDevice.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(mBtnScanWholeDevice,true);
-			if (isEInk) Utils.setSolidButtonEink(mBtnScanWholeDevice);
-		}
-		for (Button btnCard: cardButtons) {
-			if (cardButtonsSelected.get(btnCard.getContentDescription().toString())) {
-				btnCard.setBackgroundColor(colorGrayCT2);
-				mActivity.tintViewIcons(btnCard,true);
-				if (isEInk) Utils.setSolidButtonEink(btnCard);
-			}
-		}
-		if (bScanBooks) {
-			mBtnScanBooks.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(mBtnScanBooks,true);
-			if (isEInk) Utils.setSolidButtonEink(mBtnScanBooks);
-		}
-		if (bScanFav) {
-			mBtnScanFav.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(mBtnScanFav,true);
-			if (isEInk) Utils.setSolidButtonEink(mBtnScanFav);
-		}
-		if (bScanDownl) {
-			mBtnScanDownl.setBackgroundColor(colorGrayCT2);
-			mActivity.tintViewIcons(mBtnScanDownl,true);
-			if (isEInk) Utils.setSolidButtonEink(mBtnScanDownl);
-		}
+		clearButtonTints();
+		if (btn == mBtnScanWholeDevice)
+			handleWholeDeviceToggle();
+		for (Button btnCard: cardButtons)
+			if (btn == btnCard)
+				handleCardToggle(btn, btnCard);
+		if (btn == mBtnScanBooks)
+			handleScanBooksToggle();
+		if (btn == mBtnScanFav)
+			handleScanFavToggle();
+		if (btn == mBtnScanDownl)
+			handleScanDownlToggle();
+		paintScanButtons();
 	}
 
 	private void scanFromStack() {
@@ -785,4 +687,116 @@ public class ScanLibraryDialog extends BaseDialog {
 	protected void onNegativeButtonClick() {
 		super.onNegativeButtonClick();
 	}
+
+	private void clearButtonTints() {
+		mActivity.tintViewIcons(mBtnScanWholeDevice, PorterDuff.Mode.CLEAR,true);
+		for (Button btnCard: cardButtons) {
+			mActivity.tintViewIcons(btnCard, PorterDuff.Mode.CLEAR,true);
+		}
+		mActivity.tintViewIcons(mBtnScanBooks, PorterDuff.Mode.CLEAR,true);
+		mActivity.tintViewIcons(mBtnScanFav, PorterDuff.Mode.CLEAR,true);
+		mActivity.tintViewIcons(mBtnScanDownl, PorterDuff.Mode.CLEAR,true);
+
+	}
+	private void handleWholeDeviceToggle() {
+			if (bScanWholeDevice) {
+				bScanWholeDevice = false;
+				for (Button btnCard: cardButtons) {
+					cardButtonsSelected.put(btnCard.getContentDescription().toString(), false);
+				}
+				bScanBooks = true;
+				bScanFav = false;
+				bScanDownl = false;
+			} else {
+				bScanWholeDevice = true;
+				for (Button btnCard: cardButtons) {
+					cardButtonsSelected.put(btnCard.getContentDescription().toString(), true);
+				}
+				bScanBooks = true;
+				bScanFav = true;
+				bScanDownl = true;
+			}
+	}
+	private void handleCardToggle(Button btn, Button btnCard) {
+			if (btn == btnCard) {
+				String cardPath = btnCard.getContentDescription().toString();
+				boolean curV = cardButtonsSelected.get(cardPath);
+				cardButtonsSelected.put(cardPath, !curV);
+				if (curV) {
+					bScanWholeDevice = false;
+				} else {
+					bScanBooks = isPathOnCards(mBtnScanBooksPath);
+					bScanDownl = isPathOnCards(mBtnScanDownlPath);
+					bScanWholeDevice = isAllCardSelected();
+					bScanFav = isAllCardSelected();
+				}
+			}
+	}
+	private void handleScanBooksToggle() {
+			if (bScanBooks) {
+				bScanBooks = false;
+				disableCardsForPath(mBtnScanBooksPath);
+				bScanWholeDevice = false;
+			} else {
+				bScanBooks = true;
+				bScanWholeDevice = isAllCardSelected();
+				bScanFav = bScanFav || (isAllCardSelected());
+				bScanDownl = bScanDownl || isPathOnCards(mBtnScanDownlPath);
+			}
+	}
+	private void handleScanFavToggle() {
+			if (bScanFav) {
+				bScanFav = false;
+				disableAllCards();
+				bScanWholeDevice = false;
+			} else {
+				bScanFav = true;
+			}
+	}
+	private void handleScanDownlToggle() {
+			if (bScanDownl) {
+				bScanDownl = false;
+				disableCardsForPath(mBtnScanDownlPath);
+				bScanWholeDevice = false;
+			} else {
+				bScanDownl = true;
+				bScanWholeDevice = isAllCardSelected();
+			}
+	}
+	private void paintScanButtons() {
+		mBtnScanWholeDevice.setBackgroundColor(colorGrayCT);
+		for (Button btnCard: cardButtons) btnCard.setBackgroundColor(colorGrayCT);
+		mBtnScanBooks.setBackgroundColor(colorGrayCT);
+		mBtnScanFav.setBackgroundColor(colorGrayCT);
+		mBtnScanDownl.setBackgroundColor(colorGrayCT);
+
+		if (bScanWholeDevice) {
+			mBtnScanWholeDevice.setBackgroundColor(colorGrayCT2);
+			mActivity.tintViewIcons(mBtnScanWholeDevice,true);
+			if (isEInk) Utils.setSolidButtonEink(mBtnScanWholeDevice);
+		}
+		for (Button btnCard: cardButtons) {
+			if (cardButtonsSelected.get(btnCard.getContentDescription().toString())) {
+				btnCard.setBackgroundColor(colorGrayCT2);
+				mActivity.tintViewIcons(btnCard,true);
+				if (isEInk) Utils.setSolidButtonEink(btnCard);
+			}
+		}
+		if (bScanBooks) {
+			mBtnScanBooks.setBackgroundColor(colorGrayCT2);
+			mActivity.tintViewIcons(mBtnScanBooks,true);
+			if (isEInk) Utils.setSolidButtonEink(mBtnScanBooks);
+		}
+		if (bScanFav) {
+			mBtnScanFav.setBackgroundColor(colorGrayCT2);
+			mActivity.tintViewIcons(mBtnScanFav,true);
+			if (isEInk) Utils.setSolidButtonEink(mBtnScanFav);
+		}
+		if (bScanDownl) {
+			mBtnScanDownl.setBackgroundColor(colorGrayCT2);
+			mActivity.tintViewIcons(mBtnScanDownl,true);
+			if (isEInk) Utils.setSolidButtonEink(mBtnScanDownl);
+		}
+	}
+
 }
