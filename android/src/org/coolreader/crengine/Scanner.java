@@ -220,23 +220,13 @@ public class Scanner extends FileInfoChangeSource {
     log.d("scanDirectoryFiles(" + baseDir.getPathName() + ") ");
 
     // store list of files to scan
-    ArrayList<String> pathNames = new ArrayList<>();
-    for (int i = 0; i < baseDir.fileCount(); i++) {
-      pathNames.add(baseDir.getFile(i).getPathName());
-    }
-
+    ArrayList<String> pathNames = collectFilePaths(baseDir);
     if (pathNames.size() == 0) {
       readyCallback.run();
       return;
     }
 
-    // list all subdirectories
-    for (int i = 0; i < baseDir.dirCount(); i++) {
-      if (control.isStopped()) break;
-      FileInfo dir = baseDir.getDir(i);
-      if (!dir.isListed) listDirectory(dir);
-    }
-
+    listUnlistedSubdirs(baseDir, control);
     // load book infos for files
     db.loadFileInfos(
         pathNames,
@@ -249,116 +239,7 @@ public class Scanner extends FileInfoChangeSource {
 
           @Override
           public void onFileInfoListLoaded(ArrayList<FileInfo> list, String prefix) {
-            log.v("onFileInfoListLoaded");
-            // GUI thread
-            final ArrayList<FileInfo> filesForParsing = new ArrayList<>();
-            final ArrayList<FileInfo> filesForCRC32Update = new ArrayList<>();
-            Map<String, FileInfo> mapOfFilesFoundInDb = new HashMap<>();
-            for (FileInfo f : list) mapOfFilesFoundInDb.put(f.getPathName(), f);
-            for (int i = 0; i < baseDir.fileCount(); i++) {
-              FileInfo item = baseDir.getFile(i);
-              String pathn = item.getPathName();
-              FileInfo fromDB = mapOfFilesFoundInDb.get(pathn);
-              // check the relevance of data in the database
-              if (fromDB != null) {
-                if (fromDB.crc32 == 0
-                    || fromDB.size != item.size
-                    || fromDB.arcsize != item.arcsize) {
-                  // to force rescan and update data in DB
-                  log.v(
-                      "The found entry in the database is outdated (crc32=0), need to rescan "
-                          + fromDB.toString());
-                  fromDB = null;
-                }
-                // this is CR code to rescan genres, if needed. We have a bit different, so this
-                // code reverts to constant rescan
-                //						if (null != fromDB && DocumentFormat.FB2 == fromDB.format && null ==
-                // fromDB.genre_list) {
-                //							// to force rescan and update data in DB
-                //							log.v("The found entry in the database is outdated (genres=null), need to
-                // rescan " + fromDB.toString());
-                //							fromDB = null;
-                //						}
-              } else {
-                // not found in DB
-                // for new files set latest DOM level and max block rendering flags
-                item.domVersion = Engine.DOM_VERSION_CURRENT;
-                item.blockRenderingFlags = Engine.BLOCK_RENDERING_FLAGS_WEB;
-              }
-              boolean isOldVer = true;
-              if (fromDB != null) {
-                if (fromDB.saved_with_ver == MainDB.DB_VERSION) isOldVer = false;
-                // use DB value
-                baseDir.setFile(i, fromDB);
-                if (isOldVer) {
-                  FileInfo fi = new FileInfo(fromDB);
-                  fi.need_to_update_ver = true;
-                  filesForParsing.add(fi);
-                }
-              } else {
-                // not found in DB
-                if (item.format != null
-                    && item.format != DocumentFormat.NONE
-                    && item.format.canParseProperties()) {
-                  filesForParsing.add(new FileInfo(item));
-                } else {
-                  filesForCRC32Update.add(new FileInfo(item));
-                }
-              }
-              // plotn -remove
-              // filesForParsing.add(new FileInfo(item));
-            }
-            //                if (filesForCRC32Update.size() > 0) {
-            //					db.saveFileInfos(filesForCRC32Update);
-            //				}
-            if ((filesForParsing.size() == 0 && filesForCRC32Update.size() == 0)
-                || control.isStopped()) {
-              readyCallback.run();
-              return;
-            }
-            // update CRC32 in Background thread
-            BackgroundThread.instance()
-                .postBackground(() -> {
-                  // Background thread
-                  final ArrayList<FileInfo> filesForSave1 = new ArrayList<>();
-                  try {
-                    int count1 = filesForParsing.size();
-                    int count2 = filesForCRC32Update.size();
-                    int count = count1 + count2;
-                    for (int i = 0; i < count1; i++) {
-                      if (control.isStopped()) break;
-                      if (progress != null)
-                        progress.setProgress((i + count) * 10000 / (2 * count), "");
-                      FileInfo item = filesForParsing.get(i);
-                      if (engine.scanBookProperties(item)) filesForSave1.add(item);
-                    }
-                    for (int i = 0; i < count2; i++) {
-                      if (control.isStopped()) break;
-                      if (progress != null)
-                        progress.setProgress((i + count) * 10000 / (2 * count), "");
-                      FileInfo item = filesForCRC32Update.get(i);
-                      if (Engine.updateFileCRC32(item)) filesForSave1.add(item);
-                    }
-                  } catch (Exception e) {
-                    L.e("Exception while scanning", e);
-                  }
-                  if (progress != null) progress.hide();
-                  // jump to GUI thread
-                  BackgroundThread.instance()
-                      .postGUI(() -> {
-                        // GUI thread
-                        try {
-                          if (filesForSave1.size() > 0) {
-                            db.saveFileInfos(filesForSave1);
-                          }
-                          for (FileInfo file : filesForSave1) baseDir.setFile(file);
-                        } catch (Exception e) {
-                          L.e("Exception while scanning", e);
-                        }
-                        // call finish handler
-                        readyCallback.run();
-                      });
-                });
+            processLoadedFileInfos(db, baseDir, control, progress, readyCallback, list);
           }
         });
   }
@@ -1428,6 +1309,165 @@ public class Scanner extends FileInfoChangeSource {
             item.parent = baseDir;
             baseDir.addDir(item);
           }
+  }
+
+
+  private ArrayList<String> collectFilePaths(FileInfo baseDir) {
+    ArrayList<String> pathNames = new ArrayList<>();
+    for (int i = 0; i < baseDir.fileCount(); i++) {
+      pathNames.add(baseDir.getFile(i).getPathName());
+    }
+
+    return pathNames;
+  }
+
+  private void listUnlistedSubdirs(FileInfo baseDir, ScanControl control) {
+    // list all subdirectories
+    for (int i = 0; i < baseDir.dirCount(); i++) {
+      if (control.isStopped()) break;
+      FileInfo dir = baseDir.getDir(i);
+      if (!dir.isListed) listDirectory(dir);
+    }
+
+  }
+
+  private void processLoadedFileInfos(
+      final CRDBService.LocalBinder db,
+      final FileInfo baseDir,
+      final ScanControl control,
+      final Engine.ProgressControl progress,
+      final Runnable readyCallback,
+      ArrayList<FileInfo> list) {
+            log.v("onFileInfoListLoaded");
+            // GUI thread
+            final ArrayList<FileInfo> filesForParsing = new ArrayList<>();
+            final ArrayList<FileInfo> filesForCRC32Update = new ArrayList<>();
+            buildFilesForScan(baseDir, list, filesForParsing, filesForCRC32Update);
+            if ((filesForParsing.size() == 0 && filesForCRC32Update.size() == 0)
+                || control.isStopped()) {
+              readyCallback.run();
+              return;
+            }
+            // update CRC32 in Background thread
+            scanFilesInBackground(db, baseDir, control, progress, readyCallback, filesForParsing, filesForCRC32Update);
+  }
+
+
+  private void buildFilesForScan(
+      FileInfo baseDir,
+      ArrayList<FileInfo> list,
+      ArrayList<FileInfo> filesForParsing,
+      ArrayList<FileInfo> filesForCRC32Update) {
+            Map<String, FileInfo> mapOfFilesFoundInDb = new HashMap<>();
+            for (FileInfo f : list) mapOfFilesFoundInDb.put(f.getPathName(), f);
+            for (int i = 0; i < baseDir.fileCount(); i++) {
+              FileInfo item = baseDir.getFile(i);
+              String pathn = item.getPathName();
+              FileInfo fromDB = mapOfFilesFoundInDb.get(pathn);
+              // check the relevance of data in the database
+              if (fromDB != null) {
+                if (fromDB.crc32 == 0
+                    || fromDB.size != item.size
+                    || fromDB.arcsize != item.arcsize) {
+                  // to force rescan and update data in DB
+                  log.v(
+                      "The found entry in the database is outdated (crc32=0), need to rescan "
+                          + fromDB.toString());
+                  fromDB = null;
+                }
+                // this is CR code to rescan genres, if needed. We have a bit different, so this
+                // code reverts to constant rescan
+                //						if (null != fromDB && DocumentFormat.FB2 == fromDB.format && null ==
+                // fromDB.genre_list) {
+                //							// to force rescan and update data in DB
+                //							log.v("The found entry in the database is outdated (genres=null), need to
+                // rescan " + fromDB.toString());
+                //							fromDB = null;
+                //						}
+              } else {
+                // not found in DB
+                // for new files set latest DOM level and max block rendering flags
+                item.domVersion = Engine.DOM_VERSION_CURRENT;
+                item.blockRenderingFlags = Engine.BLOCK_RENDERING_FLAGS_WEB;
+              }
+              boolean isOldVer = true;
+              if (fromDB != null) {
+                if (fromDB.saved_with_ver == MainDB.DB_VERSION) isOldVer = false;
+                // use DB value
+                baseDir.setFile(i, fromDB);
+                if (isOldVer) {
+                  FileInfo fi = new FileInfo(fromDB);
+                  fi.need_to_update_ver = true;
+                  filesForParsing.add(fi);
+                }
+              } else {
+                // not found in DB
+                if (item.format != null
+                    && item.format != DocumentFormat.NONE
+                    && item.format.canParseProperties()) {
+                  filesForParsing.add(new FileInfo(item));
+                } else {
+                  filesForCRC32Update.add(new FileInfo(item));
+                }
+              }
+              // plotn -remove
+              // filesForParsing.add(new FileInfo(item));
+            }
+            //                if (filesForCRC32Update.size() > 0) {
+            //					db.saveFileInfos(filesForCRC32Update);
+            //				}
+  }
+
+  private void scanFilesInBackground(
+      final CRDBService.LocalBinder db,
+      final FileInfo baseDir,
+      final ScanControl control,
+      final Engine.ProgressControl progress,
+      final Runnable readyCallback,
+      final ArrayList<FileInfo> filesForParsing,
+      final ArrayList<FileInfo> filesForCRC32Update) {
+            BackgroundThread.instance()
+                .postBackground(() -> {
+                  // Background thread
+                  final ArrayList<FileInfo> filesForSave1 = new ArrayList<>();
+                  try {
+                    int count1 = filesForParsing.size();
+                    int count2 = filesForCRC32Update.size();
+                    int count = count1 + count2;
+                    for (int i = 0; i < count1; i++) {
+                      if (control.isStopped()) break;
+                      if (progress != null)
+                        progress.setProgress((i + count) * 10000 / (2 * count), "");
+                      FileInfo item = filesForParsing.get(i);
+                      if (engine.scanBookProperties(item)) filesForSave1.add(item);
+                    }
+                    for (int i = 0; i < count2; i++) {
+                      if (control.isStopped()) break;
+                      if (progress != null)
+                        progress.setProgress((i + count) * 10000 / (2 * count), "");
+                      FileInfo item = filesForCRC32Update.get(i);
+                      if (Engine.updateFileCRC32(item)) filesForSave1.add(item);
+                    }
+                  } catch (Exception e) {
+                    L.e("Exception while scanning", e);
+                  }
+                  if (progress != null) progress.hide();
+                  // jump to GUI thread
+                  BackgroundThread.instance()
+                      .postGUI(() -> {
+                        // GUI thread
+                        try {
+                          if (filesForSave1.size() > 0) {
+                            db.saveFileInfos(filesForSave1);
+                          }
+                          for (FileInfo file : filesForSave1) baseDir.setFile(file);
+                        } catch (Exception e) {
+                          L.e("Exception while scanning", e);
+                        }
+                        // call finish handler
+                        readyCallback.run();
+                      });
+                });
   }
 
 }
