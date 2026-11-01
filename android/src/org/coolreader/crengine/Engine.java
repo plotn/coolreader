@@ -1445,190 +1445,12 @@ public class Engine {
 		addMountRoot(map, sdpath, "SD");
 
 		// retrieve list of mount points from system
-		String[] fstabLocations = new String[]{
-				"/system/etc/vold.conf",
-				"/system/etc/vold.fstab",
-				"/etc/vold.conf",
-				"/etc/vold.fstab",
-		};
-		String s = null;
-		String fstabFileName = null;
-		for (String fstabFile : fstabLocations) {
-			fstabFileName = fstabFile;
-			s = loadFileUtf8(new File(fstabFile));
-			if (s != null)
-				log.i("found fstab file " + fstabFile);
-		}
-		if (s == null)
-			log.w("fstab file not found");
-		if (s != null) {
-			String[] rows = s.split("\n");
-			int rulesFound = 0;
-			for (String row : rows) {
-				if (row != null && row.startsWith("dev_mount")) {
-					log.d("mount rule: " + row);
-					rulesFound++;
-					String[] cols = Utils.splitByWhitespace(row);
-					if (cols.length >= 5) {
-						String name = Utils.ntrim(cols[1]);
-						String point = Utils.ntrim(cols[2]);
-						String mode = Utils.ntrim(cols[3]);
-						String dev = Utils.ntrim(cols[4]);
-						if (Utils.empty(name) || Utils.empty(point) || Utils.empty(mode) || Utils.empty(dev))
-							continue;
-						String label = null;
-						boolean hasusb = dev.indexOf("usb") >= 0;
-						boolean hasmmc = dev.indexOf("mmc") >= 0;
-						log.i("*** mount point '" + name + "' *** " + point + "  (" + dev + ")");
-						if ("auto".equals(mode)) {
-							// assume AUTO is for externally automount devices
-							if (hasusb)
-								label = "USB Storage";
-							else if (hasmmc)
-								label = "External SD";
-							else
-								label = "External Storage";
-						} else {
-							if (hasmmc)
-								label = "Internal SD";
-							else
-								label = "Internal Storage";
-						}
-						if (!point.equals(sdpath)) {
-							// external SD
-							addMountRoot(map, point, label + " (" + point + ")");
-						}
-					}
-				}
-			}
-			if (rulesFound == 0)
-				log.w("mount point rules not found in " + fstabFileName);
-		}
-
-		// TODO: probably, hardcoded list is not necessary after /etc/vold parsing 
-		String[] knownMountPoints = new String[] {
-			"/system/media/sdcard", // internal SD card on Nook
-			"/media",
-			"/nand",
-			"/PocketBook701", // internal SD card on PocketBook 701 IQ
-			"/mnt/extsd",
-			"/mnt/external1",
-			"/mnt/external_sd",
-			"/mnt/udisk",
-			"/mnt/sdcard2",
-			"/mnt/ext.sd",
-			"/ext.sd",
-			"/extsd",
-			"/storage/sdcard",
-			"/storage/sdcard0",
-			"/storage/sdcard1",
-			"/storage/sdcard2",
-			"/mnt/extSdCard",
-			"/sdcard",
-			"/sdcard2",
-			"/mnt/udisk",
-			"/sdcard-ext",
-			"/sd-ext",
-			"/mnt/external1",
-			"/mnt/external2",
-			"/mnt/sdcard1",
-			"/mnt/sdcard2",
-			"/mnt/usb_storage",
-			"/mnt/external_SD",
-			"/emmc",
-			"/external",
-			"/Removable/SD",
-			"/Removable/MicroSD",
-			"/Removable/USBDisk1",
-			"/storage/sdcard1",
-			"/mnt/sdcard/extStorages/SdCard",
-			"/storage/extSdCard",
-			"/storage/external_SD",
-			"/mnt/sdcard", //Onyx Darwin 5
-			"/mnt/media_rw" // xiaomi mi9 external usb
-		};
-		// collect mount points from all possible sources
+		initMountRootsFromFstab(map, sdpath);
 		HashSet<String> mountPointsToAdd = new HashSet<>();
-		mountPointsToAdd.addAll(Arrays.asList(knownMountPoints));
-		mountPointsToAdd.addAll(mountedPathsFromMountCmd);
-		mountPointsToAdd.addAll(mountedPathsFromMountFile);
-		mountPointsToAdd.addAll(mountedPathsStorageDir);
-		mountPointsToAdd.add(Environment.getExternalStorageDirectory().getAbsolutePath());
-		String storageList = System.getenv("SECONDARY_STORAGE");
-		if (storageList != null) {
-			for (String point : storageList.split(":")) {
-				if (point.startsWith("/"))
-					mountPointsToAdd.add(point);
-			}
-		}
-		// add mount points
-
-		for (String point : mountPointsToAdd) {
-			if (point == null)
-				continue;
-			point = point.trim();
-			if (point.length() == 0)
-				continue;
-			File dir = new File(point);
-			boolean isDir = dir.isDirectory();
-			if (isDir && dir.canRead()) {
-				String[] files = dir.list();
-				if (files != null && files.length > 0) {
-					String link = isLink(point);
-					if (link != null) {
-						log.d("found mount point path is link: " + point + " > " + link);
-						addMountRoot(map, link, link);
-					} else {
-						addMountRoot(map, point, point);
-					}
-				}
-			}
-		}
-
-		// auto detection
-		//autoAddRoots(map, "/", SYSTEM_ROOT_PATHS);
-		//autoAddRoots(map, "/mnt", new String[] {});
-
-		mountedRootsMap = map;
-		Collection<File> list = new ArrayList<File>();
-
-		for (String f : map.keySet()) {
-			File path = new File(f);
-			list.add(path);
-		}
-
-		mountedRootsList = list.toArray(new File[]{});
-		pathCorrector = new MountPathCorrector(mountedRootsList);
-
-		for (String point : mountPointsToAdd) {
-			String link = isLink(point);
-			if (link != null) {
-				log.d("pathCorrector.addRootLink(" + point + ", " + link + ")");
-				pathCorrector.addRootLink(point, link);
-			}
-		}
-
-		Log.i("cr3", "Root list: " + list + ", root links: " + pathCorrector);
-
-
-		log.i("Mount ROOTS:");
-		for (String f : map.keySet()) {
-			File path = new File(f);
-			String label = map.get(f);
-			if (isStorageDir(f)) {
-				label = "SD";
-				map.put(f, label);
-			} else if (isExternalStorageDir(f)) {
-				label = "Ext SD";
-				map.put(f, label);
-			}
-
-			log.i("*** " + f + " '" + label + "' isDirectory=" + path.isDirectory() + " canRead=" + path.canRead() + " canWrite=" + path.canRead() + " isLink=" + isLink(f));
-		}
-
-//		testPathNormalization("/sdcard/books/test.fb2");
-//		testPathNormalization("/mnt/sdcard/downloads/test.fb2");
-//		testPathNormalization("/mnt/sd/dir/test.fb2");
+		addKnownMountPoints(mountPointsToAdd, mountedPathsFromMountCmd,
+				mountedPathsFromMountFile, mountedPathsStorageDir);
+		addMountedPaths(map, mountPointsToAdd);
+		finalizeMountedRoots(map, mountPointsToAdd);
 	}
 
 //	private void testPathNormalization(String path) {
@@ -2283,4 +2105,194 @@ public class Engine {
 		DOM_VERSION_CURRENT = getDomVersionCurrent();
 		log.i("Engine() : initialization done");
 	}
+
+	private static void initMountRootsFromFstab(Map<String, String> map, String sdpath) {
+		String[] fstabLocations = new String[]{
+				"/system/etc/vold.conf",
+				"/system/etc/vold.fstab",
+				"/etc/vold.conf",
+				"/etc/vold.fstab",
+		};
+		String s = null;
+		String fstabFileName = null;
+		for (String fstabFile : fstabLocations) {
+			fstabFileName = fstabFile;
+			s = loadFileUtf8(new File(fstabFile));
+			if (s != null)
+				log.i("found fstab file " + fstabFile);
+		}
+		if (s == null)
+			log.w("fstab file not found");
+		if (s != null) {
+			String[] rows = s.split("\n");
+			int rulesFound = 0;
+			for (String row : rows) {
+				if (row != null && row.startsWith("dev_mount")) {
+					log.d("mount rule: " + row);
+					rulesFound++;
+					String[] cols = Utils.splitByWhitespace(row);
+					if (cols.length >= 5) {
+						String name = Utils.ntrim(cols[1]);
+						String point = Utils.ntrim(cols[2]);
+						String mode = Utils.ntrim(cols[3]);
+						String dev = Utils.ntrim(cols[4]);
+						if (Utils.empty(name) || Utils.empty(point) || Utils.empty(mode) || Utils.empty(dev))
+							continue;
+						String label = null;
+						boolean hasusb = dev.indexOf("usb") >= 0;
+						boolean hasmmc = dev.indexOf("mmc") >= 0;
+						log.i("*** mount point '" + name + "' *** " + point + "  (" + dev + ")");
+						if ("auto".equals(mode)) {
+							// assume AUTO is for externally automount devices
+							if (hasusb)
+								label = "USB Storage";
+							else if (hasmmc)
+								label = "External SD";
+							else
+								label = "External Storage";
+						} else {
+							if (hasmmc)
+								label = "Internal SD";
+							else
+								label = "Internal Storage";
+						}
+						if (!point.equals(sdpath)) {
+							// external SD
+							addMountRoot(map, point, label + " (" + point + ")");
+						}
+					}
+				}
+			}
+			if (rulesFound == 0)
+				log.w("mount point rules not found in " + fstabFileName);
+		}
+
+	}
+
+	private static void addKnownMountPoints(HashSet<String> mountPointsToAdd,
+			HashSet<String> mountedPathsFromMountCmd, HashSet<String> mountedPathsFromMountFile,
+			HashSet<String> mountedPathsStorageDir) {
+		String[] knownMountPoints = new String[] {
+			"/system/media/sdcard", // internal SD card on Nook
+			"/media",
+			"/nand",
+			"/PocketBook701", // internal SD card on PocketBook 701 IQ
+			"/mnt/extsd",
+			"/mnt/external1",
+			"/mnt/external_sd",
+			"/mnt/udisk",
+			"/mnt/sdcard2",
+			"/mnt/ext.sd",
+			"/ext.sd",
+			"/extsd",
+			"/storage/sdcard",
+			"/storage/sdcard0",
+			"/storage/sdcard1",
+			"/storage/sdcard2",
+			"/mnt/extSdCard",
+			"/sdcard",
+			"/sdcard2",
+			"/mnt/udisk",
+			"/sdcard-ext",
+			"/sd-ext",
+			"/mnt/external1",
+			"/mnt/external2",
+			"/mnt/sdcard1",
+			"/mnt/sdcard2",
+			"/mnt/usb_storage",
+			"/mnt/external_SD",
+			"/emmc",
+			"/external",
+			"/Removable/SD",
+			"/Removable/MicroSD",
+			"/Removable/USBDisk1",
+			"/storage/sdcard1",
+			"/mnt/sdcard/extStorages/SdCard",
+			"/storage/extSdCard",
+			"/storage/external_SD",
+			"/mnt/sdcard", //Onyx Darwin 5
+			"/mnt/media_rw" // xiaomi mi9 external usb
+		};
+		// collect mount points from all possible sources
+		mountPointsToAdd.addAll(Arrays.asList(knownMountPoints));
+		mountPointsToAdd.addAll(mountedPathsFromMountCmd);
+		mountPointsToAdd.addAll(mountedPathsFromMountFile);
+		mountPointsToAdd.addAll(mountedPathsStorageDir);
+		mountPointsToAdd.add(Environment.getExternalStorageDirectory().getAbsolutePath());
+		String storageList = System.getenv("SECONDARY_STORAGE");
+		if (storageList != null) {
+			for (String point : storageList.split(":")) {
+				if (point.startsWith("/"))
+					mountPointsToAdd.add(point);
+			}
+		}
+	}
+
+	private static void addMountedPaths(Map<String, String> map, HashSet<String> mountPointsToAdd) {
+		for (String point : mountPointsToAdd) {
+			if (point == null)
+				continue;
+			point = point.trim();
+			if (point.length() == 0)
+				continue;
+			File dir = new File(point);
+			boolean isDir = dir.isDirectory();
+			if (isDir && dir.canRead()) {
+				String[] files = dir.list();
+				if (files != null && files.length > 0) {
+					String link = isLink(point);
+					if (link != null) {
+						log.d("found mount point path is link: " + point + " > " + link);
+						addMountRoot(map, link, link);
+					} else {
+						addMountRoot(map, point, point);
+					}
+				}
+			}
+		}
+	}
+
+	private static void finalizeMountedRoots(Map<String, String> map, HashSet<String> mountPointsToAdd) {
+		mountedRootsMap = map;
+		Collection<File> list = new ArrayList<File>();
+
+		for (String f : map.keySet()) {
+			File path = new File(f);
+			list.add(path);
+		}
+
+		mountedRootsList = list.toArray(new File[]{});
+		pathCorrector = new MountPathCorrector(mountedRootsList);
+
+		for (String point : mountPointsToAdd) {
+			String link = isLink(point);
+			if (link != null) {
+				log.d("pathCorrector.addRootLink(" + point + ", " + link + ")");
+				pathCorrector.addRootLink(point, link);
+			}
+		}
+
+		Log.i("cr3", "Root list: " + list + ", root links: " + pathCorrector);
+
+
+		log.i("Mount ROOTS:");
+		for (String f : map.keySet()) {
+			File path = new File(f);
+			String label = map.get(f);
+			if (isStorageDir(f)) {
+				label = "SD";
+				map.put(f, label);
+			} else if (isExternalStorageDir(f)) {
+				label = "Ext SD";
+				map.put(f, label);
+			}
+
+			log.i("*** " + f + " '" + label + "' isDirectory=" + path.isDirectory() + " canRead=" + path.canRead() + " canWrite=" + path.canRead() + " isLink=" + isLink(f));
+		}
+
+//		testPathNormalization("/sdcard/books/test.fb2");
+//		testPathNormalization("/mnt/sdcard/downloads/test.fb2");
+//		testPathNormalization("/mnt/sd/dir/test.fb2");
+	}
+
 }
