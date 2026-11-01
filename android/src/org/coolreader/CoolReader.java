@@ -1201,7 +1201,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   Services.getHistory().loadRecentBooksFromDB(getDB());
                   BackgroundThread.instance()
                       .postGUI(() -> {
-                        if (mHomeFrame != null) mHomeFrame.refreshHistory();
+                        if (mHomeFrame != null) mHomeFrame.refreshRecentBooks();
                       });
                 });
         // Services.getCoverpageManager().addCoverpageReadyListener(mHomeFrame);

@@ -211,6 +211,11 @@ public class CRRootView extends ViewGroup {
   }
 
   public void refreshHistory() {
+    log.i(
+        "refreshHistory: last="
+            + (Services.getHistory().getLastBook() == null
+                ? "null"
+                : Services.getHistory().getLastBook().getFileInfo().getPathName()));
     updateCurrentBook(Services.getHistory().getLastBook());
   }
 

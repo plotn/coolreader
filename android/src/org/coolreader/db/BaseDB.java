@@ -46,6 +46,12 @@ public abstract class BaseDB {
     error = false;
     File dbFile = new File(dir, dbFileName());
     log.i("opening DB " + dbFile);
+    try {
+      File journal = new File(dir, dbFileName() + "-journal");
+      if (journal.exists() && journal.delete()) log.i("removed stale SQLite journal");
+    } catch (Exception e) {
+      log.e("cannot remove stale journal", e);
+    }
     mFileName = dbFile;
     mDB = openDB(dbFile);
     if (mDB == null) {
@@ -297,7 +303,6 @@ public abstract class BaseDB {
       log.i("flush: was not in transaction");
     }
     if (mDB.inTransaction()) mDB.endTransaction();
-    // Do not reopen a transaction here: committed pages must survive a process kill instead of
-    // being rolled back with the journal on the next start.
+    if (bNeedStart) mDB.beginTransaction();
   }
 }

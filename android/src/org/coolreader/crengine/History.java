@@ -210,6 +210,7 @@ public class History extends FileInfoChangeSource {
                 visible.add(bi);
               }
               if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+              if (visible.isEmpty() && !mBooks.isEmpty()) return; // keep already loaded list
               mBooks = visible;
               updateRecentDir();
             }
@@ -226,7 +227,9 @@ public class History extends FileInfoChangeSource {
   /** Synchronous load of the recent books list, used right after the DB is opened. */
   public void loadRecentBooksFromDB(CRDBService.LocalBinder db) {
     try {
+      Log.i("cr3", "loadRecentBooksFromDB: start");
       ArrayList<BookInfo> list = db.getService().getMainDB().loadRecentBooks(200);
+      Log.i("cr3", "loadRecentBooksFromDB: got " + (list == null ? -1 : list.size()));
       if (list != null) {
         mBooks = list;
         updateRecentDir();
