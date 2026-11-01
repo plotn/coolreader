@@ -25,6 +25,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import org.coolreader.CoolReader;
+import org.coolreader.db.LongTaskService;
 import org.coolreader.R;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
@@ -421,30 +422,19 @@ public class ScanLibraryDialog extends BaseDialog {
       mActivity.askConfirmation(
           R.string.are_you_sure,
           () -> {
-            final Scanner.ScanControl control = new Scanner.ScanControl();
-            progressDlg =
-                ProgressDialog.show(
-                    mActivity,
-                    mActivity.getString(R.string.long_op),
-                    mActivity.getString(R.string.long_op),
-                    true,
-                    true,
-                    (dialog) -> control.stop());
-            mActivity
-                .getDB()
-                .deleteBookEntries(
-                    toRemove,
-                    control,
-                    o -> {
-                      if (progressDlg != null) if (progressDlg.isShowing()) progressDlg.dismiss();
-                      if (control.isStopped()) {
-                        mActivity.showToast(mActivity.getString(R.string.cancelled_op));
-                        return;
-                      }
-                      if (o != null) {
-                        Long cnt = (Long) o;
-                        BackgroundThread.instance()
-                            .postGUI(() -> {
+            LongTaskService.Listener listener =
+                new LongTaskService.Listener() {
+                  @Override
+                  public void onLongTaskFinished(boolean cancelled, long cnt, String error) {
+                    LongTaskService.removeListener(this);
+                    if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                    if (cancelled) {
+                      mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                      return;
+                    }
+                    BackgroundThread.instance()
+                        .postGUI(
+                            () -> {
                               if (cnt == 0L) {
                                 mActivity.showToast(
                                     mActivity.getString(R.string.db_maint_finished_cnt)
@@ -469,8 +459,18 @@ public class ScanLibraryDialog extends BaseDialog {
                                     });
                               }
                             });
-                      }
-                    });
+                  }
+                };
+            LongTaskService.addListener(listener);
+            progressDlg =
+                ProgressDialog.show(
+                    mActivity,
+                    mActivity.getString(R.string.long_op),
+                    mActivity.getString(R.string.long_op),
+                    true,
+                    true,
+                    (dialog) -> LongTaskService.cancel(mActivity));
+            LongTaskService.startMaintenance(mActivity, toRemove);
           });
       // for (String s: toRemove) Log.i("SCANDLG", s);
     });

@@ -927,78 +927,108 @@ public class BookInfoDialog extends BaseDialog {
           countButton.setEllipsize(TextUtils.TruncateAt.END);
           final ViewGroup vg = (ViewGroup) valueView.getParent();
           vg.addView(countButton);
-          countButton.setOnClickListener(v -> {
-            int iPageCnt = 0;
-            int iSymCnt = 0;
-            int iWordCnt = 0;
-            ReaderView rv1 = mCoolReader.getReaderView();
-            if ((rv1 != null) && (mBookInfo != null)) {
-              //							if (rv1.getArrAllPages() != null)
-              //								iPageCnt = rv1.getArrAllPages().size();
-              //							else {
-              //								rv1.CheckAllPagesLoadVisual();
-              //								iPageCnt = rv1.getArrAllPages().size();
-              //							}
-              if (rv1.getDoc() != null) iPageCnt = rv1.getDoc().getPageCount();
-              for (int i = 0; i < iPageCnt; i++) {
-                // String sPage = rv1.getArrAllPages().get(i);
-                String sPage = "";
-                if (rv1.getDoc() != null) sPage = rv1.getDoc().getPageText(false, i);
-                if (sPage == null) sPage = "";
-                sPage = sPage.replace("\\n", " ");
-                sPage = sPage.replace("\\r", " ");
-                iSymCnt = iSymCnt + sPage.replaceAll("\\s+", " ").length();
-                iWordCnt =
-                    iWordCnt
-                        + sPage
-                            .replaceAll("\\p{Punct}", " ")
-                            .replaceAll("\\s+", " ")
-                            .split("\\s")
-                            .length;
-              }
-              mBookInfo.getFileInfo().symCount = iSymCnt;
-              mBookInfo.getFileInfo().wordCount = iWordCnt;
-              BookInfo bi = new BookInfo(mBookInfo.getFileInfo());
-              bi.getFileInfo().symCount = iSymCnt;
-              bi.getFileInfo().wordCount = iWordCnt;
-              mCoolReader.getDB().saveBookInfo(bi);
-              mCoolReader.getDB().flush();
-              Utils.removeView(countButton);
-              if (tvSC != null) tvSC.setText("" + iSymCnt);
-              if (tvWC != null) tvWC.setText("" + iWordCnt);
-              ReadingStatRes sres =
-                  mCoolReader.getReaderView().getBookInfo().getFileInfo().calcStats();
-              double speedKoef = sres.val;
-              int pagesLeft;
-              double msecLeft;
-              double msecFivePages;
-              PositionProperties currpos =
-                  mCoolReader.getReaderView().getDoc().getPositionProps(null, true);
-              if ((bi.getFileInfo().symCount > 0) && (speedKoef > 0.000001)) {
-                pagesLeft =
-                    mCoolReader.getReaderView().getDoc().getPageCount() - currpos.pageNumber;
-                double msecAllPages;
-                msecAllPages = speedKoef * (double) bi.getFileInfo().symCount;
-                msecFivePages =
-                    msecAllPages
-                        / ((double)
-                            ((CoolReader) mCoolReader).getReaderView().getDoc().getPageCount())
-                        * 5.0;
-                msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
-                String sLeft = " ";
-                int minutes = (int) ((msecLeft / 1000) / 60);
-                int hours = (int) ((msecLeft / 1000) / 60 / 60);
-                if (hours > 0) {
-                  minutes = minutes - (hours * 60);
-                  sLeft = sLeft + hours + "h " + minutes + "min (calc count: " + sres.cnt + ")";
-                } else {
-                  sLeft = sLeft + minutes + "min (calc count: " + sres.cnt + ")";
-                }
-                if (tvML != null) tvML.setText(sLeft);
-              }
-            }
-          });
+          countButton.setOnClickListener(v -> startBookStatsCalculation(countButton));
         }
+  }
+
+
+  /** Calculates symbol/word counts in the background; the UI thread only shows progress/result. */
+  private void startBookStatsCalculation(Button countButton) {
+    final ReaderView rv1 = mCoolReader.getReaderView();
+    if (rv1 == null || mBookInfo == null || rv1.getDoc() == null) return;
+    final Scanner.ScanControl control = new Scanner.ScanControl();
+    final ProgressDialog pd =
+        ProgressDialog.show(
+            mCoolReader,
+            mCoolReader.getString(R.string.long_op),
+            mCoolReader.getString(R.string.long_op),
+            true,
+            true,
+            (dialog) -> control.stop());
+    BackgroundThread.instance()
+        .postBackground(
+            () -> {
+              int iSymCnt = 0;
+              int iWordCnt = 0;
+              int iPageCnt = rv1.getDoc().getPageCount();
+              for (int i = 0; i < iPageCnt; i++) {
+                if (control.isStopped()) break;
+                String sPage = "";
+                try {
+                  sPage = rv1.getDoc().getPageText(false, i);
+                } catch (Exception ignored) {
+                }
+                if (sPage == null) sPage = "";
+                sPage = sPage.replace("\\n", " ").replace("\\r", " ");
+                iSymCnt += sPage.replaceAll("\\s+", " ").length();
+                iWordCnt +=
+                    sPage
+                        .replaceAll("\\p{Punct}", " ")
+                        .replaceAll("\\s+", " ")
+                        .split("\\s")
+                        .length;
+              }
+              final int sym = iSymCnt;
+              final int word = iWordCnt;
+              BackgroundThread.instance()
+                  .postGUI(
+                      () -> {
+                        if (pd != null && pd.isShowing()) pd.dismiss();
+                        if (control.isStopped()) {
+                          mCoolReader.showToast(mCoolReader.getString(R.string.cancelled_op));
+                          return;
+                        }
+                        mBookInfo.getFileInfo().symCount = sym;
+                        mBookInfo.getFileInfo().wordCount = word;
+                        BookInfo bi = new BookInfo(mBookInfo.getFileInfo());
+                        bi.getFileInfo().symCount = sym;
+                        bi.getFileInfo().wordCount = word;
+                        mCoolReader.getDB().saveBookInfo(bi);
+                        mCoolReader.getDB().flush();
+                        Utils.removeView(countButton);
+                        if (tvSC != null) tvSC.setText("" + sym);
+                        if (tvWC != null) tvWC.setText("" + word);
+                        ReadingStatRes sres =
+                            mCoolReader.getReaderView().getBookInfo().getFileInfo().calcStats();
+                        double speedKoef = sres.val;
+                        double msecLeft;
+                        double msecFivePages;
+                        PositionProperties currpos =
+                            mCoolReader.getReaderView().getDoc().getPositionProps(null, true);
+                        if ((sym > 0) && (speedKoef > 0.000001)) {
+                          int pagesLeft =
+                              mCoolReader.getReaderView().getDoc().getPageCount()
+                                  - currpos.pageNumber;
+                          double msecAllPages = speedKoef * (double) sym;
+                          msecFivePages =
+                              msecAllPages
+                                  / ((double)
+                                      mCoolReader
+                                          .getReaderView()
+                                          .getDoc()
+                                          .getPageCount())
+                                  * 5.0;
+                          msecLeft = (((double) pagesLeft) / 5.0) * msecFivePages;
+                          String sLeft = " ";
+                          int minutes = (int) ((msecLeft / 1000) / 60);
+                          int hours = (int) ((msecLeft / 1000) / 60 / 60);
+                          if (hours > 0) {
+                            minutes = minutes - (hours * 60);
+                            sLeft =
+                                sLeft
+                                    + hours
+                                    + "h "
+                                    + minutes
+                                    + "min (calc count: "
+                                    + sres.cnt
+                                    + ")";
+                          } else {
+                            sLeft = sLeft + minutes + "min (calc count: " + sres.cnt + ")";
+                          }
+                          if (tvML != null) tvML.setText(sLeft);
+                        }
+                      });
+            });
   }
 
   private void setupSentenceInfoButton(TextView valueView, String name, ReaderView rv) {

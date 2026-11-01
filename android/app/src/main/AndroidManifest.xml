@@ -1282,6 +1282,11 @@
                 android:name=".db.CRDBService"
                 android:enabled="true"
                 android:exported="false" />
+        <!-- Foreground service for long-running user-visible tasks -->
+        <service
+                android:name=".db.LongTaskService"
+                android:enabled="true"
+                android:exported="false" />
         <!-- Donations support -->
         <!--
         <service android:name=".donations.BillingService" />

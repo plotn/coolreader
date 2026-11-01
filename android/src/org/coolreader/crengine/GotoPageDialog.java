@@ -335,26 +335,64 @@ public class GotoPageDialog extends BaseDialog {
     mList = new GotoPageDialog.BookPagesList(activity, false);
     body.addView(mList);
     setView(layout);
-    int iPageCnt = 0;
-    // if (mReaderView.getArrAllPages()!=null) iPageCnt = mReaderView.getArrAllPages().size();
-    if (mReaderView.getDoc() != null) iPageCnt = mReaderView.getDoc().getPageCount();
-    for (int i = 0; i < iPageCnt; i++) {
-      // String sPage = mReaderView.getArrAllPages().get(i);
-      String sPage = "";
-      if (mReaderView.getDoc() != null) sPage = mReaderView.getDoc().getPageText(false, i);
-      if (sPage == null) sPage = "";
-      sPage = sPage.replace("\\n", " ");
-      sPage = sPage.replace("\\r", " ").trim();
-      String[] arrPage = {String.valueOf(i), sPage};
-      String sFindText = findtext;
-      if (sFindText == null) sFindText = "";
-      if (sFindText.equals("")) {
-        arrFound.add(arrPage);
-      } else {
-        if ((sPage.toLowerCase().contains(sFindText.toLowerCase())) && (!caseSensitive))
-          arrFound.add(arrPage);
-        if ((sPage.contains(sFindText)) && (caseSensitive)) arrFound.add(arrPage);
-      }
+    int iPageCnt = mReaderView.getDoc() != null ? mReaderView.getDoc().getPageCount() : 0;
+    mPageCount = iPageCnt;
+    final String sFindText = findtext == null ? "" : findtext;
+    if (sFindText.isEmpty()) {
+      // "Go to page": do not materialize all page texts; the adapter fetches a page lazily.
+      arrFound = null;
+    } else {
+      // Search across pages in the background, keep only short snippets, allow cancel.
+      final Scanner.ScanControl control = new Scanner.ScanControl();
+      final ProgressDialog pd =
+          ProgressDialog.show(
+              activity,
+              activity.getString(R.string.long_op),
+              activity.getString(R.string.long_op),
+              true,
+              true,
+              (dialog) -> control.stop());
+      BackgroundThread.instance()
+          .postBackground(
+              () -> {
+                final ArrayList<String[]> found = new ArrayList<>();
+                for (int i = 0; i < iPageCnt; i++) {
+                  if (control.isStopped()) break;
+                  String sPage = "";
+                  try {
+                    sPage = mReaderView.getDoc().getPageText(false, i);
+                  } catch (Exception ignored) {
+                  }
+                  if (sPage == null) sPage = "";
+                  sPage = sPage.replace("\\n", " ").replace("\\r", " ").trim();
+                  boolean match =
+                      caseSensitive
+                          ? sPage.contains(sFindText)
+                          : sPage.toLowerCase().contains(sFindText.toLowerCase());
+                  if (!match) continue;
+                  int pos =
+                      caseSensitive
+                          ? sPage.indexOf(sFindText)
+                          : sPage.toLowerCase().indexOf(sFindText.toLowerCase());
+                  int from = Math.max(0, pos - 60);
+                  int to = Math.min(sPage.length(), pos + sFindText.length() + 60);
+                  String snippet =
+                      (from > 0 ? "…" : "")
+                          + sPage.substring(from, to)
+                          + (to < sPage.length() ? "…" : "");
+                  found.add(new String[] {String.valueOf(i), snippet});
+                }
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          if (pd != null && pd.isShowing()) pd.dismiss();
+                          if (control.isStopped()) {
+                            activity.showToast(activity.getString(R.string.cancelled_op));
+                          }
+                          arrFound = found;
+                          mList.invalidateViews();
+                        });
+              });
     }
   }
 
