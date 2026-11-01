@@ -1822,171 +1822,59 @@ public class Engine {
 				base = new File(d, "cr3");
 			if (!base.isDirectory())
 				continue;
-			switch (dirType) {
-				case TexturesDirs:
-					File subdirTextures = new File(base, "textures");
-					boolean bCreated = false;
-					if ((doCreate) && (!subdirTextures.exists())) {
-                        if (subdirTextures.mkdir()) {
-                            res.add(subdirTextures.getAbsolutePath());
-                            bCreated = true;
-                        }
-                    }
-                    if (!bCreated) {
-                        if (subdirTextures.isDirectory())
-                            res.add(subdirTextures.getAbsolutePath());
-                        else
-                            res.add(subdirTextures.getAbsolutePath() + " [not found]");
-                    }
-					break;
-				case BackgroundsDirs:
-					File subdirBackgrounds = new File(base, "backgrounds");
-                    bCreated = false;
-                    if ((doCreate) && (!subdirBackgrounds.exists())) {
-                        if (subdirBackgrounds.mkdir()) {
-                            res.add(subdirBackgrounds.getAbsolutePath());
-                            bCreated = true;
-                        }
-                    }
-                    if (!bCreated) {
-                        if (subdirBackgrounds.isDirectory())
-                            res.add(subdirBackgrounds.getAbsolutePath());
-                        else
-                            res.add(subdirBackgrounds.getAbsolutePath() + " [not found]");
-                    }
-					break;
-				case HyphsDirs:
-					File subdirHyph = new File(base, "hyph");
-                    bCreated = false;
-                    if ((doCreate) && (!subdirHyph.exists())) {
-                        if (subdirHyph.mkdir()) {
-                            res.add(subdirHyph.getAbsolutePath());
-                            bCreated = true;
-                        }
-                    }
-                    if (!bCreated) {
-                        if (subdirHyph.isDirectory())
-                            res.add(subdirHyph.getAbsolutePath());
-                        else
-                            res.add(subdirHyph.getAbsolutePath() + " [not found]");
-                        break;
-                    }
-				case CustomCoversDirs:
-					File subdirCustomCovers = new File(base, "customcovers");
-					bCreated = false;
-					if ((doCreate) && (!subdirCustomCovers.exists())) {
-						if (subdirCustomCovers.mkdir()) {
-							res.add(subdirCustomCovers.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirCustomCovers.isDirectory())
-							res.add(subdirCustomCovers.getAbsolutePath());
-						else
-							res.add(subdirCustomCovers.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case IconDirs:
-					File subditIconDirs = new File(base, "icons");
-					bCreated = false;
-					if ((doCreate) && (!subditIconDirs.exists())) {
-						if (subditIconDirs.mkdir()) {
-							res.add(subditIconDirs.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subditIconDirs.isDirectory())
-							res.add(subditIconDirs.getAbsolutePath());
-						else
-							res.add(subditIconDirs.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case CloudSyncDirs:
-					File subdirSync = new File(base, "cloudsync");
-					bCreated = false;
-					if ((doCreate) && (!subdirSync.exists())) {
-						if (subdirSync.mkdir()) {
-							res.add(subdirSync.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirSync.isDirectory())
-							res.add(subdirSync.getAbsolutePath());
-						else
-							res.add(subdirSync.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case DownloadsDirs:
-					File subdirDownloads = new File(base, "downloads");
-					bCreated = false;
-					if ((doCreate) && (!subdirDownloads.exists())) {
-						if (subdirDownloads.mkdir()) {
-							res.add(subdirDownloads.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirDownloads.isDirectory())
-							res.add(subdirDownloads.getAbsolutePath());
-						else
-							res.add(subdirDownloads.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case OfflineDicsDirs:
-					File subdirOfflineDics = new File(base, "dics");
-					bCreated = false;
-					if ((doCreate) && (!subdirOfflineDics.exists())) {
-						if (subdirOfflineDics.mkdir()) {
-							res.add(subdirOfflineDics.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirOfflineDics.isDirectory())
-							res.add(subdirOfflineDics.getAbsolutePath());
-						else
-							res.add(subdirOfflineDics.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case BookmarksDirs:
-					File subdirBookmarks = new File(base, "bookmarks");
-					bCreated = false;
-					if ((doCreate) && (!subdirBookmarks.exists())) {
-						if (subdirBookmarks.mkdir()) {
-							res.add(subdirBookmarks.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirBookmarks.isDirectory())
-							res.add(subdirBookmarks.getAbsolutePath());
-						else
-							res.add(subdirBookmarks.getAbsolutePath() + " [not found]");
-						break;
-					}
-				case CalibreLibrariesDirs:
-					File subdirCalibreLibraries = new File(base, "calibrelibraries");
-					bCreated = false;
-					if ((doCreate) && (!subdirCalibreLibraries.exists())) {
-						if (subdirCalibreLibraries.mkdir()) {
-							res.add(subdirCalibreLibraries.getAbsolutePath());
-							bCreated = true;
-						}
-					}
-					if (!bCreated) {
-						if (subdirCalibreLibraries.isDirectory())
-							res.add(subdirCalibreLibraries.getAbsolutePath());
-						else
-							res.add(subdirCalibreLibraries.getAbsolutePath() + " [not found]");
-						break;
-					}
-			}
+		switch (dirType) {
+			case TexturesDirs:
+				addDataSubdir(res, base, "textures", doCreate);
+				break;
+			case BackgroundsDirs:
+				addDataSubdir(res, base, "backgrounds", doCreate);
+				break;
+			case HyphsDirs:
+				addDataSubdir(res, base, "hyph", doCreate);
+				break;
+			case CustomCoversDirs:
+				addDataSubdir(res, base, "customcovers", doCreate);
+				break;
+			case IconDirs:
+				addDataSubdir(res, base, "icons", doCreate);
+				break;
+			case CloudSyncDirs:
+				addDataSubdir(res, base, "cloudsync", doCreate);
+				break;
+			case DownloadsDirs:
+				addDataSubdir(res, base, "downloads", doCreate);
+				break;
+			case OfflineDicsDirs:
+				addDataSubdir(res, base, "dics", doCreate);
+				break;
+			case BookmarksDirs:
+				addDataSubdir(res, base, "bookmarks", doCreate);
+				break;
+			case CalibreLibrariesDirs:
+				addDataSubdir(res, base, "calibrelibraries", doCreate);
+				break;
+		}
 		}
 		return res;
 	}
+
+	private static void addDataSubdir(ArrayList<String> res, File base, String name, boolean doCreate) {
+		File subdir = new File(base, name);
+		boolean created = false;
+		if (doCreate && !subdir.exists()) {
+			if (subdir.mkdir()) {
+				res.add(subdir.getAbsolutePath());
+				created = true;
+			}
+		}
+		if (!created) {
+			if (subdir.isDirectory())
+				res.add(subdir.getAbsolutePath());
+			else
+				res.add(subdir.getAbsolutePath() + " [not found]");
+		}
+	}
+
 
 	public byte[] getImageData(BackgroundTextureInfo texture) {
 		if (texture.isNone())
