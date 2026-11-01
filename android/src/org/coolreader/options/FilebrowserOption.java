@@ -10,6 +10,7 @@ import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.OptionOwner;
 import org.coolreader.crengine.Settings;
 import org.coolreader.db.CRDBService;
+import org.coolreader.db.LongTaskService;
 import org.coolreader.library.AuthorAlias;
 
 public class FilebrowserOption extends SubmenuOption {
@@ -244,46 +245,35 @@ public class FilebrowserOption extends SubmenuOption {
                         view,
                         mActivity.getString(R.string.authors_aliases_loading_from, source),
                         true);
-                    AuthorAlias.initAliasesList(cr);
-                    if (AuthorAlias.AUTHOR_ALIASES.size() > 0) {
-                      cr.showCenterPopup(
-                          view, mActivity.getString(R.string.authors_aliases_loading), true);
-                      cr.waitForCRDBService(() -> {
-                        mActivity
-                            .getDB()
-                            .saveAuthorsAliasesInfo(
-                                AuthorAlias.AUTHOR_ALIASES,
-                                new CRDBService.AuthorsAliasesLoadingCallback() {
-                                  @Override
-                                  public void onAuthorsAliasesLoaded(int cnt) {
-                                    String loaded =
-                                        mActivity.getString(R.string.authors_aliases_loaded)
-                                            + " "
-                                            + cnt
-                                            + "\n"
-                                            + mActivity.getString(
-                                                R.string.authors_aliases_source,
-                                                AuthorAlias.LAST_SOURCE);
-                                    cr.showPopup(view, loaded, 2000, true, true, false);
-                                    cr.showToast(loaded);
-                                  }
-
-                                  @Override
-                                  public void onAuthorsAliasesLoadProgress(int percent) {
-                                    cr.showPopup(
-                                        view,
-                                        mActivity.getString(R.string.authors_aliases_loading)
-                                            + ", "
-                                            + percent
-                                            + "%",
-                                        1000,
-                                        true,
-                                        true,
-                                        false);
-                                  }
-                                });
-                      });
-                    }
+                    LongTaskService.Listener listener =
+                        new LongTaskService.Listener() {
+                          @Override
+                          public void onLongTaskFinished(
+                              String type, boolean cancelled, long cnt, String result, String error) {
+                            if (!LongTaskService.TYPE_ALIASES.equals(type)) return;
+                            LongTaskService.removeListener(this);
+                            if (cancelled) {
+                              cr.showToast(mActivity.getString(R.string.cancelled_op));
+                              return;
+                            }
+                            if (error != null) {
+                              cr.showToast(error);
+                              return;
+                            }
+                            String loaded =
+                                mActivity.getString(R.string.authors_aliases_loaded)
+                                    + " "
+                                    + cnt
+                                    + "\n"
+                                    + mActivity.getString(
+                                        R.string.authors_aliases_source,
+                                        result != null ? result : AuthorAlias.LAST_SOURCE);
+                            cr.showPopup(view, loaded, 2000, true, true, false);
+                            cr.showToast(loaded);
+                          }
+                        };
+                    LongTaskService.addListener(listener);
+                    LongTaskService.startAliasesLoad(mActivity);
                   } catch (Exception e) {
                     Log.e("OPTIONS", "exception while init authors aliases list", e);
                   }

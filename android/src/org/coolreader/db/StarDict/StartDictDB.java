@@ -158,7 +158,7 @@ public class StartDictDB {
         insertToMainTableArr(mapWords);
         mapWords.clear();
       }
-      if (count % 100 == 0) progress.setProgress(9999, "" + count);
+      if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
     }
     insertToMainTableArr(mapWords);
     if (!stopped)
@@ -172,7 +172,7 @@ public class StartDictDB {
           }
           StardictManager.SynWord word = sdManager.nextSynWord();
           insertToSynTable(word.getWord(), word.getSynIndex());
-          if (count % 100 == 0) progress.setProgress(9999, "" + count);
+          if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
         }
       } else if (sdManager.getSynWordCount() > 0) log.i("Missing synonym file!\n");
     if (currentDB.inTransaction()) currentDB.setTransactionSuccessful();

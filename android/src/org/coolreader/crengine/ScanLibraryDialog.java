@@ -425,7 +425,8 @@ public class ScanLibraryDialog extends BaseDialog {
             LongTaskService.Listener listener =
                 new LongTaskService.Listener() {
                   @Override
-                  public void onLongTaskFinished(boolean cancelled, long cnt, String error) {
+                  public void onLongTaskFinished(
+                      String type, boolean cancelled, long cnt, String result, String error) {
                     LongTaskService.removeListener(this);
                     if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
                     if (cancelled) {

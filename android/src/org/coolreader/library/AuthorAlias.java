@@ -28,6 +28,7 @@ public class AuthorAlias {
   public static ArrayList<AuthorAlias> AUTHOR_ALIASES = new ArrayList<>();
   /** Human readable source of the last loaded aliases (file path or built-in resource). */
   public static String LAST_SOURCE = "";
+  public static String LAST_ERROR = null;
 
   public static File findAliasesFile() {
     File[] dataDirs = Engine.getDataDirectories(null, false, true);
@@ -40,7 +41,7 @@ public class AuthorAlias {
     return null;
   }
 
-  public static void initAliasesList(CoolReader activity) throws FileNotFoundException {
+  public static void initAliasesList(android.content.Context context) throws FileNotFoundException {
     AUTHOR_ALIASES.clear();
     File existingFile = findAliasesFile();
     LAST_SOURCE =
@@ -49,7 +50,7 @@ public class AuthorAlias {
             : "built-in resource res/raw/aliases_utf8";
     InputStream targetStream;
     if (existingFile != null) targetStream = new FileInputStream(existingFile);
-    else targetStream = activity.getResources().openRawResource(R.raw.aliases_utf8);
+    else targetStream = context.getResources().openRawResource(R.raw.aliases_utf8);
     if (targetStream != null) {
       try {
         // FILE_SIZE = targetStream.available();
@@ -87,13 +88,13 @@ public class AuthorAlias {
         }
         targetStream.close();
       } catch (Exception e) {
-        activity.showToast(
+        LAST_ERROR =
             "Could not parse author aliases from "
                 + LAST_SOURCE
                 + ": "
                 + e.getClass().getSimpleName()
                 + " "
-                + e.getMessage());
+                + e.getMessage();
       }
     }
   }

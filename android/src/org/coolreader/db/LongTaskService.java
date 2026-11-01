@@ -5,24 +5,28 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.content.ComponentName;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import java.util.ArrayList;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.coolreader.R;
+import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Scanner;
+import org.coolreader.library.AuthorAlias;
 
 /**
  * Foreground service for user-visible long operations (database maintenance, dictionary indexing,
- * alias loading). A task keeps running when the activity goes to background, shows a progress
- * notification with a Cancel action, and reports the result back to registered listeners.
+ * author aliases loading). Keeps running when the activity goes to background, shows a progress
+ * notification with a Cancel action and reports the result back to registered listeners.
  */
 public class LongTaskService extends Service {
   private static final Logger log = L.create("lts");
@@ -31,11 +35,19 @@ public class LongTaskService extends Service {
 
   public static final String ACTION_START = "org.coolreader.LONG_TASK_START";
   public static final String ACTION_CANCEL = "org.coolreader.LONG_TASK_CANCEL";
+  public static final String EXTRA_TYPE = "type";
   public static final String EXTRA_PATHS = "paths";
+  public static final String EXTRA_DIC_PATH = "dic_path";
+  public static final String EXTRA_DIC_NAME = "dic_name";
   public static final String EXTRA_TITLE = "title";
 
+  public static final String TYPE_MAINTENANCE = "maintenance";
+  public static final String TYPE_DICT = "dict";
+  public static final String TYPE_ALIASES = "aliases";
+
   public interface Listener {
-    void onLongTaskFinished(boolean cancelled, long count, String error);
+    void onLongTaskFinished(
+        String type, boolean cancelled, long count, String result, String error);
   }
 
   private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -48,35 +60,67 @@ public class LongTaskService extends Service {
     listeners.remove(l);
   }
 
-  private static void notifyFinished(boolean cancelled, long count, String error) {
+  private static void notifyFinished(
+      String type, boolean cancelled, long count, String result, String error) {
     for (Listener l : listeners) {
       try {
-        l.onLongTaskFinished(cancelled, count, error);
+        l.onLongTaskFinished(type, cancelled, count, result, error);
       } catch (Exception e) {
         log.e("listener failed", e);
       }
     }
   }
 
+  private static void start(Context context, Intent i) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i);
+    else context.startService(i);
+  }
+
   public static void startMaintenance(Context context, ArrayList<String> paths) {
     Intent i = new Intent(context, LongTaskService.class);
     i.setAction(ACTION_START);
+    i.putExtra(EXTRA_TYPE, TYPE_MAINTENANCE);
     i.putStringArrayListExtra(EXTRA_PATHS, paths);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i);
-    else context.startService(i);
+    start(context, i);
+  }
+
+  public static void startDictConvert(Context context, String dicPath, String dicName) {
+    Intent i = new Intent(context, LongTaskService.class);
+    i.setAction(ACTION_START);
+    i.putExtra(EXTRA_TYPE, TYPE_DICT);
+    i.putExtra(EXTRA_DIC_PATH, dicPath);
+    i.putExtra(EXTRA_DIC_NAME, dicName);
+    start(context, i);
+  }
+
+  public static void startAliasesLoad(Context context) {
+    Intent i = new Intent(context, LongTaskService.class);
+    i.setAction(ACTION_START);
+    i.putExtra(EXTRA_TYPE, TYPE_ALIASES);
+    start(context, i);
   }
 
   public static void cancel(Context context) {
     Intent i = new Intent(context, LongTaskService.class);
     i.setAction(ACTION_CANCEL);
-    context.startService(i);
+    try {
+      context.startService(i);
+    } catch (Exception e) {
+      log.e("cannot send cancel", e);
+    }
   }
 
   private final Scanner.ScanControl control = new Scanner.ScanControl();
+  private final Handler handler = new Handler(Looper.getMainLooper());
   private CRDBService.LocalBinder db;
-  private volatile boolean bound;
-  private volatile boolean finished;
+  private boolean bound;
+  private boolean finished;
+
+  private String type = "";
   private String title = "";
+  private String dicPath;
+  private String dicName;
+  private ArrayList<String> paths;
 
   private final ServiceConnection connection =
       new ServiceConnection() {
@@ -84,7 +128,7 @@ public class LongTaskService extends Service {
         public void onServiceConnected(ComponentName name, IBinder service) {
           db = (CRDBService.LocalBinder) service;
           bound = true;
-          runMaintenance();
+          runTask();
         }
 
         @Override
@@ -109,11 +153,15 @@ public class LongTaskService extends Service {
       control.stop();
       return START_NOT_STICKY;
     }
-    // Must happen immediately: the system kills a foreground service that does not post its
-    // notification within a few seconds.
+    // Post the foreground notification immediately, before any argument parsing.
     title = intent.getStringExtra(EXTRA_TITLE);
+    type = intent.getStringExtra(EXTRA_TYPE);
+    if (type == null) type = TYPE_MAINTENANCE;
     startForeground(NOTIFICATION_ID, buildNotification(getString(R.string.long_op), true));
-    ArrayList<String> paths = intent.getStringArrayListExtra(EXTRA_PATHS);
+
+    dicPath = intent.getStringExtra(EXTRA_DIC_PATH);
+    dicName = intent.getStringExtra(EXTRA_DIC_NAME);
+    paths = intent.getStringArrayListExtra(EXTRA_PATHS);
     if (paths == null) {
       String[] arr = intent.getStringArrayExtra(EXTRA_PATHS);
       if (arr != null) {
@@ -121,51 +169,82 @@ public class LongTaskService extends Service {
         java.util.Collections.addAll(paths, arr);
       }
     }
-    pendingPaths = paths;
-    if (paths == null || paths.isEmpty()) {
-      finish(false, 0, null);
+    if (TYPE_MAINTENANCE.equals(type) && (paths == null || paths.isEmpty())) {
+      finish(type, false, 0, null, null);
       return START_NOT_STICKY;
     }
     if (!bound) {
       bindService(new Intent(this, CRDBService.class), connection, BIND_AUTO_CREATE);
     } else {
-      runMaintenance();
+      runTask();
     }
     return START_NOT_STICKY;
   }
 
-  private ArrayList<String> pendingPaths;
-
-  private void runMaintenance() {
+  private void runTask() {
     if (finished || db == null) return;
-    // paths are stored in the intent; re-read lazily
-    if (pendingPaths == null || pendingPaths.isEmpty()) {
-      // no paths -> nothing to do
-      finish(true, 0, null);
-      return;
+    if (TYPE_MAINTENANCE.equals(type)) {
+      db.deleteBookEntries(
+          paths,
+          control,
+          o -> finish(type, control.isStopped(), o instanceof Long ? (Long) o : 0L, null, null));
+    } else if (TYPE_DICT.equals(type)) {
+      db.convertStartDictDic(
+          dicPath,
+          dicName,
+          control,
+          null,
+          o ->
+              finish(
+                  type,
+                  control.isStopped(),
+                  0,
+                  o == null ? null : String.valueOf(o),
+                  null));
+    } else if (TYPE_ALIASES.equals(type)) {
+      BackgroundThread.instance()
+          .postBackground(
+              () -> {
+                try {
+                  AuthorAlias.initAliasesList(getApplicationContext());
+                  final ArrayList<AuthorAlias> list =
+                      new ArrayList<>(AuthorAlias.AUTHOR_ALIASES);
+                  db.saveAuthorsAliasesInfo(
+                      list,
+                      new CRDBService.AuthorsAliasesLoadingCallback() {
+                        @Override
+                        public void onAuthorsAliasesLoaded(int cnt) {
+                          finish(TYPE_ALIASES, false, cnt, AuthorAlias.LAST_SOURCE, null);
+                        }
+
+                        @Override
+                        public void onAuthorsAliasesLoadProgress(int percent) {}
+                      });
+                } catch (Exception e) {
+                  finish(TYPE_ALIASES, false, 0, null, e.getMessage());
+                }
+              });
+    } else {
+      finish(type, false, 0, null, "unknown task");
     }
-    final ArrayList<String> paths = pendingPaths;
-    db.deleteBookEntries(
-        paths,
-        control,
-        o -> {
-          long count = o instanceof Long ? (Long) o : 0L;
-          finish(control.isStopped(), count, null);
-        });
   }
 
-  private void finish(boolean cancelled, long count, String error) {
+  private void finish(
+      String taskType, boolean cancelled, long count, String result, String error) {
     if (finished) return;
     finished = true;
-    try {
-      unbindService(connection);
-    } catch (Exception ignored) {
-    }
-    NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-    if (nm != null) nm.cancel(NOTIFICATION_ID);
-    stopForeground(true);
-    stopSelf();
-    notifyFinished(cancelled, count, error);
+    handler.post(
+        () -> {
+          try {
+            if (bound) unbindService(connection);
+          } catch (Exception ignored) {
+          }
+          NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+          if (nm != null) nm.cancel(NOTIFICATION_ID);
+          stopForeground(true);
+          stopSelf();
+          notifyFinished(taskType, cancelled, count, result, error);
+        });
   }
 
   @Override
@@ -188,12 +267,12 @@ public class LongTaskService extends Service {
         .setContentTitle(title != null && !title.isEmpty() ? title : "KnownReader")
         .setContentText(text)
         .setOngoing(true);
-    if (cancelable) {
+    if (cancelable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
       Intent cancel = new Intent(this, LongTaskService.class);
       cancel.setAction(ACTION_CANCEL);
-      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-      PendingIntent pi = PendingIntent.getService(this, 1, cancel, flags);
+      PendingIntent pi =
+          PendingIntent.getService(
+              this, 1, cancel, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
       b.addAction(
           new Notification.Action.Builder(
                   android.graphics.drawable.Icon.createWithResource(this, R.drawable.icons8_book),
@@ -209,7 +288,8 @@ public class LongTaskService extends Service {
     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
     if (nm == null) return;
     NotificationChannel ch =
-        new NotificationChannel(CHANNEL_ID, getString(R.string.long_op), NotificationManager.IMPORTANCE_LOW);
+        new NotificationChannel(
+            CHANNEL_ID, getString(R.string.long_op), NotificationManager.IMPORTANCE_LOW);
     ch.setSound(null, null);
     nm.createNotificationChannel(ch);
   }

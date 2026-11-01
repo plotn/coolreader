@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
+import org.coolreader.db.LongTaskService;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BaseListView;
@@ -623,123 +624,59 @@ public class OfflineDicsDlg extends BaseDialog {
   }
 
   private void convertDicInternal(OfflineDicInfo sdi, Button btnConvert, boolean tempCreated) {
-    ArrayList<String> sButtons = new ArrayList<>();
+    final String dicPath = sdi.dicPath;
+    final String dicName = sdi.dicNameWOExt;
+    final ArrayList<String> sButtons = new ArrayList<>();
     sButtons.add(mActivity.getString(R.string.ok));
-    this.mScanControl = new Scanner.ScanControl();
-    Engine.ProgressControl progress =
-        mActivity.mEngine.createProgress(R.string.dic_converting, mScanControl);
-    mActivity
-        .getDB()
-        .convertStartDictDic(
-            sdi.dicPath,
-            sdi.dicNameWOExt,
-            mScanControl,
-            progress,
-            o -> {
-              if (progress != null) progress.hide();
-              if (o != null) {
-                String resS = (String) o;
-                BackgroundThread.instance()
-                    .postGUI(() -> {
+    final ProgressDialog pd =
+        ProgressDialog.show(
+            mCoolReader,
+            mCoolReader.getString(R.string.dic_converting),
+            mCoolReader.getString(R.string.dic_converting),
+            true,
+            true,
+            (dialog) -> LongTaskService.cancel(mActivity));
+    LongTaskService.Listener listener =
+        new LongTaskService.Listener() {
+          @Override
+          public void onLongTaskFinished(
+              String type, boolean cancelled, long cnt, String result, String error) {
+            if (!LongTaskService.TYPE_DICT.equals(type)) return;
+            LongTaskService.removeListener(this);
+            BackgroundThread.instance()
+                .postGUI(
+                    () -> {
+                      if (pd != null && pd.isShowing()) pd.dismiss();
+                      if (cancelled) {
+                        mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                        return;
+                      }
+                      if (error != null) {
+                        mActivity.showToast(mActivity.getString(R.string.unhandled_error) + ": " + error);
+                        return;
+                      }
+                      String resS = result == null ? "" : result;
                       if ("".equals(resS)) {
                         mActivity.showToast(mActivity.getString(R.string.success_ext));
                         btnConvert.setText(R.string.converted_dic);
-                        sButtons.add(0, "*" + mActivity.getString(R.string.success_ext));
                         btnConvert.setPaintFlags(
                             btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-                        SomeButtonsToolbarDlg.showDialog(
-                            mCoolReader,
-                            btnConvert,
-                            0,
-                            true,
-                            "",
-                            sButtons,
-                            null,
-                            (o22, btnPressed) -> {});
+                      } else if ("[dic_not_exists]".equals(resS)) {
+                        mActivity.showToast(mActivity.getString(R.string.dict_not_exists));
+                      } else if ("[incomplete]".equals(resS)) {
+                        mActivity.showToast(mActivity.getString(R.string.conversion_incomplete));
                       } else {
-                        // mActivity.getString(R.string.error) - need to covert messages
-                        if ("[dic_not_exists]".equals(resS)) {
-                          mActivity.showToast(mActivity.getString(R.string.dict_not_exists));
-                          sButtons.add(0, "*" + mActivity.getString(R.string.dict_not_exists));
-                          btnConvert.setPaintFlags(
-                              btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-                          SomeButtonsToolbarDlg.showDialog(
-                              mCoolReader,
-                              btnConvert,
-                              0,
-                              true,
-                              "",
-                              sButtons,
-                              null,
-                              (o22, btnPressed) -> {});
-                          return;
-                        }
-                        if ("[incomplete]".equals(resS)) {
-                          mActivity.showToast(mActivity.getString(R.string.conversion_incomplete));
-                          sButtons.add(
-                              0, "*" + mActivity.getString(R.string.conversion_incomplete));
-                          btnConvert.setPaintFlags(
-                              btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-                          SomeButtonsToolbarDlg.showDialog(
-                              mCoolReader,
-                              btnConvert,
-                              0,
-                              true,
-                              "",
-                              sButtons,
-                              null,
-                              (o22, btnPressed) -> {});
-                          return;
-                        }
-                        sButtons.add(0, "*" + mActivity.getString(R.string.error) + ": " + resS);
-                        btnConvert.setPaintFlags(
-                            btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-                        SomeButtonsToolbarDlg.showDialog(
-                            mCoolReader,
-                            btnConvert,
-                            0,
-                            true,
-                            "",
-                            sButtons,
-                            null,
-                            (o22, btnPressed) -> {});
-                        mActivity.showToast(mActivity.getString(R.string.error) + ": " + resS);
+                        mActivity.showToast(
+                            mActivity.getString(R.string.error) + ": " + resS);
                       }
-                      if (tempCreated) {
-                        File dictFile = new File(sdi.dicPath + "/" + sdi.dicNameWOExt + ".dict");
-                        if (!dictFile.delete()) {
-                          mActivity.showToast(R.string.cannot_delete_temp_dic_file);
-                        }
-                      }
+                      sdi.fillMarks();
+                      mDics = fillOfflineDics();
+                      mList = new DictList(mActivity, false);
                     });
-              }
-              sdi.fillMarks();
-              mDics = fillOfflineDics();
-              mList = new DictList(mActivity, false);
-            });
-  }
-
-  class DictList extends BaseListView {
-
-    public void refresh() {
-      invalidate();
-    }
-
-    public ListAdapter adapter;
-
-    public DictList(Context context, boolean shortcutMode) {
-      super(context, true);
-      setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-      setLongClickable(true);
-      adapter = new DictListAdapter();
-      setAdapter(adapter);
-      setOnItemLongClickListener((arg0, arg1, position, arg3) -> true);
-    }
-
-    @Override
-    public boolean performItemClick(View view, int position, long id) {
-      return false;
-    }
+          }
+        };
+    LongTaskService.addListener(listener);
+    LongTaskService.startDictConvert(mActivity, dicPath, dicName);
   }
 
   private static final int BUF_LEN = 5000;
@@ -983,5 +920,29 @@ public class OfflineDicsDlg extends BaseDialog {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setView(mDialogView);
+  }
+
+
+  class DictList extends BaseListView {
+
+    public void refresh() {
+      invalidate();
+    }
+
+    public ListAdapter adapter;
+
+    public DictList(Context context, boolean shortcutMode) {
+      super(context, true);
+      setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+      setLongClickable(true);
+      adapter = new DictListAdapter();
+      setAdapter(adapter);
+      setOnItemLongClickListener((arg0, arg1, position, arg3) -> true);
+    }
+
+    @Override
+    public boolean performItemClick(View view, int position, long id) {
+      return false;
+    }
   }
 }
