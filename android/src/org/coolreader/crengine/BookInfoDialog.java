@@ -472,126 +472,7 @@ public class BookInfoDialog extends BaseDialog {
 		setupBookActionButtons(img, annot);
 		mViewTags = mainView.findViewById(R.id.tagsFlowList);
 		setupCoverAndInfo(file, annot);
-		tlLitresDownl =  mainView.findViewById(R.id.tl_downl_book);
-		llLitresPurchase =  mainView.findViewById(R.id.ll_litres_purchase);
-
-		if (mFileInfoCloud != null) {
-			btnFragment = mainView.findViewById(R.id.btn_fragment);
-			btnFragment.setOnClickListener(v -> {
-				setLitresDownloadModeChecked(btnFragment);
-			});
-			btnDownloadLitresBook = mainView.findViewById(R.id.btn_downl);
-			btnDownloadLitresBook.setOnClickListener(v -> {
-				setLitresDownloadModeChecked(btnDownloadLitresBook);
-			});
-			Drawable img0 = getContext().getResources().getDrawable(R.drawable.icons8_toc_item_normal);
-			Drawable img11 = img.getConstantState().newDrawable().mutate();
-			Drawable img22 = img.getConstantState().newDrawable().mutate();
-			btnFragment.setCompoundDrawablesWithIntrinsicBounds(img11, null, null, null);
-			btnDownloadLitresBook.setCompoundDrawablesWithIntrinsicBounds(img22, null, null, null);
-
-			setLitresDownloadModeChecked(null);
-			btnDownloadFB2 = mainView.findViewById(R.id.btn_fb2);
-			btnDownloadFB3 = mainView.findViewById(R.id.btn_fb3);
-
-			btnDownloadFB2.setOnClickListener(v -> {
-				btnDownloadFB2.setEnabled(false);
-				btnDownloadFB2.setVisibility(View.INVISIBLE);
-				BackgroundThread.instance().postGUI(() -> {
-					try {
-						if (btnDownloadFB2 != null) {
-							btnDownloadFB2.setEnabled(true);
-							btnDownloadFB2.setVisibility(View.VISIBLE);
-						}
-					} catch (Exception e) {
-
-					}
-				}, 5000);
-				if (curDownloadMode == DM_FRAGMENT) {
-					downloadFragment(".fb2.zip");
-				} else {
-					mFileInfoCloud.format_chosen = "fb2.zip";
-					CloudAction.litresDownloadBook((CoolReader) mCoolReader, mFileInfoCloud, this);
-				}
-			});
-
-			btnDownloadFB3.setOnClickListener(v -> {
-				btnDownloadFB3.setEnabled(false);
-				btnDownloadFB3.setVisibility(View.INVISIBLE);
-				BackgroundThread.instance().postGUI(() -> {
-					try {
-						if (btnDownloadFB3 != null) {
-							btnDownloadFB3.setEnabled(true);
-							btnDownloadFB3.setVisibility(View.VISIBLE);
-						}
-					} catch (Exception e) {
-
-					}
-				}, 5000);
-				if (curDownloadMode == DM_FRAGMENT) {
-					downloadFragment(".fb3");
-				} else {
-					mFileInfoCloud.format_chosen = "fb3";
-					CloudAction.litresDownloadBook((CoolReader) mCoolReader, mFileInfoCloud, this);
-				}
-			});
-			int colorGrayCT = Color.argb(128, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
-			btnDownloadFB2.setBackgroundColor(colorGrayCT);
-			btnDownloadFB3.setBackgroundColor(colorGrayCT);
-			if (mFileInfoCloud.type != 0) {
-				Utils.removeView(tlLitresDownl);
-			}
-			btnPurchase = mainView.findViewById(R.id.btn_purchase);
-			btnPurchase.setBackgroundColor(colorGrayCT);
-			TextView tvLvl = mainView.findViewById(R.id.lbl_purchase);
-			if (mFileInfoCloud.lvl > 0)
-				tvLvl.setText(tvLvl.getText() + " (" + mCoolReader.getString(R.string.online_store_book_rating)+": "+ mFileInfoCloud.lvl + ")");
-			else
-				tvLvl.setText("");
-			btnPurchase.setOnClickListener(v -> {
-				if (mPurchased) return;
-				if (mFileInfoCloud.available != 1) return;
-				if (mFileInfoCloud.type != 0) return;
-				if (btnPurchase.getText().toString().equals(mCoolReader.getString(R.string.online_store_purchase_success))) return;
-				mCoolReader.askConfirmation( mCoolReader.getString(R.string.online_store_confirm_purchase), () -> {
-						CloudAction.litresPurchaseBook(mCoolReader, mFileInfoCloud, this);
-						btnPurchase.setEnabled(false);
-						btnPurchase.setVisibility(View.INVISIBLE);
-						BackgroundThread.instance().postGUI(() -> {
-							try {
-								if (btnPurchase != null) {
-									btnPurchase.setEnabled(true);
-									btnPurchase.setVisibility(View.VISIBLE);
-								}
-							} catch (Exception e) {
-
-							}
-						}, 20000);
-					}
-				);
-			});
-
-			if (mFileInfoCloud.available == 1)
-				btnPurchase.setText(String.format("%.2f", mFileInfoCloud.finalPrice) + " " + LitresConfig.currency);
-			else if (mFileInfoCloud.available == 2)
-				btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_soon));
-				else if (mFileInfoCloud.available == 6)
-						btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_soon)+": "+ mFileInfoCloud.availDate);
-					else btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_unavailable));
-			if (mFileInfoCloud.type == 4) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": PDF");
-			if (mFileInfoCloud.type == 1) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": AudioBook");
-			if (mFileInfoCloud.type == 11) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": Gardner books");
-			if (isLitres)
-				if (mFileInfoCloud.lsp.searchType == LitresSearchParams.SEARCH_TYPE_MY_BOOKS) {
-					//Utils.hideView(tlLitresDownl);
-					Utils.removeView(llLitresPurchase);
-				}
-		}
-		if ((!isLitres) || (isPerson)) {
-			if (isPerson) Utils.removeView(btnSetAddMarks);
-			Utils.removeView(tlLitresDownl);
-			Utils.removeView(llLitresPurchase);
-		}
+		setupLitresButtons(img);
 
 		if ((StrUtils.isEmptyStr(mAuthors))||(mFileInfoSearchDir==null)) {
 			Utils.removeView(btnFindAuthors);
@@ -1255,6 +1136,130 @@ public class BookInfoDialog extends BaseDialog {
 		r.value = value;
 		r.typ = typ;
 		return r;
+	}
+
+
+	private void setupLitresButtons(Drawable img) {
+		tlLitresDownl =  mainView.findViewById(R.id.tl_downl_book);
+		llLitresPurchase =  mainView.findViewById(R.id.ll_litres_purchase);
+
+		if (mFileInfoCloud != null) {
+			btnFragment = mainView.findViewById(R.id.btn_fragment);
+			btnFragment.setOnClickListener(v -> {
+				setLitresDownloadModeChecked(btnFragment);
+			});
+			btnDownloadLitresBook = mainView.findViewById(R.id.btn_downl);
+			btnDownloadLitresBook.setOnClickListener(v -> {
+				setLitresDownloadModeChecked(btnDownloadLitresBook);
+			});
+			Drawable img0 = getContext().getResources().getDrawable(R.drawable.icons8_toc_item_normal);
+			Drawable img11 = img.getConstantState().newDrawable().mutate();
+			Drawable img22 = img.getConstantState().newDrawable().mutate();
+			btnFragment.setCompoundDrawablesWithIntrinsicBounds(img11, null, null, null);
+			btnDownloadLitresBook.setCompoundDrawablesWithIntrinsicBounds(img22, null, null, null);
+
+			setLitresDownloadModeChecked(null);
+			btnDownloadFB2 = mainView.findViewById(R.id.btn_fb2);
+			btnDownloadFB3 = mainView.findViewById(R.id.btn_fb3);
+
+			btnDownloadFB2.setOnClickListener(v -> {
+				btnDownloadFB2.setEnabled(false);
+				btnDownloadFB2.setVisibility(View.INVISIBLE);
+				BackgroundThread.instance().postGUI(() -> {
+					try {
+						if (btnDownloadFB2 != null) {
+							btnDownloadFB2.setEnabled(true);
+							btnDownloadFB2.setVisibility(View.VISIBLE);
+						}
+					} catch (Exception e) {
+
+					}
+				}, 5000);
+				if (curDownloadMode == DM_FRAGMENT) {
+					downloadFragment(".fb2.zip");
+				} else {
+					mFileInfoCloud.format_chosen = "fb2.zip";
+					CloudAction.litresDownloadBook((CoolReader) mCoolReader, mFileInfoCloud, this);
+				}
+			});
+
+			btnDownloadFB3.setOnClickListener(v -> {
+				btnDownloadFB3.setEnabled(false);
+				btnDownloadFB3.setVisibility(View.INVISIBLE);
+				BackgroundThread.instance().postGUI(() -> {
+					try {
+						if (btnDownloadFB3 != null) {
+							btnDownloadFB3.setEnabled(true);
+							btnDownloadFB3.setVisibility(View.VISIBLE);
+						}
+					} catch (Exception e) {
+
+					}
+				}, 5000);
+				if (curDownloadMode == DM_FRAGMENT) {
+					downloadFragment(".fb3");
+				} else {
+					mFileInfoCloud.format_chosen = "fb3";
+					CloudAction.litresDownloadBook((CoolReader) mCoolReader, mFileInfoCloud, this);
+				}
+			});
+			int colorGrayCT = Color.argb(128, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
+			btnDownloadFB2.setBackgroundColor(colorGrayCT);
+			btnDownloadFB3.setBackgroundColor(colorGrayCT);
+			if (mFileInfoCloud.type != 0) {
+				Utils.removeView(tlLitresDownl);
+			}
+			btnPurchase = mainView.findViewById(R.id.btn_purchase);
+			btnPurchase.setBackgroundColor(colorGrayCT);
+			TextView tvLvl = mainView.findViewById(R.id.lbl_purchase);
+			if (mFileInfoCloud.lvl > 0)
+				tvLvl.setText(tvLvl.getText() + " (" + mCoolReader.getString(R.string.online_store_book_rating)+": "+ mFileInfoCloud.lvl + ")");
+			else
+				tvLvl.setText("");
+			btnPurchase.setOnClickListener(v -> {
+				if (mPurchased) return;
+				if (mFileInfoCloud.available != 1) return;
+				if (mFileInfoCloud.type != 0) return;
+				if (btnPurchase.getText().toString().equals(mCoolReader.getString(R.string.online_store_purchase_success))) return;
+				mCoolReader.askConfirmation( mCoolReader.getString(R.string.online_store_confirm_purchase), () -> {
+						CloudAction.litresPurchaseBook(mCoolReader, mFileInfoCloud, this);
+						btnPurchase.setEnabled(false);
+						btnPurchase.setVisibility(View.INVISIBLE);
+						BackgroundThread.instance().postGUI(() -> {
+							try {
+								if (btnPurchase != null) {
+									btnPurchase.setEnabled(true);
+									btnPurchase.setVisibility(View.VISIBLE);
+								}
+							} catch (Exception e) {
+
+							}
+						}, 20000);
+					}
+				);
+			});
+
+			if (mFileInfoCloud.available == 1)
+				btnPurchase.setText(String.format("%.2f", mFileInfoCloud.finalPrice) + " " + LitresConfig.currency);
+			else if (mFileInfoCloud.available == 2)
+				btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_soon));
+				else if (mFileInfoCloud.available == 6)
+						btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_soon)+": "+ mFileInfoCloud.availDate);
+					else btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_unavailable));
+			if (mFileInfoCloud.type == 4) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": PDF");
+			if (mFileInfoCloud.type == 1) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": AudioBook");
+			if (mFileInfoCloud.type == 11) btnPurchase.setText(mCoolReader.getString(R.string.online_store_book_not_supported)+": Gardner books");
+			if (isLitres)
+				if (mFileInfoCloud.lsp.searchType == LitresSearchParams.SEARCH_TYPE_MY_BOOKS) {
+					//Utils.hideView(tlLitresDownl);
+					Utils.removeView(llLitresPurchase);
+				}
+		}
+		if ((!isLitres) || (isPerson)) {
+			if (isPerson) Utils.removeView(btnSetAddMarks);
+			Utils.removeView(tlLitresDownl);
+			Utils.removeView(llLitresPurchase);
+		}
 	}
 
 }
