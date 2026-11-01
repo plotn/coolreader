@@ -2541,11 +2541,9 @@ public class FileInfo implements Parcelable {
 		if (symCount != other.symCount) return false;
 		if (publseriesNumber != other.publseriesNumber) return false;
 		if (fileCreateTime != other.fileCreateTime) return false;
-		if (seriesNumber != other.seriesNumber) return false;
 		if (bookDateN != other.bookDateN) return false;
 		if (docDateN != other.docDateN) return false;
 		if (publYearN != other.publYearN) return false;
-		if (!StrUtils.euqalsIgnoreNulls(opdsLink, other.opdsLink, true)) return false;
 		if (title == null) {
 			if (other.title != null)
 				return false;
