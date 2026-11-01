@@ -4554,7 +4554,11 @@ public class MainDB extends BaseDB {
         do {
           FileInfo fileInfo = new FileInfo();
           readFileInfoFromCursor(fileInfo, rs);
-          if (!fileInfo.fileExists()) continue;
+          boolean exists = fileInfo.fileExists();
+          Log.i(
+              "cr3db",
+              "findRecentBooks row: " + fileInfo.getPathName() + " exists=" + exists);
+          if (!exists) continue;
           list.add(fileInfo);
           fileInfoCache.put(fileInfo);
           found = true;
@@ -4716,7 +4720,10 @@ public class MainDB extends BaseDB {
         add("series_number", (long) newValue.seriesNumber, (long) oldValue.seriesNumber);
         add("format", fromFormat(newValue.format), fromFormat(oldValue.format));
         add("arcsize", (long) newValue.arcsize, (long) oldValue.arcsize);
-        add("last_access_time", (long) newValue.lastAccessTime, (long) oldValue.lastAccessTime);
+        // Scans create FileInfo objects with lastAccessTime=0; never let them reset the
+        // access time that drives the recent books list.
+        if (newValue.lastAccessTime > 0)
+          add("last_access_time", (long) newValue.lastAccessTime, (long) oldValue.lastAccessTime);
         add("create_time", (long) newValue.getCreateTime(), (long) oldValue.getCreateTime());
         add("flags", (long) newValue.flags, (long) oldValue.flags);
         add("language", newValue.language, oldValue.language);

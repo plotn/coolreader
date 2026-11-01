@@ -297,6 +297,7 @@ public abstract class BaseDB {
       log.i("flush: was not in transaction");
     }
     if (mDB.inTransaction()) mDB.endTransaction();
-    if (bNeedStart) mDB.beginTransaction();
+    // Do not reopen a transaction here: committed pages must survive a process kill instead of
+    // being rolled back with the journal on the next start.
   }
 }

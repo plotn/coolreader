@@ -823,7 +823,8 @@ public class CRDBService extends BaseService {
         new Task("sync") {
           @Override
           public void work() {
-            sendTask(handler, () -> callback.run());
+            mainDB.flushAndTransaction();
+            if (callback != null) sendTask(handler, () -> callback.run());
           }
         });
   }

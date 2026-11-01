@@ -870,6 +870,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (mReaderView != null) {
       mReaderView.onAppPause();
     }
+    // Commit pending DB changes while the process is still alive: otherwise the journal is
+    // replayed on the next start and the recent books list loses the last access time.
+    if (getDB() != null) getDB().sync(null);
     if (mBrowser != null) {
       mBrowser.stopCurrentScan();
     }
