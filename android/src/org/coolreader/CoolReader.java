@@ -78,6 +78,7 @@ import org.coolreader.crengine.CalibreCatalogEditDialog;
 import org.coolreader.crengine.CoverpageManager;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DeviceOrientation;
+import org.coolreader.crengine.DocumentFormat;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.PdfConverter;
 import org.coolreader.crengine.ErrorDialog;
@@ -231,6 +232,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   public BrowserViewLayout mBrowserFrame;
   public CRRootView mHomeFrame;
   public Engine mEngine;
+  private File currentPdfFile;
   public PictureReceived picReceived = null;
 
   public HashMap<String, UserDicEntry> getmUserDic() {
@@ -1554,6 +1556,25 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
             errorCallback));
   }
 
+  /**
+   * The engine copies a stream-loaded document into its own bookCache and replaces the FileInfo
+   * with that copy. Restore the PDF identity (path, name, format) so the user only ever sees the
+   * original PDF, and drop the cache-file history row.
+   */
+  private void restorePdfBookIdentity(File pdf) {
+    BookInfo bookInfo = mReaderView.getBookInfo();
+    if (bookInfo == null || bookInfo.getFileInfo() == null) return;
+    FileInfo fi = bookInfo.getFileInfo();
+    String cachePath = fi.pathname;
+    applyPdfIdentityTo(fi);
+    getDB().saveBookInfo(bookInfo);
+    if (!StrUtils.isEmptyStr(cachePath) && !cachePath.equals(fi.pathname)) {
+      ArrayList<String> stale = new ArrayList<>();
+      stale.add(cachePath);
+      getDB().deleteBookEntries(stale, o -> {});
+    }
+  }
+
   /** Converts a PDF to HTML in the background and then opens the generated book. */
   private void convertPdfAndLoad(
       final File pdf,
@@ -1562,6 +1583,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       final Runnable errorCallback,
       final boolean forceSync,
       final Bookmark bmk) {
+    currentPdfFile = pdf;
     mEngine.showProgress(0, getString(R.string.pdf_converting), "");
     BackgroundThread.instance()
         .postBackground(
@@ -1585,8 +1607,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                           // Load the generated HTML from a buffer but keep the PDF path as the
                           // book identity, so the user never sees the cache file.
                           try (java.io.InputStream is = new java.io.FileInputStream(html)) {
+                            Runnable onLoaded =
+                                () -> {
+                                  restorePdfBookIdentity(pdf);
+                                  if (doneCallback != null) doneCallback.run();
+                                };
                             mReaderView.loadDocumentFromStream(
-                                is, pdf.getAbsolutePath(), doneCallback, errorCallback);
+                                is, pdf.getAbsolutePath(), onLoaded, errorCallback);
                           } catch (Exception e) {
                             L.e("PDF buffer open failed", e);
                             if (errorCallback != null) errorCallback.run();
@@ -2744,7 +2771,21 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
 
   public void showBookInfo(
       BookInfo setBI, final int actionType, final FileInfo currDir, final FileInfo origEntry) {
+    if (setBI != null && setBI.getFileInfo() != null) applyPdfIdentityTo(setBI.getFileInfo());
     bookInfoController().showBookInfo(setBI, actionType, currDir, origEntry);
+  }
+
+  /** Replaces the engine's internal bookCache identity with the original PDF when applicable. */
+  private void applyPdfIdentityTo(FileInfo fi) {
+    File pdf = currentPdfFile;
+    if (fi == null || pdf == null) return;
+    String path = fi.pathname;
+    if (!StrUtils.isEmptyStr(path) && !path.contains("/cache/bookCache/")) return;
+    fi.pathname = pdf.getAbsolutePath();
+    fi.setFilename(pdf.getName());
+    fi.format = DocumentFormat.PDF;
+    fi.size = pdf.length();
+    fi.arcname = null;
   }
 
   public void editOPDSCatalog(FileInfo opds) {
