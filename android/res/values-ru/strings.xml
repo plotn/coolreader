@@ -2158,5 +2158,7 @@
     <string name="battery_and_time_mode_0">Показывать в полноэкранном режиме</string>
     <string name="battery_and_time_mode_1">Показывать всегда</string>
     <string name="battery_and_time_mode_2">Спрятать</string>
+    <string name="pdf_converting">Конвертация PDF…</string>
+    <string name="pdf_conversion_failed">Не удалось сконвертировать PDF</string>
 </resources>
 

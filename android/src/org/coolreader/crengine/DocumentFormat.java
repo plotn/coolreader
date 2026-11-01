@@ -136,6 +136,15 @@ public enum DocumentFormat {
       3,
       new String[] {".md", ".markdown"},
       new String[] {"text/markdown", "text/x-markdown"}), // doc_format_md,
+  PDF(
+      "htm.css",
+      R.raw.htm,
+      R.drawable.icons8_txt_2,
+      false,
+      false,
+      2,
+      new String[] {".pdf"},
+      new String[] {"application/pdf"}), // doc_format_pdf, converted to HTML on open
   ;
 
   // don't forget update getDocFormatName() when changing this enum

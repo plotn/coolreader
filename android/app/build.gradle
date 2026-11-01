@@ -354,6 +354,7 @@ dependencies {
     //implementation files('libs/LingvoIntegration_2.5.2.12.jar') // done via our own class
     //implementation 'com.google.android.gms:play-services-identity:15.0.1' // hm, seems, that not needed (20220213)
     implementation 'com.google.code.gson:gson:2.15.0'
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
     implementation 'com.github.deano2390:FlowTextView:2.0.5'
     implementation 'com.dropbox.core:dropbox-core-sdk:3.0.11'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.9.9'

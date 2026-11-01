@@ -79,6 +79,7 @@ import org.coolreader.crengine.CoverpageManager;
 import org.coolreader.crengine.DeviceInfo;
 import org.coolreader.crengine.DeviceOrientation;
 import org.coolreader.crengine.Engine;
+import org.coolreader.crengine.PdfConverter;
 import org.coolreader.crengine.ErrorDialog;
 import org.coolreader.crengine.FileBrowser;
 import org.coolreader.crengine.FileInfo;
@@ -1522,6 +1523,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       final Runnable errorCallback,
       final boolean forceSync,
       final Bookmark bmk) {
+    if (item != null
+        && item.length() > 4
+        && item.regionMatches(true, item.length() - 4, ".pdf", 0, 4)) {
+      final File pdf = new File(item);
+      if (pdf.isFile()) {
+        convertPdfAndLoad(pdf, fileLink, doneCallback, errorCallback, forceSync, bmk);
+        return;
+      }
+    }
     runInReader(() ->
         mReaderView.loadDocument(
             item,
@@ -1536,6 +1546,51 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                 }
                 : doneCallback,
             errorCallback));
+  }
+
+  /** Converts a PDF to HTML in the background and then opens the generated book. */
+  private void convertPdfAndLoad(
+      final File pdf,
+      final Object fileLink,
+      final Runnable doneCallback,
+      final Runnable errorCallback,
+      final boolean forceSync,
+      final Bookmark bmk) {
+    mEngine.showProgress(0, getString(R.string.pdf_converting), "");
+    BackgroundThread.instance()
+        .postBackground(
+            () -> {
+              try {
+                File html =
+                    PdfConverter.convert(
+                        this,
+                        pdf,
+                        percent ->
+                            mEngine.showProgress(
+                                percent * 100, getString(R.string.pdf_converting), ""));
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          mEngine.hideProgress();
+                          loadDocument(
+                              html.getAbsolutePath(),
+                              fileLink,
+                              doneCallback,
+                              errorCallback,
+                              forceSync,
+                              bmk);
+                        });
+              } catch (Exception e) {
+                L.e("PDF conversion failed", e);
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          mEngine.hideProgress();
+                          showToast(getString(R.string.pdf_conversion_failed) + ": " + e.getMessage());
+                          if (errorCallback != null) errorCallback.run();
+                        });
+              }
+            });
   }
 
   public void pictureCame(final String item) {

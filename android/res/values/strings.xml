@@ -2200,4 +2200,6 @@
     <string name="battery_and_time_mode_0">Show in fullscreen mode</string>
     <string name="battery_and_time_mode_1">Show always</string>
     <string name="battery_and_time_mode_2">Hide</string>
+    <string name="pdf_converting">Converting PDF…</string>
+    <string name="pdf_conversion_failed">PDF conversion failed</string>
 </resources>
