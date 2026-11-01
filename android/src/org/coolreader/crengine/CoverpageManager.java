@@ -384,18 +384,6 @@ public class CoverpageManager {
       list.add(file);
     }
 
-    /** Drops cached bitmaps (all sizes) for the given file. */
-  public void invalidate(FileInfo fileInfo) {
-    if (fileInfo == null) return;
-    synchronized (LOCK) {
-      ImageItem probe = new ImageItem(fileInfo, -1, -1);
-      java.util.ArrayList<ImageItem> toRemove = new java.util.ArrayList<>();
-      for (ImageItem key : mCache.keySet()) if (key.fileMatches(probe)) toRemove.add(key);
-      for (ImageItem key : toRemove) mCache.remove(key);
-      unqueue(java.util.Collections.singleton(probe));
-    }
-  }
-
   public void clear() {
       list.clear();
     }
