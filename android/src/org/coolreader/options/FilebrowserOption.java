@@ -248,6 +248,21 @@ public class FilebrowserOption extends SubmenuOption {
                     LongTaskService.Listener listener =
                         new LongTaskService.Listener() {
                           @Override
+                          public void onLongTaskProgress(String type, int percent) {
+                            if (!LongTaskService.TYPE_ALIASES.equals(type)) return;
+                            cr.showPopup(
+                                view,
+                                mActivity.getString(R.string.authors_aliases_loading)
+                                    + " "
+                                    + percent
+                                    + "%",
+                                500,
+                                true,
+                                true,
+                                false);
+                          }
+
+                          @Override
                           public void onLongTaskFinished(
                               String type, boolean cancelled, long cnt, String result, String error) {
                             if (!LongTaskService.TYPE_ALIASES.equals(type)) return;

@@ -55,6 +55,8 @@ public class LongTaskService extends Service {
   public interface Listener {
     void onLongTaskFinished(
         String type, boolean cancelled, long count, String result, String error);
+
+    default void onLongTaskProgress(String type, int percent) {}
   }
 
   private static final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -168,8 +170,14 @@ public class LongTaskService extends Service {
     if (now - s.lastProgressAt < 300) return;
     s.lastProgressAt = now;
     NotificationManager nm = (NotificationManager) s.getSystemService(NOTIFICATION_SERVICE);
-    if (nm == null) return;
-    nm.notify(NOTIFICATION_ID, s.buildProgressNotification(percent));
+    if (nm != null) nm.notify(NOTIFICATION_ID, s.buildProgressNotification(percent));
+    for (Listener l : listeners) {
+      try {
+        l.onLongTaskProgress(s.type, percent);
+      } catch (Exception e) {
+        log.e("progress listener failed", e);
+      }
+    }
   }
 
   @Override
@@ -298,9 +306,22 @@ public class LongTaskService extends Service {
             : new Notification.Builder(this);
     b.setSmallIcon(R.drawable.icons8_book)
         .setContentTitle(title != null && !title.isEmpty() ? title : "KnownReader")
-        .setContentText(getString(R.string.long_op))
+        .setContentText(getString(R.string.long_op) + " " + percent + "%")
         .setProgress(100, percent, false)
         .setOngoing(true);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      Intent cancel = new Intent(this, LongTaskService.class);
+      cancel.setAction(ACTION_CANCEL);
+      PendingIntent pi =
+          PendingIntent.getService(
+              this, 1, cancel, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      b.addAction(
+          new Notification.Action.Builder(
+                  android.graphics.drawable.Icon.createWithResource(this, R.drawable.icons8_book),
+                  getString(R.string.dlg_button_cancel),
+                  pi)
+              .build());
+    }
     return b.build();
   }
 

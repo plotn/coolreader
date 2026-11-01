@@ -64,13 +64,13 @@ public class AuthorAlias {
     else targetStream = context.getResources().openRawResource(R.raw.aliases_utf8);
     if (targetStream != null) {
       try {
-        // FILE_SIZE = targetStream.available();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(targetStream));
+        java.io.BufferedInputStream buffered = new java.io.BufferedInputStream(targetStream, 8192);
         long total = 0;
         try {
-          if (existingFile != null) total = existingFile.length();
+          total = existingFile != null ? existingFile.length() : buffered.available();
         } catch (Exception ignored) {
         }
+        BufferedReader reader = new BufferedReader(new InputStreamReader(buffered));
         long consumed = 0;
         int lastPercent = -1;
         String str = "";
