@@ -610,78 +610,12 @@ public class CRToolBar extends ViewGroup {
   }
 
   private ImageButton addButton(Rect rect, final ReaderAction item, boolean left, int diff) {
-    Rect rc = new Rect(rect);
-    if (isVertical) {
-      if (left) {
-        rc.bottom = rc.top + buttonHeight + diff;
-        rect.top += buttonHeight + BUTTON_SPACING + diff;
-      } else {
-        rc.top = rc.bottom - buttonHeight - diff;
-        rect.bottom -= buttonHeight + BUTTON_SPACING + diff;
-      }
-    } else {
-      if (left) {
-        rc.right = rc.left + buttonWidth + diff;
-        rect.left += buttonWidth + BUTTON_SPACING + diff;
-      } else {
-        rc.left = rc.right - buttonWidth - diff;
-        rect.right -= buttonWidth + BUTTON_SPACING + diff;
-      }
-    }
-    if (rc.isEmpty()) return null;
+    Rect rc = computeButtonRect(rect, left, diff);
+    if (rc == null) return null;
     ImageButton ib = new ImageButton(getContext());
-    ib.setOnLongClickListener(v -> {
-      ImageButton ib1 = (ImageButton) v;
-      ReaderAction ra = null;
-      ReaderAction ram = null;
-      if (ib1.getTag() != null) {
-        if (ib1.getTag() instanceof ReaderAction) {
-          ra = (ReaderAction) ib1.getTag();
-          ram = ra.getMirrorAction();
-          if (ram != null) onButtonClick(ram);
-        }
-      } else {
-        if (mActivity != null) mActivity.registerForContextMenu(mActivity.contentView);
-        mActivity.contentView.setOnCreateContextMenuListener((menu, v1, menuInfo) -> {
-          menu.clear();
-          MenuInflater inflater = mActivity.getMenuInflater();
-          inflater.inflate(R.menu.cr3_reader_toolbar_context_menu, menu);
-          menu.setHeaderTitle(mActivity.getString(R.string.options_view_toolbar_settings));
-          for (int i = 0; i < menu.size(); i++) {
-            if (menu.getItem(i).getItemId() == R.id.options_view_toolbar_hide_in_fullscreen) {
-              boolean hideToolb =
-                  (mActivity.settings()).getBool(Settings.PROP_TOOLBAR_HIDE_IN_FULLSCREEN, false);
-              menu.getItem(i).setCheckable(true);
-              menu.getItem(i).setChecked(hideToolb);
-            }
-            menu.getItem(i)
-                .setOnMenuItemClickListener(
-                    new MenuItem.OnMenuItemClickListener() {
-                      public boolean onMenuItemClick(MenuItem item1) {
-                        onContextItemSelected(item1);
-                        return true;
-                      }
-                    });
-          }
-        });
-        mActivity.contentView.showContextMenu();
-      }
-      return true;
-    });
+    setupButtonLongClick(ib);
 
-    if (item != null) {
-      if (item.getIconIdWithDef(mActivity) != 0)
-        setButtonImageResource(item, ib, item.getIconIdWithDef(mActivity));
-      Utils.setContentDescription(ib, item.getShortNameText(mActivity));
-      ib.setTag(item);
-    } else {
-      setButtonImageResource(
-          item,
-          ib,
-          Utils.resolveResourceIdByAttr(
-              mActivity, R.attr.cr3_button_more_drawable, R.drawable.cr3_button_more));
-      Utils.setContentDescription(ib, getContext().getString(R.string.btn_toolbar_more));
-    }
+    applyButtonIcon(ib, item);
     TypedArray a =
         mActivity
             .getTheme()
@@ -1178,6 +1112,86 @@ public class CRToolBar extends ViewGroup {
         ib.setImageBitmap(bitmap);
         tintViewIconsColor(ib);
       }
+  }
+
+
+  private Rect computeButtonRect(Rect rect, boolean left, int diff) {
+    Rect rc = new Rect(rect);
+    if (isVertical) {
+      if (left) {
+        rc.bottom = rc.top + buttonHeight + diff;
+        rect.top += buttonHeight + BUTTON_SPACING + diff;
+      } else {
+        rc.top = rc.bottom - buttonHeight - diff;
+        rect.bottom -= buttonHeight + BUTTON_SPACING + diff;
+      }
+    } else {
+      if (left) {
+        rc.right = rc.left + buttonWidth + diff;
+        rect.left += buttonWidth + BUTTON_SPACING + diff;
+      } else {
+        rc.left = rc.right - buttonWidth - diff;
+        rect.right -= buttonWidth + BUTTON_SPACING + diff;
+      }
+    }
+    return rc;
+  }
+
+  private void setupButtonLongClick(ImageButton ib) {
+    ib.setOnLongClickListener(v -> {
+      ImageButton ib1 = (ImageButton) v;
+      ReaderAction ra = null;
+      ReaderAction ram = null;
+      if (ib1.getTag() != null) {
+        if (ib1.getTag() instanceof ReaderAction) {
+          ra = (ReaderAction) ib1.getTag();
+          ram = ra.getMirrorAction();
+          if (ram != null) onButtonClick(ram);
+        }
+      } else {
+        if (mActivity != null) mActivity.registerForContextMenu(mActivity.contentView);
+        mActivity.contentView.setOnCreateContextMenuListener((menu, v1, menuInfo) -> {
+          menu.clear();
+          MenuInflater inflater = mActivity.getMenuInflater();
+          inflater.inflate(R.menu.cr3_reader_toolbar_context_menu, menu);
+          menu.setHeaderTitle(mActivity.getString(R.string.options_view_toolbar_settings));
+          for (int i = 0; i < menu.size(); i++) {
+            if (menu.getItem(i).getItemId() == R.id.options_view_toolbar_hide_in_fullscreen) {
+              boolean hideToolb =
+                  (mActivity.settings()).getBool(Settings.PROP_TOOLBAR_HIDE_IN_FULLSCREEN, false);
+              menu.getItem(i).setCheckable(true);
+              menu.getItem(i).setChecked(hideToolb);
+            }
+            menu.getItem(i)
+                .setOnMenuItemClickListener(
+                    new MenuItem.OnMenuItemClickListener() {
+                      public boolean onMenuItemClick(MenuItem item1) {
+                        onContextItemSelected(item1);
+                        return true;
+                      }
+                    });
+          }
+        });
+        mActivity.contentView.showContextMenu();
+      }
+      return true;
+    });
+  }
+
+  private void applyButtonIcon(ImageButton ib, ReaderAction item) {
+    if (item != null) {
+      if (item.getIconIdWithDef(mActivity) != 0)
+        setButtonImageResource(item, ib, item.getIconIdWithDef(mActivity));
+      Utils.setContentDescription(ib, item.getShortNameText(mActivity));
+      ib.setTag(item);
+    } else {
+      setButtonImageResource(
+          item,
+          ib,
+          Utils.resolveResourceIdByAttr(
+              mActivity, R.attr.cr3_button_more_drawable, R.drawable.cr3_button_more));
+      Utils.setContentDescription(ib, getContext().getString(R.string.btn_toolbar_more));
+    }
   }
 
 }
