@@ -177,9 +177,9 @@ public class OfflineDicsDlg extends BaseDialog {
       Button btnAsText = view.findViewById(R.id.btn_text);
       Button btnAsHtml = view.findViewById(R.id.btn_html);
       EditText langFrom = view.findViewById(R.id.lang_from);
-      langFrom.setPadding(10, 5, 10, 20);
+      langFrom.setPadding(10, 5, 10, 5);
       EditText langTo = view.findViewById(R.id.lang_to);
-      langTo.setPadding(10, 5, 10, 20);
+      langTo.setPadding(10, 5, 10, 5);
       // TextView tvConverted = view.findViewById(R.id.tv_converted);
       OfflineDicInfo sdi = (OfflineDicInfo) getItem(position);
       setCheckedOption(valueView, sdi.dicEnabled);

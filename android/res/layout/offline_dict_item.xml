@@ -130,6 +130,8 @@
                 android:layout_width="64dip"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="6dip"
+                android:layout_gravity="center_vertical"
+                android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="en"/>
 
@@ -148,6 +150,8 @@
                 style="@style/TextAppearance.Widget.EditText"
                 android:layout_width="64dip"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:gravity="center_vertical"
                 android:singleLine="true"
                 android:text="ru"/>
         </LinearLayout>
