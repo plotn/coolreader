@@ -1635,21 +1635,21 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                           () -> {
                             org.coolreader.db.CRDBService.LocalBinder db = getDB();
                             if (db == null) return; // service may be disconnected already
-                            Services.getCoverpageManager()
-                                .setCoverpageData(db, new FileInfo(canonical), cover);
-                            if (!StrUtils.isEmptyStr(pdfCachePath)) {
-                              Services.getCoverpageManager()
-                                  .setCoverpageData(db, new FileInfo(pdfCachePath), cover);
-                            }
-                            BackgroundThread.instance()
-                                .postGUI(
-                                    () -> {
-                                      if (mHomeFrame != null) mHomeFrame.refreshCurrentBook();
-                                    });
-                            if (sdcardAlias != null) {
-                              Services.getCoverpageManager()
-                                  .setCoverpageData(db, new FileInfo(sdcardAlias), cover);
-                            }
+                            db.loadBookCoverpage(
+                                new FileInfo(canonical),
+                                (fileInfo, existing) -> {
+                                  // Keep an already stored cover: re-saving clears the in-memory
+                                  // bitmap and makes the home cover flicker/disappear.
+                                  if (existing != null && existing.length > 0) return;
+                                  Services.getCoverpageManager()
+                                      .setCoverpageData(db, new FileInfo(canonical), cover);
+                                  BackgroundThread.instance()
+                                      .postGUI(
+                                          () -> {
+                                            if (mHomeFrame != null)
+                                              mHomeFrame.refreshCurrentBook();
+                                          });
+                                });
                           }),
               delay);
     }
