@@ -547,56 +547,7 @@ public class CRToolBar extends ViewGroup {
     int icId = 0;
     if (item != null) {
       icId = item.iconId;
-      if (item.iconId == 0) {
-        Bitmap bmpWithText = Bitmap.createBitmap(iWidth, iHeight, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmpWithText);
-        Paint paint = Utils.createSolidPaint(0xFF000000 | textColor);
-        // paint.setColor(0xFF000000);
-        paint.setTextAlign(Paint.Align.LEFT);
-        int newTextSize = 10;
-        float textSize =
-            TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, newTextSize, getResources().getDisplayMetrics());
-        paint.setTextSize(textSize);
-        // paint.setTextSize(25f);
-        paint.setSubpixelText(true);
-        paint.setAntiAlias(true);
-        paint.setFakeBoldText(true);
-        paint.setShadowLayer(6f, 0, 0, Color.WHITE);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setTextAlign(Paint.Align.LEFT);
-        Paint paintG = paint;
-        //				if (this.grayIcons) {
-        //					paintG = new Paint();
-        //					ColorMatrix cm = new ColorMatrix();
-        //					cm.setSaturation(0);
-        //					ColorMatrixColorFilter f = new ColorMatrixColorFilter(cm);
-        //					paintG.setColorFilter(f);
-        //				}
-        String sText = item.getShortNameText(mActivity);
-        String sTextR = "";
-        if (sText != null) {
-          for (int i = 0; i < sText.length(); i++) {
-            if (Character.isWhitespace(sText.charAt(i))) {
-              sTextR = sTextR + " ";
-            } else sTextR = sTextR + sText.charAt(i);
-          }
-        }
-        String res = "";
-        int i = 0;
-        for (String word : sTextR.split(" ")) {
-          if (word.length() > 0)
-            if (!(word.substring(0, 1).equals("(") || word.substring(0, 1).equals(")"))) {
-              res = res + word.substring(0, 1);
-              i++;
-            }
-          // if (i==2) break;
-        }
-        res = res.toUpperCase();
-        // c.drawBitmap(bitmap, 0, 0, paintG);
-        c.drawText(res, 0, textSize + ((iHeight - textSize) / 2), paint);
-        ib.setImageBitmap(bmpWithText);
-      }
+      if (item.iconId == 0) ib.setImageBitmap(createTextIconBitmap(item, iWidth, iHeight));
     }
     TypedArray a =
         mActivity
@@ -605,29 +556,7 @@ public class CRToolBar extends ViewGroup {
     int isTintedIcons = a.getInt(0, 0);
     boolean nghtMode = nightMode && (isTintedIcons == 1);
     a.recycle();
-    if ((icId != 0) || (item == null)) {
-      //			if (this.grayIcons) {
-      //				Bitmap bmpGrayscale = Bitmap.createBitmap(iWidth, iHeight, Bitmap.Config.ARGB_8888);
-      //				Canvas c = new Canvas(bmpGrayscale);
-      //				Paint paint = new Paint();
-      //				ColorMatrix cm = new ColorMatrix();
-      //				cm.setSaturation(0);
-      //				ColorMatrixColorFilter f = new ColorMatrixColorFilter(cm);
-      //				paint.setColorFilter(f);
-      //				c.drawBitmap(bitmap, 0, 0, paint);
-      //				if (nghtMode) ib.setImageBitmap(InverseBitmap(bmpGrayscale));
-      //				else ib.setImageBitmap(bmpGrayscale);
-      //			} else
-      if (this.invIcons) {
-        if (nghtMode) ib.setImageBitmap(bitmap);
-        else ib.setImageBitmap(InverseBitmap(bitmap));
-      } else {
-        //					if (nghtMode) ib.setImageBitmap(InverseBitmap(bitmap));
-        //					else
-        ib.setImageBitmap(bitmap);
-        tintViewIconsColor(ib);
-      }
-    }
+    if ((icId != 0) || (item == null)) applyTintedButtonBitmap(ib, bitmap, nghtMode);
   }
 
   public boolean onContextItemSelected(MenuItem item) {
@@ -1175,4 +1104,80 @@ public class CRToolBar extends ViewGroup {
       invalidate();
     }
   }
+
+  private Bitmap createTextIconBitmap(ReaderAction item, int iWidth, int iHeight) {
+        Bitmap bmpWithText = Bitmap.createBitmap(iWidth, iHeight, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmpWithText);
+        Paint paint = Utils.createSolidPaint(0xFF000000 | textColor);
+        // paint.setColor(0xFF000000);
+        paint.setTextAlign(Paint.Align.LEFT);
+        int newTextSize = 10;
+        float textSize =
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, newTextSize, getResources().getDisplayMetrics());
+        paint.setTextSize(textSize);
+        // paint.setTextSize(25f);
+        paint.setSubpixelText(true);
+        paint.setAntiAlias(true);
+        paint.setFakeBoldText(true);
+        paint.setShadowLayer(6f, 0, 0, Color.WHITE);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTextAlign(Paint.Align.LEFT);
+        Paint paintG = paint;
+        //				if (this.grayIcons) {
+        //					paintG = new Paint();
+        //					ColorMatrix cm = new ColorMatrix();
+        //					cm.setSaturation(0);
+        //					ColorMatrixColorFilter f = new ColorMatrixColorFilter(cm);
+        //					paintG.setColorFilter(f);
+        //				}
+        String sText = item.getShortNameText(mActivity);
+        String sTextR = "";
+        if (sText != null) {
+          for (int i = 0; i < sText.length(); i++) {
+            if (Character.isWhitespace(sText.charAt(i))) {
+              sTextR = sTextR + " ";
+            } else sTextR = sTextR + sText.charAt(i);
+          }
+        }
+        String res = "";
+        int i = 0;
+        for (String word : sTextR.split(" ")) {
+          if (word.length() > 0)
+            if (!(word.substring(0, 1).equals("(") || word.substring(0, 1).equals(")"))) {
+              res = res + word.substring(0, 1);
+              i++;
+            }
+          // if (i==2) break;
+        }
+        res = res.toUpperCase();
+        // c.drawBitmap(bitmap, 0, 0, paintG);
+        c.drawText(res, 0, textSize + ((iHeight - textSize) / 2), paint);
+    return bmpWithText;
+  }
+
+  private void applyTintedButtonBitmap(ImageButton ib, Bitmap bitmap, boolean nghtMode) {
+      //			if (this.grayIcons) {
+      //				Bitmap bmpGrayscale = Bitmap.createBitmap(iWidth, iHeight, Bitmap.Config.ARGB_8888);
+      //				Canvas c = new Canvas(bmpGrayscale);
+      //				Paint paint = new Paint();
+      //				ColorMatrix cm = new ColorMatrix();
+      //				cm.setSaturation(0);
+      //				ColorMatrixColorFilter f = new ColorMatrixColorFilter(cm);
+      //				paint.setColorFilter(f);
+      //				c.drawBitmap(bitmap, 0, 0, paint);
+      //				if (nghtMode) ib.setImageBitmap(InverseBitmap(bmpGrayscale));
+      //				else ib.setImageBitmap(bmpGrayscale);
+      //			} else
+      if (this.invIcons) {
+        if (nghtMode) ib.setImageBitmap(bitmap);
+        else ib.setImageBitmap(InverseBitmap(bitmap));
+      } else {
+        //					if (nghtMode) ib.setImageBitmap(InverseBitmap(bitmap));
+        //					else
+        ib.setImageBitmap(bitmap);
+        tintViewIconsColor(ib);
+      }
+  }
+
 }
