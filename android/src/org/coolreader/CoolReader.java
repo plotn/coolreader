@@ -3149,10 +3149,18 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (location.startsWith(BOOK_LOCATION_PREFIX)) {
       location = location.substring(BOOK_LOCATION_PREFIX.length());
       final String floc = location;
+      final boolean openTtsAfterLoad = startBehaviour == 6;
       loadDocument(
           location,
           "",
-          null,
+          openTtsAfterLoad
+              ? () ->
+                  BackgroundThread.instance()
+                      .postGUI(
+                          () -> {
+                            if (mReaderView != null) mReaderView.openTTSDialog();
+                          })
+              : null,
           () ->
               BackgroundThread.instance()
                   .postGUI(

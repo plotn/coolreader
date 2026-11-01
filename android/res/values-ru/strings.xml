@@ -2109,6 +2109,7 @@
     <string name="start_behaviour_2">Показать список \'Читаю\'</string>
     <string name="start_behaviour_3">Показать список \'К прочтению\'</string>
     <string name="start_behaviour_4">Показать список \'последние\'</string>
+    <string name="start_behaviour_6">Открыть последнюю книгу с диалогом TTS</string>
     <string name="start_behaviour_5">Корневая папка</string>
     <string name="options_hardware_keys">Аппаратные кнопки (дополнительные)</string>
     <string name="options_hardware_keys_description">После добавления кнопок в список ниже сконфигурируйте действия в настройке \'Кнопки\'</string>

@@ -1585,15 +1585,7 @@ public class ReaderView
             break;
           }
           log.i("DCMD_TTS_PLAY: initializing TTS");
-          mActivity.initTTS(ttsacc ->
-              BackgroundThread.instance()
-                  .executeGUI(() -> {
-                    log.i("TTS created: opening TTS toolbar");
-                    ttsToolbar = TTSToolbarDlg.showDialog(mActivity, ReaderView.this, ttsacc);
-                    ttsToolbar.setOnCloseListener(() -> ttsToolbar = null);
-                    ttsToolbar.setAppSettings(mSettings, null);
-                    ttsToolbar.initAudiobookWordTimings(null);
-                  }) /*, false*/);
+          openTTSDialog();
         }
         break;
       case DCMD_TTS_STOP:
@@ -2365,6 +2357,29 @@ public class ReaderView
   }
 
   boolean firstShowBrowserCall = true;
+
+  /** Opens the TTS dialog without starting playback. */
+  public void openTTSDialog() {
+    if ((!FlavourConstants.PRO_FEATURES) && (!FlavourConstants.PREMIUM_FEATURES)) {
+      mActivity.showToast(R.string.only_in_pro);
+      return;
+    }
+    if (isTTSActive()) {
+      log.i("openTTSDialog: TTS already active");
+      return;
+    }
+    mActivity.initTTS(
+        ttsacc ->
+            BackgroundThread.instance()
+                .executeGUI(
+                    () -> {
+                      log.i("TTS created: opening TTS toolbar");
+                      ttsToolbar = TTSToolbarDlg.showDialog(mActivity, ReaderView.this, ttsacc);
+                      ttsToolbar.setOnCloseListener(() -> ttsToolbar = null);
+                      ttsToolbar.setAppSettings(mSettings, null);
+                      ttsToolbar.initAudiobookWordTimings(null);
+                    }));
+  }
 
   public TTSToolbarDlg ttsToolbar;
 
