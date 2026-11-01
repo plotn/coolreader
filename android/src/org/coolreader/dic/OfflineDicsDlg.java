@@ -215,10 +215,12 @@ public class OfflineDicsDlg extends BaseDialog {
       if (sdi.wordCount == 0) wcnt = "";
       if (StrUtils.isEmptyStr(sdi.dicVersion)) tvVersion.setText(wcnt);
       else tvVersion.setText(sdi.dicVersion + "; " + wcnt);
-      if (StrUtils.isEmptyStr(sdi.dicDescription)) tvDesc.setVisibility(View.GONE);
+      String desc = StrUtils.getNonEmptyStr(sdi.dicDescription, true);
+      desc = Utils.cleanupHtmlTags(desc).trim();
+      if (StrUtils.isEmptyStr(desc)) tvDesc.setVisibility(View.GONE);
       else {
         tvDesc.setVisibility(View.VISIBLE);
-        tvDesc.setText(sdi.dicDescription);
+        tvDesc.setText(desc);
       }
       btnConvert.setText(R.string.convert_dic);
       btnConvert.setBackgroundColor(
