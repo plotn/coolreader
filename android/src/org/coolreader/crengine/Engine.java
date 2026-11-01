@@ -596,7 +596,7 @@ public class Engine {
     File bookCacheDir = new File(cacheDir, "bookCache");
     File downloadDir = new File(filesDir, "downloads");
     mAppPrivateDirs.put(downloadDir.getAbsolutePath(), "downloads");
-    mAppPrivateDirs.put(bookCacheDir.getAbsolutePath(), "cache");
+    // bookCache holds engine-internal copies of stream-loaded books; it must not be browsable.
   }
 
   /**

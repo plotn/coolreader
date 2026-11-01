@@ -213,7 +213,9 @@ public enum DocumentFormat {
   }
 
   public boolean needCoverPageCaching() {
-    return this == FB2;
+    // PDF has no embedded cover the engine can scan, but PdfConverter renders the first page and
+    // stores it in the cover database, so use the DB lookup for it as well.
+    return this == FB2 || this == PDF;
   }
 
   public static DocumentFormat byId(int i) {

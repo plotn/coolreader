@@ -233,6 +233,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   public CRRootView mHomeFrame;
   public Engine mEngine;
   private File currentPdfFile;
+  private byte[] pendingPdfCover;
   public PictureReceived picReceived = null;
 
   public HashMap<String, UserDicEntry> getmUserDic() {
@@ -1576,6 +1577,36 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     }
   }
 
+  /** Stores the rendered first-page cover once the book row exists in the database. */
+  private void savePendingPdfCover(File pdf) {
+    final byte[] cover = pendingPdfCover;
+    pendingPdfCover = null;
+    if (cover == null) return;
+    final File pdfFile = pdf;
+    final String canonical = pdfFile.getAbsolutePath();
+    final String sdcardAlias =
+        canonical.startsWith("/storage/emulated/0/")
+            ? "/sdcard/" + canonical.substring("/storage/emulated/0/".length())
+            : null;
+    // The cover DB may still be closed right after the book is opened: retry a few times.
+    for (int delay : new int[] {1000, 4000, 10000}) {
+      BackgroundThread.instance()
+          .postGUI(
+              () ->
+                  BackgroundThread.instance()
+                      .postBackground(
+                          () -> {
+                            Services.getCoverpageManager()
+                                .setCoverpageData(getDB(), new FileInfo(canonical), cover);
+                            if (sdcardAlias != null) {
+                              Services.getCoverpageManager()
+                                  .setCoverpageData(getDB(), new FileInfo(sdcardAlias), cover);
+                            }
+                          }),
+              delay);
+    }
+  }
+
   /** Rewrites cur_pos*.json so that safe-mode detection sees the PDF and not the engine cache. */
   private void fixCurPosFiles(File pdf) {
     for (boolean is0 : new boolean[] {true, false}) {
@@ -1610,10 +1641,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                         percent ->
                             mEngine.showProgress(
                                 percent * 100, getString(R.string.pdf_converting), ""));
-                byte[] cover = PdfConverter.renderCover(this, pdf);
-                if (cover != null)
-                  Services.getCoverpageManager()
-                      .setCoverpageData(getDB(), new FileInfo(pdf), cover);
+                // Render now, but store after the book row exists (see restorePdfBookIdentity):
+                // saving a cover for an unknown book is a no-op.
+                pendingPdfCover = PdfConverter.renderCover(this, pdf);
                 BackgroundThread.instance()
                     .postGUI(
                         () -> {
@@ -1624,6 +1654,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                             Runnable onLoaded =
                                 () -> {
                                   restorePdfBookIdentity(pdf);
+                                  // The engine may replace the FileInfo in updateLoadedBookInfo()
+                                  // right after the load callback, so restore it once more.
+                                  BackgroundThread.instance()
+                                      .postGUI(
+                                          () -> {
+                                            restorePdfBookIdentity(pdf);
+                                            savePendingPdfCover(pdf);
+                                          },
+                                          800);
                                   if (doneCallback != null) doneCallback.run();
                                 };
                             mReaderView.loadDocumentFromStream(
@@ -2995,7 +3034,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
    */
   private String getLastLocation() {
     String res = getPrefs().getString(PREF_LAST_LOCATION, null);
-    if (res != null && res.contains("/cache/bookCache/")) {
+    if (res != null && res.contains("/cache/bookCache")) {
       // Older builds stored the engine's bookCache copy as the last location.
       String raw = res.startsWith(BOOK_LOCATION_PREFIX)
           ? res.substring(BOOK_LOCATION_PREFIX.length()) : res;

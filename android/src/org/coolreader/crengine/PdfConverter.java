@@ -34,11 +34,13 @@ import org.coolreader.utils.StrUtils;
  * by page with the platform PdfRenderer and embedded as images.
  */
 public class PdfConverter {
+
+  private static final Logger log = L.create("pdf");
   public interface Progress {
     void onProgress(int percent);
   }
 
-  private static final int CACHE_VERSION = 12; // bump when the conversion changes
+  private static final int CACHE_VERSION = 14; // bump when the conversion changes
   private static final String META_FILE = "meta.properties";
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
@@ -48,6 +50,7 @@ public class PdfConverter {
    * path instead of the PDF path.
    */
   public static void cleanupLegacyHistory(org.coolreader.db.CRDBService.LocalBinder db) {
+    log.i("cleanupLegacyHistory: start, db=" + (db != null));
     if (db == null) return;
     File base = Engine.getCacheDirectory();
     if (base == null) return;
@@ -74,11 +77,13 @@ public class PdfConverter {
 
                 @Override
                 public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
+                  log.i("cleanupLegacyHistory: loaded " + (bookList == null ? -1 : bookList.size()));
                   if (bookList == null) return;
                   for (BookInfo bi : bookList) {
                     FileInfo fi = bi.getFileInfo();
                     if (fi == null || fi.pathname == null) continue;
                     if (fi.pathname.contains("/cache/bookCache/")) {
+                      log.i("cleanupLegacyHistory: removing " + fi.pathname);
                       // Remove from DB and from the in-memory list, otherwise the app reopens the
                       // cached copy as "last book" and writes it back into the database.
                       Services.getHistory().removeBookInfo(db, fi, true, true);
@@ -315,8 +320,8 @@ public class PdfConverter {
               ("<?xml version=\"1.0\" encoding=\"utf-8\"?>"
                       + "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>"
                       + escape(title)
-                      + "</title><style>body{margin:0;padding:0}img{width:100%}</style></head>"
-                      + "<body><img src=\""
+                      + "</title><style>body{margin:0;padding:0;text-align:center}img{width:100%;max-width:100%}</style></head>"
+                      + "<body><img width=\"100%\" style=\"width:100%\" src=\""
                       + imgName
                       + "\" alt=\"\"/></body></html>")
                   .getBytes("UTF-8"));
@@ -566,7 +571,12 @@ public class PdfConverter {
       for (TextPosition t : line) {
         if (prev != null) {
           float gap = t.getXDirAdj() - (prev.getXDirAdj() + prev.getWidthDirAdj());
-          if (gap > Math.max(0.5f, t.getFontSizeInPt() * 0.10f)) sb.append(' ');
+          // Use the font's own space width when available: a fixed fraction of the font size
+          // either splits words (wide fonts) or glues them together (narrow ones).
+          float space = t.getWidthOfSpace();
+          float threshold = space > 0 ? Math.max(0.5f, space * 0.4f)
+              : Math.max(0.5f, t.getFontSizeInPt() * 0.10f);
+          if (gap > threshold) sb.append(' ');
         }
         sb.append(t.getUnicode());
         size += t.getFontSizeInPt();

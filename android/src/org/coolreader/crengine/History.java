@@ -186,7 +186,20 @@ public class History extends FileInfoChangeSource {
           @Override
           public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
             if (bookList != null) {
-              mBooks = bookList;
+              // Engine bookCache copies are internal artifacts and must never be listed.
+              ArrayList<BookInfo> visible = new ArrayList<>();
+              ArrayList<String> stale = new ArrayList<>();
+              for (BookInfo bi : bookList) {
+                if (bi == null || bi.getFileInfo() == null) continue;
+                String path = bi.getFileInfo().pathname;
+                if (path != null && path.contains("/cache/bookCache/")) {
+                  stale.add(path);
+                  continue;
+                }
+                visible.add(bi);
+              }
+              if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+              mBooks = visible;
               updateRecentDir();
             }
           }
