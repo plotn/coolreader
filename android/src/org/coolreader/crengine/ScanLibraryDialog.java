@@ -126,92 +126,10 @@ public class ScanLibraryDialog extends BaseDialog {
 	}
 
 	private void scanFromStack() {
-		if ((toScan.size() == 0) || (needInterrupt)) {
-			mActivity.getDB().getLibraryStats(o -> {
-				if (progressDlg != null)
-					if (progressDlg.isShowing()) progressDlg.dismiss();
-				if (o != null) {
-					LibraryStats cntBecome = (LibraryStats) o;
-					String s = "[undefined]";
-					Long authors = 0L;
-					Long genres = 0L;
-					Long entries = 0L;
-					Long series = 0L;
-					if ((cntWas != null) && (cntBecome != null)) {
-						authors = cntBecome.authorsCnt = cntBecome.authorsCnt - cntWas.authorsCnt;
-						genres = cntBecome.genresCnt = cntBecome.genresCnt - cntWas.genresCnt;
-						entries = cntBecome.entriesCnt = cntBecome.entriesCnt - cntWas.entriesCnt;
-						series = cntBecome.seriesCnt = cntBecome.seriesCnt - cntWas.seriesCnt;
-					}
-					mActivity.showToast(mActivity.getString(R.string.db_maint_finished_cnt) + " " +
-							mActivity.getString(R.string.cnt_entries) + " " + entries + "; " +
-							mActivity.getString(R.string.cnt_authors) + " " + authors + "; " +
-							mActivity.getString(R.string.cnt_series) + " " + series + "; " +
-							mActivity.getString(R.string.cnt_genres) + " " + genres
-							);
-					if (windowCenterPopup != null)
-						if (windowCenterPopup.isShowing()) {
-							mBooks.setText(R.string.entries);
-							mAuthors.setText(R.string.authors);
-							mGenres.setText(R.string.genres);
-							mSeries.setText(R.string.series);
-							mBooksCnt.setText("" + entries);
-							mAuthorsCnt.setText("" + authors);
-							mGenresCnt.setText("" + genres);
-							mSeriesCnt.setText("" + series);
-							if (!needInterrupt)
-								mScanText.setText("");
-							mBtnInterrupt.setText(R.string.close);
-							if (windowCenterPopup != null)
-								mDialog.removeAllViews();
-						}
-					finished = true;
-				}
-			});
-		} else {
-			String s = toScan.get(0);
-			toScan.remove(0);
-			int curSize = toScan.size();
-			BackgroundThread.instance().postGUI(() -> {
-				File f = new File(s);
-				if (f.exists() && f.isDirectory()) {
-					String pathText = s;
-					String[] arrLab = pathText.split("/");
-					if (arrLab.length>2) pathText="../"+arrLab[arrLab.length-2]+"/"+arrLab[arrLab.length-1];
-					Log.i("SCANDLG", "scanDirectoryRecursive started (all)");
-					final Scanner.ScanControl control = new Scanner.ScanControl();
-					Services.getScanner().scanDirectory(mActivity.getDB(), new FileInfo(s), () -> {
-					}, (scanControl) -> {
-						Log.i("SCANDLG","scanDirectoryRecursive (all) : finish handler");
-						scanFromStack();
-					}, false, control, true);
-					if (windowCenterPopup != null)
-						if (windowCenterPopup.isShowing()) {
-							int perc = 0;
-							try {
-								perc = curSize * 100 / initialSize;
-								perc = 100 - perc;
-							} catch (Exception e) {
-								// do nothing
-							}
-							//int percent =  toScan.size();
-							String ss = "";
-							int i = 1;
-							for (String s1: toScan) {
-								i++;
-								if (ss.equals("")) ss = s1;
-								else ss = ss + "\n" + s1;
-								if (i > 100) {
-									ss = ss + "\n...";
-									break;
-								}
-							}
-							if (mScanText != null) mScanText.setText(ss);
-							if (mPercent != null) mPercent.setText(perc + "%");
-						}
-				} else scanFromStack();
-			});
-		}
+		if ((toScan.size() == 0) || (needInterrupt))
+			finishScanAndShowStats();
+		else
+			scanNextDirectory();
 	}
 
 	private void addTextToLL(String txt, LinearLayout ll) {
@@ -353,59 +271,8 @@ public class ScanLibraryDialog extends BaseDialog {
 			else {
 				toast_ll.setBackgroundColor(colorGrayC);
 			}
-			mBtnInterrupt = windowCenterPopup.getContentView().findViewById(R.id.btn_interrupt);
-			mPercent = windowCenterPopup.getContentView().findViewById(R.id.percent_title);
-			if (mBtnInterrupt != null) {
-				mBtnInterrupt.setBackgroundColor(colorGray);
-				if (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) Utils.setSolidButtonEink(mBtnInterrupt);
-				mActivity.tintViewIcons(toast_ll, true);
-				//toast_btn.setPadding(6, 6, 6, 6);
-				mBtnInterrupt.setOnClickListener((v) -> {
-					needInterrupt = true;
-					mBtnInterrupt.setText(R.string.interrupting);
-					if (finished) {
-						windowCenterPopup.dismiss();
-						dismiss();
-					}
-				});
-			}
-			int newTextSize = 16;
-			LinearLayout upper_row_ll = windowCenterPopup.getContentView().findViewById(R.id.upper_row_ll);
-			mScanText = windowCenterPopup.getContentView().findViewById(R.id.scan_text);
-			String ss = "";
-			int i = 1;
-			for (String s: toScan) {
-				i++;
-				if (ss.equals("")) ss = s;
-					else ss = ss + "\n" + s;
-				if (i > 100) {
-					ss = ss + "\n...";
-					break;
-				}
-			}
-			mScanText.setText(ss);
-			mBooks = windowCenterPopup.getContentView().findViewById(R.id.books_title);
-			mAuthors = windowCenterPopup.getContentView().findViewById(R.id.authors_title);
-			mSeries = windowCenterPopup.getContentView().findViewById(R.id.series_title);
-			mGenres = windowCenterPopup.getContentView().findViewById(R.id.genres_title);
-			mBooksCnt = windowCenterPopup.getContentView().findViewById(R.id.books_cnt);
-			mAuthorsCnt = windowCenterPopup.getContentView().findViewById(R.id.authors_cnt);
-			mSeriesCnt = windowCenterPopup.getContentView().findViewById(R.id.series_cnt);
-			mGenresCnt = windowCenterPopup.getContentView().findViewById(R.id.genres_cnt);
-			mBooks.setText("");
-			mAuthors.setText("");
-			mSeries.setText("");
-			mGenres.setText("");
-			mBooksCnt.setText("");
-			mAuthorsCnt.setText("");
-			mSeriesCnt.setText("");
-			mGenresCnt.setText("");
-			MaxHeightScrollView sv =  windowCenterPopup.getContentView().findViewById(R.id.dic_scrollV);
-			sv.setMaxHeight(d.getHeight() * 3 / 4);
-			if (mActivity.getReaderView() != null)
-				if (mActivity.getReaderView().getSurface() != null) {
-					sv.setMaxHeight(mActivity.getReaderView().getSurface().getHeight() * 3 / 4);
-				}
+			setupInterruptButton(toast_ll);
+			initScanTextAndCounters(d);
 			windowCenterPopup.showAtLocation(mDialog, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
 		});
 	}
@@ -797,6 +664,156 @@ public class ScanLibraryDialog extends BaseDialog {
 			mActivity.tintViewIcons(mBtnScanDownl,true);
 			if (isEInk) Utils.setSolidButtonEink(mBtnScanDownl);
 		}
+	}
+
+
+	private void finishScanAndShowStats() {
+			mActivity.getDB().getLibraryStats(o -> {
+				if (progressDlg != null)
+					if (progressDlg.isShowing()) progressDlg.dismiss();
+				if (o != null) {
+					LibraryStats cntBecome = (LibraryStats) o;
+					String s = "[undefined]";
+					Long authors = 0L;
+					Long genres = 0L;
+					Long entries = 0L;
+					Long series = 0L;
+					if ((cntWas != null) && (cntBecome != null)) {
+						authors = cntBecome.authorsCnt = cntBecome.authorsCnt - cntWas.authorsCnt;
+						genres = cntBecome.genresCnt = cntBecome.genresCnt - cntWas.genresCnt;
+						entries = cntBecome.entriesCnt = cntBecome.entriesCnt - cntWas.entriesCnt;
+						series = cntBecome.seriesCnt = cntBecome.seriesCnt - cntWas.seriesCnt;
+					}
+					mActivity.showToast(mActivity.getString(R.string.db_maint_finished_cnt) + " " +
+							mActivity.getString(R.string.cnt_entries) + " " + entries + "; " +
+							mActivity.getString(R.string.cnt_authors) + " " + authors + "; " +
+							mActivity.getString(R.string.cnt_series) + " " + series + "; " +
+							mActivity.getString(R.string.cnt_genres) + " " + genres
+							);
+					if (windowCenterPopup != null)
+						if (windowCenterPopup.isShowing()) {
+							mBooks.setText(R.string.entries);
+							mAuthors.setText(R.string.authors);
+							mGenres.setText(R.string.genres);
+							mSeries.setText(R.string.series);
+							mBooksCnt.setText("" + entries);
+							mAuthorsCnt.setText("" + authors);
+							mGenresCnt.setText("" + genres);
+							mSeriesCnt.setText("" + series);
+							if (!needInterrupt)
+								mScanText.setText("");
+							mBtnInterrupt.setText(R.string.close);
+							if (windowCenterPopup != null)
+								mDialog.removeAllViews();
+						}
+					finished = true;
+				}
+			});
+	}
+
+	private void scanNextDirectory() {
+			String s = toScan.get(0);
+			toScan.remove(0);
+			int curSize = toScan.size();
+			BackgroundThread.instance().postGUI(() -> {
+				File f = new File(s);
+				if (f.exists() && f.isDirectory()) {
+					String pathText = s;
+					String[] arrLab = pathText.split("/");
+					if (arrLab.length>2) pathText="../"+arrLab[arrLab.length-2]+"/"+arrLab[arrLab.length-1];
+					Log.i("SCANDLG", "scanDirectoryRecursive started (all)");
+					final Scanner.ScanControl control = new Scanner.ScanControl();
+					Services.getScanner().scanDirectory(mActivity.getDB(), new FileInfo(s), () -> {
+					}, (scanControl) -> {
+						Log.i("SCANDLG","scanDirectoryRecursive (all) : finish handler");
+						scanFromStack();
+					}, false, control, true);
+					if (windowCenterPopup != null)
+						if (windowCenterPopup.isShowing()) {
+							int perc = 0;
+							try {
+								perc = curSize * 100 / initialSize;
+								perc = 100 - perc;
+							} catch (Exception e) {
+								// do nothing
+							}
+							//int percent =  toScan.size();
+							String ss = "";
+							int i = 1;
+							for (String s1: toScan) {
+								i++;
+								if (ss.equals("")) ss = s1;
+								else ss = ss + "\n" + s1;
+								if (i > 100) {
+									ss = ss + "\n...";
+									break;
+								}
+							}
+							if (mScanText != null) mScanText.setText(ss);
+							if (mPercent != null) mPercent.setText(perc + "%");
+						}
+				} else scanFromStack();
+			});
+	}
+
+
+	private void setupInterruptButton(LinearLayout toast_ll) {
+			mBtnInterrupt = windowCenterPopup.getContentView().findViewById(R.id.btn_interrupt);
+			mPercent = windowCenterPopup.getContentView().findViewById(R.id.percent_title);
+			if (mBtnInterrupt != null) {
+				mBtnInterrupt.setBackgroundColor(colorGray);
+				if (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) Utils.setSolidButtonEink(mBtnInterrupt);
+				mActivity.tintViewIcons(toast_ll, true);
+				//toast_btn.setPadding(6, 6, 6, 6);
+				mBtnInterrupt.setOnClickListener((v) -> {
+					needInterrupt = true;
+					mBtnInterrupt.setText(R.string.interrupting);
+					if (finished) {
+						windowCenterPopup.dismiss();
+						dismiss();
+					}
+				});
+			}
+	}
+
+	private void initScanTextAndCounters(Display d) {
+			int newTextSize = 16;
+			LinearLayout upper_row_ll = windowCenterPopup.getContentView().findViewById(R.id.upper_row_ll);
+			mScanText = windowCenterPopup.getContentView().findViewById(R.id.scan_text);
+			String ss = "";
+			int i = 1;
+			for (String s: toScan) {
+				i++;
+				if (ss.equals("")) ss = s;
+					else ss = ss + "\n" + s;
+				if (i > 100) {
+					ss = ss + "\n...";
+					break;
+				}
+			}
+			mScanText.setText(ss);
+			mBooks = windowCenterPopup.getContentView().findViewById(R.id.books_title);
+			mAuthors = windowCenterPopup.getContentView().findViewById(R.id.authors_title);
+			mSeries = windowCenterPopup.getContentView().findViewById(R.id.series_title);
+			mGenres = windowCenterPopup.getContentView().findViewById(R.id.genres_title);
+			mBooksCnt = windowCenterPopup.getContentView().findViewById(R.id.books_cnt);
+			mAuthorsCnt = windowCenterPopup.getContentView().findViewById(R.id.authors_cnt);
+			mSeriesCnt = windowCenterPopup.getContentView().findViewById(R.id.series_cnt);
+			mGenresCnt = windowCenterPopup.getContentView().findViewById(R.id.genres_cnt);
+			mBooks.setText("");
+			mAuthors.setText("");
+			mSeries.setText("");
+			mGenres.setText("");
+			mBooksCnt.setText("");
+			mAuthorsCnt.setText("");
+			mSeriesCnt.setText("");
+			mGenresCnt.setText("");
+			MaxHeightScrollView sv =  windowCenterPopup.getContentView().findViewById(R.id.dic_scrollV);
+			sv.setMaxHeight(d.getHeight() * 3 / 4);
+			if (mActivity.getReaderView() != null)
+				if (mActivity.getReaderView().getSurface() != null) {
+					sv.setMaxHeight(mActivity.getReaderView().getSurface().getHeight() * 3 / 4);
+				}
 	}
 
 }
