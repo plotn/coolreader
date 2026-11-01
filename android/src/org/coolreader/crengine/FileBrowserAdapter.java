@@ -68,8 +68,9 @@ public class FileBrowserAdapter extends BaseListAdapter {
   public final int VIEW_TYPE_DIRECTORY_LITRES = 5;
   public final int VIEW_TYPE_DIRECTORY_LITRES_1BTN = 6;
   public final int VIEW_TYPE_DIRECTORY_LITRES_2BTN = 7;
-  public final int VIEW_TYPE_COUNT = 8;
+  public final int VIEW_TYPE_COUNT = 11;
   public final int VIEW_TYPE_STUB = 9;
+  public final int VIEW_TYPE_OPDS_NEXT = 10;
 
   public int getItemViewType(int position) {
     Object itm = getItem(position);
@@ -77,6 +78,7 @@ public class FileBrowserAdapter extends BaseListAdapter {
     if (position < 0) return Adapter.IGNORE_ITEM_VIEW_TYPE;
     if (itm instanceof FileInfo) {
       FileInfo fi = (FileInfo) itm;
+      if ("opds_next_page".equals(fi.tag)) return VIEW_TYPE_OPDS_NEXT;
       if (fi.isLoadingStub() || (fi.isNotFoundStub())) return VIEW_TYPE_DIRECTORY;
     }
     if (position < fb.currDirectoryFiltered.dirCount()) {
@@ -878,6 +880,22 @@ public class FileBrowserAdapter extends BaseListAdapter {
     View view;
     ViewHolder holder;
     int vt = getItemViewType(position);
+    if (vt == VIEW_TYPE_OPDS_NEXT) {
+      view = convertView != null ? convertView : fb.mInflater.inflate(R.layout.browser_item_opds_next, null);
+      TextView tv = view.findViewById(R.id.book_name);
+      FileInfo nextItem = (FileInfo) getItem(position);
+      if (tv != null && nextItem != null) {
+        tv.setText(mActivity.getString(R.string.next_page) + " >>>");
+        TypedArray a =
+            mActivity
+                .getTheme()
+                .obtainStyledAttributes(new int[] {R.attr.colorIcon});
+        int colorIcon = a.getColor(0, Color.GRAY);
+        a.recycle();
+        tv.setTextColor(mActivity.getTextColor(colorIcon));
+      }
+      return view;
+    }
     if (convertView == null) {
       if (vt == VIEW_TYPE_LEVEL_UP)
         view = fb.mInflater.inflate(R.layout.browser_item_parent_dir, null);
