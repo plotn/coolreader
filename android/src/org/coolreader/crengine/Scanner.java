@@ -1222,6 +1222,16 @@ public class Scanner extends FileInfoChangeSource {
   private final Engine engine;
   private final BaseActivity mActivity;
 
+  /** Internal caches (PDF conversions etc.) must never appear in the library. */
+  private boolean isInternalCachePath(String path) {
+    if (path == null || path.length() == 0) return false;
+    File cache = Engine.getCacheDirectory();
+    if (cache == null) return false;
+    String root = cache.getAbsolutePath();
+    if (root == null || root.length() == 0) return false;
+    return path.equals(root) || path.startsWith(root + "/");
+  }
+
   private void processFileItem(
       FileInfo baseDir,
       File f,
@@ -1229,6 +1239,10 @@ public class Scanner extends FileInfoChangeSource {
       boolean rrescan,
       boolean scanzip,
       boolean onlySupportedFormats) {
+          if (isInternalCachePath(f.getAbsolutePath())) {
+            log.d("skipping internal cache path " + f.getAbsolutePath());
+            return;
+          }
           // check whether file is a link
           if (Engine.isLink(f.getAbsolutePath()) != null) {
             log.w("skipping " + f + " because it's a link");
