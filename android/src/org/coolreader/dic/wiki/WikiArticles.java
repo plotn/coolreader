@@ -4,5 +4,5 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WikiArticles {
-	public List<WikiArticle> wikiArticleList = new ArrayList<>();
+  public List<WikiArticle> wikiArticleList = new ArrayList<>();
 }

@@ -24,21 +24,28 @@ import org.coolreader.crengine.Properties;
 
 // Synchronization status listener interface
 public interface OnSyncStatusListener {
-	void onSyncStarted(Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively);
+  void onSyncStarted(
+      Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively);
 
-	void OnSyncProgress(Synchronizer.SyncDirection direction, boolean showProgress, int current, int total, boolean interactively);
+  void OnSyncProgress(
+      Synchronizer.SyncDirection direction,
+      boolean showProgress,
+      int current,
+      int total,
+      boolean interactively);
 
-	void onSyncCompleted(Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively);
+  void onSyncCompleted(
+      Synchronizer.SyncDirection direction, boolean showProgress, boolean interactively);
 
-	void onSyncError(Synchronizer.SyncDirection direction, String errorString);
+  void onSyncError(Synchronizer.SyncDirection direction, String errorString);
 
-	void onAborted(Synchronizer.SyncDirection direction);
+  void onAborted(Synchronizer.SyncDirection direction);
 
-	void onSettingsLoaded(Properties settings, boolean interactively);
+  void onSettingsLoaded(Properties settings, boolean interactively);
 
-	void onBookmarksLoaded(BookInfo bookInfo, boolean interactively);
+  void onBookmarksLoaded(BookInfo bookInfo, boolean interactively);
 
-	void onCurrentBookInfoLoaded(FileInfo fileInfo, boolean interactively);
+  void onCurrentBookInfoLoaded(FileInfo fileInfo, boolean interactively);
 
-	void onFileNotFound(FileInfo fileInfo);
+  void onFileNotFound(FileInfo fileInfo);
 }

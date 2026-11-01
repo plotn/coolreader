@@ -1,5 +1,3 @@
 package org.coolreader.plugins;
 
-public interface AsyncResponse {
-
-}
+public interface AsyncResponse {}

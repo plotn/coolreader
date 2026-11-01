@@ -1,5 +1,3 @@
 package org.coolreader.crengine;
 
-
-public class Activities {
-}
+public class Activities {}

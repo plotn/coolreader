@@ -19,9 +19,10 @@
 package org.coolreader.sync2;
 
 public interface OnSignOutListener {
-	/**
-	 * @param statusCode Status of operation: any of com.google.android.gmscommon.api.CommonStatusCodes.
-	 * @brief Result of sign out.
-	 */
-	void onSignOutCompleted(int statusCode);
+  /**
+   * @param statusCode Status of operation: any of
+   *     com.google.android.gmscommon.api.CommonStatusCodes.
+   * @brief Result of sign out.
+   */
+  void onSignOutCompleted(int statusCode);
 }

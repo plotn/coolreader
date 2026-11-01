@@ -19,11 +19,11 @@
 package org.coolreader.sync2;
 
 public interface OnSignInListener {
-	/**
-	 * @param data       Not null if operation is successful, depends of implementation, otherwise see statusCode.
-	 * @param statusCode Status of operation, depends of implementation.
-	 * @brief Result of sign in activity. Produced in onActivityResultHandler().
-	 */
-	void onSignInCompleted(Object data, int statusCode);
-
+  /**
+   * @param data Not null if operation is successful, depends of implementation, otherwise see
+   *     statusCode.
+   * @param statusCode Status of operation, depends of implementation.
+   * @brief Result of sign in activity. Produced in onActivityResultHandler().
+   */
+  void onSignInCompleted(Object data, int statusCode);
 }

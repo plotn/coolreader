@@ -1,7 +1,7 @@
 package org.coolreader;
 
-import org.coolreader.crengine.L;
 import org.coolreader.crengine.BackgroundThread;
+import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Settings;
 import org.coolreader.tts.OnTTSCreatedListener;
@@ -10,60 +10,63 @@ import org.coolreader.tts.TTSControlServiceAccessor;
 /**
  * Starts the TTS engine and binds the TTS control service.
  *
- * Phase B5 of the refactoring; CoolReader keeps thin delegates. Lives in the
- * same package as CoolReader, so TTS state is shared without getters.
+ * <p>Phase B5 of the refactoring; CoolReader keeps thin delegates. Lives in the same package as
+ * CoolReader, so TTS state is shared without getters.
  */
 public class TtsLauncher {
 
-	private static final Logger log = L.create("cr");
+  private static final Logger log = L.create("cr");
 
-	private final CoolReader cr;
+  private final CoolReader cr;
 
-	public TtsLauncher(CoolReader cr) {
-		this.cr = cr;
-	}
+  public TtsLauncher(CoolReader cr) {
+    this.cr = cr;
+  }
 
-	public void initTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
-		// On Android 13+ the TTS foreground service shows a notification with
-		// playback controls, so ask for the notification permission first
-		// (with our own explanation) instead of letting the system prompt
-		// appear unexpectedly when the first notification channel is created.
-		cr.runWithNotificationPermission(() -> this.doInitTTS(callback));
-	}
+  public void initTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
+    // On Android 13+ the TTS foreground service shows a notification with
+    // playback controls, so ask for the notification permission first
+    // (with our own explanation) instead of letting the system prompt
+    // appear unexpectedly when the first notification channel is created.
+    cr.runWithNotificationPermission(() -> this.doInitTTS(callback));
+  }
 
-	public void doInitTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
-		cr.ensurePhoneStateHandler(false);
+  public void doInitTTS(TTSControlServiceAccessor.Callback callback /*, boolean quiet*/) {
+    cr.ensurePhoneStateHandler(false);
 
-		//if (!quiet) cr.showToast(getString(R.string.init_tts));
-		if (null == cr.ttsControlServiceAccessor)
-			cr.ttsControlServiceAccessor = new TTSControlServiceAccessor(cr);
-		cr.ttsControlServiceAccessor.bind(ttsbinder -> {
-			ttsbinder.initTTS(cr.ttsEnginePackage, new OnTTSCreatedListener() {
-				@Override
-				public void onCreated() {
-					if (null != callback)
-						callback.run(cr.ttsControlServiceAccessor);
-				}
+    // if (!quiet) cr.showToast(getString(R.string.init_tts));
+    if (null == cr.ttsControlServiceAccessor)
+      cr.ttsControlServiceAccessor = new TTSControlServiceAccessor(cr);
+    cr.ttsControlServiceAccessor.bind(ttsbinder -> {
+      ttsbinder.initTTS(
+          cr.ttsEnginePackage,
+          new OnTTSCreatedListener() {
+            @Override
+            public void onCreated() {
+              if (null != callback) callback.run(cr.ttsControlServiceAccessor);
+            }
 
-				@Override
-				public void onFailed() {
-					BackgroundThread.instance().executeGUI(() -> cr.showToast("Cannot initialize TTS"));
-				}
+            @Override
+            public void onFailed() {
+              BackgroundThread.instance().executeGUI(() -> cr.showToast("Cannot initialize TTS"));
+            }
 
-				@Override
-				public void onTimedOut() {
-					// TTS engine init hangs, remove it from settings
-					log.e("TTS engine \"" + cr.ttsEnginePackage + "\" init failure, disabling!");
-					BackgroundThread.instance().executeGUI(() -> {
-						cr.showToast(R.string.tts_init_failure, cr.ttsEnginePackage);
-						cr.setSetting(Settings.PROP_APP_TTS_ENGINE, "", false);
-						cr.ttsEnginePackage = "";
-						try {
-							cr.mReaderView.getTTSToolbar().stopAndClose();
-						} catch (Exception ignored) {}
-					});
-				}
-			});
-		});
-	}
+            @Override
+            public void onTimedOut() {
+              // TTS engine init hangs, remove it from settings
+              log.e("TTS engine \"" + cr.ttsEnginePackage + "\" init failure, disabling!");
+              BackgroundThread.instance()
+                  .executeGUI(() -> {
+                    cr.showToast(R.string.tts_init_failure, cr.ttsEnginePackage);
+                    cr.setSetting(Settings.PROP_APP_TTS_ENGINE, "", false);
+                    cr.ttsEnginePackage = "";
+                    try {
+                      cr.mReaderView.getTTSToolbar().stopAndClose();
+                    } catch (Exception ignored) {
+                    }
+                  });
+            }
+          });
+    });
+  }
 }

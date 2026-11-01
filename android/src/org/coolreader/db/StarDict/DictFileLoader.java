@@ -19,44 +19,42 @@
 
 package org.coolreader.db.StarDict;
 
-import org.coolreader.crengine.L;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.io.UnsupportedEncodingException;
+import org.coolreader.crengine.L;
 
 public class DictFileLoader {
 
-    RandomAccessFile fileR;
-    int curPos = 0;
+  RandomAccessFile fileR;
+  int curPos = 0;
 
-    public DictFileLoader(File file) {
-        try {
-            fileR = new RandomAccessFile(file.getAbsolutePath(), "r");
-        } catch (FileNotFoundException e) {
-            L.e("exception", e);
-        }
+  public DictFileLoader(File file) {
+    try {
+      fileR = new RandomAccessFile(file.getAbsolutePath(), "r");
+    } catch (FileNotFoundException e) {
+      L.e("exception", e);
     }
+  }
 
-    public String getDefinition(int offset, int size) {
-        if (offset != curPos) {
-            try {
-                fileR.seek(offset);
-                curPos = offset;
-            } catch (IOException e) {
-                L.e("exception", e);
-            }
-        }
-        String definition = "";
-        byte[] data = new byte[size];
-        try {
-            fileR.read(data);
-            definition = new String(data, 0, size, "UTF-8");
-        } catch (IOException e) {
-            L.e("exception", e);
-        }
-        return definition;
+  public String getDefinition(int offset, int size) {
+    if (offset != curPos) {
+      try {
+        fileR.seek(offset);
+        curPos = offset;
+      } catch (IOException e) {
+        L.e("exception", e);
+      }
     }
+    String definition = "";
+    byte[] data = new byte[size];
+    try {
+      fileR.read(data);
+      definition = new String(data, 0, size, "UTF-8");
+    } catch (IOException e) {
+      L.e("exception", e);
+    }
+    return definition;
+  }
 }

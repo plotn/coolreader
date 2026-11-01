@@ -23,99 +23,97 @@ import java.io.File;
 
 public class StardictManager {
 
-    private IdxFileLoader idxLoader;
-    private DictFileLoader dictLoader;
-    private SynFileLoader synLoader;
-    private IfoFileReader ifoReader;
+  private IdxFileLoader idxLoader;
+  private DictFileLoader dictLoader;
+  private SynFileLoader synLoader;
+  private IfoFileReader ifoReader;
 
-    public void setDictFilesLocation(String path, String dictName) {
-        String pathToDict = (new java.io.File(path, dictName)).getPath();
+  public void setDictFilesLocation(String path, String dictName) {
+    String pathToDict = (new java.io.File(path, dictName)).getPath();
 
-        idxLoader = new IdxFileLoader(new File(pathToDict + ".idx"));
-        dictLoader = new DictFileLoader(new File(pathToDict + ".dict"));
-        ifoReader = new IfoFileReader(new File(pathToDict + ".ifo"));
+    idxLoader = new IdxFileLoader(new File(pathToDict + ".idx"));
+    dictLoader = new DictFileLoader(new File(pathToDict + ".dict"));
+    ifoReader = new IfoFileReader(new File(pathToDict + ".ifo"));
 
-        File synFile = new File(pathToDict + ".syn");
-        if (synFile.isFile())
-            synLoader = new SynFileLoader(synFile);
+    File synFile = new File(pathToDict + ".syn");
+    if (synFile.isFile()) synLoader = new SynFileLoader(synFile);
+  }
+
+  public boolean nextWordAvailable() {
+    return idxLoader.available();
+  }
+
+  public StardictWord nextStardictWord() {
+    String word = idxLoader.getNextWord();
+    String definition =
+        dictLoader.getDefinition(idxLoader.getDataOffset(), idxLoader.getDataSize());
+
+    return new StardictWord(word, definition);
+  }
+
+  public boolean hasSynFile() {
+    return (synLoader != null);
+  }
+
+  public boolean nextSynWordAvailable() {
+    return ((synLoader != null) && synLoader.available());
+  }
+
+  public SynWord nextSynWord() {
+    String word = synLoader.getNextWord();
+    int synIndex = synLoader.getSynIndex();
+    return new SynWord(word, synIndex);
+  }
+
+  public String getDictName() {
+    return ifoReader.getDictName();
+  }
+
+  public String getAuthor() {
+    return ifoReader.getAuthor();
+  }
+
+  public int getWordCount() {
+    return ifoReader.getWordCount();
+  }
+
+  public int getSynWordCount() {
+    return ifoReader.getSynWordCount();
+  }
+
+  public static class StardictWord {
+    private String word;
+    private String definition;
+
+    public StardictWord(String word, String definition) {
+      this.word = word;
+      this.definition = definition;
     }
 
-    public boolean nextWordAvailable() {
-        return idxLoader.available();
+    public String getWord() {
+      return word;
     }
 
-    public StardictWord nextStardictWord() {
-        String word = idxLoader.getNextWord();
-        String definition = dictLoader.getDefinition(
-                idxLoader.getDataOffset(),
-                idxLoader.getDataSize());
+    public String getDefinition() {
+      return definition;
+    }
+  }
 
-        return new StardictWord(word, definition);
+  public static class SynWord {
+    private String word;
+    private int synIndex;
+
+    public SynWord(String word, int synIndex) {
+      this.word = word;
+      this.synIndex = synIndex;
     }
 
-    public boolean hasSynFile() {
-        return (synLoader != null);
+    public String getWord() {
+      return word;
     }
 
-    public boolean nextSynWordAvailable() {
-        return ((synLoader != null) && synLoader.available());
+    public int getSynIndex() {
+      return synIndex;
     }
-
-    public SynWord nextSynWord() {
-        String word = synLoader.getNextWord();
-        int synIndex = synLoader.getSynIndex();
-        return new SynWord(word, synIndex);
-    }
-
-    public String getDictName() {
-        return ifoReader.getDictName();
-    }
-
-    public String getAuthor() {
-        return ifoReader.getAuthor();
-    }
-
-    public int getWordCount() {
-        return ifoReader.getWordCount();
-    }
-
-    public int getSynWordCount() {
-        return ifoReader.getSynWordCount();
-    }
-
-    public static class StardictWord {
-        private String word;
-        private String definition;
-
-        public StardictWord(String word, String definition) {
-            this.word = word;
-            this.definition = definition;
-        }
-
-        public String getWord() {
-            return word;
-        }
-
-        public String getDefinition() {
-            return definition;
-        }
-    }
-
-    public static class SynWord {
-        private String word;
-        private int synIndex;
-
-        public SynWord(String word, int synIndex) {
-            this.word = word;
-            this.synIndex = synIndex;
-        }
-
-        public String getWord() {
-            return word;
-        }
-
-        public int getSynIndex() {
-            return synIndex;
-        }
-    }
+  }
 }

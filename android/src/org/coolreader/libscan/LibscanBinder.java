@@ -4,14 +4,13 @@ import android.os.Binder;
 
 public class LibscanBinder extends Binder {
 
-	public interface Callback {
-		void run(LibscanBinder libscanBinder);
-	}
+  public interface Callback {
+    void run(LibscanBinder libscanBinder);
+  }
 
-	private final LibscanService mService;
+  private final LibscanService mService;
 
-	public LibscanBinder(LibscanService service) {
-		mService = service;
-	}
-
+  public LibscanBinder(LibscanService service) {
+    mService = service;
+  }
 }

@@ -1,42 +1,15 @@
 package org.coolreader.crengine;
 
-import android.annotation.SuppressLint;
-import android.content.Context;
-import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.AsyncTask;
-import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.*;
 import android.view.GestureDetector.SimpleOnGestureListener;
 import android.widget.*;
-
 import androidx.documentfile.provider.DocumentFile;
-
-import org.coolreader.CoolReader;
-import org.coolreader.R;
-import org.coolreader.cloud.CloudAction;
-import org.coolreader.cloud.litres.LitresConfig;
-import org.coolreader.cloud.litres.LitresMainDialog;
-import org.coolreader.cloud.litres.LitresSearchParams;
-import org.coolreader.crengine.OPDSUtil.DocInfo;
-import org.coolreader.crengine.OPDSUtil.DownloadCallback;
-import org.coolreader.crengine.OPDSUtil.EntryInfo;
-import org.coolreader.readerview.ReaderView;
-import org.coolreader.db.CRDBService;
-import org.coolreader.db.MainDB;
-import org.coolreader.options.ListOption;
-import org.coolreader.plugins.*;
-import org.coolreader.utils.FileUtils;
-import org.coolreader.utils.StrUtils;
-import org.coolreader.utils.Utils;
-
 import java.io.File;
 import java.io.InputStream;
 import java.net.MalformedURLException;
@@ -46,2157 +19,2362 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Map;
+import org.coolreader.CoolReader;
+import org.coolreader.R;
+import org.coolreader.cloud.CloudAction;
+import org.coolreader.cloud.litres.LitresMainDialog;
+import org.coolreader.cloud.litres.LitresSearchParams;
+import org.coolreader.crengine.OPDSUtil.DocInfo;
+import org.coolreader.crengine.OPDSUtil.DownloadCallback;
+import org.coolreader.crengine.OPDSUtil.EntryInfo;
+import org.coolreader.db.CRDBService;
+import org.coolreader.db.MainDB;
+import org.coolreader.plugins.*;
+import org.coolreader.readerview.ReaderView;
+import org.coolreader.utils.FileUtils;
+import org.coolreader.utils.StrUtils;
+import org.coolreader.utils.Utils;
 
 public class FileBrowser extends LinearLayout implements FileInfoChangeListener {
 
-	public static final Logger log = L.create("fb");
+  public static final Logger log = L.create("fb");
 
-	private static int SEC_GROUP_AUTHOR = 0;
-	private static int SEC_GROUP_SERIES = 1;
-	private static int SEC_GROUP_GENRE = 2;
-	private static int SEC_GROUP_BOOK_DATE = 3;
-	private static int SEC_GROUP_DOC_DATE = 4;
-	private static int SEC_GROUP_PUBL_YEAR = 5;
-	private static int SEC_GROUP_FILE_CREATE_DATE = 6;
-	private static int SEC_GROUP_RATING = 7;
-	private static int SEC_GROUP_STATE = 8;
-	private static int SEC_GROUP_TITLE = 9;
-	private static int SEC_GROUP_TAG = 10;
+  private static int SEC_GROUP_AUTHOR = 0;
+  private static int SEC_GROUP_SERIES = 1;
+  private static int SEC_GROUP_GENRE = 2;
+  private static int SEC_GROUP_BOOK_DATE = 3;
+  private static int SEC_GROUP_DOC_DATE = 4;
+  private static int SEC_GROUP_PUBL_YEAR = 5;
+  private static int SEC_GROUP_FILE_CREATE_DATE = 6;
+  private static int SEC_GROUP_RATING = 7;
+  private static int SEC_GROUP_STATE = 8;
+  private static int SEC_GROUP_TITLE = 9;
+  private static int SEC_GROUP_TAG = 10;
 
-	Engine mEngine;
-	Scanner mScanner;
-	Scanner.ScanControl mScanControl;
-	CoolReader mActivity;
-	LayoutInflater mInflater;
-	History mHistory;
-	ListView mListView;
-	boolean mHideEmptyGenres;
-	ArrayList<FileInfo> mFileSystemFolders;
-	ArrayList<FileInfo> mfavFolders;
-	ArrayList<String> mOnlyFSFolders;
-	HashMap<Long, String> mFileSystemFoldersH;
-	public static HashMap<String, Integer> mListPosCacheOld = new HashMap<String, Integer>();
-	public static HashMap<String, Integer> mListPosCache = new HashMap<String, Integer>();
-	String lastOPDScatalogURL = "";
-	int newTextSize = 16;
+  Engine mEngine;
+  Scanner mScanner;
+  Scanner.ScanControl mScanControl;
+  CoolReader mActivity;
+  LayoutInflater mInflater;
+  History mHistory;
+  ListView mListView;
+  boolean mHideEmptyGenres;
+  ArrayList<FileInfo> mFileSystemFolders;
+  ArrayList<FileInfo> mfavFolders;
+  ArrayList<String> mOnlyFSFolders;
+  HashMap<Long, String> mFileSystemFoldersH;
+  public static HashMap<String, Integer> mListPosCacheOld = new HashMap<String, Integer>();
+  public static HashMap<String, Integer> mListPosCache = new HashMap<String, Integer>();
+  String lastOPDScatalogURL = "";
+  int newTextSize = 16;
 
-	boolean isEInk = false;
-	HashMap<Integer, Integer> themeColors;
+  boolean isEInk = false;
+  HashMap<Integer, Integer> themeColors;
 
-	public static final int MAX_SUBDIR_LEN = 32;
+  public static final int MAX_SUBDIR_LEN = 32;
 
-	public void showItemPopupMenu() {
-		mActivity.registerForContextMenu(mActivity.contentView);
-		mActivity.contentView.setOnCreateContextMenuListener((menu, v, menuInfo) -> mListView.createContextMenu(menu));
-		mActivity.contentView.showContextMenu();
-	}
+  public void showItemPopupMenu() {
+    mActivity.registerForContextMenu(mActivity.contentView);
+    mActivity.contentView.setOnCreateContextMenuListener(
+        (menu, v, menuInfo) -> mListView.createContextMenu(menu));
+    mActivity.contentView.showContextMenu();
+  }
 
-	private boolean contains(ArrayList<FileInfo> fiA, String s) {
-		if (fiA == null) return false;
-		for (FileInfo fi: fiA) {
-			if (fi.pathname.contains(s)) return true;
-		}
-		return false;
-	}
-
-	boolean containsEq(ArrayList<FileInfo> fiA, String s) {
-		if (fiA == null) return false;
-		for (FileInfo fi: fiA) {
-			if (fi.pathname.equals(s)) return true;
-		}
-		return false;
-	}
-
-
-	private void invalidateAdapter(final FileBrowserAdapter adapter) {
-		adapter.notifyInvalidated();
-	}
-
-	CoverpageManager.CoverpageReadyListener coverpageListener;
-
-	public FileBrowser(CoolReader activity, Engine engine, Scanner scanner, History history, boolean hideEmptyGenres) {
-		super(activity);
-		this.mActivity = activity;
-		isEInk = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
-		themeColors = Utils.getThemeColors(mActivity, isEInk);
-		this.mEngine = engine;
-		this.mScanner = scanner;
-		this.mScanControl = new Scanner.ScanControl();
-		this.mInflater = LayoutInflater.from(activity);// activity.getLayoutInflater();
-		this.mHistory = history;
-		this.mCoverpageManager = Services.getCoverpageManager();
-		this.mHideEmptyGenres = hideEmptyGenres;
-		this.newTextSize = mActivity.settings().getInt(Settings.PROP_STATUS_FONT_SIZE, 16);
-		Services.getFileSystemFolders().loadFavoriteFolders(mActivity.getDB());
-		ArrayList<FileInfo> favFolders = new ArrayList<>();
-		ArrayList<String> favFoldersS = new ArrayList<>();
-		this.mfavFolders = Services.getFileSystemFolders().getFavoriteFolders();
-		if (this.mfavFolders!=null)
-			for (FileInfo fi: this.mfavFolders) {
-				favFoldersS.add(fi.pathname);
-			}
-		this.mFileSystemFolders = Services.getFileSystemFolders().getFileSystemFolders();
-		this.mFileSystemFoldersH = new HashMap<>();
-		this.mOnlyFSFolders = new ArrayList<>();
-		if (this.mFileSystemFolders!=null)
-			for (FileInfo fi: this.mFileSystemFolders) {
-				this.mFileSystemFoldersH.put(fi.id, fi.pathname);
-				if (!favFoldersS.contains(fi.pathname)) this.mOnlyFSFolders.add(fi.pathname);
-			}
-		coverpageListener = files -> {
-			if (currDirectory == null)
-				return;
-			boolean found = false;
-			for (CoverpageManager.ImageItem file : files) {
-				if (currDirectory.findItemByPathName(file.file.getPathName()) != null)
-					found = true;
-			}
-			if (found) // && mListView.getS
-				invalidateAdapter(currentListAdapter);
-		};
-		this.mCoverpageManager.addCoverpageReadyListener(coverpageListener);
-		super.onAttachedToWindow();
-		
-		setLayoutParams(new LayoutParams(LayoutParams.FILL_PARENT, LayoutParams.FILL_PARENT));
-		createListView(true);
-		history.addListener(this);
-		scanner.addListener(this);
-		showDirectory( null, null, "", null, -1);
-
-	}
-
-	public void setHideEmptyGenres(boolean value) {
-		mHideEmptyGenres = value;
-		if (null != currDirectory && (currDirectory.isBooksByGenreDir() || currDirectory.isBooksByGenreRoot())) {
-			// update
-			showDirectory(currDirectory, null, "", null, -1);
-		}
-	}
-	
-	public void onClose() {
-		mScanControl.stop();
-		this.mCoverpageManager.removeCoverpageReadyListener(coverpageListener);
-		coverpageListener = null;
-		super.onDetachedFromWindow();
-	}
-
-	public void stopCurrentScan() {
-		mScanControl.stop();
-	}
-
-	public CoverpageManager getCoverpageManager() {
-		return mCoverpageManager;
-	}
-	CoverpageManager mCoverpageManager;
-	
-	ProgressPopup progress;
-	private OnlineCatalogController onlineCatalog;
-	private SortOrderController sortOrder;
-	private void createListView(boolean recreateAdapter) {
-		if (progress != null)
-			progress.hide();
-		mListView = new FileBrowserListView(this);
-		final GestureDetector detector = new GestureDetector(new MyGestureListener());
-		mListView.setOnTouchListener((v, event) -> {
-			try {
-				return detector.onTouchEvent(event);
-			} catch (Exception e) {
-				L.e("Exception in onTouch", e);
-				return false;
-			}
-		});
-		if (currentListAdapter == null || recreateAdapter) {
-			currentListAdapter = new FileBrowserAdapter(this);
-			mListView.setAdapter(currentListAdapter);
-			currentListAdapter.notifyDataSetChanged();
-		} else {
-			currentListAdapter.notifyDataSetChanged();
-		}
-		mListView.setLayoutParams(new LayoutParams(LayoutParams.FILL_PARENT, LayoutParams.FILL_PARENT));
-		mListView.setCacheColorHint(0);
-		//mListView.setBackgroundResource(R.drawable.background_tiled_light);
-		removeAllViews();
-		addView(mListView);
-		mListView.setVisibility(VISIBLE);
-		progress = new ProgressPopup(mActivity, mListView);
-	}
-	
-	public void onThemeChanged() {
-		createListView(true);
-		currentListAdapter.notifyDataSetChanged();
-	}
-	
-	FileInfo selectedItem = null;
-
-	void saveBookInfo() {
-		Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), selectedItem, bookInfo -> {
-			if (bookInfo == null)
-				bookInfo = new BookInfo(selectedItem);
-			bookInfo.getFileInfo().assign(selectedItem);
-			mActivity.getDB().saveBookInfo(bookInfo);
-			mActivity.getDB().flush();
-			BookInfo bi2 = Services.getHistory().getBookInfo(selectedItem);
-			if (bi2 != null)
-				bi2.getFileInfo().setFileProperties(selectedItem);
-			if ((selectedItem.parent) != null)
-				mActivity.directoryUpdated(selectedItem.parent, selectedItem);
-		});
-	}
-
-	public interface FileInfoCallbackExt {
-		void onComplete(FileInfo fi);
-		void onError(FileInfo fi, Exception e);
-	}
-	
-	public boolean onContextItemSelected(MenuItem item) {
-		if (selectedItem == null)
-			return false;
-		int itemId = item.getItemId();
-		if (handleBookOpenMenu(itemId))
-			return true;
-		if (handleBookFileMenu(itemId))
-			return true;
-		if (handleBookStateMenu(itemId))
-			return true;
-		if (handleCatalogMenu(itemId))
-			return true;
-		if (handleFolderMenu(itemId))
-			return true;
-		if (handleGroupMenu(itemId))
-			return true;
-		return false;
-	}
-
-	private boolean handleBookOpenMenu(int itemId) {
-		if (itemId == R.id.book_open) {
-				log.d("book_open menu item selected");
-				if (selectedItem.isOPDSDir())
-					showOPDSDir(selectedItem, null, "");
-				else
-					mActivity.loadDocument(selectedItem, true);
-				return true;
-		} else if (itemId == R.id.bookmarks) {
-				log.d("bookmarks menu item selected");
-				Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), selectedItem, bookInfo -> {
-					BookmarksDlg dlg = new BookmarksDlg(mActivity, mActivity.getReaderView(),
-							bookInfo, false, null);
-					dlg.show();
-				});
-				return true;
-		} else if (itemId == R.id.book_sort_order) {
-				mActivity.showToast("Sorry, sort order selection is not yet implemented");
-				return true;
-		} else if (itemId == R.id.book_recent_books) {
-				showRecentBooks();
-				return true;
-		} else if (itemId == R.id.book_opds_root) {
-				showOPDSRootDirectory();
-				return true;
-		} else if (itemId == R.id.mi_opds_fav) {
-				if (selectedItem.isOPDSDir()) {
-					if (!selectedItem.isFav) {
-						addToFavorites(selectedItem);
-						selectedItem.isFav = true;
-						boolean bExists = false;
-						for (FileInfo fiF: mfavFolders)
-							if (fiF.pathname.equals(selectedItem.pathname)) {
-								bExists = true;
-								break;
-							}
-						if (!bExists) mfavFolders.add(selectedItem);
-					} else {
-						FileInfo fi = new FileInfo(selectedItem);
-						Services.getFileSystemFolders().removeFavoriteFolder(mActivity.getDB(), fi);
-						selectedItem.isFav = false;
-						for (FileInfo fi2 : mfavFolders) {
-							if (fi2.pathname.equals(selectedItem.pathname)) {
-								mfavFolders.remove(fi2);
-								break;
-							}
-						}
-					}
-				}
-				currentListAdapter = new FileBrowserAdapter(this);
-				mListView.setAdapter(currentListAdapter);
-				currentListAdapter.notifyDataSetChanged();
-				return true;
-		} else if (itemId == R.id.book_root) {
-				showRootDirectory();
-				return true;
-		} else if (itemId == R.id.book_back_to_reading) {
-				if (mActivity.isBookOpened())
-					mActivity.showReader();
-				else
-					mActivity.showToast("No book opened");
-				return true;
-		}
-		return false;
-	}
-
-	private boolean handleBookFileMenu(int itemId) {
-		if (itemId == R.id.book_delete) {
-				log.d("book_delete menu item selected");
-				mActivity.askDeleteBook(selectedItem, new FileInfoCallbackExt() {
-					@Override
-					public void onComplete(FileInfo fi) {
-						String ss1 = StrUtils.getNonEmptyStr(fi.arcname, true);
-						String ss2 = StrUtils.getNonEmptyStr(fi.pathname, true);
-						for (int i = 0; i < currDirectoryFiltered.fileCount(); i++) {
-							String s1 = StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).arcname, true);
-							String s2 = StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).pathname, true);
-							if ((s1.equals(ss1)) && (s2.equals(ss2))) {
-								currDirectoryFiltered.files.remove(i);
-								break;
-							}
-						}
-						currentListAdapter.notifyDataSetChanged();
-					}
-
-					@Override
-					public void onError(FileInfo fi, Exception e) {
-
-					}
-				});
-				return true;
-		} else if (itemId == R.id.book_recent_goto) {
-				log.d("book_recent_goto menu item selected");
-				showDirectory(selectedItem, selectedItem, "", null, -1);
-				return true;
-		} else if (itemId == R.id.book_recent_remove) {
-				log.d("book_recent_remove menu item selected");
-				mActivity.askDeleteRecent(selectedItem);
-				return true;
-		} else if (itemId == R.id.book_info) {
-				log.d("book_info menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					Services.getHistory().getOrCreateBookInfo(mActivity.getDB(), selectedItem, bookInfo -> {
-						BookInfo bi = new BookInfo(selectedItem);
-						mActivity.showBookInfo(bi, BookInfoDialog.BOOK_INFO, null, null);
-					});
-				}
-				return true;
-		} else if (itemId == R.id.book_edit) {
-				log.d("book_edit menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					mActivity.editBookInfo(currDirectory, selectedItem);
-				}
-				return true;
-		} else if (itemId == R.id.book_tags) {
-				log.d("book_tags menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					TagsEditDialog dlgTagsEditDialog = new TagsEditDialog(mActivity, selectedItem, true,
-							new TagsEditDialog.TagsEditDialogCloseCallback() {
-								@Override
-								public void onOk() {
-									mActivity.getDB().loadTags(selectedItem, tags -> {
-										String stags = "";
-										for (BookTag bookTag : tags)
-											if (bookTag.isSelected)
-												stags = stags + '|' + bookTag.name;
-										if (!StrUtils.isEmptyStr(stags))
-											selectedItem.setTags(stags.substring(1));
-										else
-											selectedItem.setTags("");
-										mListView.invalidateViews();
-									});
-								}
-
-								@Override
-								public void onCancel() {
-
-								}
-							});
-					dlgTagsEditDialog.show();
-				}
-				return true;
-		} else if (itemId == R.id.move_to_books) {
-				log.d("move_to_books menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					mActivity.askMoveBook(selectedItem, new FileInfoCallbackExt() {
-						@Override
-						public void onComplete(FileInfo fi) {
-							String ss1 = StrUtils.getNonEmptyStr(fi.arcname, true);
-							String ss2 = StrUtils.getNonEmptyStr(fi.pathname, true);
-							for (int i = 0; i < currDirectoryFiltered.fileCount(); i++) {
-								String s1 = StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).arcname, true);
-								String s2 = StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).pathname, true);
-								if ((s1.equals(ss1)) && (s2.equals(ss2))) {
-									currDirectoryFiltered.files.remove(i);
-									break;
-								}
-							}
-							currentListAdapter.notifyDataSetChanged();
-						}
-
-						@Override
-						public void onError(FileInfo fi, Exception e) {
-
-						}
-					});
-				}
-				return true;
-		} else if (itemId == R.id.book_set_custom_cover) {
-				log.d("book_set_custom_cover menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					if (mActivity.picReceived!=null) {
-						if (mActivity.picReceived.bmpReceived!=null) {
-							BookInfo bi = new BookInfo(selectedItem);
-							PictureCameDialog dlg = new PictureCameDialog(mActivity,
-									bi, "", "");
-							dlg.show();
-						}
-					} else {
-						mActivity.showToast(R.string.pic_no_pic);
-					}
-				}
-				return true;
-		} else if (itemId == R.id.book_delete_custom_cover) {
-				log.d("book_delete_custom_cover menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-						BookInfo bi = new BookInfo(selectedItem);
-						PictureCameDialog dlg = new PictureCameDialog(mActivity,
-									bi, "", "");
-						dlg.deleteBookPicture(selectedItem);
-				}
-				return true;
-		} else if (itemId == R.id.book_shortcut) {
-				log.d("book_shortcut menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					DisplayMetrics outMetrics = new DisplayMetrics();
-					mActivity.getWindowManager().getDefaultDisplay().getMetrics(outMetrics);
-					int mWindowSize = outMetrics.widthPixels < outMetrics.heightPixels ? outMetrics.widthPixels : outMetrics.heightPixels;
-					int w = mWindowSize * 4 / 10;
-					int h = w * 4 / 3;
-					Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
-					Services.getCoverpageManager().drawCoverpageFor(mActivity.getDB(), selectedItem, bmp, false,
-							(file, bitmap) -> mActivity.createBookShortcut(selectedItem,bitmap));
-				}
-				return true;
-		} else if (itemId == R.id.book_to_gd) {
-				log.d("book_to_cloud menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					CloudAction.yndOpenBookDialog(mActivity, selectedItem,true);
-				}
-				return true;
-		} else if (itemId == R.id.book_to_email) {
-				log.d("book_to_email menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					CloudAction.emailSendBook((CoolReader) mActivity, new BookInfo(selectedItem));
-				}
-				return true;
-		}
-		return false;
-	}
-
-	private boolean handleBookStateMenu(int itemId) {
-		if (itemId == R.id.book_no_mark) {
-				log.d("book_no_mark menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int state = selectedItem.getReadingState();
-					int newState = FileInfo.STATE_NEW;
-					boolean modified = state != newState;
-					if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_NEW);
-					selectedItem.setReadingState(FileInfo.STATE_NEW);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_to_read) {
-				log.d("book_to_read menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int state = selectedItem.getReadingState();
-					int newState = FileInfo.STATE_TO_READ;
-					boolean modified = state != newState;
-					if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_TO_READ);
-					selectedItem.setReadingState(FileInfo.STATE_TO_READ);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_reading) {
-				log.d("book_reading menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int state = selectedItem.getReadingState();
-					int newState = FileInfo.STATE_READING;
-					boolean modified = state != newState;
-					if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_READING);
-					selectedItem.setReadingState(FileInfo.STATE_READING);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_finished) {
-				log.d("book_finished menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int state = selectedItem.getReadingState();
-					int newState = FileInfo.STATE_FINISHED;
-					boolean modified = state != newState;
-					if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_FINISHED);
-					selectedItem.setReadingState(FileInfo.STATE_FINISHED);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_5) {
-				log.d("book_rate_5 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 5;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_4) {
-				log.d("book_rate_4 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 4;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_3) {
-				log.d("book_rate_3 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 3;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_2) {
-				log.d("book_rate_2 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 2;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_1) {
-				log.d("book_rate_1 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 1;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		} else if (itemId == R.id.book_rate_0) {
-				log.d("book_rate_0 menu item selected");
-				if (!selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					int rate = selectedItem.getRate();
-					int newRate = 0;
-					boolean modified = rate != newRate;
-					if (modified) mActivity.setBookRate(selectedItem, newRate);
-					selectedItem.setRate(newRate);
-					mListView.invalidateViews();
-				}
-				return true;
-		}
-		return false;
-	}
-
-	private boolean handleCatalogMenu(int itemId) {
-		if (itemId == R.id.catalog_add) {
-				log.d("catalog_add menu item selected");
-				mActivity.editOPDSCatalog(null);
-				return true;
-		} else if (itemId == R.id.catalog_delete) {
-				log.d("catalog_delete menu item selected");
-				mActivity.askDeleteCatalog(selectedItem);
-				return true;
-		} else if (itemId == R.id.catalog_edit) {
-				log.d("catalog_edit menu item selected");
-				mActivity.editOPDSCatalog(selectedItem);
-				return true;
-		} else if (itemId == R.id.catalog_open) {
-				log.d("catalog_open menu item selected");
-				showOPDSDir(selectedItem, null, "");
-				return true;
-		}
-		return false;
-	}
-
-	private boolean handleFolderMenu(int itemId) {
-		if (itemId == R.id.folder_open) {
-				log.d("folder_open menu item selected");
-				showDirectory(selectedItem, null, "", null, -1);
-				return true;
-		} else if (itemId == R.id.folder_delete) {
-				log.d("folder_delete menu item selected");
-				mActivity.askDeleteFolder(selectedItem);
-				return true;
-		} else if (itemId == R.id.folder_to_favorites) {
-				log.d("folder_to_favorites menu item selected");
-				if (selectedItem!=null) {
-					File ff = new File(selectedItem.pathname);
-					if (!ff.exists()) {
-						mActivity.showToast(mActivity.getString(R.string.not_a_dir));
-						return true;
-					}
-				}
-				addToFavorites(selectedItem);
-				return true;
-		} else if (itemId == R.id.folder_series_authors) {
-				log.d("folder_series_authors menu item selected");
-				if (selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					String sItem = selectedItem.pathname.replace(FileInfo.SERIES_PREFIX, "");
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.AUTHORS_TAG;
-					dir.setFilename(mActivity.getString(R.string.folder_name_books_by_author));
-					dir.isListed = true;
-					dir.isScanned = true;
-					mActivity.showDirectory(dir, "seriesId:"+sItem);
-				}
-				return true;
-		} else if (itemId == R.id.folder_authors_series) {
-				log.d("folder_authors_series menu item selected");
-				if (selectedItem.isDirectory && !selectedItem.isOPDSBook() && !selectedItem.isOnlineCatalogPluginDir()) {
-					String sItem = selectedItem.pathname.replace(FileInfo.AUTHOR_PREFIX, "");
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.SERIES_TAG;
-					dir.setFilename(mActivity.getString(R.string.folder_name_books_by_series));
-					dir.isListed = true;
-					dir.isScanned = true;
-					mActivity.showDirectory(dir, "authorId:"+sItem);
-				}
-				return true;
-		}
-		return false;
-	}
-
-	private boolean handleGroupMenu(int itemId) {
-		if (itemId == R.id.show_group_books_by_author) {
-				log.d("show_group_books_by_author menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_AUTHOR);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_series) {
-				log.d("show_group_books_by_series menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_SERIES);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_genre) {
-				log.d("show_group_books_by_genre menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_GENRE);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_tag) {
-				log.d("show_group_books_by_tag menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_TAG);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_bookdate) {
-				log.d("show_group_books_by_bookdate menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_BOOK_DATE);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_docdate) {
-				log.d("show_group_books_by_docdate menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_DOC_DATE);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_publyear) {
-				log.d("show_group_books_by_publyear menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_PUBL_YEAR);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_filedate) {
-				log.d("show_group_books_by_filedate menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_FILE_CREATE_DATE);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_rating) {
-				log.d("show_group_books_by_rating menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_RATING);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_state) {
-				log.d("show_group_books_by_state menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_STATE);
-				return true;
-		} else if (itemId == R.id.show_group_books_by_title) {
-				log.d("show_group_books_by_title menu item selected");
-				showDirectory(selectedItem, null, "", null, SEC_GROUP_TITLE);
-				return true;
-		}
-		return false;
-	}
-
-    void addToFavorites(FileInfo folder) {
-        Services.getFileSystemFolders().addFavoriteFolder(mActivity.getDB(), folder);
+  private boolean contains(ArrayList<FileInfo> fiA, String s) {
+    if (fiA == null) return false;
+    for (FileInfo fi : fiA) {
+      if (fi.pathname.contains(s)) return true;
     }
+    return false;
+  }
 
-    public void refreshOPDSRootDirectory(final boolean showInBrowser) {
-		final FileInfo opdsRoot = mScanner.getOPDSRoot();
-		if (opdsRoot != null) {
-			mActivity.getDB().loadOPDSCatalogs(catalogs -> {
-				opdsRoot.clear();
-				for (FileInfo f : catalogs)
-					opdsRoot.addDir(f);
-				if (showInBrowser || (currDirectory!=null && currDirectory.isOPDSRoot()))
-					showDirectory(opdsRoot, null, "", null, -1);
-			});
-		}
-	}
-	
-	public void refreshDirectory(FileInfo dir, FileInfo selected) {
-		if (dir.isSpecialDir()) {
-			if (dir.isOPDSRoot())
-				refreshOPDSRootDirectory(false);
-		} else {
-			if (dir.pathNameEquals(currDirectory))
-				showDirectory(currDirectory, selected, "", null, -1);
-		}
-	}
+  boolean containsEq(ArrayList<FileInfo> fiA, String s) {
+    if (fiA == null) return false;
+    for (FileInfo fi : fiA) {
+      if (fi.pathname.equals(s)) return true;
+    }
+    return false;
+  }
 
-	public void scrollToLastPos(boolean doStore) {
-		// try to restore position
-		if (currDirectory!=null) {
-			if (currDirectory.isLitresPrefix()) return;
-			if (doStore) {
-				firstVisibleItem = mListPosCache.get(currDirectory.pathname);
-				visibleItemCount = mListPosCache.get("##visibleItemCount##");
-				log.i("mListPosCache.get store firstVisibleItem = " + firstVisibleItem);
-				return;
-			}
-			log.i("mListPosCache.get set firstVisibleItem = " + firstVisibleItem);
-			if (firstVisibleItem == null) firstVisibleItem = 0;
-			if (visibleItemCount == null) visibleItemCount = 0;
-			Integer firstVisibleItem2 = 0;
-			if (mListPosCacheOld != null) {
-				firstVisibleItem2 = mListPosCacheOld.get(currDirectory.pathname);
-				if (firstVisibleItem2 == null) firstVisibleItem2 = 0;
-				if ((firstVisibleItem2 > 0) && (firstVisibleItem == 0))
-					firstVisibleItem = firstVisibleItem2;
-				mListPosCacheOld = null;
-			}
-			if (firstVisibleItem > 0) {
-				if (visibleItemCount == 0)
-					mListView.setSelection(firstVisibleItem);
-				else {
-					int fiv = firstVisibleItem;
-					//fiv = fiv - visibleItemCount / 4;
-					//if (fiv < 0) fiv = 0;
-					mListView.setSelection(fiv);
-				}
-			}
-		}
-	}
+  private void invalidateAdapter(final FileBrowserAdapter adapter) {
+    adapter.notifyInvalidated();
+  }
 
-	public void showParentDirectory()
-	{
-		if (currDirectory == null || currDirectory.parent == null || currDirectory.parent.isRootDir()) {
-			boolean showRoot = true;
-			if (currDirectory != null)
-				if (currDirectory.isLitresPrefix()) {
-					showRoot = false;
-					mActivity.showRootWindow();
-					LitresMainDialog litresMainDialog = new LitresMainDialog(mActivity, FileBrowser.saveParams);
-					litresMainDialog.show();
-				}
-			mScanControl.stop();
-			if (showRoot) mActivity.showRootWindow();
-		}
-		else
-			showDirectory(currDirectory.parent, currDirectory, "", null, -1);
-	}
-	
-	boolean mInitStarted = false;
-	public void init()
-	{
-		if (mInitStarted)
-			return;
-		log.e("FileBrowser.init() called");
-		mInitStarted = true;
-		
-		//showDirectory( mScanner.mRoot, null );
-		mListView.setSelection(0);
-	}
+  CoverpageManager.CoverpageReadyListener coverpageListener;
 
-	FileInfo currDirectory;
-	FileInfo currDirectoryFiltered;
-	Integer firstVisibleItem = 0;
-	Integer visibleItemCount = 0;
+  public FileBrowser(
+      CoolReader activity,
+      Engine engine,
+      Scanner scanner,
+      History history,
+      boolean hideEmptyGenres) {
+    super(activity);
+    this.mActivity = activity;
+    isEInk = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+    themeColors = Utils.getThemeColors(mActivity, isEInk);
+    this.mEngine = engine;
+    this.mScanner = scanner;
+    this.mScanControl = new Scanner.ScanControl();
+    this.mInflater = LayoutInflater.from(activity); // activity.getLayoutInflater();
+    this.mHistory = history;
+    this.mCoverpageManager = Services.getCoverpageManager();
+    this.mHideEmptyGenres = hideEmptyGenres;
+    this.newTextSize = mActivity.settings().getInt(Settings.PROP_STATUS_FONT_SIZE, 16);
+    Services.getFileSystemFolders().loadFavoriteFolders(mActivity.getDB());
+    ArrayList<FileInfo> favFolders = new ArrayList<>();
+    ArrayList<String> favFoldersS = new ArrayList<>();
+    this.mfavFolders = Services.getFileSystemFolders().getFavoriteFolders();
+    if (this.mfavFolders != null)
+      for (FileInfo fi : this.mfavFolders) {
+        favFoldersS.add(fi.pathname);
+      }
+    this.mFileSystemFolders = Services.getFileSystemFolders().getFileSystemFolders();
+    this.mFileSystemFoldersH = new HashMap<>();
+    this.mOnlyFSFolders = new ArrayList<>();
+    if (this.mFileSystemFolders != null)
+      for (FileInfo fi : this.mFileSystemFolders) {
+        this.mFileSystemFoldersH.put(fi.id, fi.pathname);
+        if (!favFoldersS.contains(fi.pathname)) this.mOnlyFSFolders.add(fi.pathname);
+      }
+    coverpageListener =
+        files -> {
+          if (currDirectory == null) return;
+          boolean found = false;
+          for (CoverpageManager.ImageItem file : files) {
+            if (currDirectory.findItemByPathName(file.file.getPathName()) != null) found = true;
+          }
+          if (found) // && mListView.getS
+          invalidateAdapter(currentListAdapter);
+        };
+    this.mCoverpageManager.addCoverpageReadyListener(coverpageListener);
+    super.onAttachedToWindow();
 
-	public void filterUpdated(String text) {
-		if (currDirectory == null) return;
-		boolean bStateDir = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_DIR, true);
-		boolean bStateNoMark = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_NO_MARK, true);
-		boolean bStateToRead = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_TO_READ, true);
-		boolean bStateReading = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_READING, true);
-		boolean bStateFinished = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_FINISHED, true);
-		if (isEmptyFilter(text, bStateDir, bStateNoMark, bStateToRead, bStateReading, bStateFinished)) {
-			currDirectoryFiltered = currDirectory;
-		} else {
-			currDirectoryFiltered = new FileInfo(currDirectory);
-			currDirectoryFiltered.dirs = filterDirectories(text, bStateDir);
-			currDirectoryFiltered.files = filterFiles(text, bStateNoMark, bStateToRead, bStateReading, bStateFinished);
-			log.i("finding: "+text);
-			log.i("dir_cnt "+currDirectoryFiltered.dirs.size());
-			log.i("files_cnt "+currDirectoryFiltered.files.size());
-		}
-		invalidateAdapter(currentListAdapter);
-	}
+    setLayoutParams(new LayoutParams(LayoutParams.FILL_PARENT, LayoutParams.FILL_PARENT));
+    createListView(true);
+    history.addListener(this);
+    scanner.addListener(this);
+    showDirectory(null, null, "", null, -1);
+  }
 
-	private boolean isEmptyFilter(String text, boolean bStateDir, boolean bStateNoMark,
-			boolean bStateToRead, boolean bStateReading, boolean bStateFinished) {
-		return StrUtils.isEmptyStr(text)
-				&& bStateDir && bStateNoMark && bStateToRead && bStateReading && bStateFinished;
-	}
+  public void setHideEmptyGenres(boolean value) {
+    mHideEmptyGenres = value;
+    if (null != currDirectory
+        && (currDirectory.isBooksByGenreDir() || currDirectory.isBooksByGenreRoot())) {
+      // update
+      showDirectory(currDirectory, null, "", null, -1);
+    }
+  }
 
-	private ArrayList<FileInfo> filterDirectories(String text, boolean bStateDir) {
-		ArrayList<FileInfo> dirsN = new ArrayList<FileInfo>(); // directories
-		if (currDirectory.dirs != null)
-			for (FileInfo dir: currDirectory.dirs) {
-				boolean bOk = false;
-				if (!StrUtils.isEmptyStr(text)) {
-					if (dir.contains(text)) bOk = true;
-				} else bOk = true;
-				if (bOk)
-					if (bStateDir)
-						dirsN.add(dir);
-			}
-		return dirsN;
-	}
+  public void onClose() {
+    mScanControl.stop();
+    this.mCoverpageManager.removeCoverpageReadyListener(coverpageListener);
+    coverpageListener = null;
+    super.onDetachedFromWindow();
+  }
 
-	private ArrayList<FileInfo> filterFiles(String text, boolean bStateNoMark, boolean bStateToRead,
-			boolean bStateReading, boolean bStateFinished) {
-		ArrayList<FileInfo> filesN = new ArrayList<FileInfo>(); // files
-		if (currDirectory.files != null)
-			for (FileInfo file: currDirectory.files) {
-				boolean bOk = true;
-				if (!StrUtils.isEmptyStr(text))
-					if (!file.contains(text)) bOk = false;
-				if (bOk) {
-					bOk = false;
-					int rs = file.getReadingState();
-					if (
-					    ((rs == 0) && (bStateNoMark))
-						||
-					    ((rs == FileInfo.STATE_TO_READ) && (bStateToRead))
-					    ||
-					    ((rs == FileInfo.STATE_READING) && (bStateReading))
-					    ||
-					    ((rs == FileInfo.STATE_FINISHED) && (bStateFinished))
-					) bOk = true;
-				}
-				if (bOk) filesN.add(file);
-			}
-		return filesN;
-	}
+  public void stopCurrentScan() {
+    mScanControl.stop();
+  }
 
-	public boolean isRootDir()
-	{
-		return currDirectory != null && (currDirectory == mScanner.getRoot() || currDirectory.parent == mScanner.getRoot());
-	}
+  public CoverpageManager getCoverpageManager() {
+    return mCoverpageManager;
+  }
 
-	public boolean isRecentDir()
-	{
-		return currDirectory!=null && currDirectory.isRecentDir();
-	}
+  CoverpageManager mCoverpageManager;
 
-	public void showRecentBooks()
-	{
-		showDirectory(mScanner.getRecentDir(), null, "", null, -1);
-	}
+  ProgressPopup progress;
+  private OnlineCatalogController onlineCatalog;
+  private SortOrderController sortOrder;
 
-	public boolean isBookShownInRecentList(FileInfo book) {
-		if (currDirectory==null || !currDirectory.isRecentDir())
-			return false;
-		return currDirectory.findItemByPathName(book.getPathName())!=null;
-	}
-	
-	public void showLastDirectory()
-	{
-		if (currDirectory == null || currDirectory == mScanner.getRoot())
-			showRecentBooks();
-		else
-			showDirectory(currDirectory, null, "", null, -1);
-	}
+  private void createListView(boolean recreateAdapter) {
+    if (progress != null) progress.hide();
+    mListView = new FileBrowserListView(this);
+    final GestureDetector detector = new GestureDetector(new MyGestureListener());
+    mListView.setOnTouchListener((v, event) -> {
+      try {
+        return detector.onTouchEvent(event);
+      } catch (Exception e) {
+        L.e("Exception in onTouch", e);
+        return false;
+      }
+    });
+    if (currentListAdapter == null || recreateAdapter) {
+      currentListAdapter = new FileBrowserAdapter(this);
+      mListView.setAdapter(currentListAdapter);
+      currentListAdapter.notifyDataSetChanged();
+    } else {
+      currentListAdapter.notifyDataSetChanged();
+    }
+    mListView.setLayoutParams(new LayoutParams(LayoutParams.FILL_PARENT, LayoutParams.FILL_PARENT));
+    mListView.setCacheColorHint(0);
+    // mListView.setBackgroundResource(R.drawable.background_tiled_light);
+    removeAllViews();
+    addView(mListView);
+    mListView.setVisibility(VISIBLE);
+    progress = new ProgressPopup(mActivity, mListView);
+  }
 
-	MainDB.ItemGroupExtractor getExtractor(int etype) {
-		if (etype == SEC_GROUP_AUTHOR) return new MainDB.ItemGroupAuthorExtractor();
-		if (etype == SEC_GROUP_SERIES) return new MainDB.ItemGroupSeriesExtractor();
-		if (etype == SEC_GROUP_GENRE) return new MainDB.ItemGroupGenresExtractor();
-		if (etype == SEC_GROUP_BOOK_DATE) return new MainDB.ItemGroupBookDateNExtractor();
-		if (etype == SEC_GROUP_DOC_DATE) return new MainDB.ItemGroupDocDateNExtractor();
-		if (etype == SEC_GROUP_PUBL_YEAR) return new MainDB.ItemGroupPublYearNExtractor();
-		if (etype == SEC_GROUP_FILE_CREATE_DATE) return new MainDB.ItemGroupFileCreateTimeExtractor();
-		if (etype == SEC_GROUP_RATING) return new MainDB.ItemGroupRatingExtractor();
-		if (etype == SEC_GROUP_STATE) return new MainDB.ItemGroupStateExtractor();
-		if (etype == SEC_GROUP_TITLE) return new MainDB.ItemGroupTitleExtractor();
-		if (etype == SEC_GROUP_TAG) return new MainDB.ItemGroupTagsExtractor();
-		return new MainDB.ItemGroupAuthorExtractor();
-	}
+  public void onThemeChanged() {
+    createListView(true);
+    currentListAdapter.notifyDataSetChanged();
+  }
 
-	MainDB.ItemGroupExtractor getExtractor2(int etype) {
-		if (etype == SEC_GROUP_AUTHOR + 1) return new MainDB.ItemGroupAuthorExtractor();
-		if (etype == SEC_GROUP_SERIES + 1) return new MainDB.ItemGroupSeriesExtractor();
-		if (etype == SEC_GROUP_GENRE + 1) return new MainDB.ItemGroupGenresExtractor();
-		if (etype == SEC_GROUP_BOOK_DATE + 1) return new MainDB.ItemGroupBookDateNExtractor();
-		if (etype == SEC_GROUP_DOC_DATE + 1) return new MainDB.ItemGroupDocDateNExtractor();
-		if (etype == SEC_GROUP_PUBL_YEAR + 1) return new MainDB.ItemGroupPublYearNExtractor();
-		if (etype == SEC_GROUP_FILE_CREATE_DATE + 1) return new MainDB.ItemGroupFileCreateTimeExtractor();
-		if (etype == SEC_GROUP_RATING + 1) return new MainDB.ItemGroupRatingExtractor();
-		if (etype == SEC_GROUP_STATE + 1) return new MainDB.ItemGroupStateExtractor();
-		if (etype == SEC_GROUP_TITLE + 1) return new MainDB.ItemGroupTitleExtractor();
-		if (etype == SEC_GROUP_TAG + 1) return new MainDB.ItemGroupTagsExtractor();
-		return new MainDB.ItemGroupAuthorExtractor();
-	}
+  FileInfo selectedItem = null;
 
-	MainDB.ItemGroupExtractor getExtractor3(int etype, String prefix) {
-		if (etype == SEC_GROUP_AUTHOR + 1) return new MainDB.ItemGroupAuthorExtractor();
-		if (etype == SEC_GROUP_SERIES + 1) return new MainDB.ItemGroupSeriesExtractor();
-		if (etype == SEC_GROUP_GENRE + 1) return new MainDB.ItemGroupGenresExtractor();
-		if (etype == 4) {
-			if (prefix.equals(FileInfo.BOOK_DATE_GROUP_PREFIX)) return new MainDB.ItemGroupBookDateNExtractor();
-			if (prefix.equals(FileInfo.DOC_DATE_GROUP_PREFIX)) return new MainDB.ItemGroupDocDateNExtractor();
-			if (prefix.equals(FileInfo.PUBL_YEAR_GROUP_PREFIX)) return new MainDB.ItemGroupPublYearNExtractor();
-			if (prefix.equals(FileInfo.FILE_DATE_GROUP_PREFIX)) return new MainDB.ItemGroupFileCreateTimeExtractor();
-		};
-		if (etype == 5) return new MainDB.ItemGroupRatingExtractor();
-		if (etype == 6) return new MainDB.ItemGroupStateExtractor();
-		if (etype == 7) return new MainDB.ItemGroupTitleExtractor();
-		if (etype == 8) return new MainDB.ItemGroupTagsExtractor();
-		return new MainDB.ItemGroupAuthorExtractor();
-	}
+  void saveBookInfo() {
+    Services.getHistory()
+        .getOrCreateBookInfo(
+            mActivity.getDB(),
+            selectedItem,
+            bookInfo -> {
+              if (bookInfo == null) bookInfo = new BookInfo(selectedItem);
+              bookInfo.getFileInfo().assign(selectedItem);
+              mActivity.getDB().saveBookInfo(bookInfo);
+              mActivity.getDB().flush();
+              BookInfo bi2 = Services.getHistory().getBookInfo(selectedItem);
+              if (bi2 != null) bi2.getFileInfo().setFileProperties(selectedItem);
+              if ((selectedItem.parent) != null)
+                mActivity.directoryUpdated(selectedItem.parent, selectedItem);
+            });
+  }
 
-	MainDB.ItemGroupExtractor chooseGroupExtractor(String prefix, int secGroup) {
-		MainDB.ItemGroupExtractor extractor;
-		if (secGroup >= 0) {
-			extractor = getExtractor(secGroup);
-		} else {
-			int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
-			extractor = getExtractor(sett0);
-			if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.AUTHOR_GROUP_PREFIX)) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.SERIES_GROUP_PREFIX)) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			} else if (
-					(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.GENRE_GROUP_PREFIX)) ||
-							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.LITRES_GENRE_GROUP_PREFIX))
-			) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			}  else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.TAG_GROUP_PREFIX)
-			) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.RATING_TAG)) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_RATING, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			} else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.STATE_TAG)) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_STATE, 0);
-				if (sett != 0) extractor = getExtractor2(sett);
-			} else if (
-					(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.BOOK_DATE_GROUP_PREFIX)) ||
-							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.DOC_DATE_GROUP_PREFIX)) ||
-							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.PUBL_YEAR_GROUP_PREFIX)) ||
-							(StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.FILE_DATE_GROUP_PREFIX))
-			) {
-				int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_DATES, 0);
-				if (sett != 0)
-					extractor = getExtractor3(sett, StrUtils.getNonEmptyStr(prefix, true));
-			}
-		}
-		if (extractor == null) extractor = new MainDB.ItemGroupAuthorExtractor();
-		return extractor;
-	}
+  public interface FileInfoCallbackExt {
+    void onComplete(FileInfo fi);
 
-	public void showSearchResult(FileInfo[] books) {
-		FileInfo newGroup = MainDB.createItemGroup("", FileInfo.TITLE_GROUP_PREFIX);
-		FileInfo dir = mScanner.setSearchResults(books);
-		newGroup.setFilename(dir.getFilename());
-		newGroup.title = dir.title;
-		int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
-		int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SEARCH, 0);
-		MainDB.ItemGroupExtractor extractor = getExtractor(sett0);
-		if (sett != 0) extractor = getExtractor2(sett);
-		MainDB.addGroupedItems2(newGroup, "",
-				dir.getElements(), FileInfo.TITLE_GROUP_PREFIX, extractor, 1);
-		showDirectory(newGroup, null, "", null, -1);
-	}
-	
-	public void showFindBookDialog(boolean isQuick, String sText, final FileInfo fi)
-	{
-		FileInfo fi2 = fi;
-		if (currDirectory!=null) {
-			if ((currDirectory.isOPDSDir()) && (fi == null)) {
-				FileInfo par = currDirectory;
-				while (par.parent != null) par=par.parent;
-				for (int i=0; i<par.dirCount(); i++)
-					if (par.getDir(i).pathname.startsWith(FileInfo.OPDS_DIR_PREFIX + "search:")) {
-						fi2 = par.getDir(i);
-						break;
-					}
-			}
-		}
-		if (fi2!=null) { // OPDS
-			if (!FlavourConstants.PREMIUM_FEATURES) {
-				mActivity.showToast(R.string.only_in_premium);
-				return;
-			}
-			BookOPDSSearchDialog dlg = new BookOPDSSearchDialog(mActivity, sText, fi2, new BookSearchDialog.SearchCallback() {
+    void onError(FileInfo fi, Exception e);
+  }
 
-				@Override
-				public void start() {
-					//showDirectoryLoadingStub();
-				}
+  public boolean onContextItemSelected(MenuItem item) {
+    if (selectedItem == null) return false;
+    int itemId = item.getItemId();
+    if (handleBookOpenMenu(itemId)) return true;
+    if (handleBookFileMenu(itemId)) return true;
+    if (handleBookStateMenu(itemId)) return true;
+    if (handleCatalogMenu(itemId)) return true;
+    if (handleFolderMenu(itemId)) return true;
+    if (handleGroupMenu(itemId)) return true;
+    return false;
+  }
 
-				@Override
-				public void done(FileInfo[] results) {
-					if (results != null) {
-						if (results.length == 0)
-							//showDirectoryNotFoundStub()
-							;
-						else {
-							FileInfo fi3 = results[0];
-							fi3.pathname = fi3.pathname.replace(FileInfo.OPDS_DIR_PREFIX + "search:", FileInfo.OPDS_DIR_PREFIX);
-							showDirectory(fi3, null, "", null, -1);
-						}
-					} //else showDirectoryNotFoundStub();
-				}
-			});
-			dlg.show();
-		} else {
-			BookSearchDialog dlg = new BookSearchDialog(mActivity, new BookSearchDialog.SearchCallback() {
-
-				@Override
-				public void start() {
-					showDirectoryLoadingStub();
-				}
-
-				@Override
-				public void done(FileInfo[] results) {
-					if (results != null) {
-						if (results.length == 0) {
-							mActivity.showToast(R.string.dlg_book_search_not_found);
-							showDirectoryNotFoundStub();
-						} else {
-							showSearchResult(results);
-							//showDirectoryNotFoundStub();
-						}
-					} else {
-						if (currDirectory == null || currDirectory.isRootDir())
-							mActivity.showRootWindow();
-						else
-							showDirectoryNotFoundStub();
-					}
-				}
-			});
-			if (!isQuick)
-				dlg.show();
-			else
-				dlg.qfind(dlg.callback, sText);
-			;
-		}
-	}
-
-	public void showRootDirectory()
-	{
-		log.v("showRootDirectory()");
-		showDirectory(mScanner.getRoot(), null, "", null, -1);
-	}
-
-	OnlineStoreWrapper getPlugin(FileInfo dir) {
-		return OnlineStorePluginManager.getPlugin(mActivity, dir.getOnlineCatalogPluginPackage());
-	}
-
-	
-
-
-	public void showOPDSRootDirectory()
-	{
-		log.v("showOPDSRootDirectory()");
-		final FileInfo opdsRoot = mScanner.getOPDSRoot();
-		if (opdsRoot != null) {
-			mActivity.getDB().loadOPDSCatalogs(catalogs -> {
-				opdsRoot.setItems(catalogs);
-				showDirectoryInternal(opdsRoot, null);
-			});
-		}
-	}
-
-	public void showFavoriteFolders()
-	{
-		log.v("FavoriteFolders()");
-		final FileInfo favRoot = mScanner.getOPDSRoot();
-		Services.getFileSystemFolders().loadFavoriteFolders(mActivity.getDB());
-//		if (opdsRoot != null) {
-//			mActivity.getDB().loadOPDSCatalogs(catalogs -> {
-//				opdsRoot.setItems(catalogs);
-//				showDirectoryInternal(opdsRoot, null);
-//			});
-//		}
-	}
-
-	private FileInfo.SortOrder mSortOrder = FileInfo.DEF_SORT_ORDER; 
-	public void setSortOrder(FileInfo.SortOrder order) {
-		if (mSortOrder == order)
-			return;
-		mSortOrder = order!=null ? order : FileInfo.DEF_SORT_ORDER;
-		if (currDirectory != null && currDirectory.allowSorting()) {
-			currDirectory.sort(mSortOrder);
-			showDirectory(currDirectory, selectedItem, "", null, -1);
-			mActivity.setSetting(ReaderView.PROP_APP_BOOK_SORT_ORDER, mSortOrder.name(), false);
-		}
-	}
-	public void setSortOrder(String orderName) {
-		setSortOrder(FileInfo.SortOrder.fromName(orderName));
-	}
-	public void showSortOrderMenu() {
-		sortOrder().showSortOrderMenu();
-	}
-
-	public void showOPDSDir(final FileInfo fileOrDir, final FileInfo itemToSelect, final String annot) {
-		
-		if (fileOrDir.fileCount() > 0 || fileOrDir.dirCount() > 0) {
-			// already downloaded
-			BackgroundThread.instance().executeGUI(() -> showDirectoryInternal(fileOrDir, itemToSelect));
-			return;
-		}
-
-		for (FileInfo fi: CRRootView.lastCatalogs)
-			if (fileOrDir.getOPDSUrl().equals(fi.getOPDSUrl())) lastOPDScatalogURL = fileOrDir.getOPDSUrl();
-
-		if (currDirectory != null && !currDirectory.isOPDSRoot() && !currDirectory.isOPDSBook() && !currDirectory.isOPDSDir()) {
-			// show empty directory before trying to download catalog
-			showDirectoryInternal(fileOrDir, itemToSelect);
-			// update last usage
-			mActivity.getDB().updateOPDSCatalog(fileOrDir.getOPDSUrl(), "last_usage", "max");
-			mActivity.refreshOPDSRootDirectory(false);
-		}
-		
-		String url = fileOrDir.getOPDSUrl();
-		final FileInfo myCurrDirectory = currDirectory;
-		if (url != null) {
-			try {
-				final URL uri = new URL(url);
-				DownloadCallback callback = createOPDSDownloadCallback(fileOrDir, myCurrDirectory, annot);
-				String fileMimeType = fileOrDir.format!=null ? fileOrDir.format.getMimeFormat() : null;
-				String defFileName = Utils.transcribeFileName( fileOrDir.title!=null ? fileOrDir.title : fileOrDir.getFilename());
-				if (fileOrDir.format != null)
-					defFileName = defFileName + fileOrDir.format.getExtensions()[0];
-				final OPDSUtil.DownloadTask downloadTask = OPDSUtil.create(lastOPDScatalogURL,
-						mActivity, uri, defFileName, fileOrDir.isDirectory?"application/atom+xml":fileMimeType,
-						myCurrDirectory.getOPDSUrl(), callback, fileOrDir.username, fileOrDir.password,
-						fileOrDir.proxy_addr, fileOrDir.proxy_port,
-						fileOrDir.proxy_uname, fileOrDir.proxy_passw,
-						fileOrDir.onion_def_proxy);
-				downloadTask.run();
-			} catch (MalformedURLException e) {
-				log.e("MalformedURLException: " + url);
-				mActivity.showToast("Wrong URI: " + url);
-			}
-		}
-	}
-
-	private DownloadCallback createOPDSDownloadCallback(final FileInfo fileOrDir, final FileInfo myCurrDirectory, final String annot) {
-				DownloadCallback callback = new DownloadCallback() {
-
-					private boolean processNewEntries(DocInfo doc,
-							Collection<EntryInfo> entries, boolean notifyNoEntries) {
-						log.d("OPDS: processNewEntries: " + entries.size() + (notifyNoEntries ? " - done":" - to continue"));
-						if (myCurrDirectory != currDirectory && currDirectory != fileOrDir) {
-							log.w("current directory has been changed: ignore downloaded items");
-							return false;
-						}
-						ArrayList<FileInfo> items = collectOPDSEntries(fileOrDir, doc, entries);
-						applyOPDSEntries(fileOrDir, items, notifyNoEntries);
-						return true;
-					}
-
-					@Override
-					public boolean onEntries(DocInfo doc,
-							Collection<EntryInfo> entries) {
-						return processNewEntries(doc, entries, false);
-					}
-
-					@Override
-					public boolean onFinish(DocInfo doc,
-							Collection<EntryInfo> entries) {
-						return processNewEntries(doc, entries, true);
-					}
-
-					@Override
-					public void onError(String message) {
-						mEngine.hideProgress();
-						mActivity.showToast(message);
-					}
-
-					@Override
-					public void onCancel() {
-						mEngine.hideProgress();
-						mActivity.showToast(R.string.cancelled_op);
-						// Don't leave the user on an empty/loading catalog page
-						if (currDirectory == null || !currDirectory.isOPDSRoot())
-							showOPDSRootDirectory();
-					}
-
-					FileInfo downloadDir;
-					@Override
-					public File onDownloadStart(String type, String initial_url, String url) {
-						//mEngine.showProgress(0, "Downloading " + url);
-						//mActivity.showToast("Starting download of " + type + " from " + url);
-						log.d("onDownloadStart: called for " + type + " " + url );
-						downloadDir = Services.getScanner().getDownloadDirectory();
-						log.d("onDownloadStart: after getDownloadDirectory()" );
-						String subdir = null;
-						//asdf - transcribe
-						int naming = mActivity.settings().getInt(Settings.PROP_APP_CLOUD_SAVE_FOLDER_NAMING, 0);
-						if (!StrUtils.isEmptyStr(fileOrDir.getAuthors())) {
-							subdir = Utils.transcribeFileName(fileOrDir.getAuthors(), naming);
-							if (subdir.length() > MAX_SUBDIR_LEN)
-								subdir = subdir.substring(0, MAX_SUBDIR_LEN);
-						} else {
-							subdir = "NoAuthor";
-						}
-						if (downloadDir == null)
-							return null;
-						File result = new File(downloadDir.getPathName());
-						result = new File(result, subdir);
-						result.mkdirs();
-						downloadDir.findItemByPathName(result.getAbsolutePath());
-						log.d("onDownloadStart: returning " + result.getAbsolutePath());
-						return result;
-					}
-
-					@Override
-					public void onDownloadEnd(String type, String initial_url, String url, File file) {
-						FileUtils.fileDownloadEndThenOpen(
-								type, initial_url, url, file,
-								mActivity, mEngine, lastOPDScatalogURL, mScanner,
-								downloadDir, fileOrDir, currDirectory,
-								annot
-						);
-					}
-
-					@Override
-					public void onDownloadProgress(String type, String url,
-							int percent) {
-						mEngine.showProgress(percent * 100, "Downloading", "");
-					}
-
-				};
-		return callback;
-	}
-
-	private ArrayList<FileInfo> collectOPDSEntries(final FileInfo fileOrDir, DocInfo doc, Collection<EntryInfo> entries) {
-		ArrayList<FileInfo> items = new ArrayList<>();
-		if ((doc.searchLink != null) && (fileOrDir.parent == null)) {
-			FileInfo file = new FileInfo();
-			file.isDirectory = true;
-			file.pathname = FileInfo.OPDS_DIR_PREFIX + "search:"+ doc.searchLink.href;
-			file.title = doc.searchLink.href;
-			file.setFilename(mActivity.getString(R.string.opds_search));
-			file.isListed = true;
-			file.isScanned = true;
-			file.tag = doc.searchLink;
-			file.parent = fileOrDir;
-			items.add(file);
-		}
-		ArrayList<FileInfo> itemsF = new ArrayList<>();
-		if (mfavFolders != null)
-		for (FileInfo fi: mfavFolders) {
-			if ((fi.isOPDSDir())&&(fileOrDir.parent == null)) {
-				FileInfo fi2 = new FileInfo(fi);
-				fi2.parent = fileOrDir;
-				fi2.isFav = true;
-				if (fi2.pathname.startsWith(fileOrDir.pathname)) itemsF.add(fi2);
-			}
-		}
-		ArrayList<FileInfo> itemsE = new ArrayList<>();
-		for (EntryInfo entry : entries) {
-			OPDSUtil.LinkInfo acquisition = entry.getBestAcquisitionLink();
-			if (acquisition != null) {
-				final FileInfo file = new FileInfo();
-				file.isDirectory = false;
-				file.pathname = FileInfo.OPDS_DIR_PREFIX + acquisition.href;
-				file.annotation = entry.summary;
-				file.setFilename(Utils.cleanupHtmlTags(entry.content));
-				file.name_crc32 = FileInfo.getFNameCRC(file.getFilename());
-				file.title = entry.title;
-				file.format = DocumentFormat.byMimeType(acquisition.type);
-				file.setAuthors(entry.getAuthors());
-				file.setAuthorsLFM(entry.getAuthors());
-				file.isListed = true;
-				file.isScanned = true;
-				file.parent = fileOrDir;
-				file.tag = entry;
-				file.links = entry.links;
-				itemsE.add(file);
-				final String sLink = acquisition.href;
-				Services.getHistory().getFileInfoByOPDSLink(mActivity.getDB(), acquisition.href, false,
-						new History.FileInfo1LoadedCallback() {
-
-							@Override
-							public void onFileInfoLoadBegin() {
-
-							}
-
-							@Override
-							public void onFileInfoLoaded(final FileInfo fileInfo) {
-								if (fileInfo!=null) {
-									if (fileInfo.exists()) {
-										file.pathnameR = fileInfo.pathname;
-										file.arcnameR = fileInfo.arcname;
-										file.pathR = fileInfo.path;
-										file.opdsLinkR = sLink;
-									}
-								}
-							}
-						}
-				);
-			} else if (entry.link.type!=null && entry.link.type.startsWith("application/atom+xml")) {
-				FileInfo file = new FileInfo();
-				file.isDirectory = true;
-				file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;
-				file.title = Utils.cleanupHtmlTags(entry.content);
-				file.setFilename(entry.title);
-				file.isListed = true;
-				file.isScanned = true;
-				file.tag = entry;
-				file.links = entry.links;
-				file.parent = fileOrDir;
-				itemsE.add(file);
-			}
-		}
-		for (FileInfo fiF: itemsF) {
-			boolean bExists = false;
-			for (FileInfo fiE: itemsE) {
-				if (fiE.pathname.equals(fiF.pathname)) {
-					bExists = true;
-					break;
-				}
-			}
-			for (FileInfo fi: items) {
-				if (fi.pathname.equals(fiF.pathname)) {
-					bExists = true;
-					break;
-				}
-			}
-			if (!bExists) items.add(fiF);
-		}
-		for (FileInfo fiE: itemsE) {
-			boolean bExists = false;
-			for (FileInfo fi: items) {
-				if (fi.pathname.equals(fiE.pathname)) {
-					bExists = true;
-					break;
-				}
-			}
-			if (!bExists) items.add(fiE);
-		}
-		return items;
-	}
-
-	private void applyOPDSEntries(final FileInfo fileOrDir, ArrayList<FileInfo> items, boolean notifyNoEntries) {
-		if (items.size() > 0) {
-			fileOrDir.replaceItems(items);
-			if (currDirectory == fileOrDir)
-				currentListAdapter.notifyDataSetChanged();
-			else
-				showDirectoryInternal(fileOrDir, null);
-		} else {
-			if (notifyNoEntries)
-				mActivity.showToast(R.string.no_entries_found);
-		}
-	}
-
-	public void showOTGDir(final FileInfo fileOrDir, final FileInfo itemToSelect, final String annot) {
-		Uri uri =  mActivity.usbDevices.get(fileOrDir.pathname);
-		if (uri == null) uri = fileOrDir.documentFile.getUri();
-		if (uri != null) {
-			DocumentFile rootUri = DocumentFile.fromTreeUri(getContext(), uri);
-			ArrayList<FileInfo> items = new ArrayList<>();
-			for (DocumentFile docFile: rootUri.listFiles()) {
-				if (docFile.exists()) {
-					final FileInfo file = new FileInfo();
-					file.isDirectory = docFile.isDirectory();
-					if (fileOrDir.documentFile == null)
-						file.pathname = FileInfo.OTG_DIR_PREFIX + "/";
-					else
-						file.pathname = fileOrDir.pathname + "/" + fileOrDir.title;
-					file.documentFile = docFile;
-					file.setFilename(docFile.getName());
-					file.name_crc32 = FileInfo.getFNameCRC(docFile.getName());
-					file.title = docFile.getName();
-					file.format = DocumentFormat.NONE;
-					file.isListed = true;
-					file.isScanned = true;
-					file.parent = fileOrDir;
-					items.add(file);
-				}
-			}
-			if (items.size() > 0) {
-				fileOrDir.replaceItems(items);
-				if (currDirectory == fileOrDir)
-					currentListAdapter.notifyDataSetChanged();
-				else
-					showDirectoryInternal(fileOrDir, null);
-			} else {
-				mActivity.showToast(R.string.no_entries_found);
-			}
-		}
-	}
-
-	private class ItemGroupsLoadingCallback implements CRDBService.ItemGroupsLoadingCallback {
-		private final FileInfo baseDir;
-		private final FileInfo itemToSelect;
-		public ItemGroupsLoadingCallback(FileInfo baseDir, FileInfo itemToSelect) {
-			this.baseDir = baseDir;
-			this.itemToSelect = itemToSelect;
-		}
-		@Override
-		public void onItemGroupsLoaded(FileInfo parent) {
-			baseDir.setItems(parent);
-			//plotn - very experimental
-			baseDir.sort(mSortOrder);
-			showDirectoryInternal(baseDir, itemToSelect);
-		}
-	}
-	
-	private class FileInfoLoadingCallback implements CRDBService.FileInfoLoadingCallback {
-		private final FileInfo baseDir;
-		private final FileInfo itemToSelect;
-		private final int secGroup;
-		public FileInfoLoadingCallback(FileInfo baseDir, FileInfo itemToSelect, int secGroup) {
-			//plotn - very experimental
-			baseDir.sort(mSortOrder);
-			this.secGroup = secGroup;
-			this.baseDir = baseDir;
-			this.itemToSelect = itemToSelect;
-		}
-
-		@Override
-		public void onFileInfoListLoadBegin(String prefix) {
-			showDirectoryLoadingStub();
-		}
-
-		@Override
-		public void onFileInfoListLoaded(ArrayList<FileInfo> list, String prefix) {
-			//baseDir.setItems(list);
-			baseDir.clear();
-			MainDB.ItemGroupExtractor extractor = chooseGroupExtractor(prefix, secGroup);
-			MainDB.addGroupedItems2(baseDir, "", list, prefix, extractor, 1);
-			//plotn - very experimental
-			baseDir.sort(mSortOrder);
-			showDirectoryInternal(baseDir, itemToSelect);
-			mActivity.setBrowserBottomBar(false);
-			if (baseDir.isLitresDir()) {
-				if (saveParams != null) {
-					mActivity.setBrowserTitle("LitRes: " + saveParams.searchString + " [" +
-							(saveParams.beginIndex + 1) + ", " + (saveParams.beginIndex + saveParams.count) + "]", baseDir);
-					if (saveParams.allowNewOrPop())
-						mActivity.setBrowserBottomBar(true);
-				}
-			}
-		}
-	};
-	
-	@Override
-	public void onChange(FileInfo object, boolean filePropsOnly) {
-		if (currDirectory == null)
-			return;
-		if (!currDirectory.pathNameEquals(object) && !currDirectory.hasItem(object))
-			return;
-		if (currDirectory != object) {
-			if (currDirectory.pathNameEquals(object)) {
-				currDirectory.setItems(object);
-			} else if (currDirectory.hasItem(object)) {
-				currDirectory.updateItem(object);
-			}
-		}
-		// refresh
-		if (filePropsOnly)
-			currentListAdapter.notifyInvalidated();
-		else
-			showDirectoryInternal(currDirectory, null);
-	}
-
-	public static LitresSearchParams saveParams;
-
-	public void showDirectory(FileInfo fileOrDir, FileInfo itemToSelect, String addFilter, Object params, int secGroup)
-	{
-		BackgroundThread.ensureGUI();
-		if (fileOrDir != null && showSpecialDirectory(fileOrDir, itemToSelect, addFilter, params, secGroup))
-			return;
-		if (fileOrDir == null) {
-		if (currDirectory != null)
-			return; // just show current directory
-		if (mScanner.getRoot() != null && mScanner.getRoot().dirCount() > 0) {
-			if (mScanner.getRoot().getDir(0).fileCount() > 0) {
-				fileOrDir = mScanner.getRoot().getDir(0);
-				itemToSelect = mScanner.getRoot().getDir(0).getFile(0);
-			} else {
-				fileOrDir = mScanner.getRoot();
-				itemToSelect = mScanner.getRoot().dirCount() > 1 ? mScanner.getRoot().getDir(1) : null;
-			}
-		}
-		}
-		showRegularDirectory(fileOrDir, itemToSelect);
-	}
-
-	private boolean showSpecialDirectory(final FileInfo fileOrDir, final FileInfo itemToSelect,
-			final String addFilter, final Object params, final int secGroup) {
-		if (fileOrDir.isRootDir()) {
-			mActivity.showRootWindow();
-			return true;
-		}
-		if (fileOrDir.isLoadingStub()) {
-			showDirectoryLoadingStub();
-			return true;
-		}
-		if (fileOrDir.isNotFoundStub()) {
-			showDirectoryNotFoundStub();
-			return true;
-		}
-		if (fileOrDir.isOnlineCatalogPluginDir()) {
-			if (fileOrDir.getOnlineCatalogPluginPath() == null) {
-				// root
-				showDirectoryLoadingStub();
-				OnlineStoreWrapper plugin = OnlineStorePluginManager.getPlugin(mActivity, fileOrDir.getOnlineCatalogPluginPackage());
-				if (plugin != null) {
-					String login = plugin.getLogin();
-					String password = plugin.getPassword();
-					if (login != null && password != null) {
-						final FileInfo dir = fileOrDir;
-						// just do authentication in background
-						plugin.authenticate(login, password, new AuthenticationCallback() {
-							@Override
-							public void onError(int errorCode, String errorMessage) {
-								// ignore error
-							}
-							@Override
-							public void onSuccess() {
-								// ignore result
-							}
-						});
-						onlineCatalog().showOnlineStoreDirectory(dir);
-						return true;
-					}
-				}
-			}
-			showDirectoryLoadingStub();
-			onlineCatalog().showOnlineStoreDirectory(fileOrDir);
-			return true;
-		}
-		if (fileOrDir.isOPDSRoot()) {
-			showDirectoryLoadingStub();
-			showOPDSRootDirectory();
-			return true;
-		}
-		if (fileOrDir.isOTGDir()) {
-			showDirectoryLoadingStub();
-			showOTGDir(fileOrDir, itemToSelect, "");
-			return true;
-		}
-		if (fileOrDir.isOPDSDir()) {
-			showDirectoryLoadingStub();
-			showOPDSDir(fileOrDir, itemToSelect, "");
-			return true;
-		}
-		if (fileOrDir.isSearchShortcut()) {
-			showFindBookDialog(false, "", null);
-			return true;
-		}
-//			CR genres implementation - commenting
-//			if (fileOrDir.isBooksByGenreRoot()) {
-//				// Display genres list
-//				log.d("Show genres list");
-//				mActivity.getDB().loadGenresList(fileOrDir, !mHideEmptyGenres, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-//				return true;
-//			}
-		if (fileOrDir.isQSearchShortcut()) {
-			currDirectory = null;
-			currDirectoryFiltered = null;
-			showFindBookDialog(true, fileOrDir.getFilename(), null);
-			return true;
-		}
-		if (fileOrDir.isBooksByAuthorRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating authors list");
-			boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
-			mActivity.getDB().loadAuthorsList(fileOrDir, addFilter, withAliases, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksBySeriesRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating series list");
-			mActivity.getDB().loadSeriesList(fileOrDir, addFilter, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-            if (fileOrDir.isBooksByBookdateRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-                log.d("Updating bookdate list");
-                mActivity.getDB().loadByDateList(fileOrDir, "book_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-                return true;
+  private boolean handleBookOpenMenu(int itemId) {
+    if (itemId == R.id.book_open) {
+      log.d("book_open menu item selected");
+      if (selectedItem.isOPDSDir()) showOPDSDir(selectedItem, null, "");
+      else mActivity.loadDocument(selectedItem, true);
+      return true;
+    } else if (itemId == R.id.bookmarks) {
+      log.d("bookmarks menu item selected");
+      Services.getHistory()
+          .getOrCreateBookInfo(
+              mActivity.getDB(),
+              selectedItem,
+              bookInfo -> {
+                BookmarksDlg dlg =
+                    new BookmarksDlg(mActivity, mActivity.getReaderView(), bookInfo, false, null);
+                dlg.show();
+              });
+      return true;
+    } else if (itemId == R.id.book_sort_order) {
+      mActivity.showToast("Sorry, sort order selection is not yet implemented");
+      return true;
+    } else if (itemId == R.id.book_recent_books) {
+      showRecentBooks();
+      return true;
+    } else if (itemId == R.id.book_opds_root) {
+      showOPDSRootDirectory();
+      return true;
+    } else if (itemId == R.id.mi_opds_fav) {
+      if (selectedItem.isOPDSDir()) {
+        if (!selectedItem.isFav) {
+          addToFavorites(selectedItem);
+          selectedItem.isFav = true;
+          boolean bExists = false;
+          for (FileInfo fiF : mfavFolders)
+            if (fiF.pathname.equals(selectedItem.pathname)) {
+              bExists = true;
+              break;
             }
-		if (fileOrDir.isBooksByDocdateRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating docdate list");
-			mActivity.getDB().loadByDateList(fileOrDir, "doc_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByPublyearRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating publyear list");
-			mActivity.getDB().loadByDateList(fileOrDir, "publ_year_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByFiledateRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating filedate list");
-			mActivity.getDB().loadByDateList(fileOrDir, "file_create_time", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByRatingRoot()) {
-			showDirectoryLoadingStub();
-			log.d("Updating rated books list");
-			mActivity.getDB().loadBooksByRating(1, 10, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByStateFinishedRoot()) {
-			showDirectoryLoadingStub();
-			log.d("Updating books by state=finished");
-			mActivity.getDB().loadBooksByState(FileInfo.STATE_FINISHED, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByStateReadingRoot()) {
-			showDirectoryLoadingStub();
-			log.d("Updating books by state=reading");
-			mActivity.getDB().loadBooksByState(FileInfo.STATE_READING, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByStateToReadRoot()) {
-			showDirectoryLoadingStub();
-			log.d("Updating books by state=toRead");
-			mActivity.getDB().loadBooksByState(FileInfo.STATE_TO_READ, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByTitleRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating title list");
-			mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByTitleLevel()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating title list");
-			mActivity.getDB().loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-//			CR genres implementation - commenting
-//			if (fileOrDir.isBooksByGenreDir()) {
-//				log.d("Updating genres book list");
-//				mActivity.getDB().loadGenresBooks(fileOrDir.getGenreCode(), !mHideEmptyGenres, new FileInfoLoadingCallback(fileOrDir, itemToSelect));
-//				return true;
-//			}
-		if (fileOrDir.isBooksByAuthorDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating author book list");
-			mActivity.getDB().loadAuthorBooks(fileOrDir.getAuthorId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByCalibreAuthorDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating calibre author book list");
-			mActivity.getDB().loadCalibreAuthorBooks(fileOrDir.getAuthorId(), addFilter,
-					new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksBySeriesDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating series book list");
-			mActivity.getDB().loadSeriesBooks(fileOrDir.getSeriesId(), addFilter, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByBookdateDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating bookdate book list");
-			mActivity.getDB().loadByDateBooks(fileOrDir.getBookdateId(), "book_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByDocdateDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating docdate book list");
-			mActivity.getDB().loadByDateBooks(fileOrDir.getDocdateId(), "doc_date_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByPublyearDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating publyear book list");
-			mActivity.getDB().loadByDateBooks(fileOrDir.getPublyearId(), "publ_year_n", new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByFiledateDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating filedate book list");
-			mActivity.getDB().loadByDateBooks(fileOrDir.getFiledateId(), "file_create_time",  new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByGenreRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating genre list");
-			mActivity.getDB().loadGenresList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByGenreDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating genre book list");
-			mActivity.getDB().loadGenreBooks(fileOrDir.getGenreId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isBooksByTagRoot()) {
-			showDirectoryLoadingStub();
-			// refresh authors list
-			log.d("Updating tag list");
-			mActivity.getDB().loadTagsList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-			return true;
-		}
-		if (fileOrDir.isBooksByTagDir()) {
-			showDirectoryLoadingStub();
-			log.d("Updating tag book list");
-			mActivity.getDB().loadTagBooks(fileOrDir.getTagId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-			return true;
-		}
-		if (fileOrDir.isLitresDir()) {
-			LitresSearchParams lsp = (LitresSearchParams) params;
-			if ((lsp != null) && (saveParams != null)) lsp.newOrPop = saveParams.newOrPop;
-			if (lsp == null) lsp = saveParams;
-			else saveParams = lsp;
-			CloudAction.litresSearchBooks(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-		}
-		if (fileOrDir.isBooksByLitresGenreRoot()) {
-			LitresSearchParams lsp = (LitresSearchParams) params;
-			if (lsp == null) lsp = saveParams;
-			else saveParams = lsp;
-			CloudAction.litresGetGenreList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-		}
-		if (fileOrDir.isBooksByLitresCollectionRoot()) {
-			LitresSearchParams lsp = (LitresSearchParams) params;
-			if (lsp == null) lsp = saveParams;
-			else saveParams = lsp;
-			CloudAction.litresGetCollectionList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-		}
-		if (fileOrDir.isBooksByLitresSequenceRoot()) {
-			LitresSearchParams lsp = (LitresSearchParams) params;
-			if (lsp == null) lsp = saveParams;
-			else saveParams = lsp;
-			CloudAction.litresGetSequenceList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-		}
-		if (fileOrDir.isBooksByLitresPersonRoot()) {
-			LitresSearchParams lsp = (LitresSearchParams) params;
-			if (lsp == null) lsp = saveParams;
-			else saveParams = lsp;
-			CloudAction.litresSearchPersonsList(mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
-		}
-		if (fileOrDir.isCalibreRoot()) {
-			if (fileOrDir.isCalibreByAuthors())
-				//mActivity.showToast("calibre "+fileOrDir.pathname+" "+fileOrDir.getFilename());
-				showDirectoryLoadingStub();
-				// refresh calibre authors list
-				log.d("Updating calibre authors list");
-				boolean withAliases = mActivity.settings().getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
-				mActivity.getDB().loadCalibreAuthorsList(fileOrDir, addFilter, withAliases,
-						new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
-				return true;
-		}
-		return false;
-	}
+          if (!bExists) mfavFolders.add(selectedItem);
+        } else {
+          FileInfo fi = new FileInfo(selectedItem);
+          Services.getFileSystemFolders().removeFavoriteFolder(mActivity.getDB(), fi);
+          selectedItem.isFav = false;
+          for (FileInfo fi2 : mfavFolders) {
+            if (fi2.pathname.equals(selectedItem.pathname)) {
+              mfavFolders.remove(fi2);
+              break;
+            }
+          }
+        }
+      }
+      currentListAdapter = new FileBrowserAdapter(this);
+      mListView.setAdapter(currentListAdapter);
+      currentListAdapter.notifyDataSetChanged();
+      return true;
+    } else if (itemId == R.id.book_root) {
+      showRootDirectory();
+      return true;
+    } else if (itemId == R.id.book_back_to_reading) {
+      if (mActivity.isBookOpened()) mActivity.showReader();
+      else mActivity.showToast("No book opened");
+      return true;
+    }
+    return false;
+  }
 
-	private void showRegularDirectory(final FileInfo fileOrDir, final FileInfo itemToSelect) {
-		final FileInfo file = fileOrDir == null || fileOrDir.isDirectory ? itemToSelect : fileOrDir;
-		final FileInfo dir = fileOrDir!=null && !fileOrDir.isDirectory ? mScanner.findParent(file, mScanner.getRoot()) : fileOrDir;
-		if (dir != null) {
-			if (dir.isSpecialDir()) {
-				if (dir.allowSorting())
-					dir.sort(mSortOrder);
-				showDirectoryInternal(dir, file);
-			} else {
-				showDirectoryLoadingStub();
-				// if previous scan is in progress, interrupt it
-				if (!mScanControl.isStopped())
-					mScanControl.stop();
-				mScanControl = new Scanner.ScanControl();
-				mScanner.scanDirectory(mActivity.getDB(), dir, () -> {
-					if (dir.allowSorting())
-						dir.sort(mSortOrder);
-					showDirectoryInternal(dir, file);
-					scrollToLastPos(true);
-					mActivity.setBrowserProgressStatus(true);
-				}, (scanControl) -> {
-					if (!scanControl.isStopped()) {
-						if (dir.allowSorting())
-							dir.sort(mSortOrder);
-						showDirectoryInternal(dir, file);
-					}
-					mActivity.setBrowserProgressStatus(false);
-					// try to restore position
-					scrollToLastPos(false);
-				}, false, mScanControl);
-			}
-		} else
-			showDirectoryInternal(null, file);
-	}
-	
-	public void scanCurrentDirectoryRecursive() {
-		if (currDirectory == null || currDirectory.isSpecialDir())
-			return;
-		if (currDirectory.isOPDSDir()) {
-			currDirectory.dirs = null;
-			currDirectory.files = null;
-			showOPDSDir(currDirectory, null, "");
-		} else {
-			log.i("scanCurrentDirectoryRecursive started");
-			if (!mScanControl.isStopped())
-				mScanControl.stop();
-			mScanControl = new Scanner.ScanControl();
-			final ProgressDialog dlg = ProgressDialog.show(mActivity,
-					mActivity.getString(R.string.dlg_scan_title),
-					mActivity.getString(R.string.dlg_scan_message),
-					true, true, dialog -> {
-						log.i("scanCurrentDirectoryRecursive : stop handler");
-						mScanControl.stop();
-					});
-			mScanner.scanDirectory(mActivity.getDB(), currDirectory, () -> {
-				showDirectoryInternal(currDirectory, null);
-			}, (scanControl) -> {
-				log.i("scanCurrentDirectoryRecursive : finish handler");
-				if (!scanControl.isStopped()) {
-					if (currDirectory.allowSorting())
-						currDirectory.sort(mSortOrder);
-					showDirectoryInternal(currDirectory, null);
-				}
-				if (dlg.isShowing())
-					dlg.dismiss();
-			}, true, mScanControl);
-		}
-	}
+  private boolean handleBookFileMenu(int itemId) {
+    if (itemId == R.id.book_delete) {
+      log.d("book_delete menu item selected");
+      mActivity.askDeleteBook(
+          selectedItem,
+          new FileInfoCallbackExt() {
+            @Override
+            public void onComplete(FileInfo fi) {
+              String ss1 = StrUtils.getNonEmptyStr(fi.arcname, true);
+              String ss2 = StrUtils.getNonEmptyStr(fi.pathname, true);
+              for (int i = 0; i < currDirectoryFiltered.fileCount(); i++) {
+                String s1 = StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).arcname, true);
+                String s2 =
+                    StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).pathname, true);
+                if ((s1.equals(ss1)) && (s2.equals(ss2))) {
+                  currDirectoryFiltered.files.remove(i);
+                  break;
+                }
+              }
+              currentListAdapter.notifyDataSetChanged();
+            }
 
+            @Override
+            public void onError(FileInfo fi, Exception e) {}
+          });
+      return true;
+    } else if (itemId == R.id.book_recent_goto) {
+      log.d("book_recent_goto menu item selected");
+      showDirectory(selectedItem, selectedItem, "", null, -1);
+      return true;
+    } else if (itemId == R.id.book_recent_remove) {
+      log.d("book_recent_remove menu item selected");
+      mActivity.askDeleteRecent(selectedItem);
+      return true;
+    } else if (itemId == R.id.book_info) {
+      log.d("book_info menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        Services.getHistory()
+            .getOrCreateBookInfo(
+                mActivity.getDB(),
+                selectedItem,
+                bookInfo -> {
+                  BookInfo bi = new BookInfo(selectedItem);
+                  mActivity.showBookInfo(bi, BookInfoDialog.BOOK_INFO, null, null);
+                });
+      }
+      return true;
+    } else if (itemId == R.id.book_edit) {
+      log.d("book_edit menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        mActivity.editBookInfo(currDirectory, selectedItem);
+      }
+      return true;
+    } else if (itemId == R.id.book_tags) {
+      log.d("book_tags menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        TagsEditDialog dlgTagsEditDialog =
+            new TagsEditDialog(
+                mActivity,
+                selectedItem,
+                true,
+                new TagsEditDialog.TagsEditDialogCloseCallback() {
+                  @Override
+                  public void onOk() {
+                    mActivity
+                        .getDB()
+                        .loadTags(
+                            selectedItem,
+                            tags -> {
+                              String stags = "";
+                              for (BookTag bookTag : tags)
+                                if (bookTag.isSelected) stags = stags + '|' + bookTag.name;
+                              if (!StrUtils.isEmptyStr(stags))
+                                selectedItem.setTags(stags.substring(1));
+                              else selectedItem.setTags("");
+                              mListView.invalidateViews();
+                            });
+                  }
 
-	public int isFileBrowserModeSelected() {
-		return fileBrowserModeSelected;
-	}
+                  @Override
+                  public void onCancel() {}
+                });
+        dlgTagsEditDialog.show();
+      }
+      return true;
+    } else if (itemId == R.id.move_to_books) {
+      log.d("move_to_books menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        mActivity.askMoveBook(
+            selectedItem,
+            new FileInfoCallbackExt() {
+              @Override
+              public void onComplete(FileInfo fi) {
+                String ss1 = StrUtils.getNonEmptyStr(fi.arcname, true);
+                String ss2 = StrUtils.getNonEmptyStr(fi.pathname, true);
+                for (int i = 0; i < currDirectoryFiltered.fileCount(); i++) {
+                  String s1 =
+                      StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).arcname, true);
+                  String s2 =
+                      StrUtils.getNonEmptyStr(currDirectoryFiltered.getFile(i).pathname, true);
+                  if ((s1.equals(ss1)) && (s2.equals(ss2))) {
+                    currDirectoryFiltered.files.remove(i);
+                    break;
+                  }
+                }
+                currentListAdapter.notifyDataSetChanged();
+              }
 
-	private class DownloadImageTask extends AsyncTask<String, Void, Bitmap> {
-		ImageView bmImage;
+              @Override
+              public void onError(FileInfo fi, Exception e) {}
+            });
+      }
+      return true;
+    } else if (itemId == R.id.book_set_custom_cover) {
+      log.d("book_set_custom_cover menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        if (mActivity.picReceived != null) {
+          if (mActivity.picReceived.bmpReceived != null) {
+            BookInfo bi = new BookInfo(selectedItem);
+            PictureCameDialog dlg = new PictureCameDialog(mActivity, bi, "", "");
+            dlg.show();
+          }
+        } else {
+          mActivity.showToast(R.string.pic_no_pic);
+        }
+      }
+      return true;
+    } else if (itemId == R.id.book_delete_custom_cover) {
+      log.d("book_delete_custom_cover menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        BookInfo bi = new BookInfo(selectedItem);
+        PictureCameDialog dlg = new PictureCameDialog(mActivity, bi, "", "");
+        dlg.deleteBookPicture(selectedItem);
+      }
+      return true;
+    } else if (itemId == R.id.book_shortcut) {
+      log.d("book_shortcut menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        DisplayMetrics outMetrics = new DisplayMetrics();
+        mActivity.getWindowManager().getDefaultDisplay().getMetrics(outMetrics);
+        int mWindowSize =
+            outMetrics.widthPixels < outMetrics.heightPixels
+                ? outMetrics.widthPixels
+                : outMetrics.heightPixels;
+        int w = mWindowSize * 4 / 10;
+        int h = w * 4 / 3;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+        Services.getCoverpageManager()
+            .drawCoverpageFor(
+                mActivity.getDB(),
+                selectedItem,
+                bmp,
+                false,
+                (file, bitmap) -> mActivity.createBookShortcut(selectedItem, bitmap));
+      }
+      return true;
+    } else if (itemId == R.id.book_to_gd) {
+      log.d("book_to_cloud menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        CloudAction.yndOpenBookDialog(mActivity, selectedItem, true);
+      }
+      return true;
+    } else if (itemId == R.id.book_to_email) {
+      log.d("book_to_email menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        CloudAction.emailSendBook((CoolReader) mActivity, new BookInfo(selectedItem));
+      }
+      return true;
+    }
+    return false;
+  }
 
-		public DownloadImageTask(ImageView bmImage) {
-			this.bmImage = bmImage;
-		}
+  private boolean handleBookStateMenu(int itemId) {
+    if (itemId == R.id.book_no_mark) {
+      log.d("book_no_mark menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int state = selectedItem.getReadingState();
+        int newState = FileInfo.STATE_NEW;
+        boolean modified = state != newState;
+        if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_NEW);
+        selectedItem.setReadingState(FileInfo.STATE_NEW);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_to_read) {
+      log.d("book_to_read menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int state = selectedItem.getReadingState();
+        int newState = FileInfo.STATE_TO_READ;
+        boolean modified = state != newState;
+        if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_TO_READ);
+        selectedItem.setReadingState(FileInfo.STATE_TO_READ);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_reading) {
+      log.d("book_reading menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int state = selectedItem.getReadingState();
+        int newState = FileInfo.STATE_READING;
+        boolean modified = state != newState;
+        if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_READING);
+        selectedItem.setReadingState(FileInfo.STATE_READING);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_finished) {
+      log.d("book_finished menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int state = selectedItem.getReadingState();
+        int newState = FileInfo.STATE_FINISHED;
+        boolean modified = state != newState;
+        if (modified) mActivity.setBookState(selectedItem, FileInfo.STATE_FINISHED);
+        selectedItem.setReadingState(FileInfo.STATE_FINISHED);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_5) {
+      log.d("book_rate_5 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 5;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_4) {
+      log.d("book_rate_4 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 4;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_3) {
+      log.d("book_rate_3 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 3;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_2) {
+      log.d("book_rate_2 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 2;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_1) {
+      log.d("book_rate_1 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 1;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    } else if (itemId == R.id.book_rate_0) {
+      log.d("book_rate_0 menu item selected");
+      if (!selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        int rate = selectedItem.getRate();
+        int newRate = 0;
+        boolean modified = rate != newRate;
+        if (modified) mActivity.setBookRate(selectedItem, newRate);
+        selectedItem.setRate(newRate);
+        mListView.invalidateViews();
+      }
+      return true;
+    }
+    return false;
+  }
 
-		protected Bitmap doInBackground(String... urls) {
-			String urldisplay = urls[0];
-			Bitmap mIcon11 = null;
-			try {
-				InputStream in = new java.net.URL(urldisplay).openStream();
-				mIcon11 = BitmapFactory.decodeStream(in);
-			} catch (Exception e) {
-				Log.e("Error", e.getMessage());
-				L.e("exception", e);
-			}
-			return mIcon11;
-		}
+  private boolean handleCatalogMenu(int itemId) {
+    if (itemId == R.id.catalog_add) {
+      log.d("catalog_add menu item selected");
+      mActivity.editOPDSCatalog(null);
+      return true;
+    } else if (itemId == R.id.catalog_delete) {
+      log.d("catalog_delete menu item selected");
+      mActivity.askDeleteCatalog(selectedItem);
+      return true;
+    } else if (itemId == R.id.catalog_edit) {
+      log.d("catalog_edit menu item selected");
+      mActivity.editOPDSCatalog(selectedItem);
+      return true;
+    } else if (itemId == R.id.catalog_open) {
+      log.d("catalog_open menu item selected");
+      showOPDSDir(selectedItem, null, "");
+      return true;
+    }
+    return false;
+  }
 
-		protected void onPostExecute(Bitmap result) {
-			bmImage.setImageBitmap(result);
-		}
-	}
+  private boolean handleFolderMenu(int itemId) {
+    if (itemId == R.id.folder_open) {
+      log.d("folder_open menu item selected");
+      showDirectory(selectedItem, null, "", null, -1);
+      return true;
+    } else if (itemId == R.id.folder_delete) {
+      log.d("folder_delete menu item selected");
+      mActivity.askDeleteFolder(selectedItem);
+      return true;
+    } else if (itemId == R.id.folder_to_favorites) {
+      log.d("folder_to_favorites menu item selected");
+      if (selectedItem != null) {
+        File ff = new File(selectedItem.pathname);
+        if (!ff.exists()) {
+          mActivity.showToast(mActivity.getString(R.string.not_a_dir));
+          return true;
+        }
+      }
+      addToFavorites(selectedItem);
+      return true;
+    } else if (itemId == R.id.folder_series_authors) {
+      log.d("folder_series_authors menu item selected");
+      if (selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        String sItem = selectedItem.pathname.replace(FileInfo.SERIES_PREFIX, "");
+        FileInfo dir = new FileInfo();
+        dir.isDirectory = true;
+        dir.pathname = FileInfo.AUTHORS_TAG;
+        dir.setFilename(mActivity.getString(R.string.folder_name_books_by_author));
+        dir.isListed = true;
+        dir.isScanned = true;
+        mActivity.showDirectory(dir, "seriesId:" + sItem);
+      }
+      return true;
+    } else if (itemId == R.id.folder_authors_series) {
+      log.d("folder_authors_series menu item selected");
+      if (selectedItem.isDirectory
+          && !selectedItem.isOPDSBook()
+          && !selectedItem.isOnlineCatalogPluginDir()) {
+        String sItem = selectedItem.pathname.replace(FileInfo.AUTHOR_PREFIX, "");
+        FileInfo dir = new FileInfo();
+        dir.isDirectory = true;
+        dir.pathname = FileInfo.SERIES_TAG;
+        dir.setFilename(mActivity.getString(R.string.folder_name_books_by_series));
+        dir.isListed = true;
+        dir.isScanned = true;
+        mActivity.showDirectory(dir, "authorId:" + sItem);
+      }
+      return true;
+    }
+    return false;
+  }
 
-	public void setFileBrowserModeSelected(int modeSelected) {
-		if (fileBrowserModeSelected != modeSelected) {
-			fileBrowserModeSelected = modeSelected;
-			if (modeSelected == 4) {
-				mSortOrder = FileInfo.SortOrder.FILENAME;
-				mActivity.saveSetting(ReaderView.PROP_APP_BOOK_SORT_ORDER, mSortOrder.name());
-			}
-			if (isShown() && currDirectory != null) {
-				showDirectory(currDirectory, null, "", null, -1);
-			}
-		}
-	}
+  private boolean handleGroupMenu(int itemId) {
+    if (itemId == R.id.show_group_books_by_author) {
+      log.d("show_group_books_by_author menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_AUTHOR);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_series) {
+      log.d("show_group_books_by_series menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_SERIES);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_genre) {
+      log.d("show_group_books_by_genre menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_GENRE);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_tag) {
+      log.d("show_group_books_by_tag menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_TAG);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_bookdate) {
+      log.d("show_group_books_by_bookdate menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_BOOK_DATE);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_docdate) {
+      log.d("show_group_books_by_docdate menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_DOC_DATE);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_publyear) {
+      log.d("show_group_books_by_publyear menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_PUBL_YEAR);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_filedate) {
+      log.d("show_group_books_by_filedate menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_FILE_CREATE_DATE);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_rating) {
+      log.d("show_group_books_by_rating menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_RATING);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_state) {
+      log.d("show_group_books_by_state menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_STATE);
+      return true;
+    } else if (itemId == R.id.show_group_books_by_title) {
+      log.d("show_group_books_by_title menu item selected");
+      showDirectory(selectedItem, null, "", null, SEC_GROUP_TITLE);
+      return true;
+    }
+    return false;
+  }
 
-	int fileBrowserModeSelected = 0;
+  void addToFavorites(FileInfo folder) {
+    Services.getFileSystemFolders().addFavoriteFolder(mActivity.getDB(), folder);
+  }
 
-	FileBrowserAdapter currentListAdapter;
-	
+  public void refreshOPDSRootDirectory(final boolean showInBrowser) {
+    final FileInfo opdsRoot = mScanner.getOPDSRoot();
+    if (opdsRoot != null) {
+      mActivity
+          .getDB()
+          .loadOPDSCatalogs(catalogs -> {
+            opdsRoot.clear();
+            for (FileInfo f : catalogs) opdsRoot.addDir(f);
+            if (showInBrowser || (currDirectory != null && currDirectory.isOPDSRoot()))
+              showDirectory(opdsRoot, null, "", null, -1);
+          });
+    }
+  }
 
-	public void doBookAddInfoClick(FileInfo item) {
-		if (item.isCloudBook() || item.isLitresSpecialDir()) {
-			mActivity.showCloudItemInfo(item, FileBrowser.this, currDirectory);
-		} else {
-			BookInfo bi = new BookInfo(item);
-			mActivity.showBookInfo(bi, BookInfoDialog.BOOK_INFO, currDirectoryFiltered, null);
-		}
-	}
+  public void refreshDirectory(FileInfo dir, FileInfo selected) {
+    if (dir.isSpecialDir()) {
+      if (dir.isOPDSRoot()) refreshOPDSRootDirectory(false);
+    } else {
+      if (dir.pathNameEquals(currDirectory)) showDirectory(currDirectory, selected, "", null, -1);
+    }
+  }
 
-	
-	void setCurrDirectory(FileInfo newCurrDirectory) {
-		if (currDirectory != null && currDirectory != newCurrDirectory) {
-			ArrayList<CoverpageManager.ImageItem> filesToUqueue = new ArrayList<CoverpageManager.ImageItem>();
-			for (int i=0; i<currDirectory.fileCount(); i++)
-				filesToUqueue.add(new CoverpageManager.ImageItem(currDirectory.getFile(i), -1, -1));
-			mCoverpageManager.unqueue(filesToUqueue);
-		}
-		currDirectory = newCurrDirectory;
-		currDirectoryFiltered = newCurrDirectory;
-	}
+  public void scrollToLastPos(boolean doStore) {
+    // try to restore position
+    if (currDirectory != null) {
+      if (currDirectory.isLitresPrefix()) return;
+      if (doStore) {
+        firstVisibleItem = mListPosCache.get(currDirectory.pathname);
+        visibleItemCount = mListPosCache.get("##visibleItemCount##");
+        log.i("mListPosCache.get store firstVisibleItem = " + firstVisibleItem);
+        return;
+      }
+      log.i("mListPosCache.get set firstVisibleItem = " + firstVisibleItem);
+      if (firstVisibleItem == null) firstVisibleItem = 0;
+      if (visibleItemCount == null) visibleItemCount = 0;
+      Integer firstVisibleItem2 = 0;
+      if (mListPosCacheOld != null) {
+        firstVisibleItem2 = mListPosCacheOld.get(currDirectory.pathname);
+        if (firstVisibleItem2 == null) firstVisibleItem2 = 0;
+        if ((firstVisibleItem2 > 0) && (firstVisibleItem == 0))
+          firstVisibleItem = firstVisibleItem2;
+        mListPosCacheOld = null;
+      }
+      if (firstVisibleItem > 0) {
+        if (visibleItemCount == 0) mListView.setSelection(firstVisibleItem);
+        else {
+          int fiv = firstVisibleItem;
+          // fiv = fiv - visibleItemCount / 4;
+          // if (fiv < 0) fiv = 0;
+          mListView.setSelection(fiv);
+        }
+      }
+    }
+  }
 
-	private void showDirectoryLoadingStub() {
-		showStubDirectory(FileInfo.LOADING_STUB_PREFIX, R.string.loading_stub);
-	}
+  public void showParentDirectory() {
+    if (currDirectory == null || currDirectory.parent == null || currDirectory.parent.isRootDir()) {
+      boolean showRoot = true;
+      if (currDirectory != null)
+        if (currDirectory.isLitresPrefix()) {
+          showRoot = false;
+          mActivity.showRootWindow();
+          LitresMainDialog litresMainDialog =
+              new LitresMainDialog(mActivity, FileBrowser.saveParams);
+          litresMainDialog.show();
+        }
+      mScanControl.stop();
+      if (showRoot) mActivity.showRootWindow();
+    } else showDirectory(currDirectory.parent, currDirectory, "", null, -1);
+  }
 
-	private void showDirectoryNotFoundStub() {
-		showStubDirectory(FileInfo.NOT_FOUND_STUB_PREFIX, R.string.search_not_found);
-	}
+  boolean mInitStarted = false;
 
-	private void showStubDirectory(final String pathnamePrefix, final int titleResource) {
-		BackgroundThread.ensureGUI();
-		BackgroundThread.instance().executeGUI(() -> {
-			String title = mActivity.getString(titleResource);
-			FileInfo dir = new FileInfo();
-			dir.id = 0L;
-			dir.isDirectory = true;
-			dir.isListed = true;
-			dir.isScanned = true;
-			dir.pathname = pathnamePrefix;
-			dir.setFilename(title);
-			dir.title = title;
-			FileInfo file = new FileInfo();
-			file.isDirectory = true;
-			file.isListed = true;
-			file.isScanned = true;
-			file.id = 1L;
-			file.setAuthors("");
-			file.setSeriesName("");
-			file.pathname = pathnamePrefix;
-			file.setFilename(title);
-			file.title = title;
-			file.parent = dir;
-			file.format = DocumentFormat.NONE;
-			dir.addFile(file);
-			showDirectoryInternal(dir, null);
-		});
-	}
+  public void init() {
+    if (mInitStarted) return;
+    log.e("FileBrowser.init() called");
+    mInitStarted = true;
 
+    // showDirectory( mScanner.mRoot, null );
+    mListView.setSelection(0);
+  }
 
-	void showDirectoryInternal(final FileInfo dir, final FileInfo file)
-	{
-		BackgroundThread.ensureGUI();
-		sortOPDSRootIfNeeded(dir);
-		updateLastLocationForDirectory(dir);
-		setCurrDirectory(dir);
-		if (!BackgroundThread.isGUIThread())
-			throw new IllegalStateException("showDirectoryInternal should be called from GUI thread!");
-		int index = dir!=null ? dir.getItemIndex(file) : -1;
-		filterUpdated("");
-		mActivity.setBrowserTitle(buildDirectoryTitle(dir), dir);
-		mListView.setAdapter(currentListAdapter);
-		currentListAdapter.notifyDataSetChanged();
-		if (index >= 0)
-			mListView.setSelection(index);
-		else
-			mListView.setSelection(0);
-		mListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-		mListView.invalidate();
-	}
+  FileInfo currDirectory;
+  FileInfo currDirectoryFiltered;
+  Integer firstVisibleItem = 0;
+  Integer visibleItemCount = 0;
 
-	private void sortOPDSRootIfNeeded(final FileInfo dir) {
-		if (dir!=null && dir.isOPDSRoot()) {
-			boolean bOnlineCatalogsSortAZ = mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ, false);
-			if (bOnlineCatalogsSortAZ) {
-				Comparator<FileInfo> compareByName = (o1, o2) -> o1.getFilename().compareToIgnoreCase(o2.getFilename());
-				Collections.sort(dir.dirs, compareByName);
-			}
-		}
-	}
+  public void filterUpdated(String text) {
+    if (currDirectory == null) return;
+    boolean bStateDir = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_DIR, true);
+    boolean bStateNoMark = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_NO_MARK, true);
+    boolean bStateToRead = mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_TO_READ, true);
+    boolean bStateReading =
+        mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_READING, true);
+    boolean bStateFinished =
+        mActivity.settings().getBool(Settings.PROP_APP_SHOW_FILES_FINISHED, true);
+    if (isEmptyFilter(text, bStateDir, bStateNoMark, bStateToRead, bStateReading, bStateFinished)) {
+      currDirectoryFiltered = currDirectory;
+    } else {
+      currDirectoryFiltered = new FileInfo(currDirectory);
+      currDirectoryFiltered.dirs = filterDirectories(text, bStateDir);
+      currDirectoryFiltered.files =
+          filterFiles(text, bStateNoMark, bStateToRead, bStateReading, bStateFinished);
+      log.i("finding: " + text);
+      log.i("dir_cnt " + currDirectoryFiltered.dirs.size());
+      log.i("files_cnt " + currDirectoryFiltered.files.size());
+    }
+    invalidateAdapter(currentListAdapter);
+  }
 
-	private void updateLastLocationForDirectory(final FileInfo dir) {
-		if (dir!=null && dir != currDirectory) {
-			log.i("Showing directory " + dir + " " + Thread.currentThread().getName());
-			if (dir.isRecentDir())
-				mActivity.setLastLocation(dir.getPathName());
-			else if (!dir.isSpecialDir())
-				mActivity.setLastDirectory(dir.getPathName());
-		}
-	}
+  private boolean isEmptyFilter(
+      String text,
+      boolean bStateDir,
+      boolean bStateNoMark,
+      boolean bStateToRead,
+      boolean bStateReading,
+      boolean bStateFinished) {
+    return StrUtils.isEmptyStr(text)
+        && bStateDir
+        && bStateNoMark
+        && bStateToRead
+        && bStateReading
+        && bStateFinished;
+  }
 
-	private String buildDirectoryTitle(final FileInfo dir) {
-		String title = "";
-		if (dir != null) {
-			title = dir.getFilename();
-			if (!dir.isSpecialDir())
-				title = dir.getPathName();
-			if (dir.isOnlineCatalogPluginDir())
-				title = onlineCatalog().translateOnlineStorePluginItem(dir);
-		}
-		if (dir != null) {
-			if (dir.isLitresPrefix()) {
-				if ((title.startsWith("@")) && (dir.isBooksByLitresGenreRoot()))
-					title = mActivity.getString(R.string.search_genres);
-				if ((title.startsWith("@")) && (dir.isBooksByLitresBooksRoot()))
-					title = mActivity.getString(R.string.search_books);
-				if ((title.startsWith("@")) && (dir.isLitresDir()))
-					title = mActivity.getString(R.string.litres_main);
-				if ((title.startsWith("@")) && (dir.isBooksByLitresSequenceRoot()))
-					title = mActivity.getString(R.string.search_sequences);
-				if ((title.startsWith("@")) && (dir.isBooksByLitresCollectionRoot()))
-					title = mActivity.getString(R.string.search_collections);
-				if ((title.startsWith("@")) && (dir.isBooksByLitresPersonRoot()))
-					title = mActivity.getString(R.string.search_persons);
-			}
-			if (dir.isCalibrePrefix()) {
-				title = FileInfo.getDisplayName(mActivity, title);
-			}
-		}
-		return title;
-	}
+  private ArrayList<FileInfo> filterDirectories(String text, boolean bStateDir) {
+    ArrayList<FileInfo> dirsN = new ArrayList<FileInfo>(); // directories
+    if (currDirectory.dirs != null)
+      for (FileInfo dir : currDirectory.dirs) {
+        boolean bOk = false;
+        if (!StrUtils.isEmptyStr(text)) {
+          if (dir.contains(text)) bOk = true;
+        } else bOk = true;
+        if (bOk) if (bStateDir) dirsN.add(dir);
+      }
+    return dirsN;
+  }
 
-	private class MyGestureListener extends SimpleOnGestureListener {
+  private ArrayList<FileInfo> filterFiles(
+      String text,
+      boolean bStateNoMark,
+      boolean bStateToRead,
+      boolean bStateReading,
+      boolean bStateFinished) {
+    ArrayList<FileInfo> filesN = new ArrayList<FileInfo>(); // files
+    if (currDirectory.files != null)
+      for (FileInfo file : currDirectory.files) {
+        boolean bOk = true;
+        if (!StrUtils.isEmptyStr(text)) if (!file.contains(text)) bOk = false;
+        if (bOk) {
+          bOk = false;
+          int rs = file.getReadingState();
+          if (((rs == 0) && (bStateNoMark))
+              || ((rs == FileInfo.STATE_TO_READ) && (bStateToRead))
+              || ((rs == FileInfo.STATE_READING) && (bStateReading))
+              || ((rs == FileInfo.STATE_FINISHED) && (bStateFinished))) bOk = true;
+        }
+        if (bOk) filesN.add(file);
+      }
+    return filesN;
+  }
 
-		@Override
-		public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX,
-				float velocityY) {
-			if (e1 == null || e2 == null)
-				return false;
-			int thresholdDistance = mActivity.getPalmTipPixels() * 2;
-			int thresholdVelocity = mActivity.getPalmTipPixels();
-			int x1 = (int)e1.getX();
-			int x2 = (int)e2.getX();
-			int y1 = (int)e1.getY();
-			int y2 = (int)e2.getY();
-			int dist = x2 - x1;
-			int adist = dist > 0 ? dist : -dist;
-			int ydist = y2 - y1;
-			int aydist = ydist > 0 ? ydist : -ydist;
-			int vel = (int)velocityX;
-			if (vel<0)
-				vel = -vel;
-			if (vel > thresholdVelocity && adist > thresholdDistance && adist > aydist * 2) {
-				if (dist > 0) {
-					log.d("LTR fling detected: moving to parent");
-					showParentDirectory();
-					return true;
-				} else {
-					log.d("RTL fling detected: show menu");
-					mActivity.openOptionsMenu();
-					return true;
-				}
-			}
-			return false;
-		}
-		
-	}
-	
-    private abstract class Task implements Engine.EngineTask {
-    	
-		public void done() {
-			// override to do something useful
-		}
+  public boolean isRootDir() {
+    return currDirectory != null
+        && (currDirectory == mScanner.getRoot() || currDirectory.parent == mScanner.getRoot());
+  }
 
-		public void fail(Exception e) {
-			// do nothing, just log exception
-			// override to do custom action
-			log.e("Task " + this.getClass().getSimpleName() + " is failed with exception " + e.getMessage(), e);
-		}
+  public boolean isRecentDir() {
+    return currDirectory != null && currDirectory.isRecentDir();
+  }
+
+  public void showRecentBooks() {
+    showDirectory(mScanner.getRecentDir(), null, "", null, -1);
+  }
+
+  public boolean isBookShownInRecentList(FileInfo book) {
+    if (currDirectory == null || !currDirectory.isRecentDir()) return false;
+    return currDirectory.findItemByPathName(book.getPathName()) != null;
+  }
+
+  public void showLastDirectory() {
+    if (currDirectory == null || currDirectory == mScanner.getRoot()) showRecentBooks();
+    else showDirectory(currDirectory, null, "", null, -1);
+  }
+
+  MainDB.ItemGroupExtractor getExtractor(int etype) {
+    if (etype == SEC_GROUP_AUTHOR) return new MainDB.ItemGroupAuthorExtractor();
+    if (etype == SEC_GROUP_SERIES) return new MainDB.ItemGroupSeriesExtractor();
+    if (etype == SEC_GROUP_GENRE) return new MainDB.ItemGroupGenresExtractor();
+    if (etype == SEC_GROUP_BOOK_DATE) return new MainDB.ItemGroupBookDateNExtractor();
+    if (etype == SEC_GROUP_DOC_DATE) return new MainDB.ItemGroupDocDateNExtractor();
+    if (etype == SEC_GROUP_PUBL_YEAR) return new MainDB.ItemGroupPublYearNExtractor();
+    if (etype == SEC_GROUP_FILE_CREATE_DATE) return new MainDB.ItemGroupFileCreateTimeExtractor();
+    if (etype == SEC_GROUP_RATING) return new MainDB.ItemGroupRatingExtractor();
+    if (etype == SEC_GROUP_STATE) return new MainDB.ItemGroupStateExtractor();
+    if (etype == SEC_GROUP_TITLE) return new MainDB.ItemGroupTitleExtractor();
+    if (etype == SEC_GROUP_TAG) return new MainDB.ItemGroupTagsExtractor();
+    return new MainDB.ItemGroupAuthorExtractor();
+  }
+
+  MainDB.ItemGroupExtractor getExtractor2(int etype) {
+    if (etype == SEC_GROUP_AUTHOR + 1) return new MainDB.ItemGroupAuthorExtractor();
+    if (etype == SEC_GROUP_SERIES + 1) return new MainDB.ItemGroupSeriesExtractor();
+    if (etype == SEC_GROUP_GENRE + 1) return new MainDB.ItemGroupGenresExtractor();
+    if (etype == SEC_GROUP_BOOK_DATE + 1) return new MainDB.ItemGroupBookDateNExtractor();
+    if (etype == SEC_GROUP_DOC_DATE + 1) return new MainDB.ItemGroupDocDateNExtractor();
+    if (etype == SEC_GROUP_PUBL_YEAR + 1) return new MainDB.ItemGroupPublYearNExtractor();
+    if (etype == SEC_GROUP_FILE_CREATE_DATE + 1)
+      return new MainDB.ItemGroupFileCreateTimeExtractor();
+    if (etype == SEC_GROUP_RATING + 1) return new MainDB.ItemGroupRatingExtractor();
+    if (etype == SEC_GROUP_STATE + 1) return new MainDB.ItemGroupStateExtractor();
+    if (etype == SEC_GROUP_TITLE + 1) return new MainDB.ItemGroupTitleExtractor();
+    if (etype == SEC_GROUP_TAG + 1) return new MainDB.ItemGroupTagsExtractor();
+    return new MainDB.ItemGroupAuthorExtractor();
+  }
+
+  MainDB.ItemGroupExtractor getExtractor3(int etype, String prefix) {
+    if (etype == SEC_GROUP_AUTHOR + 1) return new MainDB.ItemGroupAuthorExtractor();
+    if (etype == SEC_GROUP_SERIES + 1) return new MainDB.ItemGroupSeriesExtractor();
+    if (etype == SEC_GROUP_GENRE + 1) return new MainDB.ItemGroupGenresExtractor();
+    if (etype == 4) {
+      if (prefix.equals(FileInfo.BOOK_DATE_GROUP_PREFIX))
+        return new MainDB.ItemGroupBookDateNExtractor();
+      if (prefix.equals(FileInfo.DOC_DATE_GROUP_PREFIX))
+        return new MainDB.ItemGroupDocDateNExtractor();
+      if (prefix.equals(FileInfo.PUBL_YEAR_GROUP_PREFIX))
+        return new MainDB.ItemGroupPublYearNExtractor();
+      if (prefix.equals(FileInfo.FILE_DATE_GROUP_PREFIX))
+        return new MainDB.ItemGroupFileCreateTimeExtractor();
+    }
+    if (etype == 5) return new MainDB.ItemGroupRatingExtractor();
+    if (etype == 6) return new MainDB.ItemGroupStateExtractor();
+    if (etype == 7) return new MainDB.ItemGroupTitleExtractor();
+    if (etype == 8) return new MainDB.ItemGroupTagsExtractor();
+    return new MainDB.ItemGroupAuthorExtractor();
+  }
+
+  MainDB.ItemGroupExtractor chooseGroupExtractor(String prefix, int secGroup) {
+    MainDB.ItemGroupExtractor extractor;
+    if (secGroup >= 0) {
+      extractor = getExtractor(secGroup);
+    } else {
+      int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
+      extractor = getExtractor(sett0);
+      if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.AUTHOR_GROUP_PREFIX)) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_AUTHOR, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.SERIES_GROUP_PREFIX)) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SERIES, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if ((StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.GENRE_GROUP_PREFIX))
+          || (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.LITRES_GENRE_GROUP_PREFIX))) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_GENRES, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.TAG_GROUP_PREFIX)) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_TAGS, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.RATING_TAG)) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_RATING, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.STATE_TAG)) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_STATE, 0);
+        if (sett != 0) extractor = getExtractor2(sett);
+      } else if ((StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.BOOK_DATE_GROUP_PREFIX))
+          || (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.DOC_DATE_GROUP_PREFIX))
+          || (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.PUBL_YEAR_GROUP_PREFIX))
+          || (StrUtils.getNonEmptyStr(prefix, true).equals(FileInfo.FILE_DATE_GROUP_PREFIX))) {
+        int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_DATES, 0);
+        if (sett != 0) extractor = getExtractor3(sett, StrUtils.getNonEmptyStr(prefix, true));
+      }
+    }
+    if (extractor == null) extractor = new MainDB.ItemGroupAuthorExtractor();
+    return extractor;
+  }
+
+  public void showSearchResult(FileInfo[] books) {
+    FileInfo newGroup = MainDB.createItemGroup("", FileInfo.TITLE_GROUP_PREFIX);
+    FileInfo dir = mScanner.setSearchResults(books);
+    newGroup.setFilename(dir.getFilename());
+    newGroup.title = dir.title;
+    int sett0 = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_COMMON, 0);
+    int sett = mActivity.settings().getInt(Settings.PROP_APP_FILE_BROWSER_SEC_GROUP_SEARCH, 0);
+    MainDB.ItemGroupExtractor extractor = getExtractor(sett0);
+    if (sett != 0) extractor = getExtractor2(sett);
+    MainDB.addGroupedItems2(
+        newGroup, "", dir.getElements(), FileInfo.TITLE_GROUP_PREFIX, extractor, 1);
+    showDirectory(newGroup, null, "", null, -1);
+  }
+
+  public void showFindBookDialog(boolean isQuick, String sText, final FileInfo fi) {
+    FileInfo fi2 = fi;
+    if (currDirectory != null) {
+      if ((currDirectory.isOPDSDir()) && (fi == null)) {
+        FileInfo par = currDirectory;
+        while (par.parent != null) par = par.parent;
+        for (int i = 0; i < par.dirCount(); i++)
+          if (par.getDir(i).pathname.startsWith(FileInfo.OPDS_DIR_PREFIX + "search:")) {
+            fi2 = par.getDir(i);
+            break;
+          }
+      }
+    }
+    if (fi2 != null) { // OPDS
+      if (!FlavourConstants.PREMIUM_FEATURES) {
+        mActivity.showToast(R.string.only_in_premium);
+        return;
+      }
+      BookOPDSSearchDialog dlg =
+          new BookOPDSSearchDialog(
+              mActivity,
+              sText,
+              fi2,
+              new BookSearchDialog.SearchCallback() {
+
+                @Override
+                public void start() {
+                  // showDirectoryLoadingStub();
+                }
+
+                @Override
+                public void done(FileInfo[] results) {
+                  if (results != null) {
+                    if (results.length == 0)
+                      // showDirectoryNotFoundStub()
+                      ;
+                    else {
+                      FileInfo fi3 = results[0];
+                      fi3.pathname =
+                          fi3.pathname.replace(
+                              FileInfo.OPDS_DIR_PREFIX + "search:", FileInfo.OPDS_DIR_PREFIX);
+                      showDirectory(fi3, null, "", null, -1);
+                    }
+                  } // else showDirectoryNotFoundStub();
+                }
+              });
+      dlg.show();
+    } else {
+      BookSearchDialog dlg =
+          new BookSearchDialog(
+              mActivity,
+              new BookSearchDialog.SearchCallback() {
+
+                @Override
+                public void start() {
+                  showDirectoryLoadingStub();
+                }
+
+                @Override
+                public void done(FileInfo[] results) {
+                  if (results != null) {
+                    if (results.length == 0) {
+                      mActivity.showToast(R.string.dlg_book_search_not_found);
+                      showDirectoryNotFoundStub();
+                    } else {
+                      showSearchResult(results);
+                      // showDirectoryNotFoundStub();
+                    }
+                  } else {
+                    if (currDirectory == null || currDirectory.isRootDir())
+                      mActivity.showRootWindow();
+                    else showDirectoryNotFoundStub();
+                  }
+                }
+              });
+      if (!isQuick) dlg.show();
+      else dlg.qfind(dlg.callback, sText);
+    }
+  }
+
+  public void showRootDirectory() {
+    log.v("showRootDirectory()");
+    showDirectory(mScanner.getRoot(), null, "", null, -1);
+  }
+
+  OnlineStoreWrapper getPlugin(FileInfo dir) {
+    return OnlineStorePluginManager.getPlugin(mActivity, dir.getOnlineCatalogPluginPackage());
+  }
+
+  public void showOPDSRootDirectory() {
+    log.v("showOPDSRootDirectory()");
+    final FileInfo opdsRoot = mScanner.getOPDSRoot();
+    if (opdsRoot != null) {
+      mActivity
+          .getDB()
+          .loadOPDSCatalogs(catalogs -> {
+            opdsRoot.setItems(catalogs);
+            showDirectoryInternal(opdsRoot, null);
+          });
+    }
+  }
+
+  public void showFavoriteFolders() {
+    log.v("FavoriteFolders()");
+    final FileInfo favRoot = mScanner.getOPDSRoot();
+    Services.getFileSystemFolders().loadFavoriteFolders(mActivity.getDB());
+    //		if (opdsRoot != null) {
+    //			mActivity.getDB().loadOPDSCatalogs(catalogs -> {
+    //				opdsRoot.setItems(catalogs);
+    //				showDirectoryInternal(opdsRoot, null);
+    //			});
+    //		}
+  }
+
+  private FileInfo.SortOrder mSortOrder = FileInfo.DEF_SORT_ORDER;
+
+  public void setSortOrder(FileInfo.SortOrder order) {
+    if (mSortOrder == order) return;
+    mSortOrder = order != null ? order : FileInfo.DEF_SORT_ORDER;
+    if (currDirectory != null && currDirectory.allowSorting()) {
+      currDirectory.sort(mSortOrder);
+      showDirectory(currDirectory, selectedItem, "", null, -1);
+      mActivity.setSetting(ReaderView.PROP_APP_BOOK_SORT_ORDER, mSortOrder.name(), false);
+    }
+  }
+
+  public void setSortOrder(String orderName) {
+    setSortOrder(FileInfo.SortOrder.fromName(orderName));
+  }
+
+  public void showSortOrderMenu() {
+    sortOrder().showSortOrderMenu();
+  }
+
+  public void showOPDSDir(
+      final FileInfo fileOrDir, final FileInfo itemToSelect, final String annot) {
+
+    if (fileOrDir.fileCount() > 0 || fileOrDir.dirCount() > 0) {
+      // already downloaded
+      BackgroundThread.instance().executeGUI(() -> showDirectoryInternal(fileOrDir, itemToSelect));
+      return;
     }
 
-    public FileInfo getCurrentDir() {
-    	return currDirectory;
+    for (FileInfo fi : CRRootView.lastCatalogs)
+      if (fileOrDir.getOPDSUrl().equals(fi.getOPDSUrl()))
+        lastOPDScatalogURL = fileOrDir.getOPDSUrl();
+
+    if (currDirectory != null
+        && !currDirectory.isOPDSRoot()
+        && !currDirectory.isOPDSBook()
+        && !currDirectory.isOPDSDir()) {
+      // show empty directory before trying to download catalog
+      showDirectoryInternal(fileOrDir, itemToSelect);
+      // update last usage
+      mActivity.getDB().updateOPDSCatalog(fileOrDir.getOPDSUrl(), "last_usage", "max");
+      mActivity.refreshOPDSRootDirectory(false);
     }
 
-    boolean coverPagesEnabled = true;
-    int coverPageHeight = 120;
-    int coverPageWidth = 90;
-    private int coverPageSizeOption = 1; // 0==small, 2==BIG
-    private int screenWidth = 480;
-    private int screenHeight = 320;
-    private void setCoverSizes(int screenWidth, int screenHeight) {
-    	this.screenWidth = screenWidth;
-    	this.screenHeight = screenHeight;
-    	int minScreenSize = Math.min(screenWidth, screenHeight);
-		int minh = 80;
-    	int maxh = minScreenSize / 3;
-    	int avgh = (minh + maxh) / 2;  
-    	int h = avgh; // medium
-    	if (coverPageSizeOption == 2)
-    		h = maxh; // big
-    	else if (coverPageSizeOption == 0)
-    		h = minh; // small
-    	int w = h * 3 / 4;
-    	if (coverPageHeight != h) {
-	    	coverPageHeight = h;
-	    	coverPageWidth = w;
-	    	if (mCoverpageManager.setCoverpageSize(coverPageWidth, coverPageHeight))
-	    		currentListAdapter.notifyDataSetChanged();
-    	}
+    String url = fileOrDir.getOPDSUrl();
+    final FileInfo myCurrDirectory = currDirectory;
+    if (url != null) {
+      try {
+        final URL uri = new URL(url);
+        DownloadCallback callback = createOPDSDownloadCallback(fileOrDir, myCurrDirectory, annot);
+        String fileMimeType = fileOrDir.format != null ? fileOrDir.format.getMimeFormat() : null;
+        String defFileName =
+            Utils.transcribeFileName(
+                fileOrDir.title != null ? fileOrDir.title : fileOrDir.getFilename());
+        if (fileOrDir.format != null)
+          defFileName = defFileName + fileOrDir.format.getExtensions()[0];
+        final OPDSUtil.DownloadTask downloadTask =
+            OPDSUtil.create(
+                lastOPDScatalogURL,
+                mActivity,
+                uri,
+                defFileName,
+                fileOrDir.isDirectory ? "application/atom+xml" : fileMimeType,
+                myCurrDirectory.getOPDSUrl(),
+                callback,
+                fileOrDir.username,
+                fileOrDir.password,
+                fileOrDir.proxy_addr,
+                fileOrDir.proxy_port,
+                fileOrDir.proxy_uname,
+                fileOrDir.proxy_passw,
+                fileOrDir.onion_def_proxy);
+        downloadTask.run();
+      } catch (MalformedURLException e) {
+        log.e("MalformedURLException: " + url);
+        mActivity.showToast("Wrong URI: " + url);
+      }
+    }
+  }
+
+  private DownloadCallback createOPDSDownloadCallback(
+      final FileInfo fileOrDir, final FileInfo myCurrDirectory, final String annot) {
+    DownloadCallback callback =
+        new DownloadCallback() {
+
+          private boolean processNewEntries(
+              DocInfo doc, Collection<EntryInfo> entries, boolean notifyNoEntries) {
+            log.d(
+                "OPDS: processNewEntries: "
+                    + entries.size()
+                    + (notifyNoEntries ? " - done" : " - to continue"));
+            if (myCurrDirectory != currDirectory && currDirectory != fileOrDir) {
+              log.w("current directory has been changed: ignore downloaded items");
+              return false;
+            }
+            ArrayList<FileInfo> items = collectOPDSEntries(fileOrDir, doc, entries);
+            applyOPDSEntries(fileOrDir, items, notifyNoEntries);
+            return true;
+          }
+
+          @Override
+          public boolean onEntries(DocInfo doc, Collection<EntryInfo> entries) {
+            return processNewEntries(doc, entries, false);
+          }
+
+          @Override
+          public boolean onFinish(DocInfo doc, Collection<EntryInfo> entries) {
+            return processNewEntries(doc, entries, true);
+          }
+
+          @Override
+          public void onError(String message) {
+            mEngine.hideProgress();
+            mActivity.showToast(message);
+          }
+
+          @Override
+          public void onCancel() {
+            mEngine.hideProgress();
+            mActivity.showToast(R.string.cancelled_op);
+            // Don't leave the user on an empty/loading catalog page
+            if (currDirectory == null || !currDirectory.isOPDSRoot()) showOPDSRootDirectory();
+          }
+
+          FileInfo downloadDir;
+
+          @Override
+          public File onDownloadStart(String type, String initial_url, String url) {
+            // mEngine.showProgress(0, "Downloading " + url);
+            // mActivity.showToast("Starting download of " + type + " from " + url);
+            log.d("onDownloadStart: called for " + type + " " + url);
+            downloadDir = Services.getScanner().getDownloadDirectory();
+            log.d("onDownloadStart: after getDownloadDirectory()");
+            String subdir = null;
+            // asdf - transcribe
+            int naming = mActivity.settings().getInt(Settings.PROP_APP_CLOUD_SAVE_FOLDER_NAMING, 0);
+            if (!StrUtils.isEmptyStr(fileOrDir.getAuthors())) {
+              subdir = Utils.transcribeFileName(fileOrDir.getAuthors(), naming);
+              if (subdir.length() > MAX_SUBDIR_LEN) subdir = subdir.substring(0, MAX_SUBDIR_LEN);
+            } else {
+              subdir = "NoAuthor";
+            }
+            if (downloadDir == null) return null;
+            File result = new File(downloadDir.getPathName());
+            result = new File(result, subdir);
+            result.mkdirs();
+            downloadDir.findItemByPathName(result.getAbsolutePath());
+            log.d("onDownloadStart: returning " + result.getAbsolutePath());
+            return result;
+          }
+
+          @Override
+          public void onDownloadEnd(String type, String initial_url, String url, File file) {
+            FileUtils.fileDownloadEndThenOpen(
+                type,
+                initial_url,
+                url,
+                file,
+                mActivity,
+                mEngine,
+                lastOPDScatalogURL,
+                mScanner,
+                downloadDir,
+                fileOrDir,
+                currDirectory,
+                annot);
+          }
+
+          @Override
+          public void onDownloadProgress(String type, String url, int percent) {
+            mEngine.showProgress(percent * 100, "Downloading", "");
+          }
+        };
+    return callback;
+  }
+
+  private ArrayList<FileInfo> collectOPDSEntries(
+      final FileInfo fileOrDir, DocInfo doc, Collection<EntryInfo> entries) {
+    ArrayList<FileInfo> items = new ArrayList<>();
+    if ((doc.searchLink != null) && (fileOrDir.parent == null)) {
+      FileInfo file = new FileInfo();
+      file.isDirectory = true;
+      file.pathname = FileInfo.OPDS_DIR_PREFIX + "search:" + doc.searchLink.href;
+      file.title = doc.searchLink.href;
+      file.setFilename(mActivity.getString(R.string.opds_search));
+      file.isListed = true;
+      file.isScanned = true;
+      file.tag = doc.searchLink;
+      file.parent = fileOrDir;
+      items.add(file);
+    }
+    ArrayList<FileInfo> itemsF = new ArrayList<>();
+    if (mfavFolders != null)
+      for (FileInfo fi : mfavFolders) {
+        if ((fi.isOPDSDir()) && (fileOrDir.parent == null)) {
+          FileInfo fi2 = new FileInfo(fi);
+          fi2.parent = fileOrDir;
+          fi2.isFav = true;
+          if (fi2.pathname.startsWith(fileOrDir.pathname)) itemsF.add(fi2);
+        }
+      }
+    ArrayList<FileInfo> itemsE = new ArrayList<>();
+    for (EntryInfo entry : entries) {
+      OPDSUtil.LinkInfo acquisition = entry.getBestAcquisitionLink();
+      if (acquisition != null) {
+        final FileInfo file = new FileInfo();
+        file.isDirectory = false;
+        file.pathname = FileInfo.OPDS_DIR_PREFIX + acquisition.href;
+        file.annotation = entry.summary;
+        file.setFilename(Utils.cleanupHtmlTags(entry.content));
+        file.name_crc32 = FileInfo.getFNameCRC(file.getFilename());
+        file.title = entry.title;
+        file.format = DocumentFormat.byMimeType(acquisition.type);
+        file.setAuthors(entry.getAuthors());
+        file.setAuthorsLFM(entry.getAuthors());
+        file.isListed = true;
+        file.isScanned = true;
+        file.parent = fileOrDir;
+        file.tag = entry;
+        file.links = entry.links;
+        itemsE.add(file);
+        final String sLink = acquisition.href;
+        Services.getHistory()
+            .getFileInfoByOPDSLink(
+                mActivity.getDB(),
+                acquisition.href,
+                false,
+                new History.FileInfo1LoadedCallback() {
+
+                  @Override
+                  public void onFileInfoLoadBegin() {}
+
+                  @Override
+                  public void onFileInfoLoaded(final FileInfo fileInfo) {
+                    if (fileInfo != null) {
+                      if (fileInfo.exists()) {
+                        file.pathnameR = fileInfo.pathname;
+                        file.arcnameR = fileInfo.arcname;
+                        file.pathR = fileInfo.path;
+                        file.opdsLinkR = sLink;
+                      }
+                    }
+                  }
+                });
+      } else if (entry.link.type != null && entry.link.type.startsWith("application/atom+xml")) {
+        FileInfo file = new FileInfo();
+        file.isDirectory = true;
+        file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;
+        file.title = Utils.cleanupHtmlTags(entry.content);
+        file.setFilename(entry.title);
+        file.isListed = true;
+        file.isScanned = true;
+        file.tag = entry;
+        file.links = entry.links;
+        file.parent = fileOrDir;
+        itemsE.add(file);
+      }
+    }
+    for (FileInfo fiF : itemsF) {
+      boolean bExists = false;
+      for (FileInfo fiE : itemsE) {
+        if (fiE.pathname.equals(fiF.pathname)) {
+          bExists = true;
+          break;
+        }
+      }
+      for (FileInfo fi : items) {
+        if (fi.pathname.equals(fiF.pathname)) {
+          bExists = true;
+          break;
+        }
+      }
+      if (!bExists) items.add(fiF);
+    }
+    for (FileInfo fiE : itemsE) {
+      boolean bExists = false;
+      for (FileInfo fi : items) {
+        if (fi.pathname.equals(fiE.pathname)) {
+          bExists = true;
+          break;
+        }
+      }
+      if (!bExists) items.add(fiE);
+    }
+    return items;
+  }
+
+  private void applyOPDSEntries(
+      final FileInfo fileOrDir, ArrayList<FileInfo> items, boolean notifyNoEntries) {
+    if (items.size() > 0) {
+      fileOrDir.replaceItems(items);
+      if (currDirectory == fileOrDir) currentListAdapter.notifyDataSetChanged();
+      else showDirectoryInternal(fileOrDir, null);
+    } else {
+      if (notifyNoEntries) mActivity.showToast(R.string.no_entries_found);
+    }
+  }
+
+  public void showOTGDir(
+      final FileInfo fileOrDir, final FileInfo itemToSelect, final String annot) {
+    Uri uri = mActivity.usbDevices.get(fileOrDir.pathname);
+    if (uri == null) uri = fileOrDir.documentFile.getUri();
+    if (uri != null) {
+      DocumentFile rootUri = DocumentFile.fromTreeUri(getContext(), uri);
+      ArrayList<FileInfo> items = new ArrayList<>();
+      for (DocumentFile docFile : rootUri.listFiles()) {
+        if (docFile.exists()) {
+          final FileInfo file = new FileInfo();
+          file.isDirectory = docFile.isDirectory();
+          if (fileOrDir.documentFile == null) file.pathname = FileInfo.OTG_DIR_PREFIX + "/";
+          else file.pathname = fileOrDir.pathname + "/" + fileOrDir.title;
+          file.documentFile = docFile;
+          file.setFilename(docFile.getName());
+          file.name_crc32 = FileInfo.getFNameCRC(docFile.getName());
+          file.title = docFile.getName();
+          file.format = DocumentFormat.NONE;
+          file.isListed = true;
+          file.isScanned = true;
+          file.parent = fileOrDir;
+          items.add(file);
+        }
+      }
+      if (items.size() > 0) {
+        fileOrDir.replaceItems(items);
+        if (currDirectory == fileOrDir) currentListAdapter.notifyDataSetChanged();
+        else showDirectoryInternal(fileOrDir, null);
+      } else {
+        mActivity.showToast(R.string.no_entries_found);
+      }
+    }
+  }
+
+  private class ItemGroupsLoadingCallback implements CRDBService.ItemGroupsLoadingCallback {
+    private final FileInfo baseDir;
+    private final FileInfo itemToSelect;
+
+    public ItemGroupsLoadingCallback(FileInfo baseDir, FileInfo itemToSelect) {
+      this.baseDir = baseDir;
+      this.itemToSelect = itemToSelect;
     }
 
     @Override
-	protected void onSizeChanged(final int w, final int h, int oldw, int oldh) {
-    	setCoverSizes(w, h);
-	}
-    
-    public void setCoverPageSizeOption(int coverPageSizeOption) {
-    	if (this.coverPageSizeOption == coverPageSizeOption)
-    		return;
-    	this.coverPageSizeOption = coverPageSizeOption;
-    	setCoverSizes(screenWidth, screenHeight);
+    public void onItemGroupsLoaded(FileInfo parent) {
+      baseDir.setItems(parent);
+      // plotn - very experimental
+      baseDir.sort(mSortOrder);
+      showDirectoryInternal(baseDir, itemToSelect);
+    }
+  }
+
+  private class FileInfoLoadingCallback implements CRDBService.FileInfoLoadingCallback {
+    private final FileInfo baseDir;
+    private final FileInfo itemToSelect;
+    private final int secGroup;
+
+    public FileInfoLoadingCallback(FileInfo baseDir, FileInfo itemToSelect, int secGroup) {
+      // plotn - very experimental
+      baseDir.sort(mSortOrder);
+      this.secGroup = secGroup;
+      this.baseDir = baseDir;
+      this.itemToSelect = itemToSelect;
     }
 
-    public void setCoverPageFontFace(String face) {
-    	if (mCoverpageManager.setFontFace(face))
-    		currentListAdapter.notifyDataSetChanged();
+    @Override
+    public void onFileInfoListLoadBegin(String prefix) {
+      showDirectoryLoadingStub();
     }
 
-	public void setCoverPagesEnabled(boolean coverPagesEnabled)
-	{
-		this.coverPagesEnabled = coverPagesEnabled;
-		if (!coverPagesEnabled) {
-			//mCoverpageManager.clear();
-		}
-		currentListAdapter.notifyDataSetChanged();
-	}
-
-	public void setCoverpageData(FileInfo fileInfo, byte[] data) {
-		mCoverpageManager.setCoverpageData(mActivity.getDB(), fileInfo, data);
-		currentListAdapter.notifyInvalidated();
-	}
-	
-
-	@Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-		mActivity.onUserActivity();
-       if( this.mListView != null ) {
-            if (this.mListView.onKeyDown(keyCode, event))
-            	return true;
+    @Override
+    public void onFileInfoListLoaded(ArrayList<FileInfo> list, String prefix) {
+      // baseDir.setItems(list);
+      baseDir.clear();
+      MainDB.ItemGroupExtractor extractor = chooseGroupExtractor(prefix, secGroup);
+      MainDB.addGroupedItems2(baseDir, "", list, prefix, extractor, 1);
+      // plotn - very experimental
+      baseDir.sort(mSortOrder);
+      showDirectoryInternal(baseDir, itemToSelect);
+      mActivity.setBrowserBottomBar(false);
+      if (baseDir.isLitresDir()) {
+        if (saveParams != null) {
+          mActivity.setBrowserTitle(
+              "LitRes: "
+                  + saveParams.searchString
+                  + " ["
+                  + (saveParams.beginIndex + 1)
+                  + ", "
+                  + (saveParams.beginIndex + saveParams.count)
+                  + "]",
+              baseDir);
+          if (saveParams.allowNewOrPop()) mActivity.setBrowserBottomBar(true);
         }
-        return super.onKeyDown(keyCode, event);
+      }
+    }
+  }
+
+  @Override
+  public void onChange(FileInfo object, boolean filePropsOnly) {
+    if (currDirectory == null) return;
+    if (!currDirectory.pathNameEquals(object) && !currDirectory.hasItem(object)) return;
+    if (currDirectory != object) {
+      if (currDirectory.pathNameEquals(object)) {
+        currDirectory.setItems(object);
+      } else if (currDirectory.hasItem(object)) {
+        currDirectory.updateItem(object);
+      }
+    }
+    // refresh
+    if (filePropsOnly) currentListAdapter.notifyInvalidated();
+    else showDirectoryInternal(currDirectory, null);
+  }
+
+  public static LitresSearchParams saveParams;
+
+  public void showDirectory(
+      FileInfo fileOrDir, FileInfo itemToSelect, String addFilter, Object params, int secGroup) {
+    BackgroundThread.ensureGUI();
+    if (fileOrDir != null
+        && showSpecialDirectory(fileOrDir, itemToSelect, addFilter, params, secGroup)) return;
+    if (fileOrDir == null) {
+      if (currDirectory != null) return; // just show current directory
+      if (mScanner.getRoot() != null && mScanner.getRoot().dirCount() > 0) {
+        if (mScanner.getRoot().getDir(0).fileCount() > 0) {
+          fileOrDir = mScanner.getRoot().getDir(0);
+          itemToSelect = mScanner.getRoot().getDir(0).getFile(0);
+        } else {
+          fileOrDir = mScanner.getRoot();
+          itemToSelect = mScanner.getRoot().dirCount() > 1 ? mScanner.getRoot().getDir(1) : null;
+        }
+      }
+    }
+    showRegularDirectory(fileOrDir, itemToSelect);
+  }
+
+  private boolean showSpecialDirectory(
+      final FileInfo fileOrDir,
+      final FileInfo itemToSelect,
+      final String addFilter,
+      final Object params,
+      final int secGroup) {
+    if (fileOrDir.isRootDir()) {
+      mActivity.showRootWindow();
+      return true;
+    }
+    if (fileOrDir.isLoadingStub()) {
+      showDirectoryLoadingStub();
+      return true;
+    }
+    if (fileOrDir.isNotFoundStub()) {
+      showDirectoryNotFoundStub();
+      return true;
+    }
+    if (fileOrDir.isOnlineCatalogPluginDir()) {
+      if (fileOrDir.getOnlineCatalogPluginPath() == null) {
+        // root
+        showDirectoryLoadingStub();
+        OnlineStoreWrapper plugin =
+            OnlineStorePluginManager.getPlugin(
+                mActivity, fileOrDir.getOnlineCatalogPluginPackage());
+        if (plugin != null) {
+          String login = plugin.getLogin();
+          String password = plugin.getPassword();
+          if (login != null && password != null) {
+            final FileInfo dir = fileOrDir;
+            // just do authentication in background
+            plugin.authenticate(
+                login,
+                password,
+                new AuthenticationCallback() {
+                  @Override
+                  public void onError(int errorCode, String errorMessage) {
+                    // ignore error
+                  }
+
+                  @Override
+                  public void onSuccess() {
+                    // ignore result
+                  }
+                });
+            onlineCatalog().showOnlineStoreDirectory(dir);
+            return true;
+          }
+        }
+      }
+      showDirectoryLoadingStub();
+      onlineCatalog().showOnlineStoreDirectory(fileOrDir);
+      return true;
+    }
+    if (fileOrDir.isOPDSRoot()) {
+      showDirectoryLoadingStub();
+      showOPDSRootDirectory();
+      return true;
+    }
+    if (fileOrDir.isOTGDir()) {
+      showDirectoryLoadingStub();
+      showOTGDir(fileOrDir, itemToSelect, "");
+      return true;
+    }
+    if (fileOrDir.isOPDSDir()) {
+      showDirectoryLoadingStub();
+      showOPDSDir(fileOrDir, itemToSelect, "");
+      return true;
+    }
+    if (fileOrDir.isSearchShortcut()) {
+      showFindBookDialog(false, "", null);
+      return true;
+    }
+    //			CR genres implementation - commenting
+    //			if (fileOrDir.isBooksByGenreRoot()) {
+    //				// Display genres list
+    //				log.d("Show genres list");
+    //				mActivity.getDB().loadGenresList(fileOrDir, !mHideEmptyGenres, new
+    // ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+    //				return true;
+    //			}
+    if (fileOrDir.isQSearchShortcut()) {
+      currDirectory = null;
+      currDirectoryFiltered = null;
+      showFindBookDialog(true, fileOrDir.getFilename(), null);
+      return true;
+    }
+    if (fileOrDir.isBooksByAuthorRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating authors list");
+      boolean withAliases =
+          mActivity
+              .settings()
+              .getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
+      mActivity
+          .getDB()
+          .loadAuthorsList(
+              fileOrDir,
+              addFilter,
+              withAliases,
+              new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksBySeriesRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating series list");
+      mActivity
+          .getDB()
+          .loadSeriesList(
+              fileOrDir, addFilter, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByBookdateRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating bookdate list");
+      mActivity
+          .getDB()
+          .loadByDateList(
+              fileOrDir, "book_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByDocdateRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating docdate list");
+      mActivity
+          .getDB()
+          .loadByDateList(
+              fileOrDir, "doc_date_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByPublyearRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating publyear list");
+      mActivity
+          .getDB()
+          .loadByDateList(
+              fileOrDir, "publ_year_n", new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByFiledateRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating filedate list");
+      mActivity
+          .getDB()
+          .loadByDateList(
+              fileOrDir,
+              "file_create_time",
+              new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByRatingRoot()) {
+      showDirectoryLoadingStub();
+      log.d("Updating rated books list");
+      mActivity
+          .getDB()
+          .loadBooksByRating(1, 10, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByStateFinishedRoot()) {
+      showDirectoryLoadingStub();
+      log.d("Updating books by state=finished");
+      mActivity
+          .getDB()
+          .loadBooksByState(
+              FileInfo.STATE_FINISHED,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByStateReadingRoot()) {
+      showDirectoryLoadingStub();
+      log.d("Updating books by state=reading");
+      mActivity
+          .getDB()
+          .loadBooksByState(
+              FileInfo.STATE_READING,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByStateToReadRoot()) {
+      showDirectoryLoadingStub();
+      log.d("Updating books by state=toRead");
+      mActivity
+          .getDB()
+          .loadBooksByState(
+              FileInfo.STATE_TO_READ,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByTitleRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating title list");
+      mActivity
+          .getDB()
+          .loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByTitleLevel()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating title list");
+      mActivity
+          .getDB()
+          .loadTitleList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    //			CR genres implementation - commenting
+    //			if (fileOrDir.isBooksByGenreDir()) {
+    //				log.d("Updating genres book list");
+    //				mActivity.getDB().loadGenresBooks(fileOrDir.getGenreCode(), !mHideEmptyGenres, new
+    // FileInfoLoadingCallback(fileOrDir, itemToSelect));
+    //				return true;
+    //			}
+    if (fileOrDir.isBooksByAuthorDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating author book list");
+      mActivity
+          .getDB()
+          .loadAuthorBooks(
+              fileOrDir.getAuthorId(),
+              addFilter,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByCalibreAuthorDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating calibre author book list");
+      mActivity
+          .getDB()
+          .loadCalibreAuthorBooks(
+              fileOrDir.getAuthorId(),
+              addFilter,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksBySeriesDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating series book list");
+      mActivity
+          .getDB()
+          .loadSeriesBooks(
+              fileOrDir.getSeriesId(),
+              addFilter,
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByBookdateDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating bookdate book list");
+      mActivity
+          .getDB()
+          .loadByDateBooks(
+              fileOrDir.getBookdateId(),
+              "book_date_n",
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByDocdateDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating docdate book list");
+      mActivity
+          .getDB()
+          .loadByDateBooks(
+              fileOrDir.getDocdateId(),
+              "doc_date_n",
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByPublyearDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating publyear book list");
+      mActivity
+          .getDB()
+          .loadByDateBooks(
+              fileOrDir.getPublyearId(),
+              "publ_year_n",
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByFiledateDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating filedate book list");
+      mActivity
+          .getDB()
+          .loadByDateBooks(
+              fileOrDir.getFiledateId(),
+              "file_create_time",
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByGenreRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating genre list");
+      mActivity
+          .getDB()
+          .loadGenresList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByGenreDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating genre book list");
+      mActivity
+          .getDB()
+          .loadGenreBooks(
+              fileOrDir.getGenreId(),
+              new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isBooksByTagRoot()) {
+      showDirectoryLoadingStub();
+      // refresh authors list
+      log.d("Updating tag list");
+      mActivity
+          .getDB()
+          .loadTagsList(fileOrDir, new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    if (fileOrDir.isBooksByTagDir()) {
+      showDirectoryLoadingStub();
+      log.d("Updating tag book list");
+      mActivity
+          .getDB()
+          .loadTagBooks(
+              fileOrDir.getTagId(), new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+      return true;
+    }
+    if (fileOrDir.isLitresDir()) {
+      LitresSearchParams lsp = (LitresSearchParams) params;
+      if ((lsp != null) && (saveParams != null)) lsp.newOrPop = saveParams.newOrPop;
+      if (lsp == null) lsp = saveParams;
+      else saveParams = lsp;
+      CloudAction.litresSearchBooks(
+          mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+    }
+    if (fileOrDir.isBooksByLitresGenreRoot()) {
+      LitresSearchParams lsp = (LitresSearchParams) params;
+      if (lsp == null) lsp = saveParams;
+      else saveParams = lsp;
+      CloudAction.litresGetGenreList(
+          mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+    }
+    if (fileOrDir.isBooksByLitresCollectionRoot()) {
+      LitresSearchParams lsp = (LitresSearchParams) params;
+      if (lsp == null) lsp = saveParams;
+      else saveParams = lsp;
+      CloudAction.litresGetCollectionList(
+          mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+    }
+    if (fileOrDir.isBooksByLitresSequenceRoot()) {
+      LitresSearchParams lsp = (LitresSearchParams) params;
+      if (lsp == null) lsp = saveParams;
+      else saveParams = lsp;
+      CloudAction.litresGetSequenceList(
+          mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+    }
+    if (fileOrDir.isBooksByLitresPersonRoot()) {
+      LitresSearchParams lsp = (LitresSearchParams) params;
+      if (lsp == null) lsp = saveParams;
+      else saveParams = lsp;
+      CloudAction.litresSearchPersonsList(
+          mActivity, lsp, new FileInfoLoadingCallback(fileOrDir, itemToSelect, secGroup));
+    }
+    if (fileOrDir.isCalibreRoot()) {
+      if (fileOrDir.isCalibreByAuthors())
+        // mActivity.showToast("calibre "+fileOrDir.pathname+" "+fileOrDir.getFilename());
+        showDirectoryLoadingStub();
+      // refresh calibre authors list
+      log.d("Updating calibre authors list");
+      boolean withAliases =
+          mActivity
+              .settings()
+              .getBool(Settings.PROP_APP_FILE_BROWSER_AUTHOR_ALIASES_ENABLED, false);
+      mActivity
+          .getDB()
+          .loadCalibreAuthorsList(
+              fileOrDir,
+              addFilter,
+              withAliases,
+              new ItemGroupsLoadingCallback(fileOrDir, itemToSelect));
+      return true;
+    }
+    return false;
+  }
+
+  private void showRegularDirectory(final FileInfo fileOrDir, final FileInfo itemToSelect) {
+    final FileInfo file = fileOrDir == null || fileOrDir.isDirectory ? itemToSelect : fileOrDir;
+    final FileInfo dir =
+        fileOrDir != null && !fileOrDir.isDirectory
+            ? mScanner.findParent(file, mScanner.getRoot())
+            : fileOrDir;
+    if (dir != null) {
+      if (dir.isSpecialDir()) {
+        if (dir.allowSorting()) dir.sort(mSortOrder);
+        showDirectoryInternal(dir, file);
+      } else {
+        showDirectoryLoadingStub();
+        // if previous scan is in progress, interrupt it
+        if (!mScanControl.isStopped()) mScanControl.stop();
+        mScanControl = new Scanner.ScanControl();
+        mScanner.scanDirectory(
+            mActivity.getDB(),
+            dir,
+            () -> {
+              if (dir.allowSorting()) dir.sort(mSortOrder);
+              showDirectoryInternal(dir, file);
+              scrollToLastPos(true);
+              mActivity.setBrowserProgressStatus(true);
+            },
+            scanControl -> {
+              if (!scanControl.isStopped()) {
+                if (dir.allowSorting()) dir.sort(mSortOrder);
+                showDirectoryInternal(dir, file);
+              }
+              mActivity.setBrowserProgressStatus(false);
+              // try to restore position
+              scrollToLastPos(false);
+            },
+            false,
+            mScanControl);
+      }
+    } else showDirectoryInternal(null, file);
+  }
+
+  public void scanCurrentDirectoryRecursive() {
+    if (currDirectory == null || currDirectory.isSpecialDir()) return;
+    if (currDirectory.isOPDSDir()) {
+      currDirectory.dirs = null;
+      currDirectory.files = null;
+      showOPDSDir(currDirectory, null, "");
+    } else {
+      log.i("scanCurrentDirectoryRecursive started");
+      if (!mScanControl.isStopped()) mScanControl.stop();
+      mScanControl = new Scanner.ScanControl();
+      final ProgressDialog dlg =
+          ProgressDialog.show(
+              mActivity,
+              mActivity.getString(R.string.dlg_scan_title),
+              mActivity.getString(R.string.dlg_scan_message),
+              true,
+              true,
+              dialog -> {
+                log.i("scanCurrentDirectoryRecursive : stop handler");
+                mScanControl.stop();
+              });
+      mScanner.scanDirectory(
+          mActivity.getDB(),
+          currDirectory,
+          () -> {
+            showDirectoryInternal(currDirectory, null);
+          },
+          scanControl -> {
+            log.i("scanCurrentDirectoryRecursive : finish handler");
+            if (!scanControl.isStopped()) {
+              if (currDirectory.allowSorting()) currDirectory.sort(mSortOrder);
+              showDirectoryInternal(currDirectory, null);
+            }
+            if (dlg.isShowing()) dlg.dismiss();
+          },
+          true,
+          mScanControl);
+    }
+  }
+
+  public int isFileBrowserModeSelected() {
+    return fileBrowserModeSelected;
+  }
+
+  private class DownloadImageTask extends AsyncTask<String, Void, Bitmap> {
+    ImageView bmImage;
+
+    public DownloadImageTask(ImageView bmImage) {
+      this.bmImage = bmImage;
     }
 
-	protected OnlineCatalogController onlineCatalog() {
-		if (onlineCatalog == null)
-			onlineCatalog = new OnlineCatalogController(this, mActivity);
-		return onlineCatalog;
-	}
+    protected Bitmap doInBackground(String... urls) {
+      String urldisplay = urls[0];
+      Bitmap mIcon11 = null;
+      try {
+        InputStream in = new java.net.URL(urldisplay).openStream();
+        mIcon11 = BitmapFactory.decodeStream(in);
+      } catch (Exception e) {
+        Log.e("Error", e.getMessage());
+        L.e("exception", e);
+      }
+      return mIcon11;
+    }
 
-	SortOrderController sortOrder() {
-		if (sortOrder == null)
-			sortOrder = new SortOrderController(this);
-		return sortOrder;
-	}
+    protected void onPostExecute(Bitmap result) {
+      bmImage.setImageBitmap(result);
+    }
+  }
+
+  public void setFileBrowserModeSelected(int modeSelected) {
+    if (fileBrowserModeSelected != modeSelected) {
+      fileBrowserModeSelected = modeSelected;
+      if (modeSelected == 4) {
+        mSortOrder = FileInfo.SortOrder.FILENAME;
+        mActivity.saveSetting(ReaderView.PROP_APP_BOOK_SORT_ORDER, mSortOrder.name());
+      }
+      if (isShown() && currDirectory != null) {
+        showDirectory(currDirectory, null, "", null, -1);
+      }
+    }
+  }
+
+  int fileBrowserModeSelected = 0;
+
+  FileBrowserAdapter currentListAdapter;
+
+  public void doBookAddInfoClick(FileInfo item) {
+    if (item.isCloudBook() || item.isLitresSpecialDir()) {
+      mActivity.showCloudItemInfo(item, FileBrowser.this, currDirectory);
+    } else {
+      BookInfo bi = new BookInfo(item);
+      mActivity.showBookInfo(bi, BookInfoDialog.BOOK_INFO, currDirectoryFiltered, null);
+    }
+  }
+
+  void setCurrDirectory(FileInfo newCurrDirectory) {
+    if (currDirectory != null && currDirectory != newCurrDirectory) {
+      ArrayList<CoverpageManager.ImageItem> filesToUqueue =
+          new ArrayList<CoverpageManager.ImageItem>();
+      for (int i = 0; i < currDirectory.fileCount(); i++)
+        filesToUqueue.add(new CoverpageManager.ImageItem(currDirectory.getFile(i), -1, -1));
+      mCoverpageManager.unqueue(filesToUqueue);
+    }
+    currDirectory = newCurrDirectory;
+    currDirectoryFiltered = newCurrDirectory;
+  }
+
+  private void showDirectoryLoadingStub() {
+    showStubDirectory(FileInfo.LOADING_STUB_PREFIX, R.string.loading_stub);
+  }
+
+  private void showDirectoryNotFoundStub() {
+    showStubDirectory(FileInfo.NOT_FOUND_STUB_PREFIX, R.string.search_not_found);
+  }
+
+  private void showStubDirectory(final String pathnamePrefix, final int titleResource) {
+    BackgroundThread.ensureGUI();
+    BackgroundThread.instance()
+        .executeGUI(() -> {
+          String title = mActivity.getString(titleResource);
+          FileInfo dir = new FileInfo();
+          dir.id = 0L;
+          dir.isDirectory = true;
+          dir.isListed = true;
+          dir.isScanned = true;
+          dir.pathname = pathnamePrefix;
+          dir.setFilename(title);
+          dir.title = title;
+          FileInfo file = new FileInfo();
+          file.isDirectory = true;
+          file.isListed = true;
+          file.isScanned = true;
+          file.id = 1L;
+          file.setAuthors("");
+          file.setSeriesName("");
+          file.pathname = pathnamePrefix;
+          file.setFilename(title);
+          file.title = title;
+          file.parent = dir;
+          file.format = DocumentFormat.NONE;
+          dir.addFile(file);
+          showDirectoryInternal(dir, null);
+        });
+  }
+
+  void showDirectoryInternal(final FileInfo dir, final FileInfo file) {
+    BackgroundThread.ensureGUI();
+    sortOPDSRootIfNeeded(dir);
+    updateLastLocationForDirectory(dir);
+    setCurrDirectory(dir);
+    if (!BackgroundThread.isGUIThread())
+      throw new IllegalStateException("showDirectoryInternal should be called from GUI thread!");
+    int index = dir != null ? dir.getItemIndex(file) : -1;
+    filterUpdated("");
+    mActivity.setBrowserTitle(buildDirectoryTitle(dir), dir);
+    mListView.setAdapter(currentListAdapter);
+    currentListAdapter.notifyDataSetChanged();
+    if (index >= 0) mListView.setSelection(index);
+    else mListView.setSelection(0);
+    mListView.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+    mListView.invalidate();
+  }
+
+  private void sortOPDSRootIfNeeded(final FileInfo dir) {
+    if (dir != null && dir.isOPDSRoot()) {
+      boolean bOnlineCatalogsSortAZ =
+          mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ, false);
+      if (bOnlineCatalogsSortAZ) {
+        Comparator<FileInfo> compareByName =
+            (o1, o2) -> o1.getFilename().compareToIgnoreCase(o2.getFilename());
+        Collections.sort(dir.dirs, compareByName);
+      }
+    }
+  }
+
+  private void updateLastLocationForDirectory(final FileInfo dir) {
+    if (dir != null && dir != currDirectory) {
+      log.i("Showing directory " + dir + " " + Thread.currentThread().getName());
+      if (dir.isRecentDir()) mActivity.setLastLocation(dir.getPathName());
+      else if (!dir.isSpecialDir()) mActivity.setLastDirectory(dir.getPathName());
+    }
+  }
+
+  private String buildDirectoryTitle(final FileInfo dir) {
+    String title = "";
+    if (dir != null) {
+      title = dir.getFilename();
+      if (!dir.isSpecialDir()) title = dir.getPathName();
+      if (dir.isOnlineCatalogPluginDir())
+        title = onlineCatalog().translateOnlineStorePluginItem(dir);
+    }
+    if (dir != null) {
+      if (dir.isLitresPrefix()) {
+        if ((title.startsWith("@")) && (dir.isBooksByLitresGenreRoot()))
+          title = mActivity.getString(R.string.search_genres);
+        if ((title.startsWith("@")) && (dir.isBooksByLitresBooksRoot()))
+          title = mActivity.getString(R.string.search_books);
+        if ((title.startsWith("@")) && (dir.isLitresDir()))
+          title = mActivity.getString(R.string.litres_main);
+        if ((title.startsWith("@")) && (dir.isBooksByLitresSequenceRoot()))
+          title = mActivity.getString(R.string.search_sequences);
+        if ((title.startsWith("@")) && (dir.isBooksByLitresCollectionRoot()))
+          title = mActivity.getString(R.string.search_collections);
+        if ((title.startsWith("@")) && (dir.isBooksByLitresPersonRoot()))
+          title = mActivity.getString(R.string.search_persons);
+      }
+      if (dir.isCalibrePrefix()) {
+        title = FileInfo.getDisplayName(mActivity, title);
+      }
+    }
+    return title;
+  }
+
+  private class MyGestureListener extends SimpleOnGestureListener {
+
+    @Override
+    public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+      if (e1 == null || e2 == null) return false;
+      int thresholdDistance = mActivity.getPalmTipPixels() * 2;
+      int thresholdVelocity = mActivity.getPalmTipPixels();
+      int x1 = (int) e1.getX();
+      int x2 = (int) e2.getX();
+      int y1 = (int) e1.getY();
+      int y2 = (int) e2.getY();
+      int dist = x2 - x1;
+      int adist = dist > 0 ? dist : -dist;
+      int ydist = y2 - y1;
+      int aydist = ydist > 0 ? ydist : -ydist;
+      int vel = (int) velocityX;
+      if (vel < 0) vel = -vel;
+      if (vel > thresholdVelocity && adist > thresholdDistance && adist > aydist * 2) {
+        if (dist > 0) {
+          log.d("LTR fling detected: moving to parent");
+          showParentDirectory();
+          return true;
+        } else {
+          log.d("RTL fling detected: show menu");
+          mActivity.openOptionsMenu();
+          return true;
+        }
+      }
+      return false;
+    }
+  }
+
+  private abstract class Task implements Engine.EngineTask {
+
+    public void done() {
+      // override to do something useful
+    }
+
+    public void fail(Exception e) {
+      // do nothing, just log exception
+      // override to do custom action
+      log.e(
+          "Task " + this.getClass().getSimpleName() + " is failed with exception " + e.getMessage(),
+          e);
+    }
+  }
+
+  public FileInfo getCurrentDir() {
+    return currDirectory;
+  }
+
+  boolean coverPagesEnabled = true;
+  int coverPageHeight = 120;
+  int coverPageWidth = 90;
+  private int coverPageSizeOption = 1; // 0==small, 2==BIG
+  private int screenWidth = 480;
+  private int screenHeight = 320;
+
+  private void setCoverSizes(int screenWidth, int screenHeight) {
+    this.screenWidth = screenWidth;
+    this.screenHeight = screenHeight;
+    int minScreenSize = Math.min(screenWidth, screenHeight);
+    int minh = 80;
+    int maxh = minScreenSize / 3;
+    int avgh = (minh + maxh) / 2;
+    int h = avgh; // medium
+    if (coverPageSizeOption == 2) h = maxh; // big
+    else if (coverPageSizeOption == 0) h = minh; // small
+    int w = h * 3 / 4;
+    if (coverPageHeight != h) {
+      coverPageHeight = h;
+      coverPageWidth = w;
+      if (mCoverpageManager.setCoverpageSize(coverPageWidth, coverPageHeight))
+        currentListAdapter.notifyDataSetChanged();
+    }
+  }
+
+  @Override
+  protected void onSizeChanged(final int w, final int h, int oldw, int oldh) {
+    setCoverSizes(w, h);
+  }
+
+  public void setCoverPageSizeOption(int coverPageSizeOption) {
+    if (this.coverPageSizeOption == coverPageSizeOption) return;
+    this.coverPageSizeOption = coverPageSizeOption;
+    setCoverSizes(screenWidth, screenHeight);
+  }
+
+  public void setCoverPageFontFace(String face) {
+    if (mCoverpageManager.setFontFace(face)) currentListAdapter.notifyDataSetChanged();
+  }
+
+  public void setCoverPagesEnabled(boolean coverPagesEnabled) {
+    this.coverPagesEnabled = coverPagesEnabled;
+    if (!coverPagesEnabled) {
+      // mCoverpageManager.clear();
+    }
+    currentListAdapter.notifyDataSetChanged();
+  }
+
+  public void setCoverpageData(FileInfo fileInfo, byte[] data) {
+    mCoverpageManager.setCoverpageData(mActivity.getDB(), fileInfo, data);
+    currentListAdapter.notifyInvalidated();
+  }
+
+  @Override
+  public boolean onKeyDown(int keyCode, KeyEvent event) {
+    mActivity.onUserActivity();
+    if (this.mListView != null) {
+      if (this.mListView.onKeyDown(keyCode, event)) return true;
+    }
+    return super.onKeyDown(keyCode, event);
+  }
+
+  protected OnlineCatalogController onlineCatalog() {
+    if (onlineCatalog == null) onlineCatalog = new OnlineCatalogController(this, mActivity);
+    return onlineCatalog;
+  }
+
+  SortOrderController sortOrder() {
+    if (sortOrder == null) sortOrder = new SortOrderController(this);
+    return sortOrder;
+  }
 }

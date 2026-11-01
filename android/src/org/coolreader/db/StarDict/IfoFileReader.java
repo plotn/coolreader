@@ -19,53 +19,53 @@
 
 package org.coolreader.db.StarDict;
 
-import org.coolreader.crengine.L;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.Scanner;
 import java.util.TreeMap;
+import org.coolreader.crengine.L;
 
 public class IfoFileReader {
 
-    private TreeMap<String, String> info = new TreeMap<String, String>();
+  private TreeMap<String, String> info = new TreeMap<String, String>();
 
-    public IfoFileReader(File file) {
-        Scanner scanner;
-        try {
-            scanner = new Scanner(file, "UTF-8");
-        } catch (FileNotFoundException e) {
-            L.e("exception", e);
-            return;
-        }
-
-        while (scanner.hasNextLine()) {
-            String line = scanner.nextLine();
-            if (isFieldValuePair(line)) {
-                String[] pair = line.split("=", 2);
-                info.put(pair[0], pair[1]);
-            }
-        }
+  public IfoFileReader(File file) {
+    Scanner scanner;
+    try {
+      scanner = new Scanner(file, "UTF-8");
+    } catch (FileNotFoundException e) {
+      L.e("exception", e);
+      return;
     }
 
-    private boolean isFieldValuePair(String s) {
-        return (s.indexOf('=') != -1);
+    while (scanner.hasNextLine()) {
+      String line = scanner.nextLine();
+      if (isFieldValuePair(line)) {
+        String[] pair = line.split("=", 2);
+        info.put(pair[0], pair[1]);
+      }
     }
+  }
 
-    public String getDictName() {
-        return info.get("bookname");
-    }
+  private boolean isFieldValuePair(String s) {
+    return (s.indexOf('=') != -1);
+  }
 
-    public String getAuthor() {
-        String author = info.get("author");
-        return (author != null) ? author : "Not available";
-    }
+  public String getDictName() {
+    return info.get("bookname");
+  }
 
-    public int getWordCount() {
-        return Integer.parseInt(info.get("wordcount"));
-    }
+  public String getAuthor() {
+    String author = info.get("author");
+    return (author != null) ? author : "Not available";
+  }
 
-    public int getSynWordCount() {
-        String synCountStr = info.get("synwordcount");
-        return (synCountStr != null) ? Integer.parseInt(synCountStr) : 0;
-    }
+  public int getWordCount() {
+    return Integer.parseInt(info.get("wordcount"));
+  }
+
+  public int getSynWordCount() {
+    String synCountStr = info.get("synwordcount");
+    return (synCountStr != null) ? Integer.parseInt(synCountStr) : 0;
+  }
 }

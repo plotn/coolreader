@@ -19,75 +19,72 @@
 
 package org.coolreader.db.StarDict;
 
+import java.io.*;
 import org.coolreader.crengine.L;
 import org.coolreader.utils.StrUtils;
 
-import java.io.*;
-
 public abstract class FileBytesLoader {
-    protected int bufferPos = 0;
-    protected Long fileLength;
-    protected FileInputStream fileIn;
-    protected byte[] buffer = new byte[524288];
-    protected int bytesCount;
-    protected boolean finished = false;
-    protected byte thisByte = 0;
+  protected int bufferPos = 0;
+  protected Long fileLength;
+  protected FileInputStream fileIn;
+  protected byte[] buffer = new byte[524288];
+  protected int bytesCount;
+  protected boolean finished = false;
+  protected byte thisByte = 0;
 
-    public static int byteArrayToInt(byte[] bytesToConvert) {
-        byte[] bytes = bytesToConvert;
+  public static int byteArrayToInt(byte[] bytesToConvert) {
+    byte[] bytes = bytesToConvert;
 
-        if (bytesToConvert.length < 4) {
-            bytes = new byte[4];
-            System.arraycopy(bytesToConvert, 0, bytes, 0, bytesToConvert.length);
-        }
-
-        return (bytes[0] & 0xff) << 24 |
-                (bytes[1] & 0xff) << 16 |
-                (bytes[2] & 0xff) << 8 |
-                (bytes[3] & 0xff);
+    if (bytesToConvert.length < 4) {
+      bytes = new byte[4];
+      System.arraycopy(bytesToConvert, 0, bytes, 0, bytesToConvert.length);
     }
 
-    public FileBytesLoader(File file) {
-        fileLength = file.length();
-        try {
-            fileIn = new FileInputStream(file);
-            readNextBuffer();
-        } catch (FileNotFoundException e) {
-            L.e("exception", e);
-        }
-    }
+    return (bytes[0] & 0xff) << 24
+        | (bytes[1] & 0xff) << 16
+        | (bytes[2] & 0xff) << 8
+        | (bytes[3] & 0xff);
+  }
 
-    protected void readNextBuffer() {
-        try {
-            if (fileIn.available() != 0) {
-                bytesCount = fileIn.read(buffer);
-            } else
-                bytesCount = 0;
-        } catch (IOException e) {
-            L.e("exception", e);
-        }
+  public FileBytesLoader(File file) {
+    fileLength = file.length();
+    try {
+      fileIn = new FileInputStream(file);
+      readNextBuffer();
+    } catch (FileNotFoundException e) {
+      L.e("exception", e);
     }
+  }
 
-    protected void closeFile() {
-        try {
-            fileIn.close();
-        } catch (IOException e) {
-            L.e("exception", e);
-        }
+  protected void readNextBuffer() {
+    try {
+      if (fileIn.available() != 0) {
+        bytesCount = fileIn.read(buffer);
+      } else bytesCount = 0;
+    } catch (IOException e) {
+      L.e("exception", e);
     }
+  }
 
-    protected byte getNextByte() {
-        if (bufferPos >= bytesCount) {
-            bufferPos = 0;
-            readNextBuffer();
-            if (bytesCount == 0) {
-                finished = true;
-                return StrUtils.UTF8_END_BYTE;
-            }
-        }
-        bufferPos++;
-        thisByte = buffer[bufferPos - 1];
-        return thisByte;
+  protected void closeFile() {
+    try {
+      fileIn.close();
+    } catch (IOException e) {
+      L.e("exception", e);
     }
+  }
 
+  protected byte getNextByte() {
+    if (bufferPos >= bytesCount) {
+      bufferPos = 0;
+      readNextBuffer();
+      if (bytesCount == 0) {
+        finished = true;
+        return StrUtils.UTF8_END_BYTE;
+      }
+    }
+    bufferPos++;
+    thisByte = buffer[bufferPos - 1];
+    return thisByte;
+  }
 }

@@ -7,181 +7,182 @@ import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
-
 import org.coolreader.R;
 
 public class FlowLayout extends ViewGroup {
-	private int mHorizontalSpacing;
-	private int mVerticalSpacing;
-	private Paint mPaint;
-	public int calculatedHeight = 0;
+  private int mHorizontalSpacing;
+  private int mVerticalSpacing;
+  private Paint mPaint;
+  public int calculatedHeight = 0;
 
-	public FlowLayout(Context context, AttributeSet attrs) {
-		super(context, attrs);
+  public FlowLayout(Context context, AttributeSet attrs) {
+    super(context, attrs);
 
-		TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.FlowLayout);
-		try {
-			mHorizontalSpacing = a.getDimensionPixelSize(R.styleable.FlowLayout_horizontalSpacing, 0);
-			mVerticalSpacing = a.getDimensionPixelSize(R.styleable.FlowLayout_verticalSpacing, 0);
-		} finally {
-			a.recycle();
-		}
+    TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.FlowLayout);
+    try {
+      mHorizontalSpacing = a.getDimensionPixelSize(R.styleable.FlowLayout_horizontalSpacing, 0);
+      mVerticalSpacing = a.getDimensionPixelSize(R.styleable.FlowLayout_verticalSpacing, 0);
+    } finally {
+      a.recycle();
+    }
 
-		mPaint = new Paint();
-		mPaint.setAntiAlias(true);
-		mPaint.setColor(0xffff0000);
-		mPaint.setStrokeWidth(2.0f);
-	}
+    mPaint = new Paint();
+    mPaint.setAntiAlias(true);
+    mPaint.setColor(0xffff0000);
+    mPaint.setStrokeWidth(2.0f);
+  }
 
-	public FlowLayout(Context context) {
-		super(context);
+  public FlowLayout(Context context) {
+    super(context);
 
-		mHorizontalSpacing = 5;
-		mVerticalSpacing = 5;
+    mHorizontalSpacing = 5;
+    mVerticalSpacing = 5;
 
-		mPaint = new Paint();
-		mPaint.setAntiAlias(true);
-		mPaint.setColor(0xffff0000);
-		mPaint.setStrokeWidth(2.0f);
-	}
+    mPaint = new Paint();
+    mPaint.setAntiAlias(true);
+    mPaint.setColor(0xffff0000);
+    mPaint.setStrokeWidth(2.0f);
+  }
 
-	@Override
-	protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-		int widthSize = MeasureSpec.getSize(widthMeasureSpec) - getPaddingRight();
-		int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+  @Override
+  protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+    int widthSize = MeasureSpec.getSize(widthMeasureSpec) - getPaddingRight();
+    int widthMode = MeasureSpec.getMode(widthMeasureSpec);
 
-		boolean growHeight = widthMode != MeasureSpec.UNSPECIFIED;
+    boolean growHeight = widthMode != MeasureSpec.UNSPECIFIED;
 
-		int width = 0;
-		int height = getPaddingTop();
+    int width = 0;
+    int height = getPaddingTop();
 
-		int currentWidth = getPaddingLeft();
-		int currentHeight = 0;
+    int currentWidth = getPaddingLeft();
+    int currentHeight = 0;
 
-		boolean breakLine = false;
-		boolean newLine = false;
-		int spacing = 0;
+    boolean breakLine = false;
+    boolean newLine = false;
+    int spacing = 0;
 
-		int curWidthSize = 0;
+    int curWidthSize = 0;
 
-		final int count = getChildCount();
-		for (int i = 0; i < count; i++) {
-			View child = getChildAt(i);
-			measureChild(child, widthMeasureSpec, heightMeasureSpec);
+    final int count = getChildCount();
+    for (int i = 0; i < count; i++) {
+      View child = getChildAt(i);
+      measureChild(child, widthMeasureSpec, heightMeasureSpec);
 
-			LayoutParams lp = (LayoutParams) child.getLayoutParams();
-			spacing = mHorizontalSpacing;
-			if (lp.horizontalSpacing >= 0) {
-				spacing = lp.horizontalSpacing;
-			}
+      LayoutParams lp = (LayoutParams) child.getLayoutParams();
+      spacing = mHorizontalSpacing;
+      if (lp.horizontalSpacing >= 0) {
+        spacing = lp.horizontalSpacing;
+      }
 
-			curWidthSize = currentWidth + child.getMeasuredWidth();
+      curWidthSize = currentWidth + child.getMeasuredWidth();
 
-			if (growHeight && (breakLine || currentWidth + child.getMeasuredWidth() > widthSize)) {
-				height += currentHeight + mVerticalSpacing;
-				currentHeight = 0;
-				width = Math.max(width, currentWidth - spacing);
-				currentWidth = getPaddingLeft();
-				newLine = true;
-			} else {
-				newLine = false;
-			}
+      if (growHeight && (breakLine || currentWidth + child.getMeasuredWidth() > widthSize)) {
+        height += currentHeight + mVerticalSpacing;
+        currentHeight = 0;
+        width = Math.max(width, currentWidth - spacing);
+        currentWidth = getPaddingLeft();
+        newLine = true;
+      } else {
+        newLine = false;
+      }
 
-			lp.x = currentWidth;
-			lp.y = height;
+      lp.x = currentWidth;
+      lp.y = height;
 
-			currentWidth += child.getMeasuredWidth() + spacing;
-			currentHeight = Math.max(currentHeight, child.getMeasuredHeight());
+      currentWidth += child.getMeasuredWidth() + spacing;
+      currentHeight = Math.max(currentHeight, child.getMeasuredHeight());
 
-			breakLine = lp.breakLine;
-		}
+      breakLine = lp.breakLine;
+    }
 
-		if (!newLine) {
-			height += currentHeight;
-			width = Math.max(width, currentWidth - spacing);
-		}
+    if (!newLine) {
+      height += currentHeight;
+      width = Math.max(width, currentWidth - spacing);
+    }
 
-		width += getPaddingRight();
-		height += getPaddingBottom();
+    width += getPaddingRight();
+    height += getPaddingBottom();
 
-		if (curWidthSize > ((widthSize / 4) * 3))
-			height += currentHeight; // plotn
+    if (curWidthSize > ((widthSize / 4) * 3)) height += currentHeight; // plotn
 
-		setMeasuredDimension(resolveSize(width, widthMeasureSpec),
-				resolveSize(height, heightMeasureSpec));
-		calculatedHeight = resolveSize(height, heightMeasureSpec);
-	}
+    setMeasuredDimension(
+        resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec));
+    calculatedHeight = resolveSize(height, heightMeasureSpec);
+  }
 
-	@Override
-	protected void onLayout(boolean changed, int l, int t, int r, int b) {
-		final int count = getChildCount();
-		for (int i = 0; i < count; i++) {
-			View child = getChildAt(i);
-			LayoutParams lp = (LayoutParams) child.getLayoutParams();
-			child.layout(lp.x, lp.y, lp.x + child.getMeasuredWidth(), lp.y + child.getMeasuredHeight());
-		}
-	}
+  @Override
+  protected void onLayout(boolean changed, int l, int t, int r, int b) {
+    final int count = getChildCount();
+    for (int i = 0; i < count; i++) {
+      View child = getChildAt(i);
+      LayoutParams lp = (LayoutParams) child.getLayoutParams();
+      child.layout(lp.x, lp.y, lp.x + child.getMeasuredWidth(), lp.y + child.getMeasuredHeight());
+    }
+  }
 
-	@Override
-	protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-		boolean more = super.drawChild(canvas, child, drawingTime);
-		LayoutParams lp = (LayoutParams) child.getLayoutParams();
-		if (lp.horizontalSpacing > 0) {
-			float x = child.getRight();
-			float y = child.getTop() + child.getHeight() / 2.0f;
-			canvas.drawLine(x, y - 4.0f, x, y + 4.0f, mPaint);
-			canvas.drawLine(x, y, x + lp.horizontalSpacing, y, mPaint);
-			canvas.drawLine(x + lp.horizontalSpacing, y - 4.0f, x + lp.horizontalSpacing, y + 4.0f, mPaint);
-		}
-		if (lp.breakLine) {
-			float x = child.getRight();
-			float y = child.getTop() + child.getHeight() / 2.0f;
-			canvas.drawLine(x, y, x, y + 6.0f, mPaint);
-			canvas.drawLine(x, y + 6.0f, x + 6.0f, y + 6.0f, mPaint);
-		}
-		return more;
-	}
+  @Override
+  protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+    boolean more = super.drawChild(canvas, child, drawingTime);
+    LayoutParams lp = (LayoutParams) child.getLayoutParams();
+    if (lp.horizontalSpacing > 0) {
+      float x = child.getRight();
+      float y = child.getTop() + child.getHeight() / 2.0f;
+      canvas.drawLine(x, y - 4.0f, x, y + 4.0f, mPaint);
+      canvas.drawLine(x, y, x + lp.horizontalSpacing, y, mPaint);
+      canvas.drawLine(
+          x + lp.horizontalSpacing, y - 4.0f, x + lp.horizontalSpacing, y + 4.0f, mPaint);
+    }
+    if (lp.breakLine) {
+      float x = child.getRight();
+      float y = child.getTop() + child.getHeight() / 2.0f;
+      canvas.drawLine(x, y, x, y + 6.0f, mPaint);
+      canvas.drawLine(x, y + 6.0f, x + 6.0f, y + 6.0f, mPaint);
+    }
+    return more;
+  }
 
-	@Override
-	protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {
-		return p instanceof LayoutParams;
-	}
+  @Override
+  protected boolean checkLayoutParams(ViewGroup.LayoutParams p) {
+    return p instanceof LayoutParams;
+  }
 
-	@Override
-	protected LayoutParams generateDefaultLayoutParams() {
-		return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-	}
+  @Override
+  protected LayoutParams generateDefaultLayoutParams() {
+    return new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+  }
 
-	@Override
-	public LayoutParams generateLayoutParams(AttributeSet attrs) {
-		return new LayoutParams(getContext(), attrs);
-	}
+  @Override
+  public LayoutParams generateLayoutParams(AttributeSet attrs) {
+    return new LayoutParams(getContext(), attrs);
+  }
 
-	@Override
-	protected LayoutParams generateLayoutParams(ViewGroup.LayoutParams p) {
-		return new LayoutParams(p.width, p.height);
-	}
+  @Override
+  protected LayoutParams generateLayoutParams(ViewGroup.LayoutParams p) {
+    return new LayoutParams(p.width, p.height);
+  }
 
-	public static class LayoutParams extends ViewGroup.LayoutParams {
-		int x;
-		int y;
+  public static class LayoutParams extends ViewGroup.LayoutParams {
+    int x;
+    int y;
 
-		public int horizontalSpacing;
-		public boolean breakLine;
+    public int horizontalSpacing;
+    public boolean breakLine;
 
-		public LayoutParams(Context context, AttributeSet attrs) {
-			super(context, attrs);
-			TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.FlowLayout_LayoutParams);
-			try {
-				horizontalSpacing = a.getDimensionPixelSize(R.styleable.FlowLayout_LayoutParams_layout_horizontalSpacing, -1);
-				breakLine = a.getBoolean(R.styleable.FlowLayout_LayoutParams_layout_breakLine, false);
-			} finally {
-				a.recycle();
-			}
-		}
+    public LayoutParams(Context context, AttributeSet attrs) {
+      super(context, attrs);
+      TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.FlowLayout_LayoutParams);
+      try {
+        horizontalSpacing =
+            a.getDimensionPixelSize(
+                R.styleable.FlowLayout_LayoutParams_layout_horizontalSpacing, -1);
+        breakLine = a.getBoolean(R.styleable.FlowLayout_LayoutParams_layout_breakLine, false);
+      } finally {
+        a.recycle();
+      }
+    }
 
-		public LayoutParams(int w, int h) {
-			super(w, h);
-		}
-	}
+    public LayoutParams(int w, int h) {
+      super(w, h);
+    }
+  }
 }

@@ -1,4 +1,3 @@
 package org.coolreader.cloud.litres;
 
-public class LitresDownloadException extends Exception {
-}
+public class LitresDownloadException extends Exception {}

@@ -19,61 +19,60 @@
 
 package org.coolreader.db.StarDict;
 
-import org.coolreader.crengine.L;
-import org.coolreader.utils.StrUtils;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import org.coolreader.crengine.L;
+import org.coolreader.utils.StrUtils;
 
 public class SynFileLoader extends FileBytesLoader {
 
-    private String word;
-    private int synIndex;
+  private String word;
+  private int synIndex;
 
-    public SynFileLoader(File file) {
-        super(file);
+  public SynFileLoader(File file) {
+    super(file);
+  }
+
+  public boolean available() {
+    return !finished;
+  }
+
+  public String getNextWord() {
+    readNext();
+    return word;
+  }
+
+  private void readNext() {
+    ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+
+    while (getNextByte() != StrUtils.UTF8_END_BYTE) {
+      outStream.write(thisByte);
     }
 
-    public boolean available() {
-        return !finished;
+    byte[] bword = outStream.toByteArray();
+    try {
+      word = new String(bword, "UTF-8");
+    } catch (UnsupportedEncodingException e) {
+      L.e("exception", e);
     }
 
-    public String getNextWord() {
-        readNext();
-        return word;
+    byte[] synIndexBytes = new byte[4];
+    synIndexBytes[0] = getNextByte();
+    synIndexBytes[1] = getNextByte();
+    synIndexBytes[2] = getNextByte();
+    synIndexBytes[3] = getNextByte();
+    synIndex = byteArrayToInt(synIndexBytes);
+
+    try {
+      outStream.close();
+    } catch (IOException e) {
+      L.e("exception", e);
     }
+  }
 
-    private void readNext() {
-        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
-
-        while (getNextByte() != StrUtils.UTF8_END_BYTE) {
-            outStream.write(thisByte);
-        }
-
-        byte[] bword = outStream.toByteArray();
-        try {
-            word = new String(bword, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            L.e("exception", e);
-        }
-
-        byte[] synIndexBytes = new byte[4];
-        synIndexBytes[0] = getNextByte();
-        synIndexBytes[1] = getNextByte();
-        synIndexBytes[2] = getNextByte();
-        synIndexBytes[3] = getNextByte();
-        synIndex = byteArrayToInt(synIndexBytes);
-
-        try {
-            outStream.close();
-        } catch (IOException e) {
-            L.e("exception", e);
-        }
-    }
-
-    public int getSynIndex() {
-        return synIndex;
-    }
+  public int getSynIndex() {
+    return synIndex;
+  }
 }

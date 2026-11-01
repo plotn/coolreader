@@ -1,5 +1,5 @@
 package org.coolreader.crengine;
 
 public interface FolderSelectedCallback {
-	void folderSelected(String path);
+  void folderSelected(String path);
 }

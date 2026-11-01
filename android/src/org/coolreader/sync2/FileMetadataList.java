@@ -21,7 +21,7 @@ package org.coolreader.sync2;
 import java.util.ArrayList;
 
 public final class FileMetadataList extends ArrayList<FileMetadata> {
-	public FileMetadataList() {
-		super();
-	}
+  public FileMetadataList() {
+    super();
+  }
 }

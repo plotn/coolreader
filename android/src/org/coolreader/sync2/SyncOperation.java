@@ -19,19 +19,19 @@
 package org.coolreader.sync2;
 
 public abstract class SyncOperation {
-	protected SyncOperation m_next = null;
+  protected SyncOperation m_next = null;
 
-	public void setNext(SyncOperation nextOperation) {
-		m_next = nextOperation;
-	}
+  public void setNext(SyncOperation nextOperation) {
+    m_next = nextOperation;
+  }
 
-	abstract void call(Runnable onContinue);
+  abstract void call(Runnable onContinue);
 
-	public void exec() {
-		call(() -> {
-			if (null != m_next) {
-				m_next.exec();
-			}
-		});
-	}
+  public void exec() {
+    call(() -> {
+      if (null != m_next) {
+        m_next.exec();
+      }
+    });
+  }
 }

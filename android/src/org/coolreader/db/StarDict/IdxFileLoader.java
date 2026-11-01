@@ -18,78 +18,77 @@
  */
 package org.coolreader.db.StarDict;
 
-import org.coolreader.crengine.L;
-import org.coolreader.utils.StrUtils;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import org.coolreader.crengine.L;
+import org.coolreader.utils.StrUtils;
 
 public class IdxFileLoader extends FileBytesLoader {
 
-    private String word;
+  private String word;
 
-    // Despite stardict uses 32 or 64 bits unsigned integer to represent data offset and size,
-    // i just use java 32 bits signed int. It's ok because for most cases the .dict
-    // file's size is not likely to go past 2^31 = 2GB.
-    private int dataOffset;
-    private int dataSize;
+  // Despite stardict uses 32 or 64 bits unsigned integer to represent data offset and size,
+  // i just use java 32 bits signed int. It's ok because for most cases the .dict
+  // file's size is not likely to go past 2^31 = 2GB.
+  private int dataOffset;
+  private int dataSize;
 
-    public IdxFileLoader(File file) {
-        super(file);
+  public IdxFileLoader(File file) {
+    super(file);
+  }
+
+  public boolean available() {
+    return !finished;
+  }
+
+  public String getNextWord() {
+    readNext();
+    return word;
+  }
+
+  public int getDataOffset() {
+    return dataOffset;
+  }
+
+  public int getDataSize() {
+    return dataSize;
+  }
+
+  private void readNext() {
+    ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+
+    while (getNextByte() != StrUtils.UTF8_END_BYTE) {
+      outStream.write(thisByte);
     }
 
-    public boolean available() {
-        return !finished;
+    byte[] bword = outStream.toByteArray();
+    try {
+      word = new String(bword, "UTF-8");
+    } catch (UnsupportedEncodingException e) {
+      L.e("exception", e);
     }
 
-    public String getNextWord() {
-        readNext();
-        return word;
+    byte[] dataOffsetBytes = new byte[4];
+    dataOffsetBytes[0] = getNextByte();
+    dataOffsetBytes[1] = getNextByte();
+    dataOffsetBytes[2] = getNextByte();
+    dataOffsetBytes[3] = getNextByte();
+    dataOffset = byteArrayToInt(dataOffsetBytes);
+
+    byte[] dataSizeBytes = new byte[4];
+    dataSizeBytes[0] = getNextByte();
+    dataSizeBytes[1] = getNextByte();
+    dataSizeBytes[2] = getNextByte();
+    dataSizeBytes[3] = getNextByte();
+
+    dataSize = byteArrayToInt(dataSizeBytes);
+
+    try {
+      outStream.close();
+    } catch (IOException e) {
+      L.e("exception", e);
     }
-
-    public int getDataOffset() {
-        return dataOffset;
-    }
-
-    public int getDataSize() {
-        return dataSize;
-    }
-
-    private void readNext() {
-        ByteArrayOutputStream outStream = new ByteArrayOutputStream();
-
-        while (getNextByte() != StrUtils.UTF8_END_BYTE) {
-            outStream.write(thisByte);
-        }
-
-        byte[] bword = outStream.toByteArray();
-        try {
-            word = new String(bword, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            L.e("exception", e);
-        }
-
-        byte[] dataOffsetBytes = new byte[4];
-        dataOffsetBytes[0] = getNextByte();
-        dataOffsetBytes[1] = getNextByte();
-        dataOffsetBytes[2] = getNextByte();
-        dataOffsetBytes[3] = getNextByte();
-        dataOffset = byteArrayToInt(dataOffsetBytes);
-
-        byte[] dataSizeBytes = new byte[4];
-        dataSizeBytes[0] = getNextByte();
-        dataSizeBytes[1] = getNextByte();
-        dataSizeBytes[2] = getNextByte();
-        dataSizeBytes[3] = getNextByte();
-
-        dataSize = byteArrayToInt(dataSizeBytes);
-
-        try {
-            outStream.close();
-        } catch (IOException e) {
-            L.e("exception", e);
-        }
-    }
+  }
 }
