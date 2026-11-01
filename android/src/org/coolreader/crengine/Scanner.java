@@ -157,86 +157,11 @@ public class Scanner extends FileInfoChangeSource {
       // process normal files
       if (items != null) {
         for (File f : items) {
-          // check whether file is a link
-          if (Engine.isLink(f.getAbsolutePath()) != null) {
-            log.w("skipping " + f + " because it's a link");
-            continue;
-          }
-          if (!f.isDirectory()) {
-            // regular file
-            if ((f.getName().startsWith(".")) && (!mShowHiddenDirs))
-              continue; // treat files beginning with '.' as hidden
-            if (f.getName().equalsIgnoreCase("LOST.DIR")) continue; // system directory
-            String pathName = f.getAbsolutePath();
-            if (knownItems != null && knownItems.contains(pathName)) continue;
-            if (engine.isRootsMountPoint(pathName)) {
-              // skip mount root
-              continue;
-            }
-            // warning: CR code does not contain fb3.zip condition
-            boolean isArc = false;
-            // plotn 20230410 - it seems that fb3 was somehow changed...
-            if (mZipScan == 0)
-              isArc =
-                  pathName
-                      .toLowerCase()
-                      .endsWith(".zip"); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
-            else if (mZipScan == 1)
-              isArc = FileUtils.isArchive(f); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
-            else if (mZipScan == 2)
-              isArc =
-                  Engine.isArchive(pathName); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
-            // EPUB, DOCX, etc. have a zip signature, but they are books, not archives
-            if (isArc && (mZipScan != 0) && FileUtils.isZipBasedBookFormat(pathName)) isArc = false;
-            FileInfo item = !rrescan ? mFileList.get(pathName) : null;
-            boolean isNew = false;
-            if (item == null) {
-              item = new FileInfo(f);
-              item.isArchive = isArc;
-              if (scanzip && isArc) {
-                item = scanZip(item);
-                if (item == null) continue;
-                if (item.isDirectory) {
-                  // many supported files in ZIP
-                  item.parent = baseDir;
-                  baseDir.addDir(item);
-                  for (int i = 0; i < item.fileCount(); i++) {
-                    FileInfo file = item.getFile(i);
-                    mFileList.put(file.getPathName(), file);
-                  }
-                } else {
-                  item.parent = baseDir;
-                  baseDir.addFile(item);
-                  mFileList.put(pathName, item);
-                }
-                continue;
-              } else {
-                // fix for archives - maybe it should be done in proper way
-                if (isArc && (!scanzip)) {
-                  if (knownItems != null) knownItems.remove(pathName);
-                }
-              }
-              isNew = true;
-            }
-            boolean formatOk = item.format != null;
-            if (formatOk) formatOk = item.format != DocumentFormat.NONE;
-            if (!onlySupportedFormats || formatOk) {
-              item.parent = baseDir;
-              baseDir.addFile(item);
-              if (isNew) mFileList.put(pathName, item);
-            }
-          }
+          processFileItem(baseDir, f, knownItems, rrescan, scanzip, onlySupportedFormats);
         }
         // process directories
         for (File f : items) {
-          if (f.isDirectory()) {
-            if ((f.getName().startsWith(".")) && (!mShowHiddenDirs))
-              continue; // treat dirs beginning with '.' as hidden
-            FileInfo item = new FileInfo(f);
-            if (knownItems != null && knownItems.contains(item.getPathName())) continue;
-            item.parent = baseDir;
-            baseDir.addDir(item);
-          }
+          processDirectoryItem(baseDir, f, knownItems);
         }
       }
       baseDir.isListed = true;
@@ -1415,4 +1340,94 @@ public class Scanner extends FileInfoChangeSource {
 
   private final Engine engine;
   private final BaseActivity mActivity;
+
+  private void processFileItem(
+      FileInfo baseDir,
+      File f,
+      Set<String> knownItems,
+      boolean rrescan,
+      boolean scanzip,
+      boolean onlySupportedFormats) {
+          // check whether file is a link
+          if (Engine.isLink(f.getAbsolutePath()) != null) {
+            log.w("skipping " + f + " because it's a link");
+            return;
+          }
+          if (!f.isDirectory()) {
+            // regular file
+            if ((f.getName().startsWith(".")) && (!mShowHiddenDirs))
+              return; // treat files beginning with '.' as hidden
+            if (f.getName().equalsIgnoreCase("LOST.DIR")) return; // system directory
+            String pathName = f.getAbsolutePath();
+            if (knownItems != null && knownItems.contains(pathName)) return;
+            if (engine.isRootsMountPoint(pathName)) {
+              // skip mount root
+              return;
+            }
+            // warning: CR code does not contain fb3.zip condition
+            boolean isArc = false;
+            // plotn 20230410 - it seems that fb3 was somehow changed...
+            if (mZipScan == 0)
+              isArc =
+                  pathName
+                      .toLowerCase()
+                      .endsWith(".zip"); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
+            else if (mZipScan == 1)
+              isArc = FileUtils.isArchive(f); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
+            else if (mZipScan == 2)
+              isArc =
+                  Engine.isArchive(pathName); // && (!pathName.toLowerCase().endsWith("fb3.zip"));
+            // EPUB, DOCX, etc. have a zip signature, but they are books, not archives
+            if (isArc && (mZipScan != 0) && FileUtils.isZipBasedBookFormat(pathName)) isArc = false;
+            FileInfo item = !rrescan ? mFileList.get(pathName) : null;
+            boolean isNew = false;
+            if (item == null) {
+              item = new FileInfo(f);
+              item.isArchive = isArc;
+              if (scanzip && isArc) {
+                item = scanZip(item);
+                if (item == null) return;
+                if (item.isDirectory) {
+                  // many supported files in ZIP
+                  item.parent = baseDir;
+                  baseDir.addDir(item);
+                  for (int i = 0; i < item.fileCount(); i++) {
+                    FileInfo file = item.getFile(i);
+                    mFileList.put(file.getPathName(), file);
+                  }
+                } else {
+                  item.parent = baseDir;
+                  baseDir.addFile(item);
+                  mFileList.put(pathName, item);
+                }
+                return;
+              } else {
+                // fix for archives - maybe it should be done in proper way
+                if (isArc && (!scanzip)) {
+                  if (knownItems != null) knownItems.remove(pathName);
+                }
+              }
+              isNew = true;
+            }
+            boolean formatOk = item.format != null;
+            if (formatOk) formatOk = item.format != DocumentFormat.NONE;
+            if (!onlySupportedFormats || formatOk) {
+              item.parent = baseDir;
+              baseDir.addFile(item);
+              if (isNew) mFileList.put(pathName, item);
+            }
+          }
+  }
+
+  private void processDirectoryItem(FileInfo baseDir, File f, Set<String> knownItems) {
+          if (f.isDirectory()) {
+            if ((f.getName().startsWith(".")) && (!mShowHiddenDirs))
+              return; // treat dirs beginning with '.' as hidden
+            FileInfo item = new FileInfo(f);
+            if (knownItems != null && knownItems.contains(item.getPathName())) return;
+            item.parent = baseDir;
+            baseDir.addDir(item);
+          }
+  }
+
 }
