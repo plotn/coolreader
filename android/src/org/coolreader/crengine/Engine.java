@@ -1108,6 +1108,12 @@ public class Engine {
     return CR3_SETTINGS_DIR_NAME;
   }
 
+  /** Directory used by the engine for book indexes and other derived caches. */
+  public static File getCacheDirectory() {
+    if (CR3_SETTINGS_DIR_NAME == null) return null;
+    return new File(CR3_SETTINGS_DIR_NAME, "cache");
+  }
+
   public static File getExternalSettingsDir() {
     return CR3_SETTINGS_DIR_NAME != null ? new File(CR3_SETTINGS_DIR_NAME) : null;
   }

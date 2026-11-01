@@ -1572,13 +1572,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                     .postGUI(
                         () -> {
                           mEngine.hideProgress();
-                          loadDocument(
-                              html.getAbsolutePath(),
-                              fileLink,
-                              doneCallback,
-                              errorCallback,
-                              forceSync,
-                              bmk);
+                          // Load the generated HTML from a buffer but keep the PDF path as the
+                          // book identity, so the user never sees the cache file.
+                          try (java.io.InputStream is = new java.io.FileInputStream(html)) {
+                            mReaderView.loadDocumentFromStream(
+                                is, pdf.getAbsolutePath(), doneCallback, errorCallback);
+                          } catch (Exception e) {
+                            L.e("PDF buffer open failed", e);
+                            if (errorCallback != null) errorCallback.run();
+                          }
                         });
               } catch (Exception e) {
                 L.e("PDF conversion failed", e);

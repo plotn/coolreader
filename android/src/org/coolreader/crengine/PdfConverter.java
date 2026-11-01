@@ -35,7 +35,9 @@ public class PdfConverter {
   private static final int SCAN_RENDER_WIDTH = 1400;
 
   public static File convert(Context context, File pdf, Progress progress) throws IOException {
-    File cacheDir = new File(context.getCacheDir(), "pdf");
+    File base = Engine.getCacheDirectory();
+    if (base == null || !base.isDirectory() || !base.canWrite()) base = context.getCacheDir();
+    File cacheDir = new File(base, "pdf");
     if (!cacheDir.exists()) cacheDir.mkdirs();
     File outDir = new File(cacheDir, cacheKey(pdf));
     File html = new File(outDir, "book.html");
