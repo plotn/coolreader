@@ -36,20 +36,6 @@
             android:layout_weight="1"/>
 
         <ImageView
-            android:id="@+id/option_value_cb"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="false"
-            android:focusableInTouchMode="false"
-            android:layout_gravity="center_horizontal"/>
-
-        <View
-            android:layout_width="0dip"
-            android:layout_height="0dip"
-            android:layout_weight="1"/>
-
-        <ImageView
             android:id="@+id/btn_down"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -70,14 +56,33 @@
         android:layout_marginLeft="8dip"
         android:baselineAligned="false">
 
-        <TextView
-            android:id="@+id/dict_item_title"
-            style="@style/TextAppearance.Medium"
+        <LinearLayout
+            android:orientation="horizontal"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:text="Dictionary"/>
+            android:baselineAligned="false"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/dict_item_title"
+                style="@style/TextAppearance.Medium"
+                android:layout_width="0dip"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Dictionary"/>
+
+            <ImageView
+                android:id="@+id/option_value_cb"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dip"
+                android:clickable="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:layout_gravity="center_vertical"/>
+        </LinearLayout>
 
         <TextView
             android:id="@+id/dict_item_filepath"
