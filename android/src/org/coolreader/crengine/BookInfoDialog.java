@@ -496,109 +496,7 @@ public class BookInfoDialog extends BaseDialog {
 			final ViewGroup vg = (ViewGroup) valueView.getParent();
 			vg.addView(translButton);
 		}
-		if (typ.startsWith("link")) {
-			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-			if (typ.contains("application/")) {
-				valueView.setOnClickListener((View.OnClickListener) v -> {
-					String text = ((TextView) v).getText().toString();
-					if (text != null && text.length() > 0)
-						if (mFileBrowser != null) {
-							FileInfo item1 = new FileInfo();
-							item1.pathname = OPDS_DIR_PREFIX + text;
-							item1.parent = mCurrDir;
-							if (((TextView) v).getTag()!=null) {
-								item1.title = ((TextView) v).getTag().toString();
-								item1.setFilename(item1.title);
-							}
-							BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
-									() -> mFileBrowser.showOPDSDir(item1, null, ""), 200));
-							dismiss();
-						}
-					});
-			} else {
-				Linkify.addLinks(valueView, Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES);
-				valueView.setLinksClickable(true);
-				valueView.setLinkTextColor(colorIcon);
-				valueView.setTextColor(mActivity.getTextColor(colorIcon));
-			}
-		} else
-		if (typ.startsWith("series_authors")) {
-			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-			valueView.setOnClickListener(v -> {
-				String text = typ.replace("series_authors:", "").trim();
-				if (!StrUtils.isEmptyStr(text)) {
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.AUTHORS_TAG;
-					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_author));
-					dir.isListed = true;
-					dir.isScanned = true;
-					((CoolReader)mCoolReader).showDirectory(dir, "series:"+text);
-					dismiss();
-				}
-			});
-		} else
-		if (typ.startsWith("series_books")) {
-			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-			valueView.setOnClickListener(v -> {
-				String text = typ.replace("series_books:", "").trim();
-				if (!StrUtils.isEmptyStr(text)) {
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.SERIES_PREFIX;
-					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_series));
-					dir.isListed = true;
-					dir.isScanned = true;
-					dir.id = 0L;
-					((CoolReader)mCoolReader).showDirectory(dir, "series:"+text);
-					dismiss();
-				}
-			});
-		} else
-		if (typ.startsWith("author_series")) {
-			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-			valueView.setOnClickListener(v -> {
-				String text = typ.replace("author_series:", "").trim();
-				if (!StrUtils.isEmptyStr(text)) {
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.SERIES_TAG;
-					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_series));
-					dir.isListed = true;
-					dir.isScanned = true;
-					((CoolReader)mCoolReader).showDirectory(dir, "author:"+text);
-					dismiss();
-				}
-			});
-		} else
-		if (typ.startsWith("author_books")) {
-			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-			valueView.setOnClickListener(v -> {
-				String text = typ.replace("author_books:", "").trim();
-				if (!StrUtils.isEmptyStr(text)) {
-					FileInfo dir = new FileInfo();
-					dir.isDirectory = true;
-					dir.pathname = FileInfo.AUTHOR_PREFIX;
-					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_author));
-					dir.isListed = true;
-					dir.isScanned = true;
-					dir.id = 0L;
-					((CoolReader)mCoolReader).showDirectory(dir, "author:"+text);
-					dismiss();
-				}
-			});
-		} else
-		if (typ.equals("text")) {
-			valueView.setOnClickListener(v -> {
-				String text = ((TextView) v).getText().toString();
-				if (text != null && text.length() > 0) {
-					ClipboardManager cm = mActivity.getClipboardmanager();
-					cm.setText(text);
-					L.i("Setting clipboard text: " + text);
-					mActivity.showToast(mActivity.getString(R.string.copied_to_clipboard) + ": " + text, v);
-				}
-			});
-		}
+		setupValueClickHandler(valueView, typ);
 		table.addView(tableRow);
 	}
 
@@ -1211,6 +1109,113 @@ public class BookInfoDialog extends BaseDialog {
 			return true;
 		}
 		return super.onKeyUp(keyCode, event);
+	}
+
+
+	private void setupValueClickHandler(TextView valueView, String typ) {
+		if (typ.startsWith("link")) {
+			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+			if (typ.contains("application/")) {
+				valueView.setOnClickListener((View.OnClickListener) v -> {
+					String text = ((TextView) v).getText().toString();
+					if (text != null && text.length() > 0)
+						if (mFileBrowser != null) {
+							FileInfo item1 = new FileInfo();
+							item1.pathname = OPDS_DIR_PREFIX + text;
+							item1.parent = mCurrDir;
+							if (((TextView) v).getTag()!=null) {
+								item1.title = ((TextView) v).getTag().toString();
+								item1.setFilename(item1.title);
+							}
+							BackgroundThread.instance().postBackground(() -> BackgroundThread.instance().postGUI(
+									() -> mFileBrowser.showOPDSDir(item1, null, ""), 200));
+							dismiss();
+						}
+					});
+			} else {
+				Linkify.addLinks(valueView, Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES);
+				valueView.setLinksClickable(true);
+				valueView.setLinkTextColor(colorIcon);
+				valueView.setTextColor(mActivity.getTextColor(colorIcon));
+			}
+		} else
+		if (typ.startsWith("series_authors")) {
+			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+			valueView.setOnClickListener(v -> {
+				String text = typ.replace("series_authors:", "").trim();
+				if (!StrUtils.isEmptyStr(text)) {
+					FileInfo dir = new FileInfo();
+					dir.isDirectory = true;
+					dir.pathname = FileInfo.AUTHORS_TAG;
+					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_author));
+					dir.isListed = true;
+					dir.isScanned = true;
+					((CoolReader)mCoolReader).showDirectory(dir, "series:"+text);
+					dismiss();
+				}
+			});
+		} else
+		if (typ.startsWith("series_books")) {
+			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+			valueView.setOnClickListener(v -> {
+				String text = typ.replace("series_books:", "").trim();
+				if (!StrUtils.isEmptyStr(text)) {
+					FileInfo dir = new FileInfo();
+					dir.isDirectory = true;
+					dir.pathname = FileInfo.SERIES_PREFIX;
+					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_series));
+					dir.isListed = true;
+					dir.isScanned = true;
+					dir.id = 0L;
+					((CoolReader)mCoolReader).showDirectory(dir, "series:"+text);
+					dismiss();
+				}
+			});
+		} else
+		if (typ.startsWith("author_series")) {
+			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+			valueView.setOnClickListener(v -> {
+				String text = typ.replace("author_series:", "").trim();
+				if (!StrUtils.isEmptyStr(text)) {
+					FileInfo dir = new FileInfo();
+					dir.isDirectory = true;
+					dir.pathname = FileInfo.SERIES_TAG;
+					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_series));
+					dir.isListed = true;
+					dir.isScanned = true;
+					((CoolReader)mCoolReader).showDirectory(dir, "author:"+text);
+					dismiss();
+				}
+			});
+		} else
+		if (typ.startsWith("author_books")) {
+			valueView.setPaintFlags(valueView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+			valueView.setOnClickListener(v -> {
+				String text = typ.replace("author_books:", "").trim();
+				if (!StrUtils.isEmptyStr(text)) {
+					FileInfo dir = new FileInfo();
+					dir.isDirectory = true;
+					dir.pathname = FileInfo.AUTHOR_PREFIX;
+					dir.setFilename(mCoolReader.getString(R.string.folder_name_books_by_author));
+					dir.isListed = true;
+					dir.isScanned = true;
+					dir.id = 0L;
+					((CoolReader)mCoolReader).showDirectory(dir, "author:"+text);
+					dismiss();
+				}
+			});
+		} else
+		if (typ.equals("text")) {
+			valueView.setOnClickListener(v -> {
+				String text = ((TextView) v).getText().toString();
+				if (text != null && text.length() > 0) {
+					ClipboardManager cm = mActivity.getClipboardmanager();
+					cm.setText(text);
+					L.i("Setting clipboard text: " + text);
+					mActivity.showToast(mActivity.getString(R.string.copied_to_clipboard) + ": " + text, v);
+				}
+			});
+		}
 	}
 
 }
