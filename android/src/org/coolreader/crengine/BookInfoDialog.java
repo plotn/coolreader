@@ -95,6 +95,12 @@ public class BookInfoDialog extends BaseDialog {
 	ImageButton btnBookDownload;
 	String annot2 = "";
 	ImageButton btnFindAuthors;
+	ImageButton btnSendByEmail;
+	ImageButton btnSendByYnd;
+	ImageButton btnDeleteBook;
+	ImageButton btnCustomCover;
+	TableLayout table;
+	ImageView image;
 	final FlowLayout mViewTags;
 	boolean bSetAddMarks;
 	TextView tvWC;
@@ -791,7 +797,7 @@ public class BookInfoDialog extends BaseDialog {
 		fillMap();
 		mInflater = LayoutInflater.from(getContext());
 		mainView = (ScrollView) mInflater.inflate(R.layout.book_info_dialog, null);
-		final ImageView image = mainView.findViewById(R.id.book_cover);
+		image = mainView.findViewById(R.id.book_cover);
 		image.setOnClickListener(v -> {
 			if ((mActionType == OPDS_INFO) && (isLitres)) return;
 			openCurrentBookOrDownload();
@@ -804,177 +810,10 @@ public class BookInfoDialog extends BaseDialog {
 			openCurrentBookOrDownload();
 		});
 
-		btnBookFolderOpen = mainView.findViewById(R.id.book_folder_open);
-
-			btnBookFolderOpen.setOnClickListener(v -> {
-				CoolReader cr = (CoolReader)mCoolReader;
-				if (mBookInfo != null) {
-					cr.showDirectory(mBookInfo.getFileInfo(), "");
-					dismiss();
-				}
-			});
-
-		btnBookShortcut = mainView.findViewById(R.id.book_create_shortcut);
-
-		btnBookShortcut.setOnClickListener(v -> {
-		CoolReader cr = (CoolReader)mCoolReader;
-			if (mBookInfo!=null) {
-				FileInfo fi = mBookInfo.getFileInfo();
-				cr.createBookShortcut(fi, mBookCover);
-			} else cr.showToast(R.string.book_info_action_unavailable);
-		});
-
-		btnBookEdit = mainView.findViewById(R.id.book_edit);
-		btnBookEdit.setOnClickListener(v -> {
-			CoolReader cr = (CoolReader) mCoolReader;
-			if (mBookInfo!=null) {
-				FileInfo fi = mBookInfo.getFileInfo();
-				FileInfo dfi = fi.parent;
-				if (dfi == null) {
-					dfi = Services.getScanner().findParent(fi, Services.getScanner().getRoot());
-				}
-				if (dfi != null) {
-					cr.editBookInfo(dfi, fi);
-					dismiss();
-				} else
-					cr.showToast("Cannot find parent for file, contact the developer");
-			} else cr.showToast(R.string.book_info_action_unavailable);
-		});
-
-		ImageButton btnSendByEmail = mainView.findViewById(R.id.save_to_email);
-
-		btnSendByEmail.setOnClickListener(v -> CloudAction.emailSendBook((CoolReader) mCoolReader, mBookInfo));
-
-		ImageButton btnSendByYnd = mainView.findViewById(R.id.save_to_ynd);
-
-		btnSendByYnd.setOnClickListener(v -> CloudAction.yndOpenBookDialog((CoolReader) mCoolReader, mBookInfo.getFileInfo(),true));
-
-		ImageButton btnDeleteBook = mainView.findViewById(R.id.book_delete);
-		btnDeleteBook.setOnClickListener(v -> {
-			((CoolReader)activity).askDeleteBook(mBookInfo.getFileInfo(), null);
-			dismiss();
-		});
-
-		ImageButton btnCustomCover = mainView.findViewById(R.id.book_custom_cover);
-		btnCustomCover.setOnClickListener((View.OnClickListener) v -> {
-			if (((CoolReader)activity).picReceived!=null) {
-				if (((CoolReader)activity).picReceived.bmpReceived!=null) {
-					PictureCameDialog dlg = new PictureCameDialog(((CoolReader) activity),
-							mBookInfo, "", "");
-					dlg.show();
-				}
-			} else {
-				((CoolReader)activity).showToast(R.string.pic_no_pic);
-			}
-		});
-
-		btnSetAddMarks = mainView.findViewById(R.id.btn_set_add_marks);
-
 		Drawable img = getContext().getResources().getDrawable(R.drawable.icons8_check_no_frame);
-		Drawable img1 = img.getConstantState().newDrawable().mutate();
-		if (btnSetAddMarks !=null) btnSetAddMarks.setCompoundDrawablesWithIntrinsicBounds(img1, null, null, null);
-		bSetAddMarks = activity.settings().getBool(Settings.PROP_APP_DOWNLOADED_SET_ADD_MARKS, false);
-
-		btnSetAddMarks.setOnClickListener(v -> {
-			bSetAddMarks = !bSetAddMarks;
-			Properties props = new Properties(activity.settings());
-			props.setProperty(Settings.PROP_APP_DOWNLOADED_SET_ADD_MARKS, bSetAddMarks ?"1":"0");
-			activity.setSettings(props, -1, true);
-			paintMarkButton();
-		});
-		Utils.setDashedButton(btnSetAddMarks);
-		paintMarkButton();
-		btnBookDownload = mainView.findViewById(R.id.book_download);
-		annot2 = annot;
-		btnBookDownload.setOnClickListener(v -> {
-			if (mFileBrowser != null) mFileBrowser.showOPDSDir(mFileInfoCloud, mFileInfoCloud, annot2);
-			dismiss();
-		});
-		btnFindAuthors = mainView.findViewById(R.id.btn_find_authors);
-		btnFindAuthors.setOnClickListener(v -> {
-			if ((mFileBrowser != null) && (mFileInfoSearchDir!=null))
-				mFileBrowser.showFindBookDialog(false, mAuthors, mFileInfoSearchDir);
-			dismiss();
-		});
-		Button btnBmk = mainView.findViewById(R.id.btn_bookmarks);
-		btnBmk.setTextColor(mActivity.getTextColor(colorIcon));
-		btnBmk.setBackgroundColor(colorGrayC);
-		btnBmk.setOnClickListener(v -> {
-			BookmarksDlg dlg = new BookmarksDlg(mActivity, mActivity.getReaderView(),
-				mBookInfo, false, null);
-			dlg.show();
-			dismiss();
-		});
+		setupBookActionButtons(img, annot);
 		mViewTags = mainView.findViewById(R.id.tagsFlowList);
-		refreshBookTags();
-		int w = mWindowSize * 4 / 10;
-		int h = w * 4 / 3;
-		image.setMinimumHeight(h);
-		image.setMaxHeight(h);
-		image.setMinimumWidth(w);
-		image.setMaxWidth(w);
-		Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
-		if (file != null) {
-			if (mFileInfoCloud !=null) {
-				String sTitle = StrUtils.getNonEmptyStr(file.title, true);
-				String sAuthors = StrUtils.getNonEmptyStr(file.authors, true).replace("\\|", "\n");
-				if (StrUtils.isEmptyStr(sTitle))
-					sTitle = StrUtils.stripExtension(file.getFilename());
-				Bitmap bmp2 = Services.getCoverpageManager().getBookCoverWithTitleBitmap(sTitle, sAuthors,
-					150, 200);
-				image.setImageBitmap(bmp2);
-				if ((!StrUtils.isEmptyStr(mFileInfoCloud.cover_href)) ||
-					(!StrUtils.isEmptyStr(mFileInfoCloud.cover_href2))) {
-					if (!StrUtils.isEmptyStr(mFileInfoCloud.cover_href)) new DownloadImageTask(image).execute(mFileInfoCloud.cover_href);
-					if (!StrUtils.isEmptyStr(mFileInfoCloud.cover_href2)) new DownloadImageTask(image).execute(mFileInfoCloud.cover_href2);
-				} else
-					for (OPDSUtil.LinkInfo link : mFileInfoCloud.links) {
-						if (link.type.contains("image")) {
-							new DownloadImageTask(image).execute(link.href);
-							break;
-						}
-					}
-			} else {
-				Services.getCoverpageManager().drawCoverpageFor(mCoolReader.getDB(), file, bmp, false,
-					(file1, bitmap) -> {
-						mBookCover = bitmap;
-						BitmapDrawable drawable = new BitmapDrawable(bitmap);
-						image.setImageDrawable(drawable);
-					});
-			}
-		}
-		TableLayout table = mainView.findViewById(R.id.table);
-		FlowTextView txtAnnot = mainView.findViewById(R.id.lbl_annotation);
-		LinearLayout infoPanel = mainView.findViewById(R.id.info_panel);
-		TextView infoText = mainView.findViewById(R.id.tv_info_mess);
-		txtAnnot.setOnClickListener(v -> {
-			String text = ((FlowTextView) v).getText().toString();
-			if (text != null && text.length() > 0) {
-				ClipboardManager cm = activity.getClipboardmanager();
-				cm.setText(text);
-				L.i("Setting clipboard text: " + text);
-				activity.showToast(activity.getString(R.string.copied_to_clipboard)+": "+text,v);
-			}
-		});
-		File f = activity.getSettingsFileF(activity.getCurrentProfile());
-		String sF = f.getAbsolutePath();
-		sF = sF.replace("/storage/","/s/").replace("/emulated/","/e/");
-		TextView prof = (TextView) mainView.findViewById(R.id.lbl_profile);
-		String sprof = activity.getCurrentProfileName();
-		if (!StrUtils.isEmptyStr(sprof)) sprof = sprof + " - ";
-		prof.setText(activity.getString(R.string.settings_profile)+": "+sprof + sF);
-		String sss = "";
-		if ((mActionType == OPDS_INFO) && (!isLitres)) sss = mCoolReader.getString(R.string.book_info_action_download1);
-		if (mActionType == OPDS_FINAL_INFO) sss = mCoolReader.getString(R.string.book_info_action_download2);
-		if (StrUtils.isEmptyStr(sss))
-			Utils.removeView(infoPanel);
-		else
-			infoText.setText(sss);
-		SpannableString ss = new SpannableString(annot);
-		txtAnnot.setText(ss);
-		txtAnnot.setTextColor(activity.getTextColor(colorIcon));
-		txtAnnot.setTextSize(txtAnnot.getTextsize()/4f*3f);
-
+		setupCoverAndInfo(file, annot);
 		tlLitresDownl =  mainView.findViewById(R.id.tl_downl_book);
 		llLitresPurchase =  mainView.findViewById(R.id.ll_litres_purchase);
 
@@ -1142,6 +981,182 @@ public class BookInfoDialog extends BaseDialog {
 		updateGlobalMargin(buttonsLayout, true, true, true, false);
 		setView( mainView );
 	}
+
+	private void setupBookActionButtons(Drawable img, String annot) {
+		btnBookFolderOpen = mainView.findViewById(R.id.book_folder_open);
+
+			btnBookFolderOpen.setOnClickListener(v -> {
+				CoolReader cr = (CoolReader)mCoolReader;
+				if (mBookInfo != null) {
+					cr.showDirectory(mBookInfo.getFileInfo(), "");
+					dismiss();
+				}
+			});
+
+		btnBookShortcut = mainView.findViewById(R.id.book_create_shortcut);
+
+		btnBookShortcut.setOnClickListener(v -> {
+		CoolReader cr = (CoolReader)mCoolReader;
+			if (mBookInfo!=null) {
+				FileInfo fi = mBookInfo.getFileInfo();
+				cr.createBookShortcut(fi, mBookCover);
+			} else cr.showToast(R.string.book_info_action_unavailable);
+		});
+
+		btnBookEdit = mainView.findViewById(R.id.book_edit);
+		btnBookEdit.setOnClickListener(v -> {
+			CoolReader cr = (CoolReader) mCoolReader;
+			if (mBookInfo!=null) {
+				FileInfo fi = mBookInfo.getFileInfo();
+				FileInfo dfi = fi.parent;
+				if (dfi == null) {
+					dfi = Services.getScanner().findParent(fi, Services.getScanner().getRoot());
+				}
+				if (dfi != null) {
+					cr.editBookInfo(dfi, fi);
+					dismiss();
+				} else
+					cr.showToast("Cannot find parent for file, contact the developer");
+			} else cr.showToast(R.string.book_info_action_unavailable);
+		});
+
+		btnSendByEmail = mainView.findViewById(R.id.save_to_email);
+
+		btnSendByEmail.setOnClickListener(v -> CloudAction.emailSendBook((CoolReader) mCoolReader, mBookInfo));
+
+		btnSendByYnd = mainView.findViewById(R.id.save_to_ynd);
+
+		btnSendByYnd.setOnClickListener(v -> CloudAction.yndOpenBookDialog((CoolReader) mCoolReader, mBookInfo.getFileInfo(),true));
+
+		btnDeleteBook = mainView.findViewById(R.id.book_delete);
+		btnDeleteBook.setOnClickListener(v -> {
+			((CoolReader)mActivity).askDeleteBook(mBookInfo.getFileInfo(), null);
+			dismiss();
+		});
+
+		btnCustomCover = mainView.findViewById(R.id.book_custom_cover);
+		btnCustomCover.setOnClickListener((View.OnClickListener) v -> {
+			if (((CoolReader)mActivity).picReceived!=null) {
+				if (((CoolReader)mActivity).picReceived.bmpReceived!=null) {
+					PictureCameDialog dlg = new PictureCameDialog(((CoolReader) mActivity),
+							mBookInfo, "", "");
+					dlg.show();
+				}
+			} else {
+				((CoolReader)mActivity).showToast(R.string.pic_no_pic);
+			}
+		});
+
+		btnSetAddMarks = mainView.findViewById(R.id.btn_set_add_marks);
+
+		Drawable img1 = img.getConstantState().newDrawable().mutate();
+		if (btnSetAddMarks !=null) btnSetAddMarks.setCompoundDrawablesWithIntrinsicBounds(img1, null, null, null);
+		bSetAddMarks = mActivity.settings().getBool(Settings.PROP_APP_DOWNLOADED_SET_ADD_MARKS, false);
+
+		btnSetAddMarks.setOnClickListener(v -> {
+			bSetAddMarks = !bSetAddMarks;
+			Properties props = new Properties(mActivity.settings());
+			props.setProperty(Settings.PROP_APP_DOWNLOADED_SET_ADD_MARKS, bSetAddMarks ?"1":"0");
+			mActivity.setSettings(props, -1, true);
+			paintMarkButton();
+		});
+		Utils.setDashedButton(btnSetAddMarks);
+		paintMarkButton();
+		btnBookDownload = mainView.findViewById(R.id.book_download);
+		annot2 = annot;
+		btnBookDownload.setOnClickListener(v -> {
+			if (mFileBrowser != null) mFileBrowser.showOPDSDir(mFileInfoCloud, mFileInfoCloud, annot2);
+			dismiss();
+		});
+		btnFindAuthors = mainView.findViewById(R.id.btn_find_authors);
+		btnFindAuthors.setOnClickListener(v -> {
+			if ((mFileBrowser != null) && (mFileInfoSearchDir!=null))
+				mFileBrowser.showFindBookDialog(false, mAuthors, mFileInfoSearchDir);
+			dismiss();
+		});
+		Button btnBmk = mainView.findViewById(R.id.btn_bookmarks);
+		btnBmk.setTextColor(mActivity.getTextColor(colorIcon));
+		btnBmk.setBackgroundColor(colorGrayC);
+		btnBmk.setOnClickListener(v -> {
+			BookmarksDlg dlg = new BookmarksDlg(mActivity, mActivity.getReaderView(),
+				mBookInfo, false, null);
+			dlg.show();
+			dismiss();
+		});
+	}
+
+	private void setupCoverAndInfo(FileInfo file, String annot) {
+		refreshBookTags();
+		int w = mWindowSize * 4 / 10;
+		int h = w * 4 / 3;
+		image.setMinimumHeight(h);
+		image.setMaxHeight(h);
+		image.setMinimumWidth(w);
+		image.setMaxWidth(w);
+		Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+		if (file != null) {
+			if (mFileInfoCloud !=null) {
+				String sTitle = StrUtils.getNonEmptyStr(file.title, true);
+				String sAuthors = StrUtils.getNonEmptyStr(file.authors, true).replace("\\|", "\n");
+				if (StrUtils.isEmptyStr(sTitle))
+					sTitle = StrUtils.stripExtension(file.getFilename());
+				Bitmap bmp2 = Services.getCoverpageManager().getBookCoverWithTitleBitmap(sTitle, sAuthors,
+					150, 200);
+				image.setImageBitmap(bmp2);
+				if ((!StrUtils.isEmptyStr(mFileInfoCloud.cover_href)) ||
+					(!StrUtils.isEmptyStr(mFileInfoCloud.cover_href2))) {
+					if (!StrUtils.isEmptyStr(mFileInfoCloud.cover_href)) new DownloadImageTask(image).execute(mFileInfoCloud.cover_href);
+					if (!StrUtils.isEmptyStr(mFileInfoCloud.cover_href2)) new DownloadImageTask(image).execute(mFileInfoCloud.cover_href2);
+				} else
+					for (OPDSUtil.LinkInfo link : mFileInfoCloud.links) {
+						if (link.type.contains("image")) {
+							new DownloadImageTask(image).execute(link.href);
+							break;
+						}
+					}
+			} else {
+				Services.getCoverpageManager().drawCoverpageFor(mCoolReader.getDB(), file, bmp, false,
+					(file1, bitmap) -> {
+						mBookCover = bitmap;
+						BitmapDrawable drawable = new BitmapDrawable(bitmap);
+						image.setImageDrawable(drawable);
+					});
+			}
+		}
+		table = mainView.findViewById(R.id.table);
+		FlowTextView txtAnnot = mainView.findViewById(R.id.lbl_annotation);
+		LinearLayout infoPanel = mainView.findViewById(R.id.info_panel);
+		TextView infoText = mainView.findViewById(R.id.tv_info_mess);
+		txtAnnot.setOnClickListener(v -> {
+			String text = ((FlowTextView) v).getText().toString();
+			if (text != null && text.length() > 0) {
+				ClipboardManager cm = mActivity.getClipboardmanager();
+				cm.setText(text);
+				L.i("Setting clipboard text: " + text);
+				mActivity.showToast(mActivity.getString(R.string.copied_to_clipboard)+": "+text,v);
+			}
+		});
+		File f = mActivity.getSettingsFileF(mActivity.getCurrentProfile());
+		String sF = f.getAbsolutePath();
+		sF = sF.replace("/storage/","/s/").replace("/emulated/","/e/");
+		TextView prof = (TextView) mainView.findViewById(R.id.lbl_profile);
+		String sprof = mActivity.getCurrentProfileName();
+		if (!StrUtils.isEmptyStr(sprof)) sprof = sprof + " - ";
+		prof.setText(mActivity.getString(R.string.settings_profile)+": "+sprof + sF);
+		String sss = "";
+		if ((mActionType == OPDS_INFO) && (!isLitres)) sss = mCoolReader.getString(R.string.book_info_action_download1);
+		if (mActionType == OPDS_FINAL_INFO) sss = mCoolReader.getString(R.string.book_info_action_download2);
+		if (StrUtils.isEmptyStr(sss))
+			Utils.removeView(infoPanel);
+		else
+			infoText.setText(sss);
+		SpannableString ss = new SpannableString(annot);
+		txtAnnot.setText(ss);
+		txtAnnot.setTextColor(mActivity.getTextColor(colorIcon));
+		txtAnnot.setTextSize(txtAnnot.getTextsize()/4f*3f);
+
+	}
+
 
 	private void openCurrentBookOrDownload() {
 			CoolReader cr = mCoolReader;
