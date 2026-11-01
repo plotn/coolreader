@@ -279,7 +279,9 @@ public class DocLoadController {
         needAsk = true;
       }
     }
-    if ((needAsk) && (!mActivity.settings().getBool(Settings.PROP_APP_DISABLE_SAFE_MODE, false))) {
+    if ((needAsk)
+        && fileInfo.format != org.coolreader.crengine.DocumentFormat.PDF
+        && (!mActivity.settings().getBool(Settings.PROP_APP_DISABLE_SAFE_MODE, false))) {
       BackgroundThread.instance()
           .postGUI(
               () -> {
@@ -427,6 +429,7 @@ public class DocLoadController {
     }
     if (copyOk) {
       if ((needAsk)
+          && fileInfo.format != org.coolreader.crengine.DocumentFormat.PDF
           && (!mActivity.settings().getBool(Settings.PROP_APP_DISABLE_SAFE_MODE, false))) {
         BackgroundThread.instance()
             .postGUI(
