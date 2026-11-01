@@ -1422,7 +1422,9 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
                     }
                   }
                 });
-      } else if (entry.link.type != null && entry.link.type.startsWith("application/atom+xml")) {
+      } else if (entry.link.type != null
+          && (entry.link.type.startsWith("application/atom+xml")
+              || entry.link.type.contains("opds+json"))) {
         FileInfo file = new FileInfo();
         file.isDirectory = true;
         file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;

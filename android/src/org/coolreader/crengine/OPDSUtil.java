@@ -3,10 +3,12 @@ package org.coolreader.crengine;
 import android.annotation.SuppressLint;
 import android.util.Log;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PushbackInputStream;
 import java.net.Authenticator;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
@@ -133,6 +135,13 @@ public class OPDSUtil {
       type = attributes.getValue("type");
       title = attributes.getValue("title");
       href = convertHref(baseURL, attributes.getValue("href"));
+    }
+
+    public LinkInfo(String href, String type, String rel, String title) {
+      this.href = href;
+      this.type = type;
+      this.rel = rel;
+      this.title = title;
     }
 
     public static String convertHref(URL baseURL, String href) {
@@ -487,6 +496,10 @@ public class OPDSUtil {
     private HttpURLConnection connection;
     private DelayedProgress delayedProgress;
     OPDSHandler handler;
+    private OPDSUtil.DocInfo jsonDocInfo;
+    private final ArrayList<EntryInfo> jsonEntries = new ArrayList<>();
+    private boolean jsonFeed;
+
 
     public DownloadTask(
         String catalogURL,
@@ -536,6 +549,50 @@ public class OPDSUtil {
       }
       if (Services.getEngine() != null)
         Services.getEngine().clearProgressCancelAction(cancelAction);
+    }
+
+    private boolean isFeedLink(LinkInfo link) {
+      if (link == null || link.href == null || link.type == null) return false;
+      return link.type.startsWith("application/atom+xml;profile=opds-catalog")
+          || link.type.contains("opds+json");
+    }
+
+    private String readAll(InputStream is, int firstByte) throws IOException {
+      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+      if (firstByte >= 0) bos.write(firstByte);
+      byte[] buf = new byte[8192];
+      int n;
+      while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+      return bos.toString("UTF-8");
+    }
+
+    private DocInfo parseFeedAuto(InputStream is) throws Exception {
+      PushbackInputStream pis = new PushbackInputStream(is, 1);
+      int b = pis.read();
+      while (b >= 0 && Character.isWhitespace((char) b)) b = pis.read();
+      if (b == '{') {
+        OPDSJsonParser.Feed feed = OPDSJsonParser.parse(readAll(pis, b), url);
+        if (jsonDocInfo == null) {
+          jsonDocInfo = feed.doc;
+        } else {
+          jsonDocInfo.nextLink = feed.doc.nextLink;
+          if (jsonDocInfo.searchLink == null) jsonDocInfo.searchLink = feed.doc.searchLink;
+        }
+        jsonEntries.addAll(feed.entries);
+        jsonFeed = true;
+        return jsonDocInfo;
+      }
+      if (b >= 0) pis.unread(b);
+      parseFeed(pis);
+      return handler.docInfo;
+    }
+
+    private DocInfo currentDoc() {
+      return jsonFeed ? jsonDocInfo : handler.docInfo;
+    }
+
+    private ArrayList<EntryInfo> currentEntries() {
+      return jsonFeed ? jsonEntries : handler.entries;
     }
 
     private void onError(final String msg) {
@@ -984,19 +1041,18 @@ public class OPDSUtil {
             if (findSubstring(buf, "<?xml version=") >= 0 && findSubstring(buf, "<feed") >= 0)
               contentType = "application/atom+xml"; // override type
           }
-          if (contentType.startsWith("application/atom+xml")) {
+          if (contentType.startsWith("application/atom+xml")
+              || contentType.contains("opds+json")) {
             if (EXTENDED_LOG) L.d("Parsing feed");
-            parseFeed(is);
+            DocInfo doc = parseFeedAuto(is);
             itemsLoadedPartially = true;
-            if (handler.docInfo.nextLink != null
-                && handler.docInfo.nextLink.type.startsWith(
-                    "application/atom+xml;profile=opds-catalog")) {
-              if (handler.entries.size() < MAX_OPDS_ITEMS) {
-                url = new URL(handler.docInfo.nextLink.href);
+            if (isFeedLink(doc.nextLink)) {
+              if (currentEntries().size() < MAX_OPDS_ITEMS) {
+                url = new URL(doc.nextLink.href);
                 loadNext = !visited.contains(url.toString());
                 L.d("continue with next part: " + url);
               } else {
-                L.d("max item count reached: " + handler.entries.size());
+                L.d("max item count reached: " + currentEntries().size());
                 loadNext = false;
               }
             } else {
@@ -1051,14 +1107,14 @@ public class OPDSUtil {
           // partially loaded
           if (progressShown) Services.getEngine().hideProgress();
           final ArrayList<EntryInfo> entries = new ArrayList<>();
-          entries.addAll(handler.entries);
+          entries.addAll(currentEntries());
           BackgroundThread.instance()
               .executeGUI(() -> {
                 L.d(
                     "Parsing is partially. "
-                        + handler.entries.size()
+                        + currentEntries().size()
                         + " entries found -- updating view");
-                if (!callback.onEntries(handler.docInfo, entries)) cancel();
+                if (!callback.onEntries(currentDoc(), entries)) cancel();
               });
         }
       } while (loadNext && !cancelled);
@@ -1069,9 +1125,9 @@ public class OPDSUtil {
       if (itemsLoadedPartially && !cancelled) {
         BackgroundThread.instance()
             .executeGUI(() -> {
-              L.d("Parsing is finished successfully. " + handler.entries.size() + " entries found");
+              L.d("Parsing is finished successfully. " + currentEntries().size() + " entries found");
               hideProgress();
-              if (!callback.onFinish(handler.docInfo, handler.entries)) cancel();
+              if (!callback.onFinish(currentDoc(), currentEntries())) cancel();
             });
       }
     }

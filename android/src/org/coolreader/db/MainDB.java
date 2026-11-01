@@ -63,7 +63,7 @@ public class MainDB extends BaseDB {
   public static int iMaxGroupSizeDates = 0;
 
   private boolean pathCorrectionRequired = false;
-  public static final int DB_VERSION = 65;
+  public static final int DB_VERSION = 66;
 
   @Override
   protected boolean upgradeSchema() {
@@ -855,6 +855,9 @@ public class MainDB extends BaseDB {
       if (currentVersion < 65) {
         addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD2);
       }
+      if (currentVersion < 66) {
+        addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD3);
+      }
       // ==============================================================
       // add more updates above this line
 
@@ -1094,6 +1097,12 @@ public class MainDB extends BaseDB {
   // Catalogs added after the version 64 update.
   private static final String[] DEF_OPDS_URLS_2026_ADD2 = {
     "https://www.gutenberg.org/ebooks.opds/", "Project Gutenberg",
+  };
+
+  // OPDS 2.0 JSON catalogs (application/opds+json).
+  private static final String[] DEF_OPDS_URLS_2026_ADD3 = {
+    "https://www.fulcrum.org/api/opds/bigten", "Big Ten Open Books",
+    "https://openlibrary.org/opds", "Open Library",
   };
 
   // Built-in catalogs that are dead or don't open in the app anymore.
