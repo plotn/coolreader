@@ -1,201 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-   Book item layout for CR3 file browser
--->
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-	android:id="@+id/dict_item_body"
-	android:orientation="horizontal"
-	android:layout_width="fill_parent"
-	android:layout_height="wrap_content"
-	android:baselineAligned="false"
-	android:layout_marginTop="3dip"
-	android:layout_marginBottom="3dip"
-	android:layout_marginLeft="2dip"
-	android:layout_marginRight="2dip"
-	>
+    android:id="@+id/dict_item_body"
+    android:orientation="vertical"
+    android:layout_width="fill_parent"
+    android:layout_height="wrap_content"
+    android:paddingLeft="10dip"
+    android:paddingRight="8dip"
+    android:paddingTop="8dip"
+    android:paddingBottom="8dip"
+    android:layout_marginTop="3dip"
+    android:layout_marginBottom="3dip">
 
-	<ImageView android:id="@+id/option_value_cb"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_marginRight="0dip"
-			android:focusable="false"
-			android:clickable="true"
-			android:layout_centerVertical="true"
-			android:layout_alignParentRight="true"
-			android:layout_marginLeft="4dip"
-			android:layout_marginTop="10dip"
-			android:layout_marginBottom="10dip"
-			android:layout_gravity="center"
-			android:focusableInTouchMode="false"
-			/>
+    <!-- Header: title, reorder arrows, enable checkbox -->
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
 
-	<LinearLayout android:id="@+id/dict_item_up_down"
-			android:orientation="vertical"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:layout_gravity="center_vertical"
-			android:layout_marginLeft="5dp"
-			android:baselineAligned="false">
-		<ImageView android:id="@+id/btn_up"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginRight="0dip"
-				android:focusable="false"
-				android:clickable="true"
-				android:layout_centerVertical="true"
-				android:layout_alignParentRight="true"
-				android:layout_marginLeft="4dip"
-				android:layout_marginTop="10dip"
-				android:layout_marginBottom="15dip"
-				android:layout_gravity="center"
-				android:focusableInTouchMode="false"
-				android:tag="tint"
-				android:src="?attr/attr_icons8_up_small"
-				/>
-		<ImageView android:id="@+id/btn_down"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginRight="0dip"
-				android:focusable="false"
-				android:clickable="true"
-				android:layout_centerVertical="true"
-				android:layout_alignParentRight="true"
-				android:layout_marginLeft="4dip"
-				android:layout_marginTop="15dip"
-				android:layout_marginBottom="10dip"
-				android:layout_gravity="center"
-				android:focusableInTouchMode="false"
-				android:tag="tint"
-				android:src="?attr/attr_icons8_down_small"
-				/>
-	</LinearLayout>
+        <TextView
+            android:id="@+id/dict_item_title"
+            style="@style/TextAppearance.Medium"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="Dictionary"/>
 
-	<LinearLayout android:id="@+id/dict_item_text"
-		android:orientation="vertical"
-		android:layout_width="fill_parent"
-		android:layout_height="wrap_content"
-		android:layout_gravity="center_vertical|fill_horizontal"
-		android:baselineAligned="false">
+        <LinearLayout
+            android:id="@+id/dict_item_up_down"
+            android:orientation="vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dip"
+            android:baselineAligned="false">
 
-		<TextView android:id="@+id/dict_item_title"
-			style="@style/TextAppearance.Medium"
-			android:text="10% Title Text"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
-			android:ellipsize="end"
-			android:maxLines="3"
-			android:layout_gravity="left" />
+            <ImageView
+                android:id="@+id/btn_up"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:clickable="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:src="?attr/attr_icons8_up_small"
+                android:tag="tint"/>
 
-		<TextView android:id="@+id/dict_item_filepath"
-				style="@style/TextAppearance.Small"
-				android:text="10% Title Text"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:singleLine="true"
-				android:layout_marginLeft="10dip"
-				android:ellipsize="middle"
-				android:textStyle="bold"
-				android:layout_gravity="left" />
-		<TextView android:id="@+id/dict_item_desc"
-				style="@style/TextAppearance.Small"
-				android:text="10% Title Text"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:layout_marginLeft="10dip"
-				android:ellipsize="end"
-				android:maxLines="3"
-				android:layout_gravity="left" />
-		<TextView android:id="@+id/dict_item_version"
-				style="@style/TextAppearance.Small"
-				android:text="10% Title Text"
-				android:layout_width="wrap_content"
-				android:layout_height="wrap_content"
-				android:singleLine="true"
-				android:layout_marginLeft="10dip"
-				android:ellipsize="end"
-				android:layout_gravity="left" />
-		<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-				android:id="@+id/dict_buttons"
-				android:orientation="horizontal"
-				android:layout_width="fill_parent"
-				android:layout_height="wrap_content"
-				android:baselineAligned="false"
-				android:layout_margin="2dip"
-				>
-			<Button
-					android:id="@+id/btn_convert"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:text="_" />
-			<TextView
-					style="@style/TextAppearance.Medium"
-					android:layout_marginLeft="10dp"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:singleLine="true"
-					android:textColor="?attr/colorIcon"
-					android:text="@string/langs" />
-			<EditText
-					android:id="@+id/lang_from"
-					style="@style/TextAppearance.Widget.EditText"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:singleLine="true"
-					android:text="en" />
-			<TextView
-					style="@style/TextAppearance.Medium"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:singleLine="true"
-					android:textColor="?attr/colorIcon"
-					android:text="->" />
-			<EditText
-					android:id="@+id/lang_to"
-					style="@style/TextAppearance.Widget.EditText"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:singleLine="true"
-					android:text="ru" />
-		</LinearLayout>
-		<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-				android:id="@+id/dict_display"
-				android:orientation="horizontal"
-				android:layout_width="fill_parent"
-				android:layout_height="wrap_content"
-				android:baselineAligned="false"
-				android:layout_margin="2dip"
-				>
-			<Button
-					android:id="@+id/btn_text"
-					android:layout_marginTop="2dip"
-					android:layout_marginBottom="2dip"
-					android:layout_marginLeft="2dip"
-					android:layout_marginRight="2dip"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:maxLines="1"
-					android:ellipsize="end"
-					android:src="@null"
-					android:background="@null"
-					android:contentDescription="@string/display_as_text"
-					android:drawableLeft="@drawable/icons8_toc_item_normal"
-					android:text="@string/display_as_text" />
-			<Button
-					android:id="@+id/btn_html"
-					android:layout_marginTop="2dip"
-					android:layout_marginBottom="2dip"
-					android:layout_marginLeft="2dip"
-					android:layout_marginRight="2dip"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:maxLines="1"
-					android:ellipsize="end"
-					android:src="@null"
-					android:background="@null"
-					android:contentDescription="@string/display_as_html"
-					android:drawableLeft="@drawable/icons8_toc_item_normal"
-					android:text="@string/display_as_html" />
-		</LinearLayout>
-	</LinearLayout>
+            <ImageView
+                android:id="@+id/btn_down"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:clickable="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:src="?attr/attr_icons8_down_small"
+                android:tag="tint"/>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/option_value_cb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dip"
+            android:clickable="true"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:layout_gravity="center"/>
+    </LinearLayout>
+
+    <!-- Meta block -->
+    <TextView
+        android:id="@+id/dict_item_filepath"
+        style="@style/TextAppearance.Small"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dip"
+        android:ellipsize="middle"
+        android:singleLine="true"
+        android:text="file.dict"/>
+
+    <TextView
+        android:id="@+id/dict_item_version"
+        style="@style/TextAppearance.Small"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dip"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:text="version"/>
+
+    <!-- Description block -->
+    <TextView
+        android:id="@+id/dict_item_desc"
+        style="@style/TextAppearance.Small"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dip"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:text="description"/>
+
+    <View
+        android:layout_width="fill_parent"
+        android:layout_height="1dip"
+        android:layout_marginTop="8dip"
+        android:background="?attr/colorThemeGray2Contrast"/>
+
+    <!-- Languages block -->
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dip"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/TextAppearance.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textColor="?attr/colorIcon"
+            android:text="@string/langs"/>
+
+        <EditText
+            android:id="@+id/lang_from"
+            style="@style/TextAppearance.Widget.EditText"
+            android:layout_width="64dip"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dip"
+            android:singleLine="true"
+            android:text="en"/>
+
+        <TextView
+            style="@style/TextAppearance.Medium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dip"
+            android:layout_marginRight="6dip"
+            android:singleLine="true"
+            android:textColor="?attr/colorIcon"
+            android:text="->"/>
+
+        <EditText
+            android:id="@+id/lang_to"
+            style="@style/TextAppearance.Widget.EditText"
+            android:layout_width="64dip"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="ru"/>
+    </LinearLayout>
+
+    <!-- Actions block -->
+    <LinearLayout
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dip"
+        android:baselineAligned="false"
+        android:gravity="center_vertical">
+
+        <Button
+            android:id="@+id/btn_convert"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="@string/convert_dic"/>
+
+        <LinearLayout
+            android:id="@+id/dict_display"
+            android:orientation="horizontal"
+            android:layout_width="0dip"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:gravity="end|center_vertical">
+
+            <Button
+                android:id="@+id/btn_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:contentDescription="@string/display_as_text"
+                android:drawableLeft="@drawable/icons8_toc_item_normal"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:src="@null"
+                android:text="@string/display_as_text"/>
+
+            <Button
+                android:id="@+id/btn_html"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:contentDescription="@string/display_as_html"
+                android:drawableLeft="@drawable/icons8_toc_item_normal"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:src="@null"
+                android:text="@string/display_as_html"/>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>
