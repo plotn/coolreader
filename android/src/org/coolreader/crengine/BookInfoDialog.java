@@ -793,68 +793,15 @@ public class BookInfoDialog extends BaseDialog {
 		mainView = (ScrollView) mInflater.inflate(R.layout.book_info_dialog, null);
 		final ImageView image = mainView.findViewById(R.id.book_cover);
 		image.setOnClickListener(v -> {
-			final CoolReader cr = mCoolReader;
 			if ((mActionType == OPDS_INFO) && (isLitres)) return;
-			if (isCalibreBook) {
-				FileInfo fi = mBookInfo.getFileInfo();
-				String fname =
-						fi.remote_folder.replace(FileInfo.CALIBRE_DIR_PREFIX, "") + "/" +
-						fi.pathname.replace(FileInfo.CALIBRE_BOOKS_PREFIX, "");
-				File f = new File(fname);
-				if (f.exists())
-					BackgroundThread.instance().postGUI(() -> {
-						cr.loadDocument(new FileInfo(fname), true);
-					}, 300);
-				else
-					cr.showToast(cr.getString(R.string.not_exists) + ": " + fname);
-				dismiss();
-			} else
-				if (mBookInfo!=null) {
-					FileInfo fi = mBookInfo.getFileInfo();
-					BackgroundThread.instance().postGUI(() -> {
-						cr.loadDocument(fi, true);
-					}, 300);
-					dismiss();
-				} else //cr.showToast(R.string.book_info_action_unavailable);
-					{
-						cr.showToast(R.string.book_info_action_downloading);
-						if (mFileBrowser != null) mFileBrowser.showOPDSDir(mFileInfoCloud, mFileInfoCloud, annot2);
-						dismiss();
-					}
+			openCurrentBookOrDownload();
 		});
 		btnBack = mainView.findViewById(R.id.base_dlg_btn_back);
 		btnBack.setOnClickListener(v -> onNegativeButtonClick());
 
 		btnOpenBook = mainView.findViewById(R.id.btn_open_book);
 		btnOpenBook.setOnClickListener(v -> {
-			CoolReader cr = mCoolReader;
-			if (mBookInfo!=null) {
-				if (isCalibreBook) {
-					FileInfo fi = mBookInfo.getFileInfo();
-					String fname =
-							fi.remote_folder.replace(FileInfo.CALIBRE_DIR_PREFIX, "") + "/" +
-									fi.pathname.replace(FileInfo.CALIBRE_BOOKS_PREFIX, "");
-					File f = new File(fname);
-					if (f.exists())
-						BackgroundThread.instance().postGUI(() -> {
-							cr.loadDocument(new FileInfo(fname), true);
-						}, 300);
-					else
-						cr.showToast(cr.getString(R.string.not_exists) + ": " + fname);
-					dismiss();
-					return;
-				}
-				FileInfo fi = mBookInfo.getFileInfo();
-				BackgroundThread.instance().postGUI(() -> {
-					cr.loadDocument(fi, true);
-				}, 300);
-				dismiss();
-			} else {
-				//cr.showToast(R.string.book_info_action_unavailable);
-				cr.showToast(R.string.book_info_action_downloading);
-				if (mFileBrowser != null) mFileBrowser.showOPDSDir(mFileInfoCloud, mFileInfoCloud, annot2);
-				dismiss();
-			}
+			openCurrentBookOrDownload();
 		});
 
 		btnBookFolderOpen = mainView.findViewById(R.id.book_folder_open);
@@ -1195,6 +1142,38 @@ public class BookInfoDialog extends BaseDialog {
 		updateGlobalMargin(buttonsLayout, true, true, true, false);
 		setView( mainView );
 	}
+
+	private void openCurrentBookOrDownload() {
+			CoolReader cr = mCoolReader;
+			if (mBookInfo!=null) {
+				if (isCalibreBook) {
+					FileInfo fi = mBookInfo.getFileInfo();
+					String fname =
+							fi.remote_folder.replace(FileInfo.CALIBRE_DIR_PREFIX, "") + "/" +
+									fi.pathname.replace(FileInfo.CALIBRE_BOOKS_PREFIX, "");
+					File f = new File(fname);
+					if (f.exists())
+						BackgroundThread.instance().postGUI(() -> {
+							cr.loadDocument(new FileInfo(fname), true);
+						}, 300);
+					else
+						cr.showToast(cr.getString(R.string.not_exists) + ": " + fname);
+					dismiss();
+					return;
+				}
+				FileInfo fi = mBookInfo.getFileInfo();
+				BackgroundThread.instance().postGUI(() -> {
+					cr.loadDocument(fi, true);
+				}, 300);
+				dismiss();
+			} else {
+				//cr.showToast(R.string.book_info_action_unavailable);
+				cr.showToast(R.string.book_info_action_downloading);
+				if (mFileBrowser != null) mFileBrowser.showOPDSDir(mFileInfoCloud, mFileInfoCloud, annot2);
+				dismiss();
+			}
+	}
+
 
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
