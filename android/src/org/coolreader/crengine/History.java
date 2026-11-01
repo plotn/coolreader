@@ -125,11 +125,11 @@ public class History extends FileInfoChangeSource {
     int index = findBookInfo(bookInfo.getFileInfo());
     if (index >= 0) {
       BookInfo info = mBooks.get(index);
-      if (index > 0) {
-        mBooks.remove(index);
-        mBooks.add(0, info);
-      }
-      info.setBookmarks(bookInfo.getAllBookmarks());
+      // Keep the bookmarks but take the fresh FileInfo: the stored copy may still carry the
+      // engine cache identity (e.g. book.html) while the passed one has the real document.
+      bookInfo.setBookmarks(info.getAllBookmarks());
+      mBooks.remove(index);
+      mBooks.add(0, bookInfo);
     } else {
       mBooks.add(0, bookInfo);
     }

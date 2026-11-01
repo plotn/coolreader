@@ -234,6 +234,7 @@ public class CRRootView extends ViewGroup {
 
   private void bindCurrentBook(ImageView cover) {
     FileInfo item = currentBook.getFileInfo();
+    log.i("bindCurrentBook cover path: " + item.pathname);
     cover.setImageDrawable(
         mCoverpageManager.getCoverpageDrawableFor(
             mActivity.getDB(), item, coverWidth, coverHeight));

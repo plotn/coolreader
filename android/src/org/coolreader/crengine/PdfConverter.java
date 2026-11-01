@@ -59,10 +59,13 @@ public class PdfConverter {
     ArrayList<String> stale = new ArrayList<>();
     for (File dir : dirs) {
       if (!dir.isDirectory()) continue;
-      File html = new File(dir, "book.html");
-      if (html.isFile()) stale.add(html.getAbsolutePath());
-      File epub = new File(dir, "book.epub");
-      if (epub.isFile()) stale.add(epub.getAbsolutePath());
+      File[] files = dir.listFiles();
+      if (files != null) {
+        for (File f : files) {
+          String n = f.getName().toLowerCase();
+          if (n.endsWith(".html") || n.equals("book.epub")) stale.add(f.getAbsolutePath());
+        }
+      }
     }
     for (String stalePath : stale) {
       db.deleteBookByPath(stalePath);
@@ -140,7 +143,7 @@ public class PdfConverter {
     File cacheDir = new File(base, "pdf");
     if (!cacheDir.exists()) cacheDir.mkdirs();
     File outDir = new File(cacheDir, cacheKey(pdf));
-    File html = new File(outDir, "book.html");
+    File html = new File(outDir, pdf.getName() + ".html");
     File epub = new File(outDir, "book.epub");
     File cached = html.exists() ? html : (epub.exists() ? epub : null);
     if (cached != null && isCacheValid(outDir, pdf, cached)) return cached;

@@ -63,7 +63,18 @@ public class CoverDB extends BaseDB {
   private static final int COVERPAGE_CACHE_SIZE = 512 * 1024;
   private ByteArrayCache coverpageCache = new ByteArrayCache(COVERPAGE_CACHE_SIZE);
 
+  /** One canonical key per document: PDF path (not its cache copy), /storage/... (not /sdcard). */
+  private static String normalizeBookId(String bookId) {
+    if (StrUtils.isEmptyStr(bookId)) return bookId;
+    String id = bookId;
+    String pdf = org.coolreader.crengine.PdfConverter.resolveIdentity(id);
+    if (!StrUtils.isEmptyStr(pdf)) id = pdf;
+    if (id.startsWith("/sdcard/")) id = "/storage/emulated/0/" + id.substring("/sdcard/".length());
+    return id;
+  }
+
   public void saveBookCoverpage(String bookId, byte[] data) {
+    bookId = normalizeBookId(bookId);
     byte[] oldData = coverpageCache.get(bookId);
     if (oldData != null) return; // already in cache
     // update cache and DB
@@ -133,6 +144,7 @@ public class CoverDB extends BaseDB {
   }
 
   public byte[] loadBookCoverpage(String bookId) {
+    bookId = normalizeBookId(bookId);
     byte[] data = coverpageCache.get(bookId);
     if (data != null) return data;
     if (!isOpened()) return null;
@@ -142,8 +154,10 @@ public class CoverDB extends BaseDB {
           mDB.rawQuery(
               "SELECT imagedata FROM coverpages WHERE book_path=" + quoteSqlString(bookId), null);
       if (rs.moveToFirst()) {
+        Log.i("cr3", "cover lookup hit: " + bookId);
         return rs.getBlob(0);
       }
+      Log.i("cr3", "cover lookup miss: " + bookId);
       return null;
     } catch (Exception e) {
       Log.e("cr3", "error while reading coverpage for book " + bookId + ": " + e.getMessage());
@@ -154,6 +168,7 @@ public class CoverDB extends BaseDB {
   }
 
   public void deleteCoverpage(String bookId) {
+    bookId = normalizeBookId(bookId);
     coverpageCache.remove(bookId);
     if (!isOpened()) return;
     execSQLIgnoreErrors("DELETE FROM coverpages WHERE book_path=" + quoteSqlString(bookId));
