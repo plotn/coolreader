@@ -274,7 +274,7 @@ public abstract class OptionBase {
 			//view = new TextView(getContext());
 			if (
 					((this instanceof ListOption) || (this instanceof FlowListOption))
-							&& (!(this instanceof OptionsDialog.TextureOptions))
+							&& (!(this instanceof TextureOptions))
 			)
 				view = mInflater.inflate(R.layout.option_item_list, null);
 			else
