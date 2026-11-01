@@ -1039,6 +1039,31 @@ public class CRRootView extends ViewGroup {
 
 	public void createViews() {
 		LayoutInflater inflater = LayoutInflater.from(mActivity);
+		LinearLayout llMain = inflateRootLayout(inflater);
+		int curBookPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_CURRENT_BOOK_SECTION_POS, 1);
+		int recentPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_RECENT_SECTION_POS, 2);
+		int fsPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_FS_SECTION_POS, 3);
+		int libPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_LIBRARY_SECTION_POS, 4);
+		int opdsPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_POS, 5);
+
+		fsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_FS_SECTION_TYPE, 1);
+		libType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_LIBRARY_SECTION_TYPE, 1);
+		opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
+
+		inflateSectionViews(inflater);
+		addSectionsToRoot(llMain, curBookPos, recentPos, fsPos, libPos, opdsPos);
+		mRecentBooksContainer = mView.findViewById(R.id.scroll_recent_books);
+
+		initFilesystemHeader();
+		initLibraryHeader();
+		initOnlineCatalogsHeader();
+		initHeadButtons();
+		initQuickSearch();
+		initRootActions();
+		wireRootRefreshes();
+	}
+
+	private LinearLayout inflateRootLayout(LayoutInflater inflater) {
 		View view = inflater.inflate(R.layout.root_window_new, null);
 		LinearLayout llMain = view.findViewById(R.id.ll_main_rootwindow);
 		LayoutParams lp = llMain.getLayoutParams();
@@ -1054,16 +1079,10 @@ public class CRRootView extends ViewGroup {
 
 		mView = (ViewGroup)view;
 
-		int curBookPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_CURRENT_BOOK_SECTION_POS, 1);
-		int recentPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_RECENT_SECTION_POS, 2);
-		int fsPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_FS_SECTION_POS, 3);
-		int libPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_LIBRARY_SECTION_POS, 4);
-		int opdsPos = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_POS, 5);
+		return llMain;
+	}
 
-		fsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_FS_SECTION_TYPE, 1);
-		libType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_LIBRARY_SECTION_TYPE, 1);
-		opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
-
+	private void inflateSectionViews(LayoutInflater inflater) {
 		mCurrentBook = (LinearLayout) inflater.inflate(R.layout.root_window_current_book, null);
         mDelimitier1 = inflater.inflate(R.layout.root_window_delim, null);
 		mRecentHead = (TableLayout) inflater.inflate(R.layout.root_window_recent_head, null);
@@ -1083,6 +1102,9 @@ public class CRRootView extends ViewGroup {
 		mOpdsScrl = (HorizontalScrollView) inflater.inflate(R.layout.root_window_opds_scroll, null);
 		mDelimitier5 = inflater.inflate(R.layout.root_window_delim, null);
 
+	}
+
+	private void addSectionsToRoot(LinearLayout llMain, int curBookPos, int recentPos, int fsPos, int libPos, int opdsPos) {
 		for (int i = 1; i <= 5; i++) {
 			if (curBookPos == i) {
 				llMain.addView(mCurrentBook);
@@ -1133,8 +1155,9 @@ public class CRRootView extends ViewGroup {
 				updateDelimiterTheme(mDelimitier5);
 			}
 		}
-		mRecentBooksContainer = mView.findViewById(R.id.scroll_recent_books);
+	}
 
+	private void initFilesystemHeader() {
 		mTextFilesystem = mView.findViewById(R.id.tv_item_filesystem);
 		if (mTextFilesystem != null) {
 			mTextFilesystem.setPaintFlags(mTextFilesystem.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
@@ -1170,6 +1193,9 @@ public class CRRootView extends ViewGroup {
 			mFilesystemContainer = null;
 		}
 
+	}
+
+	private void initLibraryHeader() {
 		mTextLibrary = mView.findViewById(R.id.tv_item_library);
 		if (mTextLibrary != null) {
 			mTextLibrary.setPaintFlags(mTextLibrary.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
@@ -1208,6 +1234,9 @@ public class CRRootView extends ViewGroup {
 			mLibraryContainer = null;
 		}
 
+	}
+
+	private void initOnlineCatalogsHeader() {
 		mTextOnlineCatalogs = mView.findViewById(R.id.tv_item_online_catalogs);
 		if (mTextOnlineCatalogs != null) {
 			mTextOnlineCatalogs.setPaintFlags(mTextOnlineCatalogs.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
@@ -1274,6 +1303,9 @@ public class CRRootView extends ViewGroup {
 			mOnlineCatalogsContainer = null;
 		}
 
+	}
+
+	private void initHeadButtons() {
 		btnCalendar = mRecentHead.findViewById(R.id.btn_calendar);
 		btnCalendar.setOnClickListener(v -> {
 			ReadCalendarDlg dlgCalendar = new ReadCalendarDlg(mActivity);
@@ -1339,6 +1371,9 @@ public class CRRootView extends ViewGroup {
 		btnRecentToRead.setCompoundDrawablesWithIntrinsicBounds(img1, null, null, null);
 		btnRecentReading.setCompoundDrawablesWithIntrinsicBounds(img2, null, null, null);
 		btnRecentFinished.setCompoundDrawablesWithIntrinsicBounds(img3, null, null, null);
+	}
+
+	private void initQuickSearch() {
 		ImageButton btnQuickSearch = mLibraryQSearch.findViewById(R.id.btn_quick_search);
 		mActivity.tintViewIcons(btnQuickSearch, true);
 		final EditText edQuickSearch = mLibraryQSearch.findViewById(R.id.quick_search);
@@ -1390,6 +1425,9 @@ public class CRRootView extends ViewGroup {
 		edQuickSearch.setPadding(8,8,8,8);
 		if (isEInk) Utils.setSolidEditEink(edQuickSearch);
 
+	}
+
+	private void initRootActions() {
         updateCurrentBook(Services.getHistory().getLastBook());
 
 		mView.findViewById(R.id.btn_menu).setOnClickListener(v -> showMenu(mView.findViewById(R.id.btn_menu), mView));
@@ -1412,6 +1450,9 @@ public class CRRootView extends ViewGroup {
 			return true;
 		});
 
+	}
+
+	private void wireRootRefreshes() {
 		refreshRecentBooks();
 
 		// Must be initialized FileSystemFolders.favoriteFolders firstly to exclude NullPointerException.
@@ -1440,6 +1481,7 @@ public class CRRootView extends ViewGroup {
 //			}
 //		});
 	}
+
 
 	// called after user grant permissions for external storage
 	public void refreshView() {
