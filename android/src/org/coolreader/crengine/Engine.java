@@ -484,69 +484,10 @@ public class Engine {
 					//log.v("showProgress() - skipping duplicate progress event");
 					return;
 				}
-				if (mProgress == null) {
-					//log.v("showProgress() - creating progress window");
-					try {
-						if (mActivity != null && mActivity.isStarted()) {
-							mProgress = new ProgressDialog(mActivity);
-							mProgress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-							if (progressIcon != null)
-								mProgress.setIcon(progressIcon);
-							else
-								mProgress.setIcon(R.mipmap.known_reader_logo);
-							mProgress.setMax(10000);
-							boolean cancellable = (null != scanControl) || (null != progressCancelAction);
-							mProgress.setCancelable(cancellable);
-							mProgress.setProgress(mainProgress);
-							mProgress.setTitle(mActivity
-											.getResources()
-											.getString(
-													R.string.progress_please_wait));
-							mProgress.setMessage(StrUtils.isEmptyStr(progressMsg) ? msg: progressMsg);
-							mProgress.setOnCancelListener(dialog -> {
-								if (null != scanControl) {
-									log.e("scanControl.stop()");
-									scanControl.stop();
-								}
-								Runnable cancelAction = progressCancelAction;
-								if (cancelAction != null)
-									cancelAction.run();
-							});
-							if (cancellable)
-								mProgress.setButton(DialogInterface.BUTTON_NEGATIVE,
-										mActivity.getString(R.string.dlg_button_cancel),
-										(dialog, which) -> dialog.cancel());
-							mProgress.show();
-							progressShown = true;
-							// Use the same text/button colors as other app dialogs
-							mActivity.tintAlertDialog(mProgress);
-						}
-					} catch (Exception e) {
-						Log.e("cr3",
-								"Exception while trying to show progress dialog",
-								e);
-						progressShown = false;
-						mProgress = null;
-					}
-				} else {
-					mProgress.setProgress(mainProgress);
-					mProgress.setMessage(StrUtils.isEmptyStr(progressMsg) ? msg: progressMsg);
-					mProgress.setCancelable((null != scanControl) || (null != progressCancelAction));
-					mProgress.setOnCancelListener(dialog -> {
-						if (null != scanControl) {
-							log.e("scanControl.stop()");
-							scanControl.stop();
-						}
-						Runnable cancelAction = progressCancelAction;
-						if (cancelAction != null)
-							cancelAction.run();
-					});
-					if (!mProgress.isShowing()) {
-						mProgress.show();
-						progressShown = true;
-						mActivity.tintAlertDialog(mProgress);
-					}
-				}
+				if (mProgress == null)
+					createProgressDialog(mainProgress, msg, progressMsg, scanControl);
+				else
+					updateProgressDialog(mainProgress, msg, progressMsg, scanControl);
 			});
 		}
 	}
@@ -2181,6 +2122,73 @@ public class Engine {
 //		testPathNormalization("/sdcard/books/test.fb2");
 //		testPathNormalization("/mnt/sdcard/downloads/test.fb2");
 //		testPathNormalization("/mnt/sd/dir/test.fb2");
+	}
+
+
+	private void createProgressDialog(final int mainProgress, final String msg, String progressMsg, Scanner.ScanControl scanControl) {
+					//log.v("showProgress() - creating progress window");
+					try {
+						if (mActivity != null && mActivity.isStarted()) {
+							mProgress = new ProgressDialog(mActivity);
+							mProgress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+							if (progressIcon != null)
+								mProgress.setIcon(progressIcon);
+							else
+								mProgress.setIcon(R.mipmap.known_reader_logo);
+							mProgress.setMax(10000);
+							boolean cancellable = (null != scanControl) || (null != progressCancelAction);
+							mProgress.setCancelable(cancellable);
+							mProgress.setProgress(mainProgress);
+							mProgress.setTitle(mActivity
+											.getResources()
+											.getString(
+													R.string.progress_please_wait));
+							mProgress.setMessage(StrUtils.isEmptyStr(progressMsg) ? msg: progressMsg);
+							mProgress.setOnCancelListener(dialog -> {
+								if (null != scanControl) {
+									log.e("scanControl.stop()");
+									scanControl.stop();
+								}
+								Runnable cancelAction = progressCancelAction;
+								if (cancelAction != null)
+									cancelAction.run();
+							});
+							if (cancellable)
+								mProgress.setButton(DialogInterface.BUTTON_NEGATIVE,
+										mActivity.getString(R.string.dlg_button_cancel),
+										(dialog, which) -> dialog.cancel());
+							mProgress.show();
+							progressShown = true;
+							// Use the same text/button colors as other app dialogs
+							mActivity.tintAlertDialog(mProgress);
+						}
+					} catch (Exception e) {
+						Log.e("cr3",
+								"Exception while trying to show progress dialog",
+								e);
+						progressShown = false;
+						mProgress = null;
+					}
+	}
+
+	private void updateProgressDialog(final int mainProgress, final String msg, String progressMsg, Scanner.ScanControl scanControl) {
+					mProgress.setProgress(mainProgress);
+					mProgress.setMessage(StrUtils.isEmptyStr(progressMsg) ? msg: progressMsg);
+					mProgress.setCancelable((null != scanControl) || (null != progressCancelAction));
+					mProgress.setOnCancelListener(dialog -> {
+						if (null != scanControl) {
+							log.e("scanControl.stop()");
+							scanControl.stop();
+						}
+						Runnable cancelAction = progressCancelAction;
+						if (cancelAction != null)
+							cancelAction.run();
+					});
+					if (!mProgress.isShowing()) {
+						mProgress.show();
+						progressShown = true;
+						mActivity.tintAlertDialog(mProgress);
+					}
 	}
 
 }
