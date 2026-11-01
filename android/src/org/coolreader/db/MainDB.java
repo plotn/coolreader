@@ -63,7 +63,7 @@ public class MainDB extends BaseDB {
   public static int iMaxGroupSizeDates = 0;
 
   private boolean pathCorrectionRequired = false;
-  public static final int DB_VERSION = 66;
+  public static final int DB_VERSION = 67;
 
   @Override
   protected boolean upgradeSchema() {
@@ -858,6 +858,10 @@ public class MainDB extends BaseDB {
       if (currentVersion < 66) {
         addOPDSCatalogs(DEF_OPDS_URLS_2026_ADD3);
       }
+      if (currentVersion < 67) {
+        // Hide Open Library until its publications resolve acquisition links.
+        removeOPDSCatalogsByURLs("https://openlibrary.org/opds");
+      }
       // ==============================================================
       // add more updates above this line
 
@@ -1100,9 +1104,10 @@ public class MainDB extends BaseDB {
   };
 
   // OPDS 2.0 JSON catalogs (application/opds+json).
+  // Open Library (https://openlibrary.org/opds) is ready but kept out of the
+  // built-in list until its second-level acquisition documents are supported.
   private static final String[] DEF_OPDS_URLS_2026_ADD3 = {
     "https://www.fulcrum.org/api/opds/bigten", "Big Ten Open Books",
-    "https://openlibrary.org/opds", "Open Library",
   };
 
   // Built-in catalogs that are dead or don't open in the app anymore.
