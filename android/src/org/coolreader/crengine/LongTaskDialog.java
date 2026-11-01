@@ -1,55 +1,46 @@
 package org.coolreader.crengine;
 
-import android.app.AlertDialog;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import org.coolreader.R;
 
-/** Simple determinate progress dialog with an explicit Cancel button. */
-public class LongTaskDialog extends AlertDialog {
+/** Determinate progress dialog in the app dialog style, with a Cancel button. */
+public class LongTaskDialog extends BaseDialog {
   private ProgressBar bar;
   private TextView messageView;
   private String baseMessage = "";
+  private final Runnable onCancel;
 
-  public LongTaskDialog(Context context) {
-    super(context);
-  }
-
-  public static LongTaskDialog show(
-      Context context, String title, String message, final Runnable onCancel) {
-    LongTaskDialog d = new LongTaskDialog(context);
-    d.setTitle(title);
-    d.baseMessage = message;
-    LinearLayout ll = new LinearLayout(context);
+  private LongTaskDialog(BaseActivity activity, String title, String message, Runnable onCancel) {
+    super("LongTaskDialog", activity, title, true, false);
+    this.onCancel = onCancel;
+    this.baseMessage = message;
+    LinearLayout ll = new LinearLayout(activity);
     ll.setOrientation(LinearLayout.VERTICAL);
-    int pad = Math.round(16 * context.getResources().getDisplayMetrics().density);
+    int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
     ll.setPadding(pad, pad, pad, pad);
-    d.bar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
-    d.bar.setMax(100);
-    d.bar.setIndeterminate(false);
+    bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+    bar.setMax(100);
+    bar.setIndeterminate(false);
     ll.addView(
-        d.bar,
+        bar,
         new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    d.messageView = new TextView(context);
-    d.messageView.setText(message);
+    messageView = new TextView(activity);
+    messageView.setText(message);
     LinearLayout.LayoutParams lp =
         new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     lp.topMargin = pad / 2;
-    ll.addView(d.messageView, lp);
-    d.setView(ll);
-    d.setCancelable(true);
-    d.setButton(
-        DialogInterface.BUTTON_NEGATIVE,
-        context.getString(R.string.dlg_button_cancel),
-        (dialog, which) -> {
-          if (onCancel != null) onCancel.run();
-        });
+    ll.addView(messageView, lp);
+    setView(ll);
+  }
+
+  public static LongTaskDialog show(
+      BaseActivity activity, String title, String message, Runnable onCancel) {
+    LongTaskDialog d = new LongTaskDialog(activity, title, message, onCancel);
     d.show();
     return d;
   }
@@ -60,10 +51,13 @@ public class LongTaskDialog extends AlertDialog {
 
   public void setPercent(int percent, String base) {
     if (base != null) baseMessage = base;
-    if (bar != null) {
-      bar.setIndeterminate(false);
-      bar.setProgress(percent);
-    }
+    if (bar != null) bar.setProgress(percent);
     if (messageView != null) messageView.setText(baseMessage + " " + percent + "%");
+  }
+
+  @Override
+  protected void onNegativeButtonClick() {
+    if (onCancel != null) onCancel.run();
+    dismiss();
   }
 }
