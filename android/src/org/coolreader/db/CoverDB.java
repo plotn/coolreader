@@ -88,6 +88,9 @@ public class CoverDB extends BaseDB {
     } finally {
       if (stmt != null) stmt.close();
     }
+    // Commit immediately: the journal is cleaned on the next start, so uncommitted covers would
+    // disappear after a restart.
+    flushAndTransaction();
   }
 
   public boolean changeCoverPath(FileInfo bookFile, final String toFolder) {
