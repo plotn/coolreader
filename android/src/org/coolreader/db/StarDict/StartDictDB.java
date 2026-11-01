@@ -153,52 +153,68 @@ public class StartDictDB {
       final ProgressCallback callback) {
     sdManager = new StardictManager();
     sdManager.setDictFilesLocation(dicPath, dicName);
-    currentDB = SQLiteDatabase.openOrCreateDatabase(dicPath + "/" + dicName + ".db", null);
+    // createDatabase() may already have opened the same file: reusing the handle avoids two
+    // connections to one SQLite file (journal/leak) that previously left the .db uncommitted.
+    if (currentDB == null || !currentDB.isOpen()) {
+      currentDB = SQLiteDatabase.openOrCreateDatabase(dicPath + "/" + dicName + ".db", null);
+    }
     int count = 0;
     int totalWords = sdManager.getSynWordCount() + sdManager.getWordCount();
-    log.i("Processing .idx and .dict files...");
+    log.i("Processing .idx and .dict files... count=" + totalWords);
     boolean stopped = false;
-    HashMap<String, String> mapWords = new HashMap<>();
-    while (sdManager.nextWordAvailable()) {
-      count++;
-      if (control.isStopped()) {
-        stopped = true;
-        break;
-      }
-      StardictManager.StardictWord word = sdManager.nextStardictWord();
-      mapWords.put(word.getWord(), word.getDefinition());
-      if (mapWords.size() % 20 == 0) {
-        insertToMainTableArr(mapWords);
-        mapWords.clear();
-      }
-      if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
-      if (callback != null && totalWords > 0 && count % 50 == 0)
-        callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
-    }
-    insertToMainTableArr(mapWords);
-    if (!stopped)
-      if (sdManager.hasSynFile()) {
-        log.i("Processing .syn file...\n");
-        while (sdManager.nextSynWordAvailable()) {
-          count++;
-          if (control.isStopped()) {
-            stopped = true;
-            break;
-          }
-          StardictManager.SynWord word = sdManager.nextSynWord();
-          insertToSynTable(word.getWord(), word.getSynIndex());
-          if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
-          if (callback != null && totalWords > 0 && count % 50 == 0)
-            callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
+    try {
+      HashMap<String, String> mapWords = new HashMap<>();
+      while (sdManager.nextWordAvailable()) {
+        count++;
+        if (control.isStopped()) {
+          stopped = true;
+          break;
         }
-      } else if (sdManager.getSynWordCount() > 0) log.i("Missing synonym file!\n");
-    if (currentDB.inTransaction()) currentDB.setTransactionSuccessful();
-    if (currentDB.inTransaction()) currentDB.endTransaction();
-    currentDB.close();
-    log.i("Writing data to disk...\n");
-    log.i("All finished.");
-    if (progress != null) progress.setProgress(10000, ""); // hide
-    if (callback != null) callback.onProgress(100);
-    return !stopped;
+        StardictManager.StardictWord word = sdManager.nextStardictWord();
+        mapWords.put(word.getWord(), word.getDefinition());
+        if (mapWords.size() % 20 == 0) {
+          insertToMainTableArr(mapWords);
+          mapWords.clear();
+        }
+        if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
+        if (callback != null && totalWords > 0 && count % 50 == 0)
+          callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
+      }
+      insertToMainTableArr(mapWords);
+      if (!stopped)
+        if (sdManager.hasSynFile()) {
+          log.i("Processing .syn file...\n");
+          while (sdManager.nextSynWordAvailable()) {
+            count++;
+            if (control.isStopped()) {
+              stopped = true;
+              break;
+            }
+            StardictManager.SynWord word = sdManager.nextSynWord();
+            insertToSynTable(word.getWord(), word.getSynIndex());
+            if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
+            if (callback != null && totalWords > 0 && count % 50 == 0)
+              callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
+          }
+        } else if (sdManager.getSynWordCount() > 0) log.i("Missing synonym file!\n");
+      if (!stopped && currentDB.inTransaction()) currentDB.setTransactionSuccessful();
+      log.i("Writing data to disk... processed=" + count);
+      return !stopped;
+    } finally {
+      try {
+        if (currentDB.inTransaction()) currentDB.endTransaction();
+      } catch (Exception e) {
+        log.e("endTransaction failed", e);
+      }
+      try {
+        currentDB.close();
+      } catch (Exception e) {
+        log.e("close failed", e);
+      }
+      currentDB = null;
+      log.i("All finished.");
+      if (progress != null) progress.setProgress(10000, ""); // hide
+      if (callback != null) callback.onProgress(100);
+    }
   }
 }
