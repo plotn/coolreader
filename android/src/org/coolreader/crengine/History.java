@@ -102,6 +102,21 @@ public class History extends FileInfoChangeSource {
     updateRecentDir();
   }
 
+  public void removeBookInfoByPath(
+      final CRDBService.LocalBinder db,
+      String path,
+      boolean removeRecentAccessFromDB,
+      boolean removeBookFromDB) {
+    if (path == null) return;
+    for (int i = mBooks.size() - 1; i >= 0; i--) {
+      FileInfo fi = mBooks.get(i).getFileInfo();
+      if (fi != null && path.equals(fi.getPathName())) mBooks.remove(i);
+    }
+    if (removeBookFromDB) db.deleteBookByPath(path);
+    else if (removeRecentAccessFromDB) db.deleteRecentPosition(new FileInfo(path));
+    updateRecentDir();
+  }
+
   public void updateBookInfo(BookInfo bookInfo) {
     Log.v("cr3", "History.updateBookInfo() for " + bookInfo.getFileInfo().getPathName());
     bookInfo.updateAccess();
@@ -123,16 +138,14 @@ public class History extends FileInfoChangeSource {
     bookInfo.updateAccess();
     bookInfo.updateTimeElapsed(timeElapsed);
     int index = findBookInfo(bookInfo.getFileInfo());
-    if (index >= 0) {
-      BookInfo info = mBooks.get(index);
-      // Keep the bookmarks but take the fresh FileInfo: the stored copy may still carry the
-      // engine cache identity (e.g. book.html) while the passed one has the real document.
-      bookInfo.setBookmarks(info.getAllBookmarks());
-      mBooks.remove(index);
-      mBooks.add(0, bookInfo);
-    } else {
-      mBooks.add(0, bookInfo);
+    if (index >= 0) bookInfo.setBookmarks(mBooks.get(index).getAllBookmarks());
+    // Drop every other entry with the same path so a re-opened document is never listed twice.
+    String path = bookInfo.getFileInfo().getPathName();
+    for (int i = mBooks.size() - 1; i >= 0; i--) {
+      FileInfo fi = mBooks.get(i).getFileInfo();
+      if (fi != null && path != null && path.equals(fi.getPathName())) mBooks.remove(i);
     }
+    mBooks.add(0, bookInfo);
     updateRecentDir();
   }
 

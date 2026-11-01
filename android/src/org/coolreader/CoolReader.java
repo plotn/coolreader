@@ -1598,7 +1598,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       PdfConverter.registerIdentity(pdfCachePath, pdf.getAbsolutePath());
       // Drop the cache identity from the in-memory history as well, otherwise the same document
       // is listed twice (cache copy + PDF).
-      Services.getHistory().removeBookInfo(getDB(), new FileInfo(pdfCachePath), true, false);
+      Services.getHistory().removeBookInfoByPath(getDB(), pdfCachePath, true, false);
       getDB().deleteBookByPath(pdfCachePath);
       fixCurPosFiles(pdf);
     }
