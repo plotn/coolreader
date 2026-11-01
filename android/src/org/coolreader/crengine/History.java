@@ -203,7 +203,8 @@ public class History extends FileInfoChangeSource {
               for (BookInfo bi : bookList) {
                 if (bi == null || bi.getFileInfo() == null) continue;
                 String path = bi.getFileInfo().pathname;
-                if (path != null && path.contains("/cache/bookCache/")) {
+                if (path != null
+                    && (path.contains("/cache/bookCache/") || path.contains("/cache/pdf/"))) {
                   stale.add(path);
                   continue;
                 }

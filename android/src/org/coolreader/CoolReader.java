@@ -1588,13 +1588,17 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     FileInfo fi = bookInfo.getFileInfo();
     String cachePath = fi.pathname;
     applyPdfIdentityTo(fi);
-    getDB().saveBookInfo(bookInfo);
     if (!StrUtils.isEmptyStr(cachePath) && !cachePath.equals(fi.pathname)) {
       PdfConverter.registerIdentity(cachePath, pdf.getAbsolutePath());
       FileInfo stale = new FileInfo(cachePath);
       Services.getHistory().removeBookInfo(getDB(), stale, true, true);
       fixCurPosFiles(pdf);
     }
+    // The stream load registered the cache file as "last book" and in the history; replace it
+    // with the real PDF so the home screen shows the document the user actually opened.
+    Services.getHistory().updateBookAccess(bookInfo, 0);
+    setLastBook(fi.getPathName());
+    getDB().saveBookInfo(bookInfo);
   }
 
   /** Stores the rendered first-page cover once the book row exists in the database. */
@@ -2855,12 +2859,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     File pdf = currentPdfFile;
     if (fi == null || pdf == null) return;
     String path = fi.pathname;
-    if (!StrUtils.isEmptyStr(path) && !path.contains("/cache/bookCache/")) return;
+    if (!StrUtils.isEmptyStr(path)
+        && !path.contains("/cache/bookCache/")
+        && !path.contains("/cache/pdf/")) return;
     fi.pathname = pdf.getAbsolutePath();
     fi.setFilename(pdf.getName());
     fi.format = DocumentFormat.PDF;
     fi.size = pdf.length();
     fi.arcname = null;
+    fi.title = pdf.getName();
   }
 
   public void editOPDSCatalog(FileInfo opds) {
