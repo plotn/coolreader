@@ -50,7 +50,6 @@ public class PdfConverter {
    * path instead of the PDF path.
    */
   public static void cleanupLegacyHistory(org.coolreader.db.CRDBService.LocalBinder db) {
-    log.i("cleanupLegacyHistory: start, db=" + (db != null));
     if (db == null) return;
     File base = Engine.getCacheDirectory();
     if (base == null) return;
@@ -77,13 +76,11 @@ public class PdfConverter {
 
                 @Override
                 public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
-                  log.i("cleanupLegacyHistory: loaded " + (bookList == null ? -1 : bookList.size()));
                   if (bookList == null) return;
                   for (BookInfo bi : bookList) {
                     FileInfo fi = bi.getFileInfo();
                     if (fi == null || fi.pathname == null) continue;
                     if (fi.pathname.contains("/cache/bookCache/")) {
-                      log.i("cleanupLegacyHistory: removing " + fi.pathname);
                       // Remove from DB and from the in-memory list, otherwise the app reopens the
                       // cached copy as "last book" and writes it back into the database.
                       Services.getHistory().removeBookInfo(db, fi, true, true);
