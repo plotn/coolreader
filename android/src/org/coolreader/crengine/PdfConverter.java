@@ -41,6 +41,28 @@ public class PdfConverter {
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
 
+  /**
+   * Removes history entries for generated cache files left by older versions that opened the HTML
+   * path instead of the PDF path.
+   */
+  public static void cleanupLegacyHistory(org.coolreader.db.CRDBService.LocalBinder db) {
+    if (db == null) return;
+    File base = Engine.getCacheDirectory();
+    if (base == null) return;
+    File pdfDir = new File(base, "pdf");
+    File[] dirs = pdfDir.listFiles();
+    if (dirs == null) return;
+    ArrayList<String> stale = new ArrayList<>();
+    for (File dir : dirs) {
+      if (!dir.isDirectory()) continue;
+      File html = new File(dir, "book.html");
+      if (html.isFile()) stale.add(html.getAbsolutePath());
+      File epub = new File(dir, "book.epub");
+      if (epub.isFile()) stale.add(epub.getAbsolutePath());
+    }
+    if (!stale.isEmpty()) db.deleteBookEntries(stale, o -> {});
+  }
+
   public static File convert(Context context, File pdf, Progress progress) throws IOException {
     File base = Engine.getCacheDirectory();
     if (base == null || !base.isDirectory() || !base.canWrite()) base = context.getCacheDir();

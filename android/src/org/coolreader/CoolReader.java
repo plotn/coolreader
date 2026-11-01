@@ -1079,6 +1079,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
         notificationDB(sMesg);
         resetDatabaseHealthFlags(db, cdb);
       }
+      PdfConverter.cleanupLegacyHistory(getDB());
     });
   }
 
@@ -1526,9 +1527,14 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (item != null
         && item.length() > 4
         && item.regionMatches(true, item.length() - 4, ".pdf", 0, 4)) {
-      final File pdf = new File(item);
-      if (pdf.isFile()) {
-        convertPdfAndLoad(pdf, fileLink, doneCallback, errorCallback, forceSync, bmk);
+      File pdfFile = new File(item);
+      if (pdfFile.isFile()) {
+        try {
+          pdfFile = pdfFile.getCanonicalFile();
+        } catch (Exception e) {
+          // keep the original path
+        }
+        convertPdfAndLoad(pdfFile, fileLink, doneCallback, errorCallback, forceSync, bmk);
         return;
       }
     }
