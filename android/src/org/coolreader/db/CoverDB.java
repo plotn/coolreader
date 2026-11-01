@@ -142,7 +142,27 @@ public class CoverDB extends BaseDB {
           mDB.rawQuery(
               "SELECT imagedata FROM coverpages WHERE book_path=" + quoteSqlString(bookId), null);
       if (rs.moveToFirst()) {
-        return rs.getBlob(0);
+        byte[] blob = rs.getBlob(0);
+        coverpageCache.put(bookId, blob);
+        return blob;
+      }
+      // Fallback: the same document may be requested under another identity (e.g. a PDF cache
+      // path instead of the PDF itself). Match by file name.
+      int slash = bookId.lastIndexOf('/');
+      String base = slash >= 0 ? bookId.substring(slash + 1) : bookId;
+      if (!StrUtils.isEmptyStr(base)) {
+        try (Cursor alt =
+            mDB.rawQuery(
+                "SELECT imagedata FROM coverpages WHERE book_path LIKE "
+                    + quoteSqlString("%/" + base)
+                    + " AND length(imagedata)>0 LIMIT 1",
+                null)) {
+          if (alt.moveToFirst()) {
+            byte[] blob = alt.getBlob(0);
+            coverpageCache.put(bookId, blob);
+            return blob;
+          }
+        }
       }
       return null;
     } catch (Exception e) {
