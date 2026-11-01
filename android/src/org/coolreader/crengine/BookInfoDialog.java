@@ -1052,25 +1052,69 @@ public class BookInfoDialog extends BaseDialog {
           saveButton.setEllipsize(TextUtils.TruncateAt.END);
           final ViewGroup vg = (ViewGroup) valueView.getParent();
           vg.addView(saveButton);
-          saveButton.setOnClickListener(v -> {
-            List<SentenceInfo> allSentences;
-            allSentences = rv.getAllSentences();
-            if (allSentences.size() == 0) {
-              mActivity.showToast(
-                  mActivity.getString(R.string.error) + ": could not get sentences", v);
-            } else {
-              String pathName = mBookInfo.getFileInfo().getPathName();
-              String sentenceInfoPath = pathName.replaceAll("\\.\\w+$", ".sentenceinfo");
-              File sentenceInfoCacheFile = new File(sentenceInfoPath);
-              String res = SentenceInfoCache.writeCache(sentenceInfoCacheFile, allSentences);
-              if (StrUtils.isEmptyStr(res)) {
-                mActivity.showToast(
-                    mActivity.getString(R.string.saved_to) + ": " + sentenceInfoPath, v);
-              } else {
-                mActivity.showToast(mActivity.getString(R.string.error) + ": " + res, v);
-              }
-            }
-          });
+          saveButton.setOnClickListener(
+              v -> {
+                final Scanner.ScanControl control = new Scanner.ScanControl();
+                final ProgressDialog pd =
+                    ProgressDialog.show(
+                        mCoolReader,
+                        mCoolReader.getString(R.string.long_op),
+                        mCoolReader.getString(R.string.long_op),
+                        true,
+                        true,
+                        (dialog) -> control.stop());
+                BackgroundThread.instance()
+                    .postBackground(
+                        () -> {
+                          String message;
+                          boolean isError = false;
+                          try {
+                            List<SentenceInfo> allSentences = rv.getAllSentences();
+                            if (allSentences == null || allSentences.isEmpty()) {
+                              message =
+                                  mCoolReader.getString(R.string.error)
+                                      + ": could not get sentences";
+                              isError = true;
+                            } else {
+                              String pathName = mBookInfo.getFileInfo().getPathName();
+                              String sentenceInfoPath =
+                                  pathName.replaceAll("\\.\\w+$", ".sentenceinfo");
+                              File sentenceInfoCacheFile = new File(sentenceInfoPath);
+                              String res =
+                                  SentenceInfoCache.writeCache(
+                                      sentenceInfoCacheFile, allSentences);
+                              if (StrUtils.isEmptyStr(res)) {
+                                message =
+                                    mCoolReader.getString(R.string.saved_to)
+                                        + ": "
+                                        + sentenceInfoPath;
+                              } else {
+                                message = mCoolReader.getString(R.string.error) + ": " + res;
+                                isError = true;
+                              }
+                            }
+                          } catch (Exception e) {
+                            message =
+                                mCoolReader.getString(R.string.error) + ": " + e.getMessage();
+                            isError = true;
+                          }
+                          final String msg = message;
+                          final boolean err = isError;
+                          BackgroundThread.instance()
+                              .postGUI(
+                                  () -> {
+                                    if (pd != null && pd.isShowing()) pd.dismiss();
+                                    if (control.isStopped()) {
+                                      mCoolReader.showToast(
+                                          mCoolReader.getString(R.string.cancelled_op));
+                                    } else if (err) {
+                                      mCoolReader.showToast(msg);
+                                    } else {
+                                      mCoolReader.showToast(msg);
+                                    }
+                                  });
+                        });
+              });
         }
   }
 
