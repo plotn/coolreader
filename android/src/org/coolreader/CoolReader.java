@@ -104,6 +104,7 @@ import org.coolreader.crengine.Services;
 import org.coolreader.crengine.Settings;
 import org.coolreader.crengine.SomeButtonsToolbarDlg;
 import org.coolreader.db.BaseDB;
+import org.coolreader.db.LongTaskService;
 import org.coolreader.db.MainDB;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.Dictionaries.DictionaryException;
@@ -477,6 +478,13 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     startServices();
+    final String interruptedTask = LongTaskService.takeInterruptedTask(this);
+    if (interruptedTask != null) {
+      BackgroundThread.instance()
+          .postGUI(
+              () -> showToast(getString(R.string.long_task_interrupted)),
+              1500);
+    }
     log.i("CoolReader.onCreate() entered");
     super.onCreate(savedInstanceState);
 

@@ -45,6 +45,9 @@ public class LongTaskService extends Service {
   public static final String TYPE_DICT = "dict";
   public static final String TYPE_ALIASES = "aliases";
 
+  private static final String PREFS = "long_tasks";
+  private static final String KEY_RUNNING = "running_type";
+
   public interface Listener {
     void onLongTaskFinished(
         String type, boolean cancelled, long count, String result, String error);
@@ -98,6 +101,14 @@ public class LongTaskService extends Service {
     i.setAction(ACTION_START);
     i.putExtra(EXTRA_TYPE, TYPE_ALIASES);
     start(context, i);
+  }
+
+  /** Returns the type of a task that was running when the process died, and clears the mark. */
+  public static String takeInterruptedTask(Context context) {
+    android.content.SharedPreferences p = context.getSharedPreferences(PREFS, MODE_PRIVATE);
+    String type = p.getString(KEY_RUNNING, null);
+    if (type != null) p.edit().remove(KEY_RUNNING).apply();
+    return type;
   }
 
   public static void cancel(Context context) {
@@ -158,6 +169,10 @@ public class LongTaskService extends Service {
     type = intent.getStringExtra(EXTRA_TYPE);
     if (type == null) type = TYPE_MAINTENANCE;
     startForeground(NOTIFICATION_ID, buildNotification(getString(R.string.long_op), true));
+    getSharedPreferences(PREFS, MODE_PRIVATE)
+        .edit()
+        .putString(KEY_RUNNING, type)
+        .apply();
 
     dicPath = intent.getStringExtra(EXTRA_DIC_PATH);
     dicName = intent.getStringExtra(EXTRA_DIC_NAME);
@@ -239,6 +254,7 @@ public class LongTaskService extends Service {
             if (bound) unbindService(connection);
           } catch (Exception ignored) {
           }
+          getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_RUNNING).apply();
           NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
           if (nm != null) nm.cancel(NOTIFICATION_ID);
           stopForeground(true);

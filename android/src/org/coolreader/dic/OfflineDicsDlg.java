@@ -659,15 +659,60 @@ public class OfflineDicsDlg extends BaseDialog {
                       if ("".equals(resS)) {
                         mActivity.showToast(mActivity.getString(R.string.success_ext));
                         btnConvert.setText(R.string.converted_dic);
+                        sButtons.add(0, "*" + mActivity.getString(R.string.success_ext));
                         btnConvert.setPaintFlags(
                             btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                        SomeButtonsToolbarDlg.showDialog(
+                            mCoolReader,
+                            btnConvert,
+                            0,
+                            true,
+                            "",
+                            sButtons,
+                            null,
+                            (o22, btnPressed) -> {});
                       } else if ("[dic_not_exists]".equals(resS)) {
                         mActivity.showToast(mActivity.getString(R.string.dict_not_exists));
+                        sButtons.add(0, "*" + mActivity.getString(R.string.dict_not_exists));
+                        btnConvert.setPaintFlags(
+                            btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                        SomeButtonsToolbarDlg.showDialog(
+                            mCoolReader,
+                            btnConvert,
+                            0,
+                            true,
+                            "",
+                            sButtons,
+                            null,
+                            (o22, btnPressed) -> {});
                       } else if ("[incomplete]".equals(resS)) {
                         mActivity.showToast(mActivity.getString(R.string.conversion_incomplete));
+                        sButtons.add(0, "*" + mActivity.getString(R.string.conversion_incomplete));
+                        btnConvert.setPaintFlags(
+                            btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                        SomeButtonsToolbarDlg.showDialog(
+                            mCoolReader,
+                            btnConvert,
+                            0,
+                            true,
+                            "",
+                            sButtons,
+                            null,
+                            (o22, btnPressed) -> {});
                       } else {
-                        mActivity.showToast(
-                            mActivity.getString(R.string.error) + ": " + resS);
+                        mActivity.showToast(mActivity.getString(R.string.error) + ": " + resS);
+                        sButtons.add(0, "*" + mActivity.getString(R.string.error) + ": " + resS);
+                        btnConvert.setPaintFlags(
+                            btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                        SomeButtonsToolbarDlg.showDialog(
+                            mCoolReader,
+                            btnConvert,
+                            0,
+                            true,
+                            "",
+                            sButtons,
+                            null,
+                            (o22, btnPressed) -> {});
                       }
                       sdi.fillMarks();
                       mDics = fillOfflineDics();

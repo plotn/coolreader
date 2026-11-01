@@ -2163,5 +2163,6 @@
     <string name="authors_aliases_source">Источник: %1$s</string>
     <string name="authors_aliases_loading_from">Загрузка псевдонимов авторов из: %1$s</string>
     <string name="authors_aliases_builtin_source">встроенный ресурс res/raw/aliases_utf8</string>
+    <string name="long_task_interrupted">Предыдущая длительная операция была прервана</string>
 </resources>
 
