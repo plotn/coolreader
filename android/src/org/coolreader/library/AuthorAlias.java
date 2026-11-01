@@ -75,6 +75,7 @@ public class AuthorAlias {
         int lastPercent = -1;
         String str = "";
         while ((str = reader.readLine()) != null) {
+          if (str.startsWith("\uFEFF")) str = str.substring(1);
           if (progressListener != null && total > 0) {
             consumed += str.length() + 1;
             int percent = (int) Math.min(99, consumed * 100 / total);
