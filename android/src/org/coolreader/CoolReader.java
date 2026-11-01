@@ -2886,9 +2886,14 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     File pdf = currentPdfFile;
     if (fi == null || pdf == null) return;
     String path = fi.pathname;
+    String pdfPath = pdf.getAbsolutePath();
+    // Enforce the PDF identity also when the path is already the PDF path: the engine overwrites
+    // format/size with the HTML copy after loading, so those fields must be restored as well.
     if (!StrUtils.isEmptyStr(path)
         && !path.contains("/cache/bookCache/")
-        && !path.contains("/cache/pdf/")) return;
+        && !path.contains("/cache/pdf/")
+        && !path.equals(pdfPath)
+        && fi.format != DocumentFormat.PDF) return;
     fi.pathname = pdf.getAbsolutePath();
     fi.setFilename(pdf.getName());
     fi.format = DocumentFormat.PDF;
