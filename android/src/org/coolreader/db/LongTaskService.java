@@ -258,7 +258,14 @@ public class LongTaskService extends Service {
                       new CRDBService.AuthorsAliasesLoadingCallback() {
                         @Override
                         public void onAuthorsAliasesLoaded(int cnt) {
-                          finish(TYPE_ALIASES, false, cnt, AuthorAlias.LAST_SOURCE, null);
+                          db.rebuildUniqueAliases(
+                              unique ->
+                                  finish(
+                                      TYPE_ALIASES,
+                                      false,
+                                      unique instanceof Long ? (Long) unique : cnt,
+                                      AuthorAlias.LAST_SOURCE,
+                                      null));
                         }
 
                         @Override

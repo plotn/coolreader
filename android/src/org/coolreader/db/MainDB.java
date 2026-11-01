@@ -5542,6 +5542,20 @@ public class MainDB extends BaseDB {
     execSQL("DELETE FROM author_aliases_eq");
   }
 
+  public int rebuildUniqueAliasesList() {
+    execSQLIgnoreErrors("delete from author_aliases");
+    execSQLIgnoreErrors(
+        "insert or ignore into author_aliases (alias_text, alias_text_r, ualias_text, ualias_text_r) "
+            + "select distinct alias_text, alias_text_r, ualias_text, ualias_text_r from author_aliases_eq");
+    int cnt = 0;
+    try (Cursor rs = mDB.rawQuery("select count(*) from author_aliases", null)) {
+      if (rs.moveToFirst()) cnt = rs.getInt(0);
+    }
+    flushAndTransaction();
+    L.i("rebuildUniqueAliasesList: " + cnt);
+    return cnt;
+  }
+
   public void saveAuthorAliasInfo(AuthorAlias al) {
     execSQLIgnoreErrorsNoFlush(
         "insert into author_aliases_eq (uorig_text, uorig_text_r, alias_text, alias_text_r, ualias_text, ualias_text_r) values ("
@@ -5557,12 +5571,32 @@ public class MainDB extends BaseDB {
             + ", "
             + quoteSqlString(al.aliasTextR.toUpperCase())
             + ")");
+    // Keep the unique alias list in sync right away; rebuilds of this table were not reliable.
+    execSQLIgnoreErrorsNoFlush(
+        "insert or ignore into author_aliases (alias_text, alias_text_r, ualias_text, ualias_text_r) values ("
+            + quoteSqlString(al.aliasText)
+            + ", "
+            + quoteSqlString(al.aliasTextR)
+            + ", "
+            + quoteSqlString(al.aliasText.toUpperCase())
+            + ", "
+            + quoteSqlString(al.aliasTextR.toUpperCase())
+            + ")");
   }
 
   public void createUniqueAliasesList() {
-    execSQL(
-        "insert into author_aliases (alias_text, alias_text_r, ualias_text, ualias_text_r) "
+    int before = 0;
+    int after = 0;
+    try (Cursor rs = mDB.rawQuery("select count(*) from author_aliases", null)) {
+      if (rs.moveToFirst()) before = rs.getInt(0);
+    }
+    execSQLIgnoreErrors(
+        "insert or ignore into author_aliases (alias_text, alias_text_r, ualias_text, ualias_text_r) "
             + "select distinct alias_text, alias_text_r, ualias_text, ualias_text_r from author_aliases_eq");
+    try (Cursor rs = mDB.rawQuery("select count(*) from author_aliases", null)) {
+      if (rs.moveToFirst()) after = rs.getInt(0);
+    }
+    L.i("createUniqueAliasesList: " + before + " -> " + after);
   }
 
   public void bookStatsClearance() {

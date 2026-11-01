@@ -1062,6 +1062,10 @@ public class CRDBService extends BaseService {
     void onAuthorsAliasesLoadProgress(int percent);
   }
 
+  public int rebuildUniqueAliases() {
+    return mainDB.rebuildUniqueAliasesList();
+  }
+
   public void saveAuthorsAliasesInfo(
       final ArrayList<AuthorAlias> list,
       final AuthorsAliasesLoadingCallback callback,
@@ -1649,6 +1653,19 @@ public class CRDBService extends BaseService {
     public void saveAuthorsAliasesInfo(
         final ArrayList<AuthorAlias> list, final AuthorsAliasesLoadingCallback callback) {
       getService().saveAuthorsAliasesInfo(list, callback, new Handler());
+    }
+
+    public void rebuildUniqueAliases(ObjectCallback callback) {
+      getService()
+          .execTask(
+              new Task("rebuildUniqueAliases") {
+                @Override
+                public void work() {
+                  int cnt = getService().rebuildUniqueAliases();
+                  sendTask(
+                      new Handler(), () -> callback.onObjectLoaded((long) cnt));
+                }
+              });
     }
 
     public void deleteBookEntries(final ArrayList<String> toRemove, ObjectCallback callback) {
