@@ -280,7 +280,17 @@ public class LongTaskService extends Service {
 
   private void finish(
       String taskType, boolean cancelled, long count, String result, String error) {
-    log.i("finish: " + taskType + " count=" + count + " cancelled=" + cancelled);
+    log.i(
+        "finish: "
+            + taskType
+            + " count="
+            + count
+            + " cancelled="
+            + cancelled
+            + " result="
+            + result
+            + " error="
+            + error);
     if (finished) return;
     finished = true;
     handler.post(
