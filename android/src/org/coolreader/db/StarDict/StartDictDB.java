@@ -133,11 +133,24 @@ public class StartDictDB {
     currentDB.execSQL(sql);
   }
 
+  public interface ProgressCallback {
+    void onProgress(int percent);
+  }
+
   public boolean loadDic(
       String dicPath,
       String dicName,
       final Scanner.ScanControl control,
       final Engine.ProgressControl progress) {
+    return loadDic(dicPath, dicName, control, progress, null);
+  }
+
+  public boolean loadDic(
+      String dicPath,
+      String dicName,
+      final Scanner.ScanControl control,
+      final Engine.ProgressControl progress,
+      final ProgressCallback callback) {
     sdManager = new StardictManager();
     sdManager.setDictFilesLocation(dicPath, dicName);
     currentDB = SQLiteDatabase.openOrCreateDatabase(dicPath + "/" + dicName + ".db", null);
@@ -159,6 +172,8 @@ public class StartDictDB {
         mapWords.clear();
       }
       if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
+      if (callback != null && totalWords > 0 && count % 50 == 0)
+        callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
     }
     insertToMainTableArr(mapWords);
     if (!stopped)
@@ -173,6 +188,8 @@ public class StartDictDB {
           StardictManager.SynWord word = sdManager.nextSynWord();
           insertToSynTable(word.getWord(), word.getSynIndex());
           if (progress != null && count % 100 == 0) progress.setProgress(9999, "" + count);
+          if (callback != null && totalWords > 0 && count % 50 == 0)
+            callback.onProgress((int) Math.min(99, (long) count * 100 / totalWords));
         }
       } else if (sdManager.getSynWordCount() > 0) log.i("Missing synonym file!\n");
     if (currentDB.inTransaction()) currentDB.setTransactionSuccessful();
@@ -180,7 +197,8 @@ public class StartDictDB {
     currentDB.close();
     log.i("Writing data to disk...\n");
     log.i("All finished.");
-    progress.setProgress(10000, ""); // hide
+    if (progress != null) progress.setProgress(10000, ""); // hide
+    if (callback != null) callback.onProgress(100);
     return !stopped;
   }
 }

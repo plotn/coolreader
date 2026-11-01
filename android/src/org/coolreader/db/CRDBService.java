@@ -309,11 +309,23 @@ public class CRDBService extends BaseService {
       final Engine.ProgressControl progress,
       final ObjectCallback callback,
       final Handler handler) {
+    convertStartDictDic(dicPath, dicName, control, progress, null, callback, handler);
+  }
+
+  public void convertStartDictDic(
+      String dicPath,
+      String dicName,
+      final Scanner.ScanControl control,
+      final Engine.ProgressControl progress,
+      final LongTaskService.ProgressCallback progressCallback,
+      final ObjectCallback callback,
+      final Handler handler) {
     execTask(
         new Task("convertStartDictDic") {
           @Override
           public void work() {
-            String doneS = mainDB.convertStartDictDic(dicPath, dicName, control, progress);
+            String doneS =
+                mainDB.convertStartDictDic(dicPath, dicName, control, progress, progressCallback);
             sendTask(handler, () -> callback.onObjectLoaded(doneS));
           }
         });
@@ -1095,11 +1107,20 @@ public class CRDBService extends BaseService {
       final Scanner.ScanControl control,
       final ObjectCallback callback,
       final Handler handler) {
+    deleteBookEntries(toRemove, control, null, callback, handler);
+  }
+
+  public void deleteBookEntries(
+      final ArrayList<String> toRemove,
+      final Scanner.ScanControl control,
+      final LongTaskService.ProgressCallback progress,
+      final ObjectCallback callback,
+      final Handler handler) {
     execTask(
         new Task("deleteBookEntries") {
           @Override
           public void work() {
-            Long cnt = mainDB.deleteBookEntries(toRemove, control);
+            Long cnt = mainDB.deleteBookEntries(toRemove, control, progress);
             sendTask(handler, () -> callback.onObjectLoaded(cnt));
           }
         });
@@ -1639,6 +1660,15 @@ public class CRDBService extends BaseService {
       getService().deleteBookEntries(toRemove, control, callback, new Handler());
     }
 
+    public void deleteBookEntries(
+        final ArrayList<String> toRemove,
+        Scanner.ScanControl control,
+        LongTaskService.ProgressCallback progress,
+        ObjectCallback callback) {
+      getService()
+          .deleteBookEntries(toRemove, control, progress, callback, new Handler());
+    }
+
     public void deleteOrphanEntries(ObjectCallback callback) {
       getService().deleteOrphanEntries(callback, new Handler());
     }
@@ -1682,6 +1712,18 @@ public class CRDBService extends BaseService {
         final ObjectCallback callback) {
       getService()
           .convertStartDictDic(dicPath, dicName, control, progress, callback, new Handler());
+    }
+
+    public void convertStartDictDic(
+        String dicPath,
+        String dicName,
+        final Scanner.ScanControl control,
+        final Engine.ProgressControl progress,
+        final LongTaskService.ProgressCallback progressCallback,
+        final ObjectCallback callback) {
+      getService()
+          .convertStartDictDic(
+              dicPath, dicName, control, progress, progressCallback, callback, new Handler());
     }
 
     public void findInOfflineDictDic(

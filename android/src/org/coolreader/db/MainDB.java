@@ -5594,24 +5594,48 @@ public class MainDB extends BaseDB {
   }
 
   public Long deleteBookEntries(ArrayList<String> toRemove, Scanner.ScanControl control) {
+    return deleteBookEntries(toRemove, control, null);
+  }
+
+  public Long deleteBookEntries(
+      ArrayList<String> toRemove,
+      Scanner.ScanControl control,
+      org.coolreader.db.LongTaskService.ProgressCallback progress) {
     if (!isOpened()) return 0L;
     if (toRemove.size() == 0) return 0L;
-    if (control != null && control.isStopped()) return 0L;
+    long removed = 0L;
+    int total = toRemove.size();
+    for (int i = 0; i < total; i++) {
+      if (control != null && control.isStopped()) break;
+      removed += deleteBookEntriesForPrefix(toRemove.get(i));
+      if (progress != null) progress.onProgress((i + 1) * 100 / total);
+    }
+    if (control != null && control.isStopped()) return removed;
+    // Cloud entries are removed once, at the end.
+    removed += deleteBookEntriesForPrefix("@");
+    if (progress != null) progress.onProgress(100);
+    return removed;
+  }
+
+  private Long deleteBookEntriesForPrefix(String prefix) {
     Long wasRec = 0L;
     Long becomeRec = 0L;
     String sql = "SELECT count(*) as cnt FROM book";
     try (Cursor rs = mDB.rawQuery(sql, null)) {
       if (rs.moveToFirst()) wasRec = rs.getLong(0);
     }
-    String sqlD = "delete from book where not ((1=0) ";
-    String sqlS = "select id from book where not ((1=0) ";
-    for (String s : toRemove) {
-      sqlD = sqlD + " or (pathname like " + quoteSqlString(s + "%") + ")";
-      sqlS = sqlS + " or (pathname like " + quoteSqlString(s + "%") + ")";
-    }
-    sqlD = sqlD + " or (pathname like " + quoteSqlString("@%") + "))";
-    sqlS = sqlS + " or (pathname like " + quoteSqlString("@%") + "))";
-    if (control != null && control.isStopped()) return 0L;
+    String sqlD =
+        "delete from book where not ((1=0) or (pathname like "
+            + quoteSqlString(prefix + "%")
+            + ") or (pathname like "
+            + quoteSqlString("@%")
+            + "))";
+    String sqlS =
+        "select id from book where not ((1=0) or (pathname like "
+            + quoteSqlString(prefix + "%")
+            + ") or (pathname like "
+            + quoteSqlString("@%")
+            + "))";
     execSQLIgnoreErrors("delete from book_author where book_fk in (" + sqlS + ")");
     execSQLIgnoreErrors("delete from book_genre where book_fk in (" + sqlS + ")");
     execSQLIgnoreErrors("delete from book_tag where book_fk in (" + sqlS + ")");
@@ -5623,7 +5647,6 @@ public class MainDB extends BaseDB {
     execSQLIgnoreErrors(
         "delete from series where id not in (select series_fk from book) and id not in (select publseries_fk from book)");
     execSQLIgnoreErrors("delete from folder where id not in (select folder_fk from book)");
-    if (control != null && control.isStopped()) return 0L;
     execSQLIgnoreErrors(sqlD);
     try (Cursor rs = mDB.rawQuery(sql, null)) {
       if (rs.moveToFirst()) becomeRec = rs.getLong(0);
@@ -5861,12 +5884,27 @@ public class MainDB extends BaseDB {
       String dicName,
       final Scanner.ScanControl control,
       final Engine.ProgressControl progress) {
+    return convertStartDictDic(dicPath, dicName, control, progress, null);
+  }
+
+  public String convertStartDictDic(
+      String dicPath,
+      String dicName,
+      final Scanner.ScanControl control,
+      final Engine.ProgressControl progress,
+      final org.coolreader.db.LongTaskService.ProgressCallback progressCallback) {
     try {
       File dicFile = new File(dicPath + "/" + dicName + ".dict");
       if (!dicFile.exists()) return "[dic_not_exists]";
       StartDictDB sddb = new StartDictDB();
       sddb.createDatabase(dicPath + "/" + dicName + ".db");
-      boolean res = sddb.loadDic(dicPath, dicName, control, progress);
+      boolean res =
+          sddb.loadDic(
+              dicPath,
+              dicName,
+              control,
+              progress,
+              progressCallback == null ? null : progressCallback::onProgress);
       if (!res) return "[incomplete]";
       // return word count - for info
     } catch (Exception e) {

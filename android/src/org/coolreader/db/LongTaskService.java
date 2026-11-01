@@ -48,6 +48,10 @@ public class LongTaskService extends Service {
   private static final String PREFS = "long_tasks";
   private static final String KEY_RUNNING = "running_type";
 
+  public interface ProgressCallback {
+    void onProgress(int percent);
+  }
+
   public interface Listener {
     void onLongTaskFinished(
         String type, boolean cancelled, long count, String result, String error);
@@ -216,6 +220,7 @@ public class LongTaskService extends Service {
       db.deleteBookEntries(
           paths,
           control,
+          LongTaskService::setProgress,
           o -> finish(type, control.isStopped(), o instanceof Long ? (Long) o : 0L, null, null));
     } else if (TYPE_DICT.equals(type)) {
       db.convertStartDictDic(
@@ -223,6 +228,7 @@ public class LongTaskService extends Service {
           dicName,
           control,
           null,
+          LongTaskService::setProgress,
           o ->
               finish(
                   type,
