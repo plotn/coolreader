@@ -16,8 +16,7 @@
     <LinearLayout
         android:orientation="vertical"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
+        android:layout_height="match_parent"
         android:gravity="center_horizontal">
 
         <ImageView
@@ -31,16 +30,24 @@
             android:src="?attr/attr_icons8_up_small"
             android:tag="tint"/>
 
+        <View
+            android:layout_width="0dip"
+            android:layout_height="0dip"
+            android:layout_weight="1"/>
+
         <ImageView
             android:id="@+id/option_value_cb"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dip"
-            android:layout_marginBottom="4dip"
             android:clickable="true"
             android:focusable="false"
             android:focusableInTouchMode="false"
             android:layout_gravity="center_horizontal"/>
+
+        <View
+            android:layout_width="0dip"
+            android:layout_height="0dip"
+            android:layout_weight="1"/>
 
         <ImageView
             android:id="@+id/btn_down"
