@@ -421,6 +421,7 @@ public class ScanLibraryDialog extends BaseDialog {
       mActivity.askConfirmation(
           R.string.are_you_sure,
           () -> {
+            final Scanner.ScanControl control = new Scanner.ScanControl();
             progressDlg =
                 ProgressDialog.show(
                     mActivity,
@@ -428,13 +429,18 @@ public class ScanLibraryDialog extends BaseDialog {
                     mActivity.getString(R.string.long_op),
                     true,
                     true,
-                    null);
+                    (dialog) -> control.stop());
             mActivity
                 .getDB()
                 .deleteBookEntries(
                     toRemove,
+                    control,
                     o -> {
                       if (progressDlg != null) if (progressDlg.isShowing()) progressDlg.dismiss();
+                      if (control.isStopped()) {
+                        mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                        return;
+                      }
                       if (o != null) {
                         Long cnt = (Long) o;
                         BackgroundThread.instance()

@@ -2160,5 +2160,8 @@
     <string name="battery_and_time_mode_2">Спрятать</string>
     <string name="pdf_converting">Конвертация PDF…</string>
     <string name="pdf_conversion_failed">Не удалось сконвертировать PDF</string>
+    <string name="authors_aliases_source">Источник: %1$s</string>
+    <string name="authors_aliases_loading_from">Загрузка псевдонимов авторов из: %1$s</string>
+    <string name="authors_aliases_builtin_source">встроенный ресурс res/raw/aliases_utf8</string>
 </resources>
 

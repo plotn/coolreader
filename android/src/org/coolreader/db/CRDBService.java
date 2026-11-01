@@ -1087,11 +1087,19 @@ public class CRDBService extends BaseService {
 
   public void deleteBookEntries(
       final ArrayList<String> toRemove, final ObjectCallback callback, final Handler handler) {
+    deleteBookEntries(toRemove, null, callback, handler);
+  }
+
+  public void deleteBookEntries(
+      final ArrayList<String> toRemove,
+      final Scanner.ScanControl control,
+      final ObjectCallback callback,
+      final Handler handler) {
     execTask(
         new Task("deleteBookEntries") {
           @Override
           public void work() {
-            Long cnt = mainDB.deleteBookEntries(toRemove);
+            Long cnt = mainDB.deleteBookEntries(toRemove, control);
             sendTask(handler, () -> callback.onObjectLoaded(cnt));
           }
         });
@@ -1624,6 +1632,11 @@ public class CRDBService extends BaseService {
 
     public void deleteBookEntries(final ArrayList<String> toRemove, ObjectCallback callback) {
       getService().deleteBookEntries(toRemove, callback, new Handler());
+    }
+
+    public void deleteBookEntries(
+        final ArrayList<String> toRemove, Scanner.ScanControl control, ObjectCallback callback) {
+      getService().deleteBookEntries(toRemove, control, callback, new Handler());
     }
 
     public void deleteOrphanEntries(ObjectCallback callback) {

@@ -4504,9 +4504,17 @@ public class MainDB extends BaseDB {
       Log.e("cr3db", "cannot save book info : DB is closed");
       return;
     }
+    int skipped = 0;
     for (FileInfo fileInfo : list) {
-      save(fileInfo);
+      try {
+        save(fileInfo);
+      } catch (Exception e) {
+        // A single corrupted entry must not break saving of the whole batch.
+        skipped++;
+        Log.e("cr3db", "Cannot save book info: " + fileInfo.getPathName(), e);
+      }
     }
+    if (skipped > 0) Log.w("cr3db", "Skipped " + skipped + " book info record(s)");
   }
 
   /**
@@ -5582,8 +5590,13 @@ public class MainDB extends BaseDB {
   }
 
   public Long deleteBookEntries(ArrayList<String> toRemove) {
+    return deleteBookEntries(toRemove, null);
+  }
+
+  public Long deleteBookEntries(ArrayList<String> toRemove, Scanner.ScanControl control) {
     if (!isOpened()) return 0L;
     if (toRemove.size() == 0) return 0L;
+    if (control != null && control.isStopped()) return 0L;
     Long wasRec = 0L;
     Long becomeRec = 0L;
     String sql = "SELECT count(*) as cnt FROM book";
@@ -5598,6 +5611,7 @@ public class MainDB extends BaseDB {
     }
     sqlD = sqlD + " or (pathname like " + quoteSqlString("@%") + "))";
     sqlS = sqlS + " or (pathname like " + quoteSqlString("@%") + "))";
+    if (control != null && control.isStopped()) return 0L;
     execSQLIgnoreErrors("delete from book_author where book_fk in (" + sqlS + ")");
     execSQLIgnoreErrors("delete from book_genre where book_fk in (" + sqlS + ")");
     execSQLIgnoreErrors("delete from book_tag where book_fk in (" + sqlS + ")");
@@ -5609,6 +5623,7 @@ public class MainDB extends BaseDB {
     execSQLIgnoreErrors(
         "delete from series where id not in (select series_fk from book) and id not in (select publseries_fk from book)");
     execSQLIgnoreErrors("delete from folder where id not in (select folder_fk from book)");
+    if (control != null && control.isStopped()) return 0L;
     execSQLIgnoreErrors(sqlD);
     try (Cursor rs = mDB.rawQuery(sql, null)) {
       if (rs.moveToFirst()) becomeRec = rs.getLong(0);

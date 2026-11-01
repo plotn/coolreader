@@ -235,6 +235,15 @@ public class FilebrowserOption extends SubmenuOption {
                 (view, optionLabel, optionValue) -> {
                   try {
                     CoolReader cr = (CoolReader) mActivity;
+                    java.io.File aliasesFile = AuthorAlias.findAliasesFile();
+                    String source =
+                        aliasesFile != null
+                            ? aliasesFile.getAbsolutePath()
+                            : mActivity.getString(R.string.authors_aliases_builtin_source);
+                    cr.showCenterPopup(
+                        view,
+                        mActivity.getString(R.string.authors_aliases_loading_from, source),
+                        true);
                     AuthorAlias.initAliasesList(cr);
                     if (AuthorAlias.AUTHOR_ALIASES.size() > 0) {
                       cr.showCenterPopup(
@@ -247,19 +256,16 @@ public class FilebrowserOption extends SubmenuOption {
                                 new CRDBService.AuthorsAliasesLoadingCallback() {
                                   @Override
                                   public void onAuthorsAliasesLoaded(int cnt) {
-                                    cr.showPopup(
-                                        view,
+                                    String loaded =
                                         mActivity.getString(R.string.authors_aliases_loaded)
                                             + " "
-                                            + cnt,
-                                        1000,
-                                        true,
-                                        true,
-                                        false);
-                                    cr.showToast(
-                                        mActivity.getString(R.string.authors_aliases_loaded)
-                                            + " "
-                                            + cnt);
+                                            + cnt
+                                            + "\n"
+                                            + mActivity.getString(
+                                                R.string.authors_aliases_source,
+                                                AuthorAlias.LAST_SOURCE);
+                                    cr.showPopup(view, loaded, 2000, true, true, false);
+                                    cr.showToast(loaded);
                                   }
 
                                   @Override

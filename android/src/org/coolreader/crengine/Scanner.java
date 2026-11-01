@@ -1430,6 +1430,7 @@ public class Scanner extends FileInfoChangeSource {
                 .postBackground(() -> {
                   // Background thread
                   final ArrayList<FileInfo> filesForSave1 = new ArrayList<>();
+                  int skipped = 0;
                   try {
                     int count1 = filesForParsing.size();
                     int count2 = filesForCRC32Update.size();
@@ -1439,18 +1440,30 @@ public class Scanner extends FileInfoChangeSource {
                       if (progress != null)
                         progress.setProgress((i + count) * 10000 / (2 * count), "");
                       FileInfo item = filesForParsing.get(i);
-                      if (engine.scanBookProperties(item)) filesForSave1.add(item);
+                      // One broken book must not abort indexing of the whole library.
+                      try {
+                        if (engine.scanBookProperties(item)) filesForSave1.add(item);
+                      } catch (Exception e) {
+                        skipped++;
+                        L.e("Cannot scan book properties: " + item.getPathName(), e);
+                      }
                     }
                     for (int i = 0; i < count2; i++) {
                       if (control.isStopped()) break;
                       if (progress != null)
                         progress.setProgress((i + count) * 10000 / (2 * count), "");
                       FileInfo item = filesForCRC32Update.get(i);
-                      if (Engine.updateFileCRC32(item)) filesForSave1.add(item);
+                      try {
+                        if (Engine.updateFileCRC32(item)) filesForSave1.add(item);
+                      } catch (Exception e) {
+                        skipped++;
+                        L.e("Cannot update CRC32: " + item.getPathName(), e);
+                      }
                     }
                   } catch (Exception e) {
                     L.e("Exception while scanning", e);
                   }
+                  if (skipped > 0) L.w("Scan skipped " + skipped + " unreadable book(s)");
                   if (progress != null) progress.hide();
                   // jump to GUI thread
                   BackgroundThread.instance()

@@ -2202,4 +2202,7 @@
     <string name="battery_and_time_mode_2">Hide</string>
     <string name="pdf_converting">Converting PDF…</string>
     <string name="pdf_conversion_failed">PDF conversion failed</string>
+    <string name="authors_aliases_source">Source: %1$s</string>
+    <string name="authors_aliases_loading_from">Loading author aliases from: %1$s</string>
+    <string name="authors_aliases_builtin_source">built-in resource res/raw/aliases_utf8</string>
 </resources>

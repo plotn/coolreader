@@ -359,42 +359,64 @@ public class OfflineDicsDlg extends BaseDialog {
 
   private void convertStarDictDic(OfflineDicInfo sdi, Button btnConvert) {
     if ((!sdi.dictExists) && (sdi.dictDzExists)) {
+      final Scanner.ScanControl control = new Scanner.ScanControl();
+      mScanControl = control;
       progressDlg =
           ProgressDialog.show(
               mCoolReader,
               mCoolReader.getString(R.string.unpack_dic),
               mCoolReader.getString(R.string.unpack_dic),
               true,
-              false,
-              null);
+              true,
+              (dialog) -> control.stop());
       BackgroundThread.instance()
-          .postGUI(() -> {
-            String s = doUnzip(sdi);
-            if (progressDlg.isShowing()) progressDlg.dismiss();
-            sdi.fillMarks();
-            convertDicInternal(sdi, btnConvert, true);
-          });
+          .postBackground(
+              () -> {
+                String s = doUnzip(sdi, control);
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                          if (control.isStopped()) {
+                            mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                            return;
+                          }
+                          sdi.fillMarks();
+                          convertDicInternal(sdi, btnConvert, true);
+                        });
+              });
     } else convertDicInternal(sdi, btnConvert, false);
   }
 
   @RequiresApi(api = Build.VERSION_CODES.O)
   private void convertLingvoDslDic(OfflineDicInfo sdi, Button btnConvert) {
     if ((!sdi.dslExists) && (sdi.dslDzExists)) {
+      final Scanner.ScanControl control = new Scanner.ScanControl();
+      mScanControl = control;
       progressDlg =
           ProgressDialog.show(
               mCoolReader,
               mCoolReader.getString(R.string.unpack_dic),
               mCoolReader.getString(R.string.unpack_dic),
               true,
-              false,
-              null);
+              true,
+              (dialog) -> control.stop());
       BackgroundThread.instance()
-          .postGUI(() -> {
-            String s = doUnzip(sdi);
-            if (progressDlg.isShowing()) progressDlg.dismiss();
-            sdi.fillMarks();
-            convertLingvoDslDicInternal(sdi, btnConvert);
-          });
+          .postBackground(
+              () -> {
+                String s = doUnzip(sdi, control);
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                          if (control.isStopped()) {
+                            mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                            return;
+                          }
+                          sdi.fillMarks();
+                          convertLingvoDslDicInternal(sdi, btnConvert);
+                        });
+              });
     } else convertLingvoDslDicInternal(sdi, btnConvert);
   }
 
@@ -537,55 +559,67 @@ public class OfflineDicsDlg extends BaseDialog {
             false,
             null);
     BackgroundThread.instance()
-        .postGUI(
+        .postBackground(
             () -> {
-              DslDictionary dslDictionary = null;
+              Exception loadError = null;
               try {
                 if (sdi.dslExists)
-                  dslDictionary =
-                      DslDictionary.loadDictionary(
-                          Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".dsl"),
-                          Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx"));
+                  DslDictionary.loadDictionary(
+                      Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".dsl"),
+                      Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx"));
                 else
-                  dslDictionary =
-                      DslDictionary.loadDictionary(
-                          Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".dsl.dz"),
-                          Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx"));
-                btnConvert.setText(R.string.converted_dic);
-                sButtons.add(0, "*" + mActivity.getString(R.string.success_ext));
-                SomeButtonsToolbarDlg.showDialog(
-                    mCoolReader, btnConvert, 0, true, "", sButtons, null, (o22, btnPressed) -> {});
-                btnConvert.setPaintFlags(btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                  DslDictionary.loadDictionary(
+                      Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".dsl.dz"),
+                      Paths.get(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx"));
               } catch (Exception e) {
-                BackgroundThread.instance()
-                    .postGUI(() -> {
-                      sButtons.add(
-                          0,
-                          "*"
-                              + mActivity.getString(R.string.unhandled_error)
-                              + ": "
-                              + e.getMessage());
-                      SomeButtonsToolbarDlg.showDialog(
-                          mCoolReader,
-                          btnConvert,
-                          0,
-                          true,
-                          "",
-                          sButtons,
-                          null,
-                          (o22, btnPressed) -> {});
-                      mActivity.showToast(mActivity.getString(R.string.unhandled_error));
-                      log.e("Lingvo_DSL index create error: " + e.getMessage());
-                      File dicIdxFile = new File(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx");
-                      if (dicIdxFile.exists()) dicIdxFile.delete();
-                    });
+                loadError = e;
+                log.e("Lingvo_DSL index create error: " + e.getMessage());
               }
-              if (progressDlg != null) if (progressDlg.isShowing()) progressDlg.dismiss();
-              sdi.fillMarks();
-              mDics = fillOfflineDics();
-              mList = new DictList(mActivity, false);
-            },
-            500);
+              final Exception error = loadError;
+              BackgroundThread.instance()
+                  .postGUI(
+                      () -> {
+                        if (error == null) {
+                          btnConvert.setText(R.string.converted_dic);
+                          sButtons.add(0, "*" + mActivity.getString(R.string.success_ext));
+                          SomeButtonsToolbarDlg.showDialog(
+                              mCoolReader,
+                              btnConvert,
+                              0,
+                              true,
+                              "",
+                              sButtons,
+                              null,
+                              (o22, btnPressed) -> {});
+                          btnConvert.setPaintFlags(
+                              btnConvert.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+                        } else {
+                          sButtons.add(
+                              0,
+                              "*"
+                                  + mActivity.getString(R.string.unhandled_error)
+                                  + ": "
+                                  + error.getMessage());
+                          SomeButtonsToolbarDlg.showDialog(
+                              mCoolReader,
+                              btnConvert,
+                              0,
+                              true,
+                              "",
+                              sButtons,
+                              null,
+                              (o22, btnPressed) -> {});
+                          mActivity.showToast(mActivity.getString(R.string.unhandled_error));
+                          File dicIdxFile =
+                              new File(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx");
+                          if (dicIdxFile.exists()) dicIdxFile.delete();
+                        }
+                        if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                        sdi.fillMarks();
+                        mDics = fillOfflineDics();
+                        mList = new DictList(mActivity, false);
+                      });
+            });
   }
 
   private void convertDicInternal(OfflineDicInfo sdi, Button btnConvert, boolean tempCreated) {
@@ -711,6 +745,10 @@ public class OfflineDicsDlg extends BaseDialog {
   private static final int BUF_LEN = 5000;
 
   public static String doUnzip(OfflineDicInfo odi) {
+    return doUnzip(odi, null);
+  }
+
+  public static String doUnzip(OfflineDicInfo odi, Scanner.ScanControl control) {
     try {
       File dzFile = null;
       String ext = ".dict";
@@ -728,6 +766,7 @@ public class OfflineDicsDlg extends BaseDialog {
         din.seek(0);
         int len;
         while ((len = din.read(buf, 0, BUF_LEN)) > 0) {
+          if (control != null && control.isStopped()) return "cancelled";
           unzipOut.write(buf, 0, len);
         }
       }
@@ -744,6 +783,7 @@ public class OfflineDicsDlg extends BaseDialog {
             din.seek(0);
             int len;
             while ((len = din.read(buf, 0, BUF_LEN)) > 0) {
+              if (control != null && control.isStopped()) return "cancelled";
               unzipOut.write(buf, 0, len);
             }
           }

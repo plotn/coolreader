@@ -26,18 +26,27 @@ public class AuthorAlias {
   public String aliasTextR;
 
   public static ArrayList<AuthorAlias> AUTHOR_ALIASES = new ArrayList<>();
+  /** Human readable source of the last loaded aliases (file path or built-in resource). */
+  public static String LAST_SOURCE = "";
+
+  public static File findAliasesFile() {
+    File[] dataDirs = Engine.getDataDirectories(null, false, true);
+    if (dataDirs != null) {
+      for (File dir : dataDirs) {
+        File f = new File(dir, "aliases.utf8.txt");
+        if (f.exists() && f.isFile()) return f;
+      }
+    }
+    return null;
+  }
 
   public static void initAliasesList(CoolReader activity) throws FileNotFoundException {
     AUTHOR_ALIASES.clear();
-    File[] dataDirs = Engine.getDataDirectories(null, false, true);
-    File existingFile = null;
-    for (File dir : dataDirs) {
-      File f = new File(dir, "aliases.utf8.txt");
-      if (f.exists() && f.isFile()) {
-        existingFile = f;
-        break;
-      }
-    }
+    File existingFile = findAliasesFile();
+    LAST_SOURCE =
+        existingFile != null
+            ? existingFile.getAbsolutePath()
+            : "built-in resource res/raw/aliases_utf8";
     InputStream targetStream;
     if (existingFile != null) targetStream = new FileInputStream(existingFile);
     else targetStream = activity.getResources().openRawResource(R.raw.aliases_utf8);
@@ -79,7 +88,9 @@ public class AuthorAlias {
         targetStream.close();
       } catch (Exception e) {
         activity.showToast(
-            "Could not parse genres from file: genres_rus.txt. "
+            "Could not parse author aliases from "
+                + LAST_SOURCE
+                + ": "
                 + e.getClass().getSimpleName()
                 + " "
                 + e.getMessage());
