@@ -6,8 +6,10 @@ import android.content.Context;
 import android.util.Log;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
+import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
+import org.coolreader.crengine.ProgressDialog;
 import org.coolreader.crengine.FileInfo;
 import org.coolreader.crengine.OptionOwner;
 import org.coolreader.crengine.Settings;
@@ -244,25 +246,30 @@ public class FilebrowserOption extends SubmenuOption {
                         aliasesFile != null
                             ? aliasesFile.getAbsolutePath()
                             : mActivity.getString(R.string.authors_aliases_builtin_source);
-                    cr.showCenterPopup(
-                        view,
-                        mActivity.getString(R.string.authors_aliases_loading_from, source),
-                        true);
+                    final ProgressDialog pd =
+                        ProgressDialog.show(
+                            mActivity,
+                            mActivity.getString(R.string.authors_aliases_loading),
+                            mActivity.getString(R.string.authors_aliases_loading_from, source),
+                            true,
+                            true,
+                            (dialog) -> LongTaskService.cancel(mActivity));
                     LongTaskService.Listener listener =
                         new LongTaskService.Listener() {
                           @Override
                           public void onLongTaskProgress(String type, int percent) {
                             if (!LongTaskService.TYPE_ALIASES.equals(type)) return;
-                            cr.showPopup(
-                                view,
-                                mActivity.getString(R.string.authors_aliases_loading)
-                                    + " "
-                                    + percent
-                                    + "%",
-                                500,
-                                true,
-                                true,
-                                false);
+                            BackgroundThread.instance()
+                                .postGUI(
+                                    () -> {
+                                      if (pd != null && pd.isShowing()) {
+                                        pd.setMessage(
+                                            mActivity.getString(R.string.authors_aliases_loading)
+                                                + " "
+                                                + percent
+                                                + "%");
+                                      }
+                                    });
                           }
 
                           @Override
@@ -270,6 +277,11 @@ public class FilebrowserOption extends SubmenuOption {
                               String type, boolean cancelled, long cnt, String result, String error) {
                             if (!LongTaskService.TYPE_ALIASES.equals(type)) return;
                             LongTaskService.removeListener(this);
+                            BackgroundThread.instance()
+                                .postGUI(
+                                    () -> {
+                                      if (pd != null && pd.isShowing()) pd.dismiss();
+                                    });
                             if (cancelled) {
                               cr.showToast(mActivity.getString(R.string.cancelled_op));
                               return;
