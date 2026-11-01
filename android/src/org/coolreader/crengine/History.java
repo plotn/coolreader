@@ -178,13 +178,24 @@ public class History extends FileInfoChangeSource {
   }
 
   public boolean loadFromDB(final CRDBService.LocalBinder db, int maxItems) {
-    Log.v("cr3", "History.loadFromDB()");
+    return loadFromDB(db, maxItems, 0);
+  }
+
+  private boolean loadFromDB(final CRDBService.LocalBinder db, int maxItems, final int attempt) {
+    Log.v("cr3", "History.loadFromDB() attempt=" + attempt);
     mRecentBooksFolder = mScanner.getRecentDir();
     db.loadRecentBooks(
         100,
         new CRDBService.RecentBooksLoadingCallback() {
           @Override
           public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
+            if (bookList == null && attempt < 20) {
+              // The database may still be opening; retry shortly instead of showing an empty
+              // recent books list.
+              BackgroundThread.instance()
+                  .postBackground(() -> loadFromDB(db, maxItems, attempt + 1), 500);
+              return;
+            }
             if (bookList != null) {
               // Engine bookCache copies are internal artifacts and must never be listed.
               ArrayList<BookInfo> visible = new ArrayList<>();
@@ -210,6 +221,19 @@ public class History extends FileInfoChangeSource {
     if (mRecentBooksFolder == null)
       Log.v("cr3", "History.loadFromDB() : mRecentBooksFolder is null");
     return true;
+  }
+
+  /** Synchronous load of the recent books list, used right after the DB is opened. */
+  public void loadRecentBooksFromDB(CRDBService.LocalBinder db) {
+    try {
+      ArrayList<BookInfo> list = db.getService().getMainDB().loadRecentBooks(200);
+      if (list != null) {
+        mBooks = list;
+        updateRecentDir();
+      }
+    } catch (Exception e) {
+      Log.e("cr3", "loadRecentBooksFromDB failed", e);
+    }
   }
 
   public BaseDB getMainDB(final CRDBService.LocalBinder db) {

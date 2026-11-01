@@ -4515,6 +4515,9 @@ public class MainDB extends BaseDB {
       }
     }
     if (skipped > 0) Log.w("cr3db", "Skipped " + skipped + " book info record(s)");
+    // Commit the whole scan batch: otherwise the rows stay in the journal and are rolled back
+    // on the next start (the recent books list then comes back empty).
+    flushAndTransaction();
   }
 
   /**
@@ -4573,10 +4576,12 @@ public class MainDB extends BaseDB {
     String sql = READ_FILEINFO_SQL + " WHERE b.id=" + id;
     boolean found = false;
     try (Cursor rs = mDB.rawQuery(sql, null)) {
+      Log.i("cr3db", "findRecentBooks rows=" + rs.getCount());
       if (rs.moveToFirst()) {
         do {
           FileInfo fileInfo = new FileInfo();
           readFileInfoFromCursor(fileInfo, rs);
+          Log.i("cr3db", "findRecentBooks item=" + fileInfo.getPathName() + " exists=" + fileInfo.fileExists());
           if (!fileInfo.fileExists()) continue;
           fileInfoCache.put(fileInfo);
           return fileInfo;
@@ -4919,10 +4924,12 @@ public class MainDB extends BaseDB {
   private boolean findBooks(String sql, ArrayList<FileInfo> list) {
     boolean found = false;
     try (Cursor rs = mDB.rawQuery(sql, null)) {
+      Log.i("cr3db", "findRecentBooks rows=" + rs.getCount());
       if (rs.moveToFirst()) {
         do {
           FileInfo fileInfo = new FileInfo();
           readFileInfoFromCursor(fileInfo, rs);
+          Log.i("cr3db", "findRecentBooks item=" + fileInfo.getPathName() + " exists=" + fileInfo.fileExists());
           if (!fileInfo.fileExists()) continue;
           fileInfoCache.put(fileInfo);
           list.add(new FileInfo(fileInfo));
@@ -5678,18 +5685,35 @@ public class MainDB extends BaseDB {
       org.coolreader.db.LongTaskService.ProgressCallback progress) {
     if (!isOpened()) return 0L;
     if (toRemove.size() == 0) return 0L;
-    long removed = 0L;
-    int total = toRemove.size();
-    for (int i = 0; i < total; i++) {
-      if (control != null && control.isStopped()) break;
-      removed += deleteBookEntriesForPrefix(toRemove.get(i));
-      if (progress != null) progress.onProgress((i + 1) * 100 / total);
+    // Keep every prefix in a single statement: deleting prefix-by-prefix would drop all books
+    // outside the first prefix (the SQL removes rows that do NOT match the condition).
+    StringBuilder cond = new StringBuilder("(1=0)");
+    for (String p : toRemove) {
+      if (p == null) continue;
+      cond.append(" or (pathname like ").append(quoteSqlString(p + "%")).append(")");
     }
-    if (control != null && control.isStopped()) return removed;
-    // Cloud entries are removed once, at the end.
-    removed += deleteBookEntriesForPrefix("@");
+    cond.append(" or (pathname like ").append(quoteSqlString("@%")).append(")");
+    String where = " where not (" + cond + ")";
+    Long wasRec = longQuery("SELECT count(*) FROM book");
+    String sqlS = "select id from book" + where;
+    execSQLIgnoreErrors("delete from book_author where book_fk in (" + sqlS + ")");
+    execSQLIgnoreErrors("delete from book_genre where book_fk in (" + sqlS + ")");
+    execSQLIgnoreErrors("delete from book_tag where book_fk in (" + sqlS + ")");
+    execSQLIgnoreErrors("delete from bookmark where book_fk in (" + sqlS + ")");
+    execSQLIgnoreErrors("delete from search_history where book_fk in (" + sqlS + ")");
+    execSQLIgnoreErrors("delete from author where id not in (select author_fk from book_author)");
+    execSQLIgnoreErrors("delete from genre where id not in (select genre_fk from book_genre)");
+    execSQLIgnoreErrors("delete from tags where id not in (select tag_fk from book_tag)");
+    execSQLIgnoreErrors(
+        "delete from series where id not in (select series_fk from book) and id not in (select publseries_fk from book)");
+    execSQLIgnoreErrors("delete from folder where id not in (select folder_fk from book)");
+    execSQLIgnoreErrors("delete from book" + where);
+    Long becomeRec = longQuery("SELECT count(*) FROM book");
+    bookStatsClearance();
+    consistencyClearance();
+    flushAndTransaction();
     if (progress != null) progress.onProgress(100);
-    return removed;
+    return (wasRec == null ? 0L : wasRec) - (becomeRec == null ? 0L : becomeRec);
   }
 
   private Long deleteBookEntriesForPrefix(String prefix) {

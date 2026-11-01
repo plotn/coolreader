@@ -210,6 +210,10 @@ public class CRRootView extends ViewGroup {
     }
   }
 
+  public void refreshHistory() {
+    updateCurrentBook(Services.getHistory().getLastBook());
+  }
+
   private void updateCurrentBook(BookInfo book) {
     currentBook = book;
 

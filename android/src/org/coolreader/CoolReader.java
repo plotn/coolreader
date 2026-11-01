@@ -1195,6 +1195,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
         Services.getHistory().loadFromDB(getDB(), 200);
 
         mHomeFrame = new CRRootView(CoolReader.this);
+        BackgroundThread.instance()
+            .postBackground(
+                () -> {
+                  Services.getHistory().loadRecentBooksFromDB(getDB());
+                  BackgroundThread.instance()
+                      .postGUI(() -> {
+                        if (mHomeFrame != null) mHomeFrame.refreshHistory();
+                      });
+                });
         // Services.getCoverpageManager().addCoverpageReadyListener(mHomeFrame);
         mHomeFrame.requestFocus();
         showRootWindow(LAST_LOCATION.startsWith(FileInfo.ROOT_DIR_TAG));
