@@ -6,6 +6,7 @@ import io.github.eb4j.dsl.DslDictionary;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
+import java.util.zip.GZIPInputStream;
 import java.io.InputStreamReader;
 import java.util.Date;
 import java.util.regex.Matcher;
@@ -77,12 +78,38 @@ public class OfflineDicInfo {
     }
     String from = null;
     String to = null;
+    // Lingvo DSL: #INDEX_LANGUAGE "English", #CONTENTS_LANGUAGE "Russian"
+    File dsl = new File(dicPath + "/" + dicNameWOExt + ".dsl");
+    if (!dsl.isFile()) dsl = new File(dicPath + "/" + dicNameWOExt + ".dsl.dz");
+    if (dsl.isFile()) {
+      try (BufferedReader r =
+          new BufferedReader(
+              new InputStreamReader(
+                  dsl.getName().endsWith(".dz")
+                      ? new GZIPInputStream(new FileInputStream(dsl))
+                      : new FileInputStream(dsl),
+                  "UTF-8"))) {
+        String line;
+        int n = 0;
+        while ((line = r.readLine()) != null && n++ < 300) {
+          String l = line.trim();
+          if (l.startsWith("#INDEX_LANGUAGE"))
+            from = from != null ? from : langCode(stripQuotes(l));
+          if (l.startsWith("#CONTENTS_LANGUAGE"))
+            to = to != null ? to : langCode(stripQuotes(l));
+        }
+      } catch (Exception ignored) {
+      }
+    }
     for (String line : text.split("\n")) {
       String l = line.trim().toLowerCase();
-      if (l.startsWith("langfrom=")) from = normalizeLang(l.substring("langfrom=".length()));
-      if (l.startsWith("langto=")) to = normalizeLang(l.substring("langto=".length()));
-      if (l.startsWith("lang_from=")) from = normalizeLang(l.substring("lang_from=".length()));
-      if (l.startsWith("lang_to=")) to = normalizeLang(l.substring("lang_to=".length()));
+      if (from == null && l.startsWith("langfrom="))
+        from = normalizeLang(l.substring("langfrom=".length()));
+      if (to == null && l.startsWith("langto=")) to = normalizeLang(l.substring("langto=".length()));
+      if (from == null && l.startsWith("lang_from="))
+        from = normalizeLang(l.substring("lang_from=".length()));
+      if (to == null && l.startsWith("lang_to="))
+        to = normalizeLang(l.substring("lang_to=".length()));
     }
     if (from == null || to == null) {
       Matcher m =
@@ -102,6 +129,50 @@ public class OfflineDicInfo {
     }
     if (from != null && StrUtils.isEmptyStr(langFrom)) langFrom = from;
     if (to != null && StrUtils.isEmptyStr(langTo)) langTo = to;
+  }
+
+  private static String stripQuotes(String s) {
+    int a = s.indexOf('"');
+    int b = s.lastIndexOf('"');
+    if (a >= 0 && b > a) return s.substring(a + 1, b);
+    String[] parts = s.split("\\s+");
+    return parts.length > 1 ? parts[parts.length - 1] : "";
+  }
+
+  private static String langCode(String name) {
+    String n = name == null ? "" : name.trim().toLowerCase();
+    if (n.length() == 2) return n;
+    switch (n) {
+      case "english": return "en";
+      case "russian": return "ru";
+      case "german": return "de";
+      case "french": return "fr";
+      case "spanish": return "es";
+      case "italian": return "it";
+      case "portuguese": return "pt";
+      case "dutch": return "nl";
+      case "polish": return "pl";
+      case "ukrainian": return "uk";
+      case "czech": return "cs";
+      case "turkish": return "tr";
+      case "chinese": return "zh";
+      case "japanese": return "ja";
+      case "latin": return "la";
+      case "greek": return "el";
+      case "finnish": return "fi";
+      case "swedish": return "sv";
+      case "danish": return "da";
+      case "norwegian": return "no";
+      case "hungarian": return "hu";
+      case "romanian": return "ro";
+      case "bulgarian": return "bg";
+      case "serbian": return "sr";
+      case "croatian": return "hr";
+      case "korean": return "ko";
+      case "arabic": return "ar";
+      case "hebrew": return "he";
+      default: return name;
+    }
   }
 
   private static String normalizeLang(String s) {

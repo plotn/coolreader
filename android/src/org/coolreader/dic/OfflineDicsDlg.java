@@ -551,17 +551,28 @@ public class OfflineDicsDlg extends BaseDialog {
     }
     ArrayList<String> sButtons = new ArrayList<>();
     sButtons.add(mActivity.getString(R.string.ok));
+    final Scanner.ScanControl control = new Scanner.ScanControl();
+    mScanControl = control;
     progressDlg =
         ProgressDialog.show(
             mCoolReader,
             mCoolReader.getString(R.string.dic_index_create),
             mCoolReader.getString(R.string.dic_index_create),
             true,
-            false,
-            null);
+            true,
+            (dialog) -> control.stop());
     BackgroundThread.instance()
         .postBackground(
             () -> {
+              if (control.isStopped()) {
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                          mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                        });
+                return;
+              }
               Exception loadError = null;
               try {
                 if (sdi.dslExists)
@@ -575,6 +586,17 @@ public class OfflineDicsDlg extends BaseDialog {
               } catch (Exception e) {
                 loadError = e;
                 log.e("Lingvo_DSL index create error: " + e.getMessage());
+              }
+              if (control.isStopped()) {
+                File dicIdxFile = new File(sdi.dicPath + "/" + sdi.dicNameWOExt + ".idx");
+                if (dicIdxFile.exists()) dicIdxFile.delete();
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          if (progressDlg != null && progressDlg.isShowing()) progressDlg.dismiss();
+                          mActivity.showToast(mActivity.getString(R.string.cancelled_op));
+                        });
+                return;
               }
               final Exception error = loadError;
               BackgroundThread.instance()
