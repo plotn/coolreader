@@ -38,7 +38,7 @@ public class PdfConverter {
     void onProgress(int percent);
   }
 
-  private static final int CACHE_VERSION = 11; // bump when the conversion changes
+  private static final int CACHE_VERSION = 12; // bump when the conversion changes
   private static final String META_FILE = "meta.properties";
   private static final int SCAN_TEXT_THRESHOLD = 40; // chars per page to treat a PDF as scanned
   private static final int SCAN_RENDER_WIDTH = 1400;
@@ -313,6 +313,22 @@ public class PdfConverter {
     if (hasCyrillic) return s;
     if (!s.matches(".*[\\u0080-\\u00FF].*")) return s;
     try {
+      // Lines may mix CP1251 bytes (decoded as Latin-1) with real Unicode punctuation
+      // such as the em dash; convert only the 0x80..0xFF characters and keep the rest.
+      if (s.matches(".*[\\u0100-\\uFFFF].*")) {
+        StringBuilder mixed = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+          char c = s.charAt(i);
+          if (c >= 0x80 && c <= 0xFF) {
+            mixed.append(new String(new byte[] {(byte) c}, Charset.forName("windows-1251")));
+          } else {
+            mixed.append(c);
+          }
+        }
+        String converted = mixed.toString();
+        if (converted.matches(".*[\\u0400-\\u04FF].*")) return converted;
+        return s;
+      }
       byte[] bytes = s.getBytes(Charset.forName("ISO-8859-1"));
       String decoded = FileUtils.decodeWithDetectedCharset(bytes);
       if (decoded == null || !decoded.matches(".*[\\u0400-\\u04FF].*")) {
