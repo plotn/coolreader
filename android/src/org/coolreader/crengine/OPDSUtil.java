@@ -505,8 +505,6 @@ public class OPDSUtil {
     private boolean jsonFeed;
     private final HashMap<String, LinkInfo> acquisitionCache = new HashMap<>();
     private static final int MAX_ACQUISITION_RESOLVES = 40;
-    private static final int MAX_JSON_PAGES = 3;
-    private int jsonPages;
 
 
     public DownloadTask(
@@ -579,7 +577,6 @@ public class OPDSUtil {
       int b = pis.read();
       while (b >= 0 && Character.isWhitespace((char) b)) b = pis.read();
       if (b == '{') {
-        jsonPages++;
         OPDSJsonParser.Feed feed = OPDSJsonParser.parse(readAll(pis, b), url);
         if (jsonDocInfo == null) {
           jsonDocInfo = feed.doc;
@@ -1158,7 +1155,7 @@ public class OPDSUtil {
             if (EXTENDED_LOG) L.d("Parsing feed");
             DocInfo doc = parseFeedAuto(is);
             itemsLoadedPartially = true;
-            if (isFeedLink(doc.nextLink) && !(jsonFeed && jsonPages >= MAX_JSON_PAGES)) {
+            if (!jsonFeed && isFeedLink(doc.nextLink)) {
               if (currentEntries().size() < MAX_OPDS_ITEMS) {
                 url = new URL(doc.nextLink.href);
                 loadNext = !visited.contains(url.toString());

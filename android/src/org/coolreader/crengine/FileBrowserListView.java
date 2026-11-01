@@ -281,6 +281,16 @@ public class FileBrowserListView extends BaseListView {
     // return super.performItemClick(view, position, id);
     FileInfo item = (FileInfo) getAdapter().getItem(position);
     if (item == null) return false;
+    if ("opds_next_page".equals(item.tag)) {
+      FileInfo nextDir = new FileInfo();
+      nextDir.pathname = item.pathname;
+      nextDir.isDirectory = true;
+      nextDir.title = item.getFilename();
+      nextDir.setFilename(item.getFilename());
+      nextDir.parent = fb.currDirectory;
+      fb.showOPDSDir(nextDir, null, "");
+      return true;
+    }
     if (fb.currDirectory != null)
       if (!StrUtils.isEmptyStr(fb.currDirectory.pathname)) {
         if (mActivity.mCurrentFrame == mActivity.mBrowserFrame) {

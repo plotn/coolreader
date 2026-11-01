@@ -1428,8 +1428,17 @@ public class FileBrowser extends LinearLayout implements FileInfoChangeListener 
         FileInfo file = new FileInfo();
         file.isDirectory = true;
         file.pathname = FileInfo.OPDS_DIR_PREFIX + entry.link.href;
-        file.title = Utils.cleanupHtmlTags(entry.content);
-        file.setFilename(entry.title);
+        boolean isNextPage = entry.link.rel != null && entry.link.rel.contains("next");
+        String title = isNextPage ? mActivity.getString(R.string.next_page) : entry.title;
+        file.title = isNextPage ? title : Utils.cleanupHtmlTags(entry.content);
+        file.setFilename(title);
+        if (isNextPage) {
+          // Rendered as a regular row (files sort after folders) and handled in
+          // FileBrowserListView.performItemClick by opening the next feed page.
+          file.isDirectory = false;
+          file.tag = "opds_next_page";
+          file.setAuthors("\uFFFF");
+        }
         file.isListed = true;
         file.isScanned = true;
         file.tag = entry;

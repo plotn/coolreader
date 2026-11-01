@@ -33,6 +33,7 @@ public class OPDSJsonParser {
         addPublications(feed, groups.optJSONObject(i), baseUrl);
       }
     }
+    addNextPageEntry(feed);
     return feed;
   }
 
@@ -44,6 +45,14 @@ public class OPDSJsonParser {
     } catch (Exception e) {
       return null;
     }
+  }
+
+  private static void addNextPageEntry(Feed feed) {
+    if (feed.doc.nextLink == null || feed.doc.nextLink.href == null) return;
+    OPDSUtil.EntryInfo entry = new OPDSUtil.EntryInfo();
+    entry.link = feed.doc.nextLink;
+    entry.links.add(feed.doc.nextLink);
+    feed.entries.add(entry);
   }
 
   private static void fillDoc(OPDSUtil.DocInfo doc, JSONObject root, URL baseUrl) {
