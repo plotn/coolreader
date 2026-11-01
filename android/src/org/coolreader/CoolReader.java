@@ -1202,7 +1202,10 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   Services.getHistory().loadRecentBooksFromDB(getDB());
                   BackgroundThread.instance()
                       .postGUI(() -> {
-                        if (mHomeFrame != null) mHomeFrame.refreshRecentBooks();
+                        if (mHomeFrame != null) {
+                          mHomeFrame.refreshRecentBooks();
+                          mHomeFrame.refreshCurrentBook();
+                        }
                       });
                 });
         // Services.getCoverpageManager().addCoverpageReadyListener(mHomeFrame);
@@ -1626,6 +1629,15 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                             if (db == null) return; // service may be disconnected already
                             Services.getCoverpageManager()
                                 .setCoverpageData(db, new FileInfo(canonical), cover);
+                            if (!StrUtils.isEmptyStr(pdfCachePath)) {
+                              Services.getCoverpageManager()
+                                  .setCoverpageData(db, new FileInfo(pdfCachePath), cover);
+                            }
+                            BackgroundThread.instance()
+                                .postGUI(
+                                    () -> {
+                                      if (mHomeFrame != null) mHomeFrame.refreshCurrentBook();
+                                    });
                             if (sdcardAlias != null) {
                               Services.getCoverpageManager()
                                   .setCoverpageData(db, new FileInfo(sdcardAlias), cover);
