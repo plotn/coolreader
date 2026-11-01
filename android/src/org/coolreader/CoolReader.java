@@ -1611,6 +1611,14 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     final byte[] cover = pendingPdfCover;
     pendingPdfCover = null;
     if (cover == null) return;
+    // Never overwrite a good cover with undecodable data.
+    android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+    bounds.inJustDecodeBounds = true;
+    android.graphics.BitmapFactory.decodeByteArray(cover, 0, cover.length, bounds);
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+      L.w("skipping invalid PDF cover: " + bounds.outWidth + "x" + bounds.outHeight);
+      return;
+    }
     final File pdfFile = pdf;
     final String canonical = pdfFile.getAbsolutePath();
     final String sdcardAlias =
