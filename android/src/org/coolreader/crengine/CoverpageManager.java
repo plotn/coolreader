@@ -140,6 +140,28 @@ public class CoverpageManager {
     }
   }
 
+  /** Drops cached bitmaps (all sizes) for the given file. */
+  public void invalidate(FileInfo fileInfo) {
+    if (fileInfo == null) return;
+    synchronized (LOCK) {
+      ImageItem probe = new ImageItem(fileInfo, -1, -1);
+      mCache.invalidateFile(probe);
+      unqueue(Collections.singleton(probe));
+    }
+  }
+
+  /** Drops cached bitmaps (all sizes) for the given file. */
+  public void invalidate(FileInfo fileInfo) {
+    if (fileInfo == null) return;
+    synchronized (LOCK) {
+      ImageItem probe = new ImageItem(fileInfo, -1, -1);
+      java.util.ArrayList<ImageItem> toRemove = new java.util.ArrayList<>();
+      for (ImageItem key : mCache.keySet()) if (key.fileMatches(probe)) toRemove.add(key);
+      for (ImageItem key : toRemove) mCache.remove(key);
+      unqueue(java.util.Collections.singleton(probe));
+    }
+  }
+
   public void clear() {
     log.d("CoverpageManager.clear()");
     synchronized (LOCK) {
@@ -270,7 +292,7 @@ public class CoverpageManager {
       }
     }
 
-    public void clear() {
+  public void clear() {
       for (BitmapCacheItem item : list) {
         if (item.bitmap != null) item.removed();
       }
@@ -299,6 +321,16 @@ public class CoverpageManager {
       if (item.canUnqueue()) {
         list.remove(index);
         item.removed();
+      }
+    }
+
+    public void invalidateFile(ImageItem probe) {
+      for (int i = list.size() - 1; i >= 0; i--) {
+        BitmapCacheItem item = list.get(i);
+        if (item.file.fileMatches(probe)) {
+          list.remove(i);
+          item.removed();
+        }
       }
     }
 
@@ -337,6 +369,16 @@ public class CoverpageManager {
       return -1;
     }
 
+    public void invalidateFile(ImageItem probe) {
+      for (int i = list.size() - 1; i >= 0; i--) {
+        BitmapCacheItem item = list.get(i);
+        if (item.file.fileMatches(probe)) {
+          list.remove(i);
+          item.removed();
+        }
+      }
+    }
+
     public void remove(ImageItem file) {
       int index = indexOf(file);
       if (index >= 0) list.remove(index);
@@ -364,7 +406,19 @@ public class CoverpageManager {
       list.add(file);
     }
 
-    public void clear() {
+    /** Drops cached bitmaps (all sizes) for the given file. */
+  public void invalidate(FileInfo fileInfo) {
+    if (fileInfo == null) return;
+    synchronized (LOCK) {
+      ImageItem probe = new ImageItem(fileInfo, -1, -1);
+      java.util.ArrayList<ImageItem> toRemove = new java.util.ArrayList<>();
+      for (ImageItem key : mCache.keySet()) if (key.fileMatches(probe)) toRemove.add(key);
+      for (ImageItem key : toRemove) mCache.remove(key);
+      unqueue(java.util.Collections.singleton(probe));
+    }
+  }
+
+  public void clear() {
       list.clear();
     }
 
