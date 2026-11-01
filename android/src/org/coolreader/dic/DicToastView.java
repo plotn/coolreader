@@ -904,74 +904,12 @@ public class DicToastView {
       Utils.removeView(btnRemove1sym);
       Utils.removeView(btnRemove2sym);
       Utils.removeView(btnRemove3sym);
-      mActivity.tintViewIcons(btnSpeak, true);
-      btnSpeak.setOnClickListener(view -> sayTTS(mActivity, t.sFindText, null));
-      autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
-      btnSpeak.setOnLongClickListener(v -> {
-        autoSpeak = !autoSpeak;
-        mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
-        if (!isEInk) mActivity.showToast(R.string.value_saved);
-        if (autoSpeak)
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
-        else
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
-        return true;
-      });
-      if (autoSpeak) {
-        btnSpeak.setImageDrawable(
-            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
-        BackgroundThread.instance()
-            .postBackground(() ->
-                BackgroundThread.instance()
-                    .postGUI(
-                        () -> {
-                          sayTTS(mActivity, t.sFindText, null);
-                        },
-                        500));
-      } else
-        btnSpeak.setImageDrawable(
-            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
-      mActivity.tintViewIcons(btnSpeak, true);
+    setupSpeakButton(btnSpeak, t);
     }
     setBtnBackgroundColor(tvFull, colr2);
     setBtnBackgroundColor(tvFullWeb, colr2);
-    if (tvLblDic != null) {
-      if (t.mCurDict != null) tvLblDic.setText(t.mCurDict.name);
-      else {
-        if (StrUtils.getNonEmptyStr(t.mDicName, true).equals("[HIDE]")) tvLblDic.setText("");
-        else tvLblDic.setText(t.mDicName);
-      }
-      if (!fullScreen) {
-        tvLblDic.setPaintFlags(tvLblDic.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-        tvLblDic.setOnClickListener(v -> {
-          DictsDlg dlg =
-              new DictsDlg(mActivity, mActivity.getReaderView(), t.sFindText, null, false);
-          doDismiss();
-          dlg.show();
-        });
-      }
-    }
-    tvMore.setOnClickListener(v -> {
-      String ss = sFindText;
-      if (ss.contains("~")) ss = ss.split("~")[1];
-      if (Dictionaries.wikiSearch == null) Dictionaries.wikiSearch = new WikiSearch();
-      Dictionaries.wikiSearch.wikiTranslate(
-          mActivity,
-          fullScreen,
-          t.mCurDict,
-          mReaderView,
-          ss,
-          t.mLink,
-          t.mLink2,
-          Dictionaries.wikiSearch.WIKI_FIND_LIST,
-          t.mUseFirstLink,
-          null);
-      doDismiss();
-    });
-    if (t.dicType != IS_WIKI) Utils.removeView(tvMore);
-    else Utils.removeView(llUpperRowRecent);
+    setupDictionaryLabel(tvLblDic, t, fullScreen);
+    setupMoreButton(tvMore, llUpperRowRecent, t, fullScreen);
     tvClose.setOnClickListener(v -> doDismiss());
     tvFull.setOnClickListener(v -> {
       if (Dictionaries.wikiSearch == null) Dictionaries.wikiSearch = new WikiSearch();
@@ -1833,4 +1771,79 @@ public class DicToastView {
       window.showAtLocation(t.anchor, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
     }
   }
+
+  private static void setupSpeakButton(ImageView btnSpeak, Toast t) {
+      mActivity.tintViewIcons(btnSpeak, true);
+      btnSpeak.setOnClickListener(view -> sayTTS(mActivity, t.sFindText, null));
+      autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
+      btnSpeak.setOnLongClickListener(v -> {
+        autoSpeak = !autoSpeak;
+        mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
+        if (!isEInk) mActivity.showToast(R.string.value_saved);
+        if (autoSpeak)
+          btnSpeak.setImageDrawable(
+              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
+        else
+          btnSpeak.setImageDrawable(
+              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
+        return true;
+      });
+      if (autoSpeak) {
+        btnSpeak.setImageDrawable(
+            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
+        BackgroundThread.instance()
+            .postBackground(() ->
+                BackgroundThread.instance()
+                    .postGUI(
+                        () -> {
+                          sayTTS(mActivity, t.sFindText, null);
+                        },
+                        500));
+      } else
+        btnSpeak.setImageDrawable(
+            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
+      mActivity.tintViewIcons(btnSpeak, true);
+  }
+
+  private static void setupDictionaryLabel(TextView tvLblDic, Toast t, boolean fullScreen) {
+    if (tvLblDic != null) {
+      if (t.mCurDict != null) tvLblDic.setText(t.mCurDict.name);
+      else {
+        if (StrUtils.getNonEmptyStr(t.mDicName, true).equals("[HIDE]")) tvLblDic.setText("");
+        else tvLblDic.setText(t.mDicName);
+      }
+      if (!fullScreen) {
+        tvLblDic.setPaintFlags(tvLblDic.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        tvLblDic.setOnClickListener(v -> {
+          DictsDlg dlg =
+              new DictsDlg(mActivity, mActivity.getReaderView(), t.sFindText, null, false);
+          doDismiss();
+          dlg.show();
+        });
+      }
+    }
+  }
+
+  private static void setupMoreButton(Button tvMore, LinearLayout llUpperRowRecent, Toast t, boolean fullScreen) {
+    tvMore.setOnClickListener(v -> {
+      String ss = sFindText;
+      if (ss.contains("~")) ss = ss.split("~")[1];
+      if (Dictionaries.wikiSearch == null) Dictionaries.wikiSearch = new WikiSearch();
+      Dictionaries.wikiSearch.wikiTranslate(
+          mActivity,
+          fullScreen,
+          t.mCurDict,
+          mReaderView,
+          ss,
+          t.mLink,
+          t.mLink2,
+          Dictionaries.wikiSearch.WIKI_FIND_LIST,
+          t.mUseFirstLink,
+          null);
+      doDismiss();
+    });
+    if (t.dicType != IS_WIKI) Utils.removeView(tvMore);
+    else Utils.removeView(llUpperRowRecent);
+  }
+
 }
