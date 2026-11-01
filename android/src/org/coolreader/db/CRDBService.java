@@ -951,6 +951,16 @@ public class CRDBService extends BaseService {
     flush();
   }
 
+  public void deleteBookByPath(final String pathname) {
+    execTask(
+        new Task("deleteBookByPath") {
+          @Override
+          public void work() {
+            mainDB.deleteBookByPath(pathname);
+          }
+        });
+  }
+
   public void deleteBook(final FileInfo fileInfo) {
     execTask(
         new Task("deleteBook") {
@@ -1543,6 +1553,10 @@ public class CRDBService extends BaseService {
         final Engine.ProgressControl progress,
         final FileInfoLoadingCallback callback) {
       getService().loadFileInfos(pathNames, control, progress, callback, new Handler());
+    }
+
+    public void deleteBookByPath(final String pathname) {
+      getService().deleteBookByPath(pathname);
     }
 
     public void deleteBook(final FileInfo fileInfo) {

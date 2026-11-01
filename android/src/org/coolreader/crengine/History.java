@@ -211,8 +211,7 @@ public class History extends FileInfoChangeSource {
                 visible.add(bi);
               }
               for (String stalePath : stale) {
-                org.coolreader.crengine.FileInfo sf = new org.coolreader.crengine.FileInfo(stalePath);
-                db.deleteBook(sf);
+                db.deleteBookByPath(stalePath);
               }
               if (visible.isEmpty() && !mBooks.isEmpty()) return; // keep already loaded list
               mBooks = visible;
@@ -240,7 +239,7 @@ public class History extends FileInfoChangeSource {
           String path = bi.getFileInfo().pathname;
           if (path != null
               && (path.contains("/cache/bookCache/") || path.contains("/cache/pdf/"))) {
-            db.deleteBook(bi.getFileInfo());
+            db.deleteBookByPath(path);
             continue;
           }
           visible.add(bi);

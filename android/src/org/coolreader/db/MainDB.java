@@ -5444,6 +5444,22 @@ public class MainDB extends BaseDB {
     return bookId;
   }
 
+  public Long deleteBookByPath(String pathname) {
+    if (StrUtils.isEmptyStr(pathname)) return null;
+    Long bookId = null;
+    try (Cursor rs = mDB.rawQuery("select id from book where pathname=?", new String[] {pathname})) {
+      if (rs.moveToFirst()) bookId = rs.getLong(0);
+    }
+    if (bookId == null) return null;
+    execSQLIgnoreErrors("DELETE FROM bookmark WHERE book_fk=" + bookId);
+    execSQLIgnoreErrors("DELETE FROM book_author WHERE book_fk=" + bookId);
+    execSQLIgnoreErrors("DELETE FROM book_genre WHERE book_fk=" + bookId);
+    execSQLIgnoreErrors("DELETE FROM book_tag WHERE book_fk=" + bookId);
+    execSQLIgnoreErrors("DELETE FROM book WHERE id=" + bookId);
+    flushAndTransaction();
+    return bookId;
+  }
+
   public Long deleteBook(FileInfo fileInfo) {
     if (fileInfo == null) return null;
     Long bookId = getBookId(fileInfo);
