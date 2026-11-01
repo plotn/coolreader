@@ -640,69 +640,9 @@ public class BookInfoEditDialog extends BaseDialog {
     L.d("BookInfoEditDialog.save()");
 
     FileInfo file = mBookInfo.getFileInfo();
-    boolean modified = false;
-    modified = file.setTitle(edTitle.getText().toString().trim()) || modified;
-    modified = file.setAuthors(authors.getAuthorsList()) || modified;
-    modified = file.setAuthorsLFM(authors.getAuthorsList()) || modified;
-    modified = file.setSeriesName(edSeriesName.getText().toString().trim()) || modified;
-    modified = file.setLangFrom(edLangFrom.getText().toString().trim()) || modified;
-    modified = file.setLangTo(edLangTo.getText().toString().trim()) || modified;
-    modified = file.setGenre(edGenre.getText().toString().trim()) || modified;
-    modified = file.setAnnotation(edAnnotation.getText().toString().trim()) || modified;
-    modified = file.setSrclang(edSrclang.getText().toString().trim()) || modified;
-    modified = file.setBookdate(edBookdate.getText().toString().trim()) || modified;
-    modified = file.setTranslator(edTranslator.getText().toString().trim()) || modified;
-    modified = file.setDocauthor(edDocauthor.getText().toString().trim()) || modified;
-    modified = file.setDocprogram(edDocprogram.getText().toString().trim()) || modified;
-    modified = file.setDocdate(edDocdate.getText().toString().trim()) || modified;
-    modified = file.setDocsrcurl(edDocsrcurl.getText().toString().trim()) || modified;
-    modified = file.setDocsrcocr(edDocsrcocr.getText().toString().trim()) || modified;
-    modified = file.setDocversion(edDocversion.getText().toString().trim()) || modified;
-    modified = file.setPublname(edPublname.getText().toString().trim()) || modified;
-    modified = file.setPublisher(edPublisher.getText().toString().trim()) || modified;
-    modified = file.setPublcity(edPublcity.getText().toString().trim()) || modified;
-    modified = file.setPublyear(edPublyear.getText().toString().trim()) || modified;
-    modified = file.setPublisbn(edPublisbn.getText().toString().trim()) || modified;
-    modified = file.setPublseries(edPublseriesName.getText().toString().trim()) || modified;
-    if (mActivity.getReaderView() != null) {
-      if (mActivity.getReaderView().getBookInfo() != null) {
-        BookInfo book = mActivity.getReaderView().getBookInfo();
-        book.getFileInfo().lang_from = edLangFrom.getText().toString().trim();
-        book.getFileInfo().lang_to = edLangTo.getText().toString().trim();
-      }
-    }
-    int number = 0;
-    if (file.series != null && file.series.length() > 0) {
-      String numberString = edSeriesNumber.getText().toString().trim();
-      try {
-        number = Integer.parseInt(numberString);
-      } catch (NumberFormatException e) {
-        // ignore
-      }
-    }
-    modified = file.setSeriesNumber(number) || modified;
-    number = 0;
-    if (file.publseries != null && file.publseries.length() > 0) {
-      String numberString = edPublseriesNumber.getText().toString().trim();
-      try {
-        number = Integer.parseInt(numberString);
-      } catch (NumberFormatException e) {
-        // ignore
-      }
-    }
-    modified = file.setPublseriesNumber(number) || modified;
-    int rate = mChosenRate;
-    if (rate >= 0 && rate <= 5) modified = file.setRate(rate) || modified;
-    int state = mChosenState;
-    modified = file.setReadingState(state) || modified;
-    if (modified) {
-      mActivity.getDB().saveBookInfo(mBookInfo);
-      mActivity.getDB().flush();
-      BookInfo bi = Services.getHistory().getBookInfo(file);
-      if (bi != null) bi.getFileInfo().setFileProperties(file);
-      mParentDir.setFile(file);
-      mActivity.directoryUpdated(mParentDir, file);
-    }
+    boolean modified = saveTextFields(file);
+    modified = saveNumericFields(file) || modified;
+    if (modified) persistChanges(file);
   }
 
   @Override
@@ -891,6 +831,74 @@ public class BookInfoEditDialog extends BaseDialog {
     edPublisbn = mainView.findViewById(R.id.publisbn);
     edPublseriesName = mainView.findViewById(R.id.book_publseries_name);
     edPublseriesNumber = mainView.findViewById(R.id.book_publseries_number);
+  }
+
+
+  private boolean saveTextFields(FileInfo file) {
+    boolean modified = false;
+    modified = file.setTitle(edTitle.getText().toString().trim()) || modified;
+    modified = file.setAuthors(authors.getAuthorsList()) || modified;
+    modified = file.setAuthorsLFM(authors.getAuthorsList()) || modified;
+    modified = file.setSeriesName(edSeriesName.getText().toString().trim()) || modified;
+    modified = file.setLangFrom(edLangFrom.getText().toString().trim()) || modified;
+    modified = file.setLangTo(edLangTo.getText().toString().trim()) || modified;
+    modified = file.setGenre(edGenre.getText().toString().trim()) || modified;
+    modified = file.setAnnotation(edAnnotation.getText().toString().trim()) || modified;
+    modified = file.setSrclang(edSrclang.getText().toString().trim()) || modified;
+    modified = file.setBookdate(edBookdate.getText().toString().trim()) || modified;
+    modified = file.setTranslator(edTranslator.getText().toString().trim()) || modified;
+    modified = file.setDocauthor(edDocauthor.getText().toString().trim()) || modified;
+    modified = file.setDocprogram(edDocprogram.getText().toString().trim()) || modified;
+    modified = file.setDocdate(edDocdate.getText().toString().trim()) || modified;
+    modified = file.setDocsrcurl(edDocsrcurl.getText().toString().trim()) || modified;
+    modified = file.setDocsrcocr(edDocsrcocr.getText().toString().trim()) || modified;
+    modified = file.setDocversion(edDocversion.getText().toString().trim()) || modified;
+    modified = file.setPublname(edPublname.getText().toString().trim()) || modified;
+    modified = file.setPublisher(edPublisher.getText().toString().trim()) || modified;
+    modified = file.setPublcity(edPublcity.getText().toString().trim()) || modified;
+    modified = file.setPublyear(edPublyear.getText().toString().trim()) || modified;
+    modified = file.setPublisbn(edPublisbn.getText().toString().trim()) || modified;
+    modified = file.setPublseries(edPublseriesName.getText().toString().trim()) || modified;
+    return modified;
+  }
+
+  private boolean saveNumericFields(FileInfo file) {
+    boolean modified = false;
+    if (mActivity.getReaderView() != null) {
+      if (mActivity.getReaderView().getBookInfo() != null) {
+        BookInfo book = mActivity.getReaderView().getBookInfo();
+        book.getFileInfo().lang_from = edLangFrom.getText().toString().trim();
+        book.getFileInfo().lang_to = edLangTo.getText().toString().trim();
+      }
+    }
+    int number = 0;
+    if (file.series != null && file.series.length() > 0) {
+      String numberString = edSeriesNumber.getText().toString().trim();
+      try {
+        number = Integer.parseInt(numberString);
+      } catch (NumberFormatException e) {
+        // ignore
+      }
+    }
+    modified = file.setSeriesNumber(number) || modified;
+    number = 0;
+    if (file.publseries != null && file.publseries.length() > 0) {
+      String numberString = edPublseriesNumber.getText().toString().trim();
+      try {
+        number = Integer.parseInt(numberString);
+      } catch (NumberFormatException e) {
+        // ignore
+      }
+    }
+    modified = file.setPublseriesNumber(number) || modified;
+    int rate = mChosenRate;
+    if (rate >= 0 && rate <= 5) modified = file.setRate(rate) || modified;
+    int state = mChosenState;
+    modified = file.setReadingState(state) || modified;
+    return modified;
+  }
+
+  private void persistChanges(FileInfo file) {
   }
 
 }
