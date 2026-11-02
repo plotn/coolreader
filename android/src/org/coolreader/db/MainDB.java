@@ -4023,6 +4023,27 @@ public class MainDB extends BaseDB {
     return null;
   }
 
+  private FileInfo findUniqueFileInfoByCrc32(long crc32, long size) {
+    if (crc32 == 0 || crc32 == -1 || size <= 0) return null;
+    try (Cursor rs =
+        mDB.rawQuery(
+            "select count(*) from book where crc32=? and filesize=?",
+            new String[] {String.valueOf(crc32), String.valueOf(size)})) {
+      if (rs.moveToFirst() && rs.getLong(0) != 1) return null;
+    } catch (Exception e) {
+      return null;
+    }
+    try (Cursor rs =
+        mDB.rawQuery(
+            "select id from book where crc32=? and filesize=? limit 1",
+            new String[] {String.valueOf(crc32), String.valueOf(size)})) {
+      if (rs.moveToFirst()) return findFileInfoById(rs.getLong(0));
+    } catch (Exception e) {
+      return null;
+    }
+    return null;
+  }
+
   private FileInfo findFileInfoByPathname(String path, boolean detectMoved) {
     FileInfo existing = fileInfoCache.get(path);
     if (existing != null) return existing;
@@ -4412,6 +4433,16 @@ public class MainDB extends BaseDB {
     try {
       FileInfo oldValue = findFileInfoByPathname(fileInfo.getPathName(), false);
       if (oldValue == null && fileInfo.id != null) oldValue = findFileInfoById(fileInfo.id);
+      if (oldValue == null) {
+        // A renamed file has a new path but the same content: adopt the existing row so the
+        // bookmarks, reading progress and status are preserved.
+        FileInfo renamed = findUniqueFileInfoByCrc32(fileInfo.crc32, fileInfo.size);
+        if (renamed != null) {
+          oldValue = renamed;
+          fileInfo.id = renamed.id;
+          vlog.i("file renamed: " + renamed.getPathName() + " -> " + fileInfo.getPathName());
+        }
+      }
       if (oldValue != null && fileInfo.id == null && oldValue.id != null) fileInfo.id = oldValue.id;
       if (oldValue != null) {
         // found, updating
