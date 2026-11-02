@@ -135,7 +135,7 @@ public class CoverpageManager {
       ImageItem item = new ImageItem(fileInfo, -1, -1);
       unqueue(Collections.singleton(item));
       mCache.remove(item);
-      db.saveBookCoverpage(item.file, data);
+      if (db != null) db.saveBookCoverpage(item.file, data);
       coverpageLoaded(item, data);
     }
   }

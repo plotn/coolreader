@@ -873,7 +873,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     }
     // Commit pending DB changes while the process is still alive: otherwise the journal is
     // replayed on the next start and the recent books list loses the last access time.
-    if (getDB() != null) getDB().sync(null);
+    try {
+      if (getDB() != null) getDB().sync(null);
+    } catch (RuntimeException e) {
+      log.w("DB is not connected in onPause: " + e);
+    }
     if (mBrowser != null) {
       mBrowser.stopCurrentScan();
     }
