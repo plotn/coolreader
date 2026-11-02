@@ -123,7 +123,8 @@ public class ExternalDocCameDialog extends BaseDialog {
                     .postGUI(
                         () -> {
                           mActivity.showToast("Download error - cannot parse link");
-                          onPositiveButtonClick();
+                          super.onPositiveButtonClick();
+                          mActivity.showRootWindow();
                         },
                         100));
         return;
@@ -262,6 +263,14 @@ public class ExternalDocCameDialog extends BaseDialog {
   protected void onCreate() {
     setCancelable(true);
     setCanceledOnTouchOutside(true);
+    // On e-ink the dialog used to open as a blank black window (the content view is not set in
+    // some flows), which looked like a frozen app. Paint the window with the page colour.
+    if (DeviceInfo.EINK_SCREEN) {
+      int bg = mActivity.settings().getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
+      getWindow()
+          .setBackgroundDrawable(
+              new android.graphics.drawable.ColorDrawable(bg | 0xFF000000));
+    }
 
     super.onCreate();
     L.v("ExternalDocCameDialog is created");

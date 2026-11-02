@@ -150,6 +150,24 @@ public class IntentController {
     return false;
   }
 
+  private static boolean isLocalPath(String s) {
+    if (StrUtils.isEmptyStr(s)) return false;
+    String path = s.trim();
+    return path.startsWith("/") || path.startsWith("file://");
+  }
+
+  /** Path to test for existence: file:// URI without scheme, and archive part for zip@/inner. */
+  private static String localPathToCheck(String s) {
+    String path = s.trim();
+    if (path.startsWith("file://")) {
+      Uri u = Uri.parse(path);
+      if (u.getPath() != null) path = u.getPath();
+    }
+    int at = path.indexOf('@');
+    if (at > 0) path = path.substring(0, at);
+    return path;
+  }
+
   private boolean checkOpenDocumentFormat(String fileToOpen) {
     if (
     // (fileToOpen.toUpperCase().endsWith(".ODT"))||
@@ -285,9 +303,23 @@ public class IntentController {
       log.d("FILE_TO_OPEN = " + fileToOpen);
       if (checkOpenDocumentFormat(fileToOpen)) return true;
       if (checkPictureExtension(fileToOpen)) return true;
+      // A local path is a book to open, not an external document to download: sending it to
+      // ExternalDocCameDialog made the app try to parse the path as an URL and left a blank dialog.
+      if (isLocalPath(fileToOpen)) {
+        if (new java.io.File(localPathToCheck(fileToOpen)).exists())
+          cr.loadDocumentExt(fileToOpen, "");
+        else {
+          cr.mFileToOpenFromExt = null;
+          cr.showToast(cr.getString(R.string.cant_open_file, fileToOpen));
+          // The activity was started by the intent and has no frame yet; give it time to settle
+          // before switching to the root window, otherwise it stays on a blank black screen.
+          BackgroundThread.instance()
+              .postGUI(() -> cr.showRootWindow(), 700);
+        }
+        return true;
+      }
       String stype = StrUtils.getNonEmptyStr(intent.getType(), false);
       processIntentContent(stype, uri, fileToOpen);
-      // loadDocumentExt(fileToOpen, "");
       return true;
     } else if (null != uri) {
       log.d("URI_TO_OPEN = " + uri);
