@@ -27,7 +27,7 @@ public class DictionarySearchIndicator {
   private static final Logger log = L.create("ba");
 
   private static final long SHOW_DELAY = 400;
-  private static final long SAFETY_TIMEOUT = 60000;
+  private static final long SAFETY_TIMEOUT = 10000;
 
   private final BaseActivity activity;
   private final Handler handler = new Handler(Looper.getMainLooper());
@@ -87,28 +87,29 @@ public class DictionarySearchIndicator {
       ViewGroup root = activity.findViewById(android.R.id.content);
       if (root == null) return;
       float density = activity.getResources().getDisplayMetrics().density;
+      HashMap<Integer, Integer> colors =
+          Utils.getThemeColors(activity.asCoolReader(), activity.isEInk);
+      android.widget.LinearLayout panel = new android.widget.LinearLayout(activity);
+      panel.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+      panel.setBackgroundColor(colors.get(R.attr.colorThemeGray2));
       TextView tv = new TextView(activity);
       tv.setText(R.string.dic_search_in_progress);
       tv.setTextSize(14);
-      HashMap<Integer, Integer> colors =
-          Utils.getThemeColors(activity.asCoolReader(), activity.isEInk);
-      GradientDrawable bg = new GradientDrawable();
-      bg.setColor(colors.get(R.attr.colorThemeGray2Contrast));
-      bg.setCornerRadius(12 * density);
-      tv.setBackground(bg);
       tv.setTextColor(activity.getTextColor(colors.get(R.attr.colorIcon)));
       int padH = (int) (16 * density);
-      int padV = (int) (8 * density);
-      tv.setPadding(padH, padV, padH, padV);
+      int padV = (int) (12 * density);
+      panel.setPadding(padH, padV, padH, padV);
+      panel.addView(
+          tv, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
       FrameLayout.LayoutParams lp =
           new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-      lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
-      lp.bottomMargin = (int) (32 * density);
-      root.addView(tv, lp);
-      indicatorView = tv;
+              FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+      lp.gravity = android.view.Gravity.BOTTOM;
+      root.addView(panel, lp);
+      indicatorView = panel;
     } catch (Exception e) {
       log.e("addDicSearchIndicatorView", e);
     }
   }
+
 }
