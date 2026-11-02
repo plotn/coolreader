@@ -1696,7 +1696,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
                   filter,
                   false)
               .setDefaultValue("0")
-              .noIcon());
+              .setIconId(R.drawable.cr3_option_opengl));
     }
     if ((DeviceInfo.EINK_SCREEN_UPDATE_MODES_SUPPORTED)
         || (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))) {
