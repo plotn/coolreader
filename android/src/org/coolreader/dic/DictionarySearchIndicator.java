@@ -1,11 +1,13 @@
 package org.coolreader.dic;
 
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import java.util.HashMap;
 import org.coolreader.R;
@@ -15,12 +17,9 @@ import org.coolreader.crengine.Logger;
 import org.coolreader.utils.Utils;
 
 /**
- * Small "searching in dictionary" plate shown at the bottom of the screen while an online (or slow)
- * dictionary lookup is running.
- *
- * <p>Not shown on e-ink screens to avoid extra refreshes; appears only if the lookup takes longer
- * than a moment, so fast dictionaries do not make it flicker, and is hidden when the result (or an
- * error) arrives.
+ * "Searching in dictionary" plate. Uses the same custom toast layout as the settings hints and the
+ * user-dictionary popup (custom_toast.xml): darker bar with lines on top and bottom, placed slightly
+ * above the bottom edge.
  */
 public class DictionarySearchIndicator {
 
@@ -31,7 +30,7 @@ public class DictionarySearchIndicator {
 
   private final BaseActivity activity;
   private final Handler handler = new Handler(Looper.getMainLooper());
-  private View indicatorView;
+  private PopupWindow window;
   private Runnable showTask;
   private Runnable hideTask;
 
@@ -45,10 +44,9 @@ public class DictionarySearchIndicator {
     showTask =
         () -> {
           showTask = null;
-          addView();
+          showWindow();
         };
     handler.postDelayed(showTask, SHOW_DELAY);
-    // safety timeout, so the plate never stays on screen forever
     hideTask =
         () -> {
           hideTask = null;
@@ -59,14 +57,13 @@ public class DictionarySearchIndicator {
 
   public void hide() {
     cancelTasks();
-    if (indicatorView != null) {
+    if (window != null) {
       try {
-        ViewGroup parent = (ViewGroup) indicatorView.getParent();
-        if (parent != null) parent.removeView(indicatorView);
+        window.dismiss();
       } catch (Exception e) {
         log.e("hideDicSearchIndicator", e);
       }
-      indicatorView = null;
+      window = null;
     }
   }
 
@@ -81,43 +78,32 @@ public class DictionarySearchIndicator {
     }
   }
 
-  private void addView() {
-    if (indicatorView != null || activity.isFinishing() || activity.isDestroyed()) return;
+  private void showWindow() {
+    if (window != null || activity.isFinishing() || activity.isDestroyed()) return;
     try {
       ViewGroup root = activity.findViewById(android.R.id.content);
       if (root == null) return;
-      float density = activity.getResources().getDisplayMetrics().density;
       HashMap<Integer, Integer> colors =
           Utils.getThemeColors(activity.asCoolReader(), activity.isEInk);
-      android.widget.LinearLayout panel = new android.widget.LinearLayout(activity);
-      panel.setOrientation(android.widget.LinearLayout.VERTICAL);
-      panel.setBackgroundColor(colors.get(R.attr.colorThemeGray2));
-      int lineH = Math.max(1, (int) density);
-      View topLine = new View(activity);
-      topLine.setBackgroundColor(colors.get(R.attr.colorIcon));
-      panel.addView(topLine, new android.widget.LinearLayout.LayoutParams(-1, lineH));
-      TextView tv = new TextView(activity);
+      LayoutInflater inflater = LayoutInflater.from(activity);
+      View content = inflater.inflate(R.layout.custom_toast, null, false);
+      View bar = content.findViewById(R.id.toast_ll);
+      bar.setBackgroundColor(colors.get(R.attr.colorThemeGray2Contrast));
+      TextView tv = content.findViewById(R.id.toast);
       tv.setText(R.string.dic_search_in_progress);
-      tv.setTextSize(14);
+      tv.setTextSize(activity.settings().getInt(org.coolreader.readerview.ReaderView.PROP_FONT_SIZE, 20));
       tv.setTextColor(activity.getTextColor(colors.get(R.attr.colorIcon)));
-      int padH = (int) (16 * density);
-      int padV = (int) (10 * density);
-      tv.setPadding(padH, padV, padH, padV);
-      panel.addView(
-          tv, new android.widget.LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
-      View bottomLine = new View(activity);
-      bottomLine.setBackgroundColor(colors.get(R.attr.colorIcon));
-      panel.addView(bottomLine, new android.widget.LinearLayout.LayoutParams(-1, lineH));
-      FrameLayout.LayoutParams lp =
-          new FrameLayout.LayoutParams(
-              FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-      lp.gravity = android.view.Gravity.BOTTOM;
-      lp.bottomMargin = (int) (72 * density);
-      root.addView(panel, lp);
-      indicatorView = panel;
+      tv.setGravity(Gravity.CENTER);
+      tv.setOnClickListener(null);
+      bar.setOnClickListener(null);
+      window = new PopupWindow(content, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      window.setTouchable(false);
+      window.setFocusable(false);
+      window.setOutsideTouchable(true);
+      window.setBackgroundDrawable(null);
+      window.showAtLocation(root, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 50);
     } catch (Exception e) {
       log.e("addDicSearchIndicatorView", e);
     }
   }
-
 }
