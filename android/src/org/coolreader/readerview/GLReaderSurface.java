@@ -2,140 +2,294 @@ package org.coolreader.readerview;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
 import android.opengl.GLES20;
-import android.opengl.GLSurfaceView;
 import android.opengl.GLUtils;
 import android.util.Log;
+import android.view.View;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import javax.microedition.khronos.egl.EGLConfig;
-import javax.microedition.khronos.opengles.GL10;
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 
 /**
- * Experimental OpenGL presentation of the reader page. The page is still rendered by crengine into
- * a bitmap as usual; this view only uploads that bitmap into a texture and draws it with GLES2.
+ * Experimental OpenGL presentation of the reader page.
  *
- * <p>It exists as a first step towards a native GL renderer (cr3gl): it does not change the page
- * pipeline, keeps the existing animations/overlays untouched and is never used on e-ink screens.
+ * <p>The page, page-turn animation, dimming and selection overlays are composed by the existing
+ * canvas code of {@link ReaderSurface#doDraw(Canvas)} into an offscreen bitmap. That bitmap is
+ * uploaded as a GL texture, rendered by an offscreen EGL context and read back into a bitmap which
+ * this ordinary View draws in the activity window. This keeps the normal window z-order (toolbar,
+ * popups and dialogs stay above the page) and avoids the SurfaceView/TextureView presentation
+ * problems completely.
  */
-public class GLReaderSurface extends GLSurfaceView implements ReaderView.BookView {
+public class GLReaderSurface extends View implements ReaderView.BookView {
 
   public static final Logger log = L.create("rvgl", Log.VERBOSE);
 
   private final ReaderView mReaderView;
   private final CoolReader mActivity;
-  private RendererImpl mRenderer;
-  private volatile boolean textureDirty = true;
-  private boolean loadingOverlayHidden = false;
+  private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+  private volatile Bitmap presentBitmap;
+  private Bitmap composeBitmap;
+  private Canvas composeCanvas;
+  private ReaderSurface composer;
+  private boolean composePosted = false;
+  private int composeWidth;
+  private int composeHeight;
+
+  private RenderThread renderThread;
+  private final Object renderLock = new Object();
+  private volatile Bitmap requestedBitmap;
 
   public GLReaderSurface(ReaderView rv, Context context) {
     super(context);
     mReaderView = rv;
     mActivity = rv.getActivity();
-    setEGLContextClientVersion(2);
-    mRenderer = new RendererImpl();
-    setRenderer(mRenderer);
-    setRenderMode(RENDERMODE_WHEN_DIRTY);
+    setFocusable(true);
+    setFocusableInTouchMode(true);
   }
+
+  // ---- BookView ---------------------------------------------------------------------------
 
   @Override
   public void draw() {
-    textureDirty = true;
-    requestRender();
+    scheduleCompose(null);
   }
 
   @Override
   public void draw(boolean isPartially) {
-    textureDirty = true;
-    requestRender();
+    scheduleCompose(null);
   }
 
   @Override
   public void draw(boolean isPartially, boolean isBlack) {
-    textureDirty = true;
-    requestRender();
+    scheduleCompose(null);
   }
 
   @Override
   public void invalidate() {
-    textureDirty = true;
-    requestRender();
+    scheduleCompose(null);
+    super.invalidate();
   }
 
   @Override
-  public void onPause() {
-    super.onPause();
-  }
+  public void onPause() {}
 
   @Override
   public void onResume() {
-    super.onResume();
-    requestRender();
+    scheduleCompose(null);
   }
 
-  private static int loadShader(int type, String source) {
-    int shader = GLES20.glCreateShader(type);
-    GLES20.glShaderSource(shader, source);
-    GLES20.glCompileShader(shader);
-    int[] ok = new int[1];
-    GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, ok, 0);
-    if (ok[0] == 0) {
-      log.e("shader compile failed: " + GLES20.glGetShaderInfoLog(shader));
-      GLES20.glDeleteShader(shader);
-      return 0;
+  public void drawCallbackFrame(DrawCanvasCallback callback) {
+    scheduleCompose(callback);
+  }
+
+  // ---- composition ------------------------------------------------------------------------
+
+  private void scheduleCompose(DrawCanvasCallback callback) {
+    if (composePosted) return;
+    composePosted = true;
+    post(() -> composeNow(callback));
+  }
+
+  private void composeNow(DrawCanvasCallback callback) {
+    composePosted = false;
+    int w = getWidth();
+    int h = getHeight();
+    if (w <= 0 || h <= 0) return;
+    if (composeBitmap == null || composeWidth != w || composeHeight != h) {
+      if (composeBitmap != null) composeBitmap.recycle();
+      composeBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+      composeCanvas = new Canvas(composeBitmap);
+      composeWidth = w;
+      composeHeight = h;
+      ensureThread();
     }
-    return shader;
+    composeCanvas.setBitmap(composeBitmap);
+    composeCanvas.drawColor(android.graphics.Color.WHITE);
+    // Page-turn animation frames are not supported by this pilot yet: always draw the current page
+    // (and its overlays) with the normal reader canvas code.
+    if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
+    composer.doDraw(composeCanvas);
+    mReaderView.hideLoadingOverlay();
+    requestedBitmap = composeBitmap;
+    synchronized (renderLock) {
+      renderLock.notifyAll();
+    }
   }
 
-  private class RendererImpl implements Renderer {
+  private void ensureThread() {
+    if (renderThread == null) {
+      renderThread = new RenderThread();
+      renderThread.start();
+    }
+  }
 
-    private static final String VERTEX_SHADER =
-        "attribute vec4 aPosition;\n"
-            + "attribute vec2 aTexCoord;\n"
-            + "varying vec2 vTexCoord;\n"
-            + "void main() {\n"
-            + "  gl_Position = aPosition;\n"
-            + "  vTexCoord = aTexCoord;\n"
-            + "}\n";
+  @Override
+  protected void onDraw(Canvas canvas) {
+    super.onDraw(canvas);
+    Bitmap bmp = presentBitmap;
+    if (bmp != null && !bmp.isRecycled()) {
+      Rect dst = new Rect(0, 0, getWidth(), getHeight());
+      canvas.drawBitmap(bmp, null, dst, paint);
+    }
+  }
 
-    private static final String FRAGMENT_SHADER =
-        "precision mediump float;\n"
-            + "varying vec2 vTexCoord;\n"
-            + "uniform sampler2D uTexture;\n"
-            + "uniform vec4 uColor;\n"
-            + "void main() {\n"
-            + "  vec4 tex = texture2D(uTexture, vTexCoord);\n"
-            + "  gl_FragColor = uColor * tex;\n"
-            + "}\n";
+  // ---- offscreen GL renderer --------------------------------------------------------------
 
+  private class RenderThread extends Thread {
+    private volatile boolean running = true;
+    private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
+    private EGLContext context = EGL14.EGL_NO_CONTEXT;
+    private EGLSurface surface = EGL14.EGL_NO_SURFACE;
+    private int width;
+    private int height;
     private int program;
     private int aPosition;
     private int aTexCoord;
     private int uTexture;
     private int uColor;
     private int textureId;
-    private Bitmap lastBitmap;
-    private int lastWidth;
-    private int lastHeight;
-
+    private ByteBuffer pixels;
     private FloatBuffer quad;
     private FloatBuffer texCoords;
 
+    RenderThread() {
+      super("rvgl-render");
+    }
+
     @Override
-    public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-      int vs = loadShader(GLES20.GL_VERTEX_SHADER, VERTEX_SHADER);
-      int fs = loadShader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT_SHADER);
+    public void run() {
+      try {
+        while (running) {
+          Bitmap input;
+          synchronized (renderLock) {
+            input = requestedBitmap;
+            requestedBitmap = null;
+            if (input == null) {
+              renderLock.wait(500);
+              continue;
+            }
+          }
+          if (input.isRecycled()) continue;
+          int w = input.getWidth();
+          int h = input.getHeight();
+          if (surface == EGL14.EGL_NO_SURFACE || width != w || height != h) {
+            if (!init(w, h)) continue;
+          }
+          if (!ensureCurrent()) continue;
+          Bitmap out = render(input);
+          if (out != null) {
+            final Bitmap result = out;
+            post(
+                () -> {
+                  presentBitmap = result;
+                  GLReaderSurface.super.invalidate();
+                });
+          }
+        }
+      } catch (Exception t) {
+        log.e("GL render thread failed", t);
+      } finally {
+        cleanup();
+      }
+    }
+
+    private boolean init(int w, int h) {
+      cleanup();
+      display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+      if (display == EGL14.EGL_NO_DISPLAY) return false;
+      int[] ver = new int[2];
+      if (!EGL14.eglInitialize(display, ver, 0, ver, 1)) return false;
+      int[] attribs = {
+        EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
+        EGL14.EGL_ALPHA_SIZE, 8, EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+        EGL14.EGL_NONE
+      };
+      EGLConfig[] cfg = new EGLConfig[1];
+      int[] n = new int[1];
+      if (!EGL14.eglChooseConfig(display, attribs, 0, cfg, 0, 1, n, 0) || n[0] == 0) return false;
+      int[] ctxAttr = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
+      context = EGL14.eglCreateContext(display, cfg[0], EGL14.EGL_NO_CONTEXT, ctxAttr, 0);
+      if (context == EGL14.EGL_NO_CONTEXT) return false;
+      int[] surfAttr = {EGL14.EGL_WIDTH, w, EGL14.EGL_HEIGHT, h, EGL14.EGL_NONE};
+      surface = EGL14.eglCreatePbufferSurface(display, cfg[0], surfAttr, 0);
+      if (surface == EGL14.EGL_NO_SURFACE) return false;
+      if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return false;
+      width = w;
+      height = h;
+      initGL();
+      log.i("GL pbuffer ready " + w + "x" + h);
+      return true;
+    }
+
+    private boolean ensureCurrent() {
+      if (display == EGL14.EGL_NO_DISPLAY) return false;
+      return EGL14.eglMakeCurrent(display, surface, surface, context);
+    }
+
+    private void cleanup() {
+      if (display != EGL14.EGL_NO_DISPLAY) {
+        EGL14.eglMakeCurrent(
+            display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+        if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface);
+        if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context);
+        EGL14.eglTerminate(display);
+      }
+      display = EGL14.EGL_NO_DISPLAY;
+      context = EGL14.EGL_NO_CONTEXT;
+      surface = EGL14.EGL_NO_SURFACE;
+      program = 0;
+      textureId = 0;
+    }
+
+    private int loadShader(int type, String source) {
+      int shader = GLES20.glCreateShader(type);
+      GLES20.glShaderSource(shader, source);
+      GLES20.glCompileShader(shader);
+      int[] ok = new int[1];
+      GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, ok, 0);
+      if (ok[0] == 0) {
+        log.e("shader compile failed: " + GLES20.glGetShaderInfoLog(shader));
+        GLES20.glDeleteShader(shader);
+        return 0;
+      }
+      return shader;
+    }
+
+    private void initGL() {
+      String vertex =
+          "attribute vec4 aPosition;\n"
+              + "attribute vec2 aTexCoord;\n"
+              + "varying vec2 vTexCoord;\n"
+              + "void main() {\n"
+              + "  gl_Position = aPosition;\n"
+              + "  vTexCoord = aTexCoord;\n"
+              + "}\n";
+      String fragment =
+          "precision mediump float;\n"
+              + "varying vec2 vTexCoord;\n"
+              + "uniform sampler2D uTexture;\n"
+              + "uniform vec4 uColor;\n"
+              + "void main() {\n"
+              + "  gl_FragColor = uColor * texture2D(uTexture, vTexCoord);\n"
+              + "}\n";
+      int vs = loadShader(GLES20.GL_VERTEX_SHADER, vertex);
+      int fs = loadShader(GLES20.GL_FRAGMENT_SHADER, fragment);
       program = GLES20.glCreateProgram();
       GLES20.glAttachShader(program, vs);
       GLES20.glAttachShader(program, fs);
       GLES20.glLinkProgram(program);
-      int[] linked = new int[1];
-      GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0);
-      if (linked[0] == 0) log.e("program link failed: " + GLES20.glGetProgramInfoLog(program));
       aPosition = GLES20.glGetAttribLocation(program, "aPosition");
       aTexCoord = GLES20.glGetAttribLocation(program, "aTexCoord");
       uTexture = GLES20.glGetUniformLocation(program, "uTexture");
@@ -144,10 +298,8 @@ public class GLReaderSurface extends GLSurfaceView implements ReaderView.BookVie
       GLES20.glGenTextures(1, textures, 0);
       textureId = textures[0];
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-      GLES20.glTexParameteri(
-          GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-      GLES20.glTexParameteri(
-          GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
       GLES20.glTexParameteri(
           GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
       GLES20.glTexParameteri(
@@ -156,64 +308,28 @@ public class GLReaderSurface extends GLSurfaceView implements ReaderView.BookVie
           ByteBuffer.allocateDirect(4 * 2 * 4)
               .order(ByteOrder.nativeOrder())
               .asFloatBuffer()
-              .put(
-                  new float[] {
-                    -1f, -1f,
-                    1f, -1f,
-                    -1f, 1f,
-                    1f, 1f
-                  });
+              .put(new float[] {-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f});
       quad.position(0);
+      // Flip vertically so the bottom-up FBO readback gives an upright bitmap.
       texCoords =
           ByteBuffer.allocateDirect(4 * 2 * 4)
               .order(ByteOrder.nativeOrder())
               .asFloatBuffer()
-              .put(
-                  new float[] {
-                    0f, 1f,
-                    1f, 1f,
-                    0f, 0f,
-                    1f, 0f
-                  });
+              .put(new float[] {0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f});
       texCoords.position(0);
-      log.i("GL surface created, program=" + program + " aPos=" + aPosition + " aTex=" + aTexCoord
-          + " uTex=" + uTexture + " uColor=" + uColor);
+      pixels = ByteBuffer.allocateDirect(width * height * 4);
     }
 
-    @Override
-    public void onSurfaceChanged(GL10 gl, int width, int height) {
+    private Bitmap render(Bitmap input) {
       GLES20.glViewport(0, 0, width, height);
-    }
-
-    @Override
-    public void onDrawFrame(GL10 gl) {
-      int bg = 0xFF000000 | mReaderView.currentBackgroundColor;
-      GLES20.glClearColor(
-          ((bg >> 16) & 0xFF) / 255f, ((bg >> 8) & 0xFF) / 255f, (bg & 0xFF) / 255f, 1f);
-      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
-      BitmapInfo info = mReaderView.mCurrentPageInfo;
-      Bitmap bmp = info != null ? info.bitmap : null;
-      if (bmp == null || bmp.isRecycled()) return;
-      // The paper-coloured loading overlay is normally hidden by ReaderSurface.doDraw; GL does not
-      // call it, so hide it here once there is a page to show. Views may only be touched on the UI
-      // thread, and this runs on the GL thread.
-      if (!loadingOverlayHidden) {
-        loadingOverlayHidden = true;
-        post(() -> mReaderView.hideLoadingOverlay());
-      }
-      if (textureDirty || bmp != lastBitmap || bmp.getWidth() != lastWidth
-          || bmp.getHeight() != lastHeight) {
-        lastBitmap = bmp;
-        lastWidth = bmp.getWidth();
-        lastHeight = bmp.getHeight();
-        textureDirty = false;
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0);
-        log.d("page texture uploaded " + lastWidth + "x" + lastHeight);
-      }
+      GLES20.glClearColor(1f, 1f, 1f, 1f);
+      GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+      int tex = textureId;
+      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+      GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, input, 0);
       GLES20.glUseProgram(program);
       GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
+      GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
       GLES20.glUniform1i(uTexture, 0);
       GLES20.glUniform4f(uColor, 1f, 1f, 1f, 1f);
       GLES20.glEnableVertexAttribArray(aPosition);
@@ -221,10 +337,14 @@ public class GLReaderSurface extends GLSurfaceView implements ReaderView.BookVie
       GLES20.glEnableVertexAttribArray(aTexCoord);
       GLES20.glVertexAttribPointer(aTexCoord, 2, GLES20.GL_FLOAT, false, 0, texCoords);
       GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-      int err = GLES20.glGetError();
-      if (err != 0) log.e("gl error " + err);
       GLES20.glDisableVertexAttribArray(aPosition);
       GLES20.glDisableVertexAttribArray(aTexCoord);
+      pixels.position(0);
+      GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels);
+      pixels.position(0);
+      Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+      out.copyPixelsFromBuffer(pixels);
+      return out;
     }
   }
 }

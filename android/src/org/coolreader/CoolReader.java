@@ -522,16 +522,6 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     // apply settings
     onSettingsChanged(settings(), null);
 
-    // Experimental GL reader: the GLSurfaceView lives behind the activity window, so the window
-    // must be translucent for it to be visible. Ordinary views (toolbar, menus) still draw above.
-    if (!isEInk && settings().getBool(org.coolreader.crengine.Settings.PROP_APP_OPENGL, false)) {
-      getWindow().setFormat(android.graphics.PixelFormat.TRANSLUCENT);
-      getWindow()
-          .setBackgroundDrawable(
-              new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-      log.i("GL mode: translucent window enabled");
-    }
-
     mEngine = Engine.getInstance(this);
 
     // requestWindowFeature(Window.FEATURE_NO_TITLE);
