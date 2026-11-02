@@ -182,14 +182,21 @@
             android:background="@null"
             android:padding="8dip"
             android:contentDescription="@string/userdic_export" />
-        <ImageButton
+        <Button
             android:id="@+id/userdic_delete"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:src="@drawable/icons8_delete"
+            android:layout_marginLeft="2dip"
+            android:layout_marginRight="2dip"
+            android:drawableLeft="@drawable/icons8_delete"
+            android:drawablePadding="6dip"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:tag="tint"
-            android:background="@null"
-            android:padding="8dip"
+            android:text="@string/userdic_delete"
+            android:textColor="?attr/colorIcon"
             android:contentDescription="@string/userdic_delete" />
     </LinearLayout>
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"

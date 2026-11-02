@@ -1,6 +1,7 @@
 package org.coolreader.userdic;
 
 import android.content.Context;
+import android.content.res.TypedArray;
 import android.database.DataSetObserver;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
@@ -62,7 +63,7 @@ public class UserDicDlg extends BaseDialog {
   final ImageButton searchButton;
   final EditText selEdit;
   final ImageButton btnExport;
-  final ImageButton btnDeleteRecords;
+  final Button btnDeleteRecords;
 
   private ArrayList<UserDicEntry> mUserDic = new ArrayList<>();
   public static ArrayList<DicSearchHistoryEntry> mDicSearchHistoryAll = new ArrayList<>();
@@ -491,6 +492,16 @@ public class UserDicDlg extends BaseDialog {
     setFlingHandlers(mList, null, null);
     mCoolReader.tintViewIcons(btnExport, true);
     mCoolReader.tintViewIcons(btnDeleteRecords, true);
+    // A flat theme colour keeps the label readable on the dark dialog background.
+    int[] attrs = new int[] {R.attr.colorThemeGray2Contrast};
+    TypedArray ta = mCoolReader.getTheme().obtainStyledAttributes(attrs);
+    int deleteBg = ta.getColor(0, colorGrayC);
+    ta.recycle();
+    btnDeleteRecords.setBackgroundColor(
+        isEInk
+            ? Color.WHITE
+            : Color.argb(200, Color.red(deleteBg), Color.green(deleteBg), Color.blue(deleteBg)));
+    if (isEInk) Utils.setSolidButtonEink(btnDeleteRecords);
     btnExport.setOnClickListener(v -> chooseExportFormat());
     btnDeleteRecords.setOnClickListener(v -> confirmDeleteRecords());
 
