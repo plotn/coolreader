@@ -118,6 +118,7 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
           && mReaderView.mCurrentPageInfo != null
           && mReaderView.mCurrentPageInfo.bitmap != null) {
         log.d("onDraw() -- drawing page image");
+        mReaderView.hideLoadingOverlay();
         if ((mReaderView.currentAutoScrollAnimation != null)
             && (!mReaderView.currentAutoScrollAnimation.mIsSimple)) {
           mReaderView.currentAutoScrollAnimation.draw(canvas);

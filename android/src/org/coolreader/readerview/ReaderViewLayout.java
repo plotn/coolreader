@@ -46,6 +46,20 @@ public class ReaderViewLayout extends ViewGroup implements Settings {
   ReaderView.ToolbarBackgroundDrawable llTopBackground;
   ReaderView.ToolbarBackgroundDrawable llBottomBackground;
 
+  private View loadingOverlay;
+
+  public void showLoadingOverlay(int color) {
+    if (loadingOverlay == null) return;
+    loadingOverlay.setBackgroundColor(color | 0xFF000000);
+    loadingOverlay.setVisibility(View.VISIBLE);
+    loadingOverlay.bringToFront();
+  }
+
+  public void hideLoadingOverlay() {
+    if (loadingOverlay == null) return;
+    if (loadingOverlay.getVisibility() != View.GONE) loadingOverlay.setVisibility(View.GONE);
+  }
+
   public CRToolBar getToolBar() {
     return toolbarView;
   }
@@ -183,6 +197,11 @@ public class ReaderViewLayout extends ViewGroup implements Settings {
     this.setLayoutParams(new LayoutParams(LayoutParams.FILL_PARENT, LayoutParams.FILL_PARENT));
     this.addView(toolbarView);
     this.addView(contentView.getSurface());
+    // Covers the freshly created (black) surface until the first page frame is ready.
+    loadingOverlay = new View(context);
+    loadingOverlay.setBackgroundColor(0xFFFFFFFF);
+    loadingOverlay.setVisibility(View.GONE);
+    this.addView(loadingOverlay);
     this.addView(statusView);
     this.addView(userDicView);
     llLeft = new LinearLayout(context);
@@ -358,6 +377,7 @@ public class ReaderViewLayout extends ViewGroup implements Settings {
 
     statusBackground.setLocation(statusBarLocation);
     contentView.getSurface().layout(l, t, r, b);
+    if (loadingOverlay != null) loadingOverlay.layout(l, t, r, b);
     toolbarView.layout(toolbarRc.left, toolbarRc.top, toolbarRc.right, toolbarRc.bottom);
     statusView.layout(statusRc.left, statusRc.top, statusRc.right, statusRc.bottom);
     userDicView.layout(userDicRc.left, userDicRc.top, userDicRc.right, userDicRc.bottom);

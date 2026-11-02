@@ -4386,6 +4386,10 @@ public class ReaderView
     return !einkModeClients.isEmpty();
   }
 
+  void hideLoadingOverlay() {
+    if (mActivity.getmReaderFrame() != null) mActivity.getmReaderFrame().hideLoadingOverlay();
+  }
+
   /**
    * Clears the previous book from the surface while the next one is loading. On slow e-ink
    * screens the old page used to stay visible until the new document was parsed, which looked
@@ -4400,6 +4404,14 @@ public class ReaderView
     if (loadingBackground == 0 && DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
       loadingBackground = 0xFFFFFF;
     currentBackgroundColor = loadingBackground;
+    if (mActivity.getmReaderFrame() != null)
+      mActivity.getmReaderFrame().showLoadingOverlay(loadingBackground);
+    // The surface is created asynchronously; until its first frame the window background is what
+    // the user sees, and the default one is black.
+    if (mActivity.getWindow() != null)
+      mActivity.getWindow().getDecorView().setBackgroundColor(loadingBackground);
+    if (mActivity.getContentView() != null)
+      mActivity.getContentView().setBackgroundColor(loadingBackground);
     if (currentAnimation == null) {
       if (mCurrentPageInfo != null) {
         mCurrentPageInfo.recycle();
