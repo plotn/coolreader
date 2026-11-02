@@ -113,6 +113,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
 
   private int composeRetries = 0;
   private int blankRetries = 0;
+  private int lastDarkCount = -1;
 
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
@@ -153,9 +154,17 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       animCanvas.setBitmap(animBitmap);
       animCanvas.drawColor(android.graphics.Color.WHITE);
       callback.drawTo(animCanvas);
+      if (isBlank(animBitmap)) {
+        // The animation occasionally produces an empty frame at the very end of the turn; showing
+        // it looks like a white flash, so keep the previous frame and let the settle draw the page.
+        removeCallbacks(settleRunnable);
+        postDelayed(settleRunnable, 120);
+        return;
+      }
       // Any GL frame still in flight belongs to an older state; make sure it cannot replace this
       // animation frame when the readback finishes.
       shownSeq = ++requestedSeq;
+      lastDarkCount = countDark(animBitmap);
       presentBitmap = animBitmap;
       removeCallbacks(settleRunnable);
       postDelayed(settleRunnable, 350);
@@ -168,18 +177,37 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     // Right after a page turn the document may still be painting the new page, which shows up as a
     // fully blank (white) frame for a moment. Do not present such a frame: keep the previous one
     // and retry shortly.
-    if (callback == null && blankRetries < 6 && isBlank(composeBitmap)) {
+    int dark = countDark(composeBitmap);
+    if (blankRetries < 6 && (dark == 0 || (lastDarkCount > 200 && dark * 5 < lastDarkCount))) {
       blankRetries++;
       postDelayed(() -> scheduleCompose(null), 60);
       return;
     }
     blankRetries = 0;
+    lastDarkCount = dark;
     mReaderView.hideLoadingOverlay();
     requestedBitmap = composeBitmap;
     requestedSeq++;
     synchronized (renderLock) {
       renderLock.notifyAll();
     }
+  }
+
+  /** Number of sampled dark pixels; used to detect empty or half-painted pages. */
+  private static int countDark(Bitmap bmp) {
+    if (bmp == null) return 0;
+    int w = bmp.getWidth();
+    int h = bmp.getHeight();
+    int stepX = Math.max(1, w / 24);
+    int stepY = Math.max(1, h / 32);
+    int count = 0;
+    for (int y = stepY / 2; y < h; y += stepY) {
+      for (int x = stepX / 2; x < w; x += stepX) {
+        int c = bmp.getPixel(x, y);
+        if ((((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) / 3 < 200) count++;
+      }
+    }
+    return count;
   }
 
   /** True when the bitmap has no dark pixels at all (an empty/white page). */
@@ -213,8 +241,6 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     super.onDraw(canvas);
     Bitmap bmp = presentBitmap;
     if (bmp != null && !bmp.isRecycled()) {
-      // Transparent animation areas should look like the page background, not black.
-      canvas.drawColor(0xFFFFFFFF);
       Rect dst = new Rect(0, 0, getWidth(), getHeight());
       canvas.drawBitmap(bmp, null, dst, paint);
     }
