@@ -13085,6 +13085,11 @@ static inline bool sentIsDoubleQuoteEnd(lChar32 ch) {
     return ch == '"' || ch == U'\x201d'; // QUOTATION MARK, RIGHT DOUBLE QUOTATION MARK
 }
 
+/// Closing marks that may follow the sentence end punctuation: "word.)" "word.]" "»"
+static inline bool sentIsClosingMark(lChar32 ch) {
+    return ch == '"' || ch == U'\x201d' || ch == ')' || ch == ']' || ch == U'\x00bb' || ch == U'\x2019';
+}
+
 /// Somerset Maugham easter egg - Mr. and Mrs. are not the end of sentences :)
 static bool sentIsTitleAbbrevDot(const lString32 & text, int dotIdx) {
     if (sentGetChar(text, dotIdx) != '.')
@@ -13138,9 +13143,11 @@ bool ldomXPointerEx::isSentenceStart()
         return true; // nothing before
     if ( sentIsEndMarkAt(prevText, p) )
         return true;
-    if ( sentIsDoubleQuoteEnd(prevText[p]) ) {
-        // end mark followed by double quote
-        int pp = sentPrevNonSpaceIdx(prevText, p, 0);
+    if ( sentIsClosingMark(prevText[p]) ) {
+        // end mark followed by one or more closing marks: "word.)", "word.]»"
+        int pp = p;
+        while ( pp >= 0 && sentIsClosingMark(prevText[pp]) )
+            pp = sentPrevNonSpaceIdx(prevText, pp, 0);
         return pp >= 0 && sentIsEndMarkAt(prevText, pp);
     }
     return false;
@@ -13170,8 +13177,16 @@ bool ldomXPointerEx::isSentenceEnd()
     }
     if ( sentIsEndMarkAt(text, i-1) )
         return true;
-    if ( sentIsDoubleQuoteEnd(prevCh) && sentIsEndMarkAt(text, i-2) )
-        return true; // end mark followed by double quote
+    if ( sentIsClosingMark(prevCh) ) {
+        // end mark followed by one or more closing marks: "word.)", "word.]»"
+        int idx = i - 1;
+        while ( idx >= 0 && sentIsClosingMark(text[idx]) )
+            idx--;
+        while ( idx >= 0 && IsUnicodeSpace(text[idx]) )
+            idx--;
+        if ( idx >= 0 && sentIsEndMarkAt(text, idx) )
+            return true;
+    }
     // word is not ended with . ! ?
     // check whether it's last word of block
     ldomXPointerEx pos(*this);
