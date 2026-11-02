@@ -1,7 +1,7 @@
 package org.coolreader.readerview;
 
 import android.os.Build;
-import android.view.SurfaceView;
+import android.view.View;
 import java.util.List;
 import org.coolreader.CoolReader;
 import org.coolreader.options.BacklightOption;
@@ -41,7 +41,7 @@ class BrightnessSwipeController {
 
   private final ReaderView rv;
   private final CoolReader activity;
-  private final SurfaceView surface;
+  private final View surface;
   private final EinkScreen einkScreen;
 
   // State in level indexes. -1 means "the swipe is not active".

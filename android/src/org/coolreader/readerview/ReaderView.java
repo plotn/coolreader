@@ -122,10 +122,10 @@ public class ReaderView
 
   public static long lastResumeTime = 0L;
 
-  public final SurfaceView surface;
+  public final View surface;
   public final BookView bookView;
 
-  public SurfaceView getSurface() {
+  public View getSurface() {
     return surface;
   }
 
@@ -3931,7 +3931,9 @@ public class ReaderView
     long thisTime = System.currentTimeMillis();
     // synchronized(surfaceLock) { }
     log.v("draw() - in thread " + Thread.currentThread().getName());
-    final SurfaceHolder holder = surface.getHolder();
+    if (!(surface instanceof SurfaceView)) return;
+    final SurfaceView surfaceView = (SurfaceView) surface;
+    final SurfaceHolder holder = surfaceView.getHolder();
     // log.v("before synchronized(surfaceLock)");
     if (holder != null)
     // synchronized(surfaceLock)
@@ -3959,7 +3961,7 @@ public class ReaderView
         }
       } finally {
         // log.v("exiting finally");
-        if (canvas != null && surface.getHolder() != null) {
+        if (canvas != null && surfaceView.getHolder() != null) {
           // log.v("before unlockCanvasAndPost");
           holder.unlockCanvasAndPost(canvas);
           if (rc == null && currentAnimation != null) {
@@ -5730,8 +5732,10 @@ public class ReaderView
     surface.setOnFocusChangeListener(this);
     doc = new DocView(Engine.lock, activity);
     doc.setReaderCallback(docLoad().readerCallback());
-    SurfaceHolder holder = surface.getHolder();
-    holder.addCallback(this);
+    if (surface instanceof SurfaceView) {
+      SurfaceHolder holder = ((SurfaceView) surface).getHolder();
+      holder.addCallback(this);
+    }
 
     BackgroundThread.ensureGUI();
     this.mEngine = engine;
