@@ -50,6 +50,8 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   private RenderThread renderThread;
   private final Object renderLock = new Object();
   private volatile Bitmap requestedBitmap;
+  private volatile int requestedSeq;
+  private volatile int shownSeq;
 
   public GLReaderSurface(ReaderView rv, Context context) {
     super(context);
@@ -78,7 +80,8 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
 
   @Override
   public void invalidate() {
-    scheduleCompose(null);
+    // Do not recompose here: the system invalidates often (menus, highlights) and recomposing on
+    // every invalidate interleaves page frames with animation frames, which made the page flicker.
     super.invalidate();
   }
 
@@ -91,7 +94,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   }
 
   public void drawCallbackFrame(DrawCanvasCallback callback) {
-    scheduleCompose(callback);
+    // Page-turn animation frames are not drawn in GL mode yet: they flicker and sometimes leave a
+    // white frame, so the page is simply redrawn once the turn is finished.
+    scheduleCompose(null);
   }
 
   // ---- composition ------------------------------------------------------------------------
@@ -126,6 +131,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     }
     mReaderView.hideLoadingOverlay();
     requestedBitmap = composeBitmap;
+    requestedSeq++;
     synchronized (renderLock) {
       renderLock.notifyAll();
     }
@@ -143,6 +149,8 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     super.onDraw(canvas);
     Bitmap bmp = presentBitmap;
     if (bmp != null && !bmp.isRecycled()) {
+      // Transparent animation areas should look like the page background, not black.
+      canvas.drawColor(0xFFFFFFFF);
       Rect dst = new Rect(0, 0, getWidth(), getHeight());
       canvas.drawBitmap(bmp, null, dst, paint);
     }
@@ -176,8 +184,10 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       try {
         while (running) {
           Bitmap input;
+          int seq;
           synchronized (renderLock) {
             input = requestedBitmap;
+            seq = requestedSeq;
             requestedBitmap = null;
             if (input == null) {
               renderLock.wait(500);
@@ -194,8 +204,11 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
           Bitmap out = render(input);
           if (out != null) {
             final Bitmap result = out;
+            final int frameSeq = seq;
             post(
                 () -> {
+                  if (frameSeq < shownSeq) return; // a newer frame is already on screen
+                  shownSeq = frameSeq;
                   presentBitmap = result;
                   GLReaderSurface.super.invalidate();
                 });
@@ -330,6 +343,10 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       int tex = textureId;
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
       GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, input, 0);
+      // Premultiplied source: composite the (possibly partially transparent) animation frame over
+      // the white cleared background instead of showing transparent pixels as black.
+      GLES20.glEnable(GLES20.GL_BLEND);
+      GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
       GLES20.glUseProgram(program);
       GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
