@@ -83,7 +83,10 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
   @Override
   public void onWindowVisibilityChanged(int visibility) {
     if (visibility == VISIBLE) {
-      if (DeviceInfo.isEinkScreen(mActivity.getScreenForceEink()))
+      // On the first show the page is not drawn yet: a full refresh here flashes a blank screen
+      // before the book appears. The focus callback below repeats the refresh after the first
+      // frame, so only resume the ghosting cleanup for an already drawn page.
+      if (DeviceInfo.isEinkScreen(mActivity.getScreenForceEink()) && mReaderView.mInitialized)
         mReaderView.mEinkScreen.refreshScreen(mReaderView.surface);
       mReaderView.startStats();
       mReaderView.checkSize();
