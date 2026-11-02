@@ -1272,6 +1272,19 @@ public class FileInfo implements Parcelable {
     return pathname;
   }
 
+  /**
+   * Parent folder of the file, using the archive path for books inside a zip: the raw pathname of
+   * such a book is "archive.zip@/inner.fb2" and its File.getParent() is not a real folder.
+   */
+  public String getFolderPath() {
+    String base = getBasePath();
+    if (StrUtils.isEmptyStr(base)) base = pathname;
+    if (StrUtils.isEmptyStr(base) || base.startsWith("@")) return null;
+    int at = base.indexOf('@');
+    if (at > 0) base = base.substring(0, at);
+    return new java.io.File(base).getParent();
+  }
+
   public int dirCount() {
     return dirs != null ? dirs.size() : 0;
   }

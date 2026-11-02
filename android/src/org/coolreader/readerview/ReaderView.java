@@ -1773,9 +1773,7 @@ public class ReaderView
           // the stored path is not canonical (/sdcard vs /storage/emulated/0) and the scanner
           // cannot find the parent node, which showed an empty list.
           FileInfo opened = getOpenedFileInfo();
-          String parent = null;
-          if (opened != null && opened.getPathName() != null)
-            parent = new java.io.File(opened.getPathName()).getParent();
+          String parent = opened != null ? opened.getFolderPath() : null;
           if (parent != null) mActivity.showBrowser(parent);
           else mActivity.showBrowser(opened, "");
         }

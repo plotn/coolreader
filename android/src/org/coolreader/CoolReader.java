@@ -3280,9 +3280,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   public void showCurrentBookDirectory() {
     BookInfo bi = Services.getHistory().getLastBook();
     if (bi == null || bi.getFileInfo() == null) return;
-    String path = bi.getFileInfo().getPathName();
-    if (StrUtils.isEmptyStr(path) || path.startsWith("@")) return;
-    String parent = new java.io.File(path).getParent();
+    String parent = bi.getFileInfo().getFolderPath();
     if (parent != null) showBrowser(parent);
   }
 

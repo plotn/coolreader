@@ -562,13 +562,9 @@ public class BookInfoDialog extends BaseDialog {
       CoolReader cr = (CoolReader) mCoolReader;
       if (mBookInfo != null) {
         FileInfo fileInfo = mBookInfo.getFileInfo();
-        String path = fileInfo != null ? fileInfo.getPathName() : null;
-        // Use the parent path: a non-canonical stored path (/sdcard vs /storage/emulated/0)
-        // otherwise resolves to an empty folder list.
-        String parent =
-            StrUtils.isEmptyStr(path) || path.startsWith("@")
-                ? null
-                : new java.io.File(path).getParent();
+        // Use the parent path, archive-aware: a non-canonical stored path (/sdcard vs
+        // /storage/emulated/0) or an archive member path otherwise resolves to an empty list.
+        String parent = fileInfo != null ? fileInfo.getFolderPath() : null;
         if (parent != null) cr.showBrowser(parent);
         else cr.showDirectory(fileInfo, "");
         dismiss();
