@@ -90,21 +90,29 @@ public class DictionarySearchIndicator {
       HashMap<Integer, Integer> colors =
           Utils.getThemeColors(activity.asCoolReader(), activity.isEInk);
       android.widget.LinearLayout panel = new android.widget.LinearLayout(activity);
-      panel.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+      panel.setOrientation(android.widget.LinearLayout.VERTICAL);
       panel.setBackgroundColor(colors.get(R.attr.colorThemeGray2));
+      int lineH = Math.max(1, (int) density);
+      View topLine = new View(activity);
+      topLine.setBackgroundColor(colors.get(R.attr.colorIcon));
+      panel.addView(topLine, new android.widget.LinearLayout.LayoutParams(-1, lineH));
       TextView tv = new TextView(activity);
       tv.setText(R.string.dic_search_in_progress);
       tv.setTextSize(14);
       tv.setTextColor(activity.getTextColor(colors.get(R.attr.colorIcon)));
       int padH = (int) (16 * density);
-      int padV = (int) (12 * density);
-      panel.setPadding(padH, padV, padH, padV);
+      int padV = (int) (10 * density);
+      tv.setPadding(padH, padV, padH, padV);
       panel.addView(
-          tv, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+          tv, new android.widget.LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT));
+      View bottomLine = new View(activity);
+      bottomLine.setBackgroundColor(colors.get(R.attr.colorIcon));
+      panel.addView(bottomLine, new android.widget.LinearLayout.LayoutParams(-1, lineH));
       FrameLayout.LayoutParams lp =
           new FrameLayout.LayoutParams(
               FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
       lp.gravity = android.view.Gravity.BOTTOM;
+      lp.bottomMargin = (int) (72 * density);
       root.addView(panel, lp);
       indicatorView = panel;
     } catch (Exception e) {

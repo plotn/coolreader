@@ -351,6 +351,9 @@ public class BaseActivity extends Activity implements Settings {
     mIsStarted = false;
     mPaused = true;
     releaseBacklightControl();
+    // A dictionary lookup may hand over to an external app (e.g. Google Translate); never leave
+    // the "searching" plate on screen when we leave the foreground.
+    hideDicSearchIndicator();
     super.onPause();
   }
 
