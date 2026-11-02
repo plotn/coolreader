@@ -2038,6 +2038,19 @@ void LVDocView::setBatteryIcons(const LVRefVec<LVImageSource> & icons) {
 	m_batteryIcons = icons;
 }
 
+/// Drop a trailing parenthesised suffix (" (сборник)") so a long title still fits the header.
+static lString32 stripTrailingBrackets(lString32 text) {
+    if (text.empty() || text[text.length() - 1] != U')')
+        return text;
+    int p = text.pos(U'(');
+    if (p <= 0)
+        return text;
+    lString32 res = text.substr(0, p);
+    while (!res.empty() && res[res.length() - 1] == U' ')
+        res = res.substr(0, res.length() - 1);
+    return res;
+}
+
 lString32 fitTextWidthWithEllipsis(lString32 text, LVFontRef font, int maxwidth) {
 	int w = font->getTextWidth(text.c_str(), text.length());
 	if (w <= maxwidth)
@@ -2384,11 +2397,12 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
 		}
 		int piw = 0;
 		int saveRight = info.right;
-        if ( phi & PGHDR_CLOCK )
-            if ( (!pageinfoPerc.empty()) && (!can2lines) ) {
-                pageinfo += " | ";
-                pageinfo += pageinfoPerc;
-            }
+        // Battery percentage is part of pageinfoPerc and must be shown even when the clock is
+        // hidden, otherwise turning the clock off also disables the battery readout.
+        if ( (!pageinfoPerc.empty()) && (!can2lines) ) {
+            pageinfo += " | ";
+            pageinfo += pageinfoPerc;
+        }
 		if (!pageinfo.empty()) {
 			piw = m_infoFont->getTextWidth(pageinfo.c_str(), pageinfo.length());
 			if (!can2lines) {
@@ -2463,7 +2477,7 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
                         text = text.substr(0, text.length() - 1);
                 }
             } else {
-                text = authors + "  " + chapterName + " " + title;
+                text = authors + "  " + title + " " + chapterName;
             }
         } else {
             if (authorsw + titlew + 10 > w) {
@@ -2495,6 +2509,11 @@ void LVDocView::drawPageHeader(LVDrawBuf * drawbuf, const lvRect & headerRc,
 	lvRect newcr = headerRc;
 	newcr.right = info.right - 10;
 	drawbuf->SetClipRect(&newcr);
+	if (m_infoFont->getTextWidth(text.c_str(), text.length()) > newcr.width()) {
+		lString32 shortened = stripTrailingBrackets(text);
+		if (shortened != text)
+			text = shortened;
+	}
 	text = fitTextWidthWithEllipsis(text, m_infoFont, newcr.width());
 	if ((!text.empty())||(!text2.empty())) {
 		if (can2lines) {
