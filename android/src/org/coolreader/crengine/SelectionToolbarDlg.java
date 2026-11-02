@@ -1,5 +1,6 @@
 package org.coolreader.crengine;
 
+import java.util.HashMap;
 import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -1131,6 +1132,11 @@ public class SelectionToolbarDlg {
     mReaderView = readerView;
     mAnchor = readerView.getSurface();
     mIsShort = isShort;
+    HashMap<Integer, Integer> themeColors =
+        Utils.getThemeColors(coolReader, DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()));
+    colorGray = themeColors.get(R.attr.colorThemeGray);
+    colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
+    colorIcon = themeColors.get(R.attr.colorIcon);
 
     View panel =
         (LayoutInflater.from(coolReader.getApplicationContext())
