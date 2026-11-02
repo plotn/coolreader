@@ -140,6 +140,20 @@ public class CoverpageManager {
     }
   }
 
+  /**
+   * A cover was produced outside of the normal draw pipeline (for example by the scanner for a
+   * PDF). Drop the cached bitmaps and tell the lists to redraw the item.
+   */
+  public void coverpageGenerated(FileInfo fileInfo) {
+    if (fileInfo == null) return;
+    synchronized (LOCK) {
+      ImageItem probe = new ImageItem(fileInfo, -1, -1);
+      mCache.invalidateFile(probe);
+      unqueue(Collections.singleton(probe));
+    }
+    notifyBitmapIsReady(new ImageItem(new FileInfo(fileInfo), maxWidth, maxHeight));
+  }
+
   /** Drops cached bitmaps (all sizes) for the given file. */
   public void invalidate(FileInfo fileInfo) {
     if (fileInfo == null) return;

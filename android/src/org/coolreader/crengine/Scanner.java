@@ -1247,8 +1247,12 @@ public class Scanner extends FileInfoChangeSource {
                         if (existing != null && existing.length > 0) return;
                         byte[] cover = org.coolreader.crengine.PdfConverter.renderCover(mActivity, pdf);
                         if (cover == null) return;
-                        org.coolreader.crengine.Services.getCoverpageManager()
-                            .setCoverpageData(db, new FileInfo(path), cover);
+                        org.coolreader.crengine.CoverpageManager covers =
+                            org.coolreader.crengine.Services.getCoverpageManager();
+                        covers.setCoverpageData(db, new FileInfo(path), cover);
+                        // Redraw the list item: otherwise the generated cover is only visible
+                        // after the cover bitmap cache is dropped (an app restart).
+                        covers.coverpageGenerated(new FileInfo(path));
                       });
                 } catch (Exception e) {
                   log.w("cannot generate PDF cover for " + pdf, e);
