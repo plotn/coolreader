@@ -430,101 +430,11 @@ public class FileBrowserAdapter extends BaseListAdapter {
     private void bindFolderRow(FileInfo item, RowColors colors) {
       int colorIcon = colors.icon;
       int colorGrayC = colors.gray;
-      boolean doTint = true;
-      // CR implementation of genres - commenting
-      // if (item.isBooksByGenreRoot() || item.isBooksByGenreDir())
-      //	image.setImageResource(Utils.resolveResourceIdByAttr(mActivity,
-      // R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors));
-      if (item.isLitresPaginationNextPage()) {
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_button_next_drawable, R.drawable.icons8_forward));
-      } else if (item.isLitresPaginationPrevPage())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_button_prev_drawable, R.drawable.icons8_back));
-      else if (item.isBooksByAuthorDir()
-          || item.isBooksByAuthorRoot()
-          || item.isBooksByLitresPersonDir()
-          || item.isBooksByLitresPersonRoot()
-          || item.isBooksByCalibreAuthorDir())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_folder_author, R.drawable.icons8_folder_author));
-      else if (item.isBooksBySeriesRoot()
-          || item.isBooksByLitresSequenceDir()
-          || item.isBooksByLitresSequenceRoot()
-          || item.isLitresSequence())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_folder_hash, R.drawable.icons8_folder_hash));
-      else if (item.isBooksByBookdateRoot()
-          || item.isBooksByDocdateRoot()
-          || item.isBooksByPublyearRoot()
-          || item.isBooksByFiledateRoot())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_folder_year, R.drawable.icons8_folder_year));
-      else if (item.isBooksByTitleRoot())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity,
-                R.attr.cr3_browser_folder_authors_drawable,
-                R.drawable.cr3_browser_folder_authors));
-      else if (item.isBooksByRatingRoot())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_folder_stars, R.drawable.icons8_folder_stars));
-      else if (item.isBooksByStateReadingRoot()
-          || item.isBooksByStateToReadRoot()
-          || item.isBooksByStateFinishedRoot())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity,
-                R.attr.cr3_browser_folder_authors_drawable,
-                R.drawable.cr3_browser_folder_authors));
-      else if (item.isOPDSRoot() || item.isOPDSDir())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity,
-                R.attr.cr3_browser_folder_opds_drawable,
-                R.drawable.cr3_browser_folder_opds));
-      else if (item.isBooksByLitresGenreRoot()
-          || item.isBooksByLitresGenreDir()
-          || item.isBooksByLitresGenreGroupDir()
-          || item.isBooksByGenreDir()
-          || item.isBooksByGenreRoot())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_theatre_mask, R.drawable.icons8_theatre_mask));
-      else if (item.isBooksByTagRoot() || item.isBooksByTagDir())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.attr_icons8_tag, R.drawable.icons8_tag));
-      else if (item.isOnlineCatalogPluginDir()) {
-        image.setImageResource(R.drawable.litres);
-        doTint = false;
-      } else if (item.isSearchShortcut())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_browser_find_drawable, R.drawable.cr3_browser_find));
-      else if (item.isRecentDir())
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity,
-                R.attr.cr3_browser_folder_recent_drawable,
-                R.drawable.cr3_browser_folder_recent));
-      else if (item.isArchive)
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity,
-                R.attr.cr3_browser_folder_zip_drawable,
-                R.drawable.cr3_browser_folder_zip));
-      else
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_browser_folder_drawable, R.drawable.cr3_browser_folder));
-      if (doTint) mActivity.tintViewIcons(image, true);
+      RowIcon icon = folderIcon(item);
+      if (icon.attr != 0)
+        image.setImageResource(Utils.resolveResourceIdByAttr(mActivity, icon.attr, icon.drawable));
+      else image.setImageResource(icon.drawable);
+      if (icon.tint) mActivity.tintViewIcons(image, true);
       String title = item.getFilename();
 
       if (item.isOnlineCatalogPluginDir())
@@ -537,22 +447,6 @@ public class FileBrowserAdapter extends BaseListAdapter {
         setText(author, "", colorIcon);
       }
 
-      //					CR implementation of genres - commenting
-      //					if ( item.isBooksByGenreDir() ) {
-      //						if (item.tag instanceof Integer) {
-      //							int code = (Integer) item.tag;
-      //							setText(field1, "books: " + (code & FileInfo.GENRE_DATA_BOOKCOUNT_MASK));
-      //							if ((code & FileInfo.GENRE_DATA_INCCHILD_MASK) ==
-      // FileInfo.GENRE_DATA_INCCHILD_MASK) {
-      //								setText(field2, mActivity.getString(R.string.including_subgenres));
-      //							} else {
-      //								setText(field2, "");
-      //							}
-      //						} else {
-      //							setText(field1, "");
-      //							setText(field2, "");
-      //						}
-      //					}
 
       if (item.isBooksBySeriesDir()
           || item.isBooksByBookdateDir()
@@ -668,6 +562,75 @@ public class FileBrowserAdapter extends BaseListAdapter {
       }
     }
 
+
+    /** Folder row icon: the first matching rule wins, the default folder closes the list. */
+    private static RowIcon folderIcon(FileInfo item) {
+      if (item.isLitresPaginationNextPage())
+        return new RowIcon(R.attr.cr3_button_next_drawable, R.drawable.icons8_forward, true);
+      if (item.isLitresPaginationPrevPage())
+        return new RowIcon(R.attr.cr3_button_prev_drawable, R.drawable.icons8_back, true);
+      if (item.isBooksByAuthorDir()
+          || item.isBooksByAuthorRoot()
+          || item.isBooksByLitresPersonDir()
+          || item.isBooksByLitresPersonRoot()
+          || item.isBooksByCalibreAuthorDir())
+        return new RowIcon(R.attr.attr_icons8_folder_author, R.drawable.icons8_folder_author, true);
+      if (item.isBooksBySeriesRoot()
+          || item.isBooksByLitresSequenceDir()
+          || item.isBooksByLitresSequenceRoot()
+          || item.isLitresSequence())
+        return new RowIcon(R.attr.attr_icons8_folder_hash, R.drawable.icons8_folder_hash, true);
+      if (item.isBooksByBookdateRoot()
+          || item.isBooksByDocdateRoot()
+          || item.isBooksByPublyearRoot()
+          || item.isBooksByFiledateRoot())
+        return new RowIcon(R.attr.attr_icons8_folder_year, R.drawable.icons8_folder_year, true);
+      if (item.isBooksByTitleRoot())
+        return new RowIcon(
+            R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors, true);
+      if (item.isBooksByRatingRoot())
+        return new RowIcon(R.attr.attr_icons8_folder_stars, R.drawable.icons8_folder_stars, true);
+      if (item.isBooksByStateReadingRoot()
+          || item.isBooksByStateToReadRoot()
+          || item.isBooksByStateFinishedRoot())
+        return new RowIcon(
+            R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors, true);
+      if (item.isOPDSRoot() || item.isOPDSDir())
+        return new RowIcon(
+            R.attr.cr3_browser_folder_opds_drawable, R.drawable.cr3_browser_folder_opds, true);
+      if (item.isBooksByLitresGenreRoot()
+          || item.isBooksByLitresGenreDir()
+          || item.isBooksByLitresGenreGroupDir()
+          || item.isBooksByGenreDir()
+          || item.isBooksByGenreRoot())
+        return new RowIcon(R.attr.attr_icons8_theatre_mask, R.drawable.icons8_theatre_mask, true);
+      if (item.isBooksByTagRoot() || item.isBooksByTagDir())
+        return new RowIcon(R.attr.attr_icons8_tag, R.drawable.icons8_tag, true);
+      if (item.isOnlineCatalogPluginDir()) return new RowIcon(0, R.drawable.litres, false);
+      if (item.isSearchShortcut())
+        return new RowIcon(R.attr.cr3_browser_find_drawable, R.drawable.cr3_browser_find, true);
+      if (item.isRecentDir())
+        return new RowIcon(
+            R.attr.cr3_browser_folder_recent_drawable, R.drawable.cr3_browser_folder_recent, true);
+      if (item.isArchive)
+        return new RowIcon(
+            R.attr.cr3_browser_folder_zip_drawable, R.drawable.cr3_browser_folder_zip, true);
+      return new RowIcon(R.attr.cr3_browser_folder_drawable, R.drawable.cr3_browser_folder, true);
+    }
+
+    /** Icon for a folder row: theme attribute (0 = use the plain drawable) plus fallback. */
+    private static final class RowIcon {
+      final int attr;
+      final int drawable;
+      final boolean tint;
+
+      RowIcon(int attr, int drawable, boolean tint) {
+        this.attr = attr;
+        this.drawable = drawable;
+        this.tint = tint;
+      }
+    }
+
     private void bindBookRow(FileInfo item, RowColors colors) {
       boolean isSimple = (viewType == VIEW_TYPE_FILE_SIMPLE);
       layoutActionButtons(!isSimple && fb.coverPagesEnabled);
@@ -727,16 +690,6 @@ public class FileBrowserAdapter extends BaseListAdapter {
                         });
               }
             }
-            //								still doesnt work
-            //								if (item!=null)
-            //									if (item.isOPDSBook() || item.isOPDSRoot() || item.isOPDSDir()) {
-            //										for (OPDSUtil.LinkInfo link: item.links) {
-            //											if (link.type.contains("image")) {
-            //												new DownloadImageTask(image).execute(link.href);
-            //												break;
-            //											}
-            //										}
-            //									}
             image.setMinimumHeight(fb.coverPageHeight);
             image.setMinimumWidth(fb.coverPageWidth);
             image.setMaxHeight(fb.coverPageHeight);
@@ -902,9 +855,6 @@ public class FileBrowserAdapter extends BaseListAdapter {
     holder.imageFavFolder = view.findViewById(R.id.btn_fav_folder);
     holder.btn1 = view.findViewById(R.id.btn_1);
     holder.btn2 = view.findViewById(R.id.btn_2);
-    // holder.field3 = (TextView)view.findViewById(R.id.browser_item_field3);
-    // CR infoButton - we dont use it, KR have its own UI here
-    // holder.infoButton = view.findViewById(R.id.browser_item_button_info);
     return holder;
   }
 
@@ -949,9 +899,6 @@ public class FileBrowserAdapter extends BaseListAdapter {
       parentItem = fb.currDirectoryFiltered;
     }
     holder.setItem(item, parentItem);
-    //			if ( DeviceInfo.FORCE_HC_THEME ) {
-    //				view.setBackgroundColor(Color.WHITE);
-    //			}
     return view;
   }
 
