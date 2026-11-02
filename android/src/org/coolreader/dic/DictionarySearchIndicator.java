@@ -91,7 +91,7 @@ public class DictionarySearchIndicator {
       bar.setBackgroundColor(colors.get(R.attr.colorThemeGray2Contrast));
       TextView tv = content.findViewById(R.id.toast);
       tv.setText(R.string.dic_search_in_progress);
-      tv.setTextSize(activity.settings().getInt(org.coolreader.readerview.ReaderView.PROP_FONT_SIZE, 20));
+      tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
       tv.setTextColor(activity.getTextColor(colors.get(R.attr.colorIcon)));
       tv.setGravity(Gravity.CENTER);
       tv.setOnClickListener(null);
