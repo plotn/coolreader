@@ -367,6 +367,8 @@ public class DicToastView {
       String dicName,
       Dictionaries.DictInfo curDict,
       boolean fullScreen) {
+    // The lookup has produced a result: never keep the "searching" plate on screen.
+    act.hideDicSearchIndicator();
     sFindText = s;
     showToastInternal(
         act,
