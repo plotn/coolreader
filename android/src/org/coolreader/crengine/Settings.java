@@ -360,6 +360,8 @@ public interface Settings {
   String PROP_APP_FILE_BROWSER_SHOW_HIDDEN_DIRS = "app.browser.show.hidden.dirs";
 
   String PROP_APP_SCREEN_UPDATE_MODE = "app.screen.update.mode";
+  /** Experimental OpenGL presentation of the reader page (ignored on e-ink). */
+  String PROP_APP_OPENGL = "app.screen.opengl";
   String PROP_APP_SCREEN_UPDATE_INTERVAL = "app.screen.update.interval";
   String PROP_APP_SCREEN_BLACKPAGE_INTERVAL = "app.screen.blackpage.interval";
   String PROP_APP_SCREEN_BLACKPAGE_DURATION = "app.screen.blackpage.duration";

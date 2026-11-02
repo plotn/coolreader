@@ -5714,9 +5714,15 @@ public class ReaderView
 
   public ReaderView(CoolReader activity, Engine engine, Properties props) {
     // super(activity);
-    log.i("Creating normal SurfaceView");
+    boolean useOpenGL =
+        props.getBool(Settings.PROP_APP_OPENGL, false)
+            && (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()));
+    log.i(useOpenGL ? "Creating experimental GLSurfaceView" : "Creating normal SurfaceView");
     this.mActivity = activity;
-    surface = new ReaderSurface(ReaderView.this, activity);
+    surface =
+        useOpenGL
+            ? new GLReaderSurface(ReaderView.this, activity)
+            : new ReaderSurface(ReaderView.this, activity);
 
     bookView = (BookView) surface;
     surface.setOnTouchListener(this);
