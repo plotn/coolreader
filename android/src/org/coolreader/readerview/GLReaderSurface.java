@@ -37,7 +37,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
 
   private final ReaderView mReaderView;
   private final CoolReader mActivity;
-  private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+  private final Paint paint = new Paint();
 
   private volatile Bitmap presentBitmap;
   private Bitmap composeBitmap;
@@ -114,6 +114,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   private int composeRetries = 0;
   private int blankRetries = 0;
   private int lastDarkCount = -1;
+  private String animStartPos;
 
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
@@ -151,6 +152,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
         animWidth = w;
         animHeight = h;
       }
+      if (animStartPos == null) animStartPos = currentPos();
       animCanvas.setBitmap(animBitmap);
       animCanvas.drawColor(android.graphics.Color.WHITE);
       callback.drawTo(animCanvas);
@@ -177,6 +179,16 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     // Right after a page turn the document may still be painting the new page, which shows up as a
     // fully blank (white) frame for a moment. Do not present such a frame: keep the previous one
     // and retry shortly.
+    // After a page turn the animation may already have finished while mCurrentPageInfo still holds
+    // the old page; presenting it would make the page blink back before the new page arrives.
+    String pos = currentPos();
+    if (callback == null && animStartPos != null && animStartPos.equals(pos)
+        && blankRetries < 25) {
+      blankRetries++;
+      postDelayed(() -> scheduleCompose(null), 60);
+      return;
+    }
+    animStartPos = null;
     int dark = countDark(composeBitmap);
     if (blankRetries < 6 && (dark == 0 || (lastDarkCount > 200 && dark * 5 < lastDarkCount))) {
       blankRetries++;
@@ -191,6 +203,12 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     synchronized (renderLock) {
       renderLock.notifyAll();
     }
+  }
+
+  private String currentPos() {
+    BitmapInfo info = mReaderView.mCurrentPageInfo;
+    if (info == null || info.position == null) return null;
+    return info.position.pageNumber + ":" + info.position.y;
   }
 
   /** Number of sampled dark pixels; used to detect empty or half-painted pages. */
@@ -404,8 +422,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       GLES20.glGenTextures(1, textures, 0);
       textureId = textures[0];
       GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId);
-      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+      // 1:1 pixel mapping: linear filtering shifted the page by half a texel and softened the text.
+      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
+      GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
       GLES20.glTexParameteri(
           GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
       GLES20.glTexParameteri(
