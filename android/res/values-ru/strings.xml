@@ -1033,9 +1033,12 @@
 
     <string name="userdic_delete">Удалить записи</string>
     <string name="userdic_export">Экспорт</string>
+    <string name="export_done">Экспортировано в %1$s</string>
+    <string name="export_failed">Не удалось выполнить экспорт</string>
+    <string name="bookmark_export_new">Экспорт</string>
+    <string name="bookmark_export_empty">Нет закладок для экспорта</string>
+    <string name="mi_bookmark_export_legacy">Экспорт (legacy)</string>
     <string name="userdic_delete_confirm">Удалить %1$s из «%2$s» (%3$s)?\n\nОтменить это действие нельзя.</string>
-    <string name="userdic_export_done">Экспортировано в %1$s</string>
-    <string name="userdic_export_failed">Не удалось выполнить экспорт</string>
     <string name="userdic_nothing_delete">Нет записей для удаления</string>
     <string name="userdic_nothing_export">Нет записей для экспорта</string>
     <plurals name="userdic_records">

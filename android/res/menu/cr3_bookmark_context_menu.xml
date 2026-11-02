@@ -8,6 +8,6 @@
 <item android:title="@string/mi_bookmark_delete_all" android:titleCondensed="@string/mi_bookmark_delete_all" android:id="@+id/bookmark_delete_all"></item>
 <item android:title="@string/save_bookmarks_to_cloud_short" android:titleCondensed="@string/save_bookmarks_to_cloud_short" android:id="@+id/bookmark_to_cloud"></item>
 <item android:title="@string/load_bookmarks_from_cloud_short" android:titleCondensed="@string/load_bookmarks_from_cloud_short" android:id="@+id/bookmark_from_cloud"></item>
-<item android:title="@string/mi_bookmark_export" android:titleCondensed="@string/mi_bookmark_export" android:id="@+id/bookmark_export"></item>
+<item android:title="@string/mi_bookmark_export_legacy" android:titleCondensed="@string/mi_bookmark_export_legacy" android:id="@+id/bookmark_export"></item>
 <item android:title="@string/mi_bookmark_send" android:titleCondensed="@string/mi_bookmark_send" android:id="@+id/bookmark_send"></item>
 </menu>

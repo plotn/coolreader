@@ -1018,9 +1018,12 @@
 
     <string name="userdic_delete">Delete records</string>
     <string name="userdic_export">Export</string>
+    <string name="export_done">Exported to %1$s</string>
+    <string name="export_failed">Export failed</string>
+    <string name="bookmark_export_new">Export</string>
+    <string name="bookmark_export_empty">No bookmarks to export</string>
+    <string name="mi_bookmark_export_legacy">Export (legacy)</string>
     <string name="userdic_delete_confirm">Delete %1$s from “%2$s” (%3$s)?\n\nThis cannot be undone.</string>
-    <string name="userdic_export_done">Exported to %1$s</string>
-    <string name="userdic_export_failed">Export failed</string>
     <string name="userdic_nothing_delete">No records to delete</string>
     <string name="userdic_nothing_export">No records to export</string>
     <plurals name="userdic_records">

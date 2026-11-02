@@ -11,6 +11,7 @@ import android.view.ContextMenu.ContextMenuInfo;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MenuInflater;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,12 +19,18 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.ListAdapter;
 import android.widget.ListView;
+import android.widget.PopupMenu;
 import android.widget.TextView;
+import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.readerview.ReaderView;
 import org.coolreader.userdic.UserDicDlg;
+import org.coolreader.utils.Exports;
 import org.coolreader.utils.FileUtils;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
@@ -326,6 +333,12 @@ public class BookmarksDlg extends BaseDialog {
     if (isEInk) Utils.setSolidButtonEink((Button) frame.findViewById(R.id.btn_user_dic));
     else frame.findViewById(R.id.btn_user_dic).setBackgroundColor(colorGrayCT2);
 
+    Button btnBookmarkExport = frame.findViewById(R.id.btn_bookmark_export_new);
+    btnBookmarkExport.setBackgroundColor(isEInk ? Color.WHITE : colorGrayCT2);
+    if (isEInk) Utils.setSolidButtonEink(btnBookmarkExport);
+    mActivity.tintViewIcons(btnBookmarkExport, true);
+    btnBookmarkExport.setOnClickListener(v -> showBookmarkExportMenu(btnBookmarkExport));
+
     setThirdButtonImage(
         Utils.resolveResourceIdByAttr(
             activity, R.attr.attr_icons8_save_ell, R.drawable.icons8_save_ell),
@@ -335,6 +348,101 @@ public class BookmarksDlg extends BaseDialog {
     body.addView(mList);
     setView(frame);
     setFlingHandlers(mList, null, null);
+  }
+
+  private void showBookmarkExportMenu(View anchor) {
+    if (mBookInfo == null || mBookInfo.getBookmarkCount() == 0) {
+      mCoolReader.showToast(R.string.bookmark_export_empty);
+      return;
+    }
+    PopupMenu menu = new PopupMenu(mActivity, anchor);
+    menu.getMenu().add(Menu.NONE, Exports.CSV, 0, "CSV");
+    menu.getMenu().add(Menu.NONE, Exports.MARKDOWN, 1, "Markdown");
+    menu.getMenu().add(Menu.NONE, Exports.HTML, 2, "HTML");
+    menu.setOnMenuItemClickListener(
+        item -> {
+          exportBookmarksAs(item.getItemId());
+          return true;
+        });
+    menu.show();
+  }
+
+  private void exportBookmarksAs(int format) {
+    ArrayList<Bookmark> bookmarks = mBookInfo.getAllBookmarks();
+    FileInfo fileInfo = mBookInfo.getFileInfo();
+    String bookTitle = StrUtils.getNonEmptyStr(fileInfo.title, true);
+    String bookFile = StrUtils.getNonEmptyStr(fileInfo.getFilename(), true);
+    String bookAuthors = Utils.formatAuthors(fileInfo.getAuthors());
+    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+    String[] headers = {
+      "Type", "Percent", "Title", "Comment", "Context", "Position", "Location", "Created",
+      "Book", "File", "Author"
+    };
+    ArrayList<String[]> rows = new ArrayList<>();
+    for (Bookmark bm : bookmarks)
+      rows.add(
+          new String[] {
+            bookmarkTypeName(bm.getType()),
+            percentText(bm.getPercent()),
+            StrUtils.getNonEmptyStr(bm.getTitleText(), true),
+            StrUtils.getNonEmptyStr(bm.getCommentText(), true),
+            StrUtils.getNonEmptyStr(bm.getShortContext(), true),
+            StrUtils.getNonEmptyStr(bm.getPosText(), true),
+            StrUtils.getNonEmptyStr(bm.getStartPos(), true),
+            dateFormat.format(new Date(bm.getTimeStamp())),
+            bookTitle,
+            bookFile,
+            bookAuthors
+          });
+    String subtitle =
+        bookTitle
+            + "; "
+            + bookFile
+            + (StrUtils.isEmptyStr(bookAuthors) ? "" : "; " + bookAuthors)
+            + "; records: "
+            + rows.size();
+    try {
+      File file =
+          Exports.write(
+              Engine.getExportDirectory(),
+              "bookmarks",
+              format,
+              mActivity.getString(R.string.win_title_bookmarks),
+              subtitle,
+              headers,
+              rows);
+      mCoolReader.showToast(mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
+    } catch (Exception e) {
+      Log.e("cr3", "bookmark export failed", e);
+      mCoolReader.showToast(R.string.export_failed);
+    }
+  }
+
+  private static String percentText(int percent) {
+    String ps = String.valueOf(percent % 100);
+    if (ps.length() < 2) ps = "0" + ps;
+    return percent / 100 + "." + ps + "%";
+  }
+
+  private static String bookmarkTypeName(int type) {
+    switch (type) {
+      case Bookmark.TYPE_COMMENT:
+        return "comment";
+      case Bookmark.TYPE_CORRECTION:
+        return "correction";
+      case Bookmark.TYPE_LAST_POSITION:
+        return "last position";
+      case Bookmark.TYPE_POSITION:
+        return "position";
+      case Bookmark.TYPE_USER_DIC:
+        return "user dic";
+      case Bookmark.TYPE_INTERNAL_LINK:
+        return "internal link";
+      case Bookmark.TYPE_CITATION:
+        return "citation";
+      default:
+        return "unknown";
+    }
   }
 
   @Override

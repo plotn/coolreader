@@ -7,14 +7,13 @@
         android:id="@+id/ll_bookmark_list"
         android:orientation="vertical"
         android:layout_width="fill_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent">
 
  <Button
          android:id="@+id/btn_user_dic"
          android:layout_width="match_parent"
          android:layout_height="wrap_content"
          android:checked="true"
-         android:layout_weight="1"
          android:drawableLeft="?attr/attr_icons8_google_translate_user"
          android:tag="tint"
          android:textColor="?attr/colorIcon"
@@ -25,9 +24,9 @@
  <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
        android:id="@+id/bookmark_list"
        android:orientation="vertical"
-       android:layout_weight="8"
        android:layout_width="fill_parent"
-       android:layout_height="fill_parent"
+       android:layout_height="0dip"
+       android:layout_weight="1"
        android:baselineAligned="false"
        android:layout_marginTop="0dip"
        android:layout_marginBottom="0dip"
@@ -35,5 +34,29 @@
        android:layout_marginRight="0dip"
        >
 
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/bookmark_tools"
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_marginTop="2dip"
+        android:layout_marginBottom="2dip"
+        android:baselineAligned="false">
+        <Button
+            android:id="@+id/btn_bookmark_export_new"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawableLeft="@drawable/icons8_bookmarks_export"
+            android:drawablePadding="6dip"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:tag="tint"
+            android:text="@string/bookmark_export_new"
+            android:textColor="?attr/colorIcon"
+            android:contentDescription="@string/bookmark_export_new" />
     </LinearLayout>
 </LinearLayout>

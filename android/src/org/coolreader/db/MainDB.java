@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BaseActivity;
+import org.coolreader.crengine.BookRef;
 import org.coolreader.crengine.BookInfo;
 import org.coolreader.crengine.BookTag;
 import org.coolreader.crengine.Bookmark;
@@ -1496,6 +1497,38 @@ public class MainDB extends BaseDB {
   }
 
   /** Deletes a batch of user dictionary entries in one transaction. */
+  /**
+   * Looks up books by the CRC32 of their file name, the value the dictionary tables keep as the
+   * book reference.
+   */
+  public HashMap<String, BookRef> loadBookRefs(Collection<String> crcs) {
+    HashMap<String, BookRef> refs = new HashMap<>();
+    if (crcs == null || crcs.isEmpty() || !isOpened()) return refs;
+    StringBuilder in = new StringBuilder();
+    for (String crc : crcs) {
+      if (StrUtils.isEmptyStr(crc)) continue;
+      if (in.length() > 0) in.append(',');
+      in.append(quoteSqlString(crc.trim()));
+    }
+    if (in.length() == 0) return refs;
+    String sql =
+        "select b.name_crc32, b.title, b.filename, "
+            + "(SELECT GROUP_CONCAT(a.name,'|') FROM author a "
+            + "JOIN book_author ba ON a.id=ba.author_fk WHERE ba.book_fk=b.id) as authors "
+            + "from book b where b.name_crc32 in ("
+            + in
+            + ")";
+    try (Cursor rs = mDB.rawQuery(sql, null)) {
+      while (rs.moveToNext())
+        refs.put(
+            StrUtils.getNonEmptyStr(rs.getString(0), true),
+            new BookRef(rs.getString(1), rs.getString(2), rs.getString(3)));
+    } catch (Exception e) {
+      Log.e("cr3db", "exception while loading book refs", e);
+    }
+    return refs;
+  }
+
   public boolean deleteUserDicEntries(List<UserDicEntry> entries) {
     if (entries == null || entries.isEmpty()) return false;
     if (!isOpened()) return false;

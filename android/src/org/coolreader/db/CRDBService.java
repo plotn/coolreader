@@ -474,6 +474,22 @@ public class CRDBService extends BaseService {
         });
   }
 
+  public interface BookRefsLoadingCallback {
+    void onBookRefsLoaded(HashMap<String, BookRef> refs);
+  }
+
+  public void loadBookRefs(
+      final Collection<String> crcs, final BookRefsLoadingCallback callback, final Handler handler) {
+    execTask(
+        new Task("loadBookRefs") {
+          @Override
+          public void work() {
+            final HashMap<String, BookRef> refs = mainDB.loadBookRefs(crcs);
+            sendTask(handler, () -> callback.onBookRefsLoaded(refs));
+          }
+        });
+  }
+
   public void loadDicSearchHistory(
       final DicSearchHistoryLoadingCallback callback, final Handler handler) {
     execTask(
@@ -1533,6 +1549,10 @@ public class CRDBService extends BaseService {
 
     public void loadDicSearchHistory(DicSearchHistoryLoadingCallback callback) {
       getService().loadDicSearchHistory(callback, new Handler());
+    }
+
+    public void loadBookRefs(Collection<String> crcs, BookRefsLoadingCallback callback) {
+      getService().loadBookRefs(crcs, callback, new Handler());
     }
 
     public void loadBooksByRating(int minRating, int maxRating, FileInfoLoadingCallback callback) {

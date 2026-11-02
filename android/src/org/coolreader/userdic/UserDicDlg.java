@@ -24,13 +24,11 @@ import android.widget.PopupMenu;
 import android.widget.TableRow;
 import android.widget.TextView;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.Locale;
@@ -41,9 +39,11 @@ import org.coolreader.R;
 import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BaseListView;
+import org.coolreader.crengine.BookRef;
 import org.coolreader.crengine.DicSearchHistoryEntry;
 import org.coolreader.crengine.Engine;
 import org.coolreader.dic.DictsDlg;
+import org.coolreader.utils.Exports;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
 
@@ -685,89 +685,110 @@ public class UserDicDlg extends BaseDialog {
     menu.show();
   }
 
-  private void exportAs(int format) {
-    String[] headers = exportHeaders();
-    ArrayList<String[]> rows = exportRows();
-    String extension;
-    String content;
-    if (format == EXPORT_MD) {
-      extension = "md";
-      content = toMarkdown(headers, rows);
-    } else if (format == EXPORT_HTML) {
-      extension = "html";
-      content = toHtml(headers, rows);
+  private void exportAs(final int format) {
+    final ArrayList<UserDicEntry> dicEntries = new ArrayList<>(mUserDic);
+    final ArrayList<DicSearchHistoryEntry> historyEntries = new ArrayList<>(mDicSearchHistory);
+    final boolean history = openPage == 2;
+    // Book references are stored as the CRC32 of the book file name.
+    HashSet<String> crcs = new HashSet<>();
+    if (history) {
+      for (DicSearchHistoryEntry entry : historyEntries)
+        if (!StrUtils.isEmptyStr(entry.getSearch_from_book()))
+          crcs.add(entry.getSearch_from_book().trim());
     } else {
-      extension = "csv";
-      content = toCsv(headers, rows);
+      for (UserDicEntry entry : dicEntries)
+        if (!StrUtils.isEmptyStr(entry.getDic_from_book()))
+          crcs.add(entry.getDic_from_book().trim());
     }
-    File dir = Engine.getExportDirectory();
-    if (dir == null) {
-      mCoolReader.showToast(R.string.userdic_export_failed);
-      return;
-    }
-    if (!dir.exists() && !dir.mkdirs()) {
-      mCoolReader.showToast(R.string.userdic_export_failed);
-      return;
-    }
-    // date_section_records.ext, blocks separated with underscores
-    String stamp = new SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(new Date());
-    File file =
-        new File(dir, stamp + "_" + sectionFileTag() + "_" + rows.size() + "." + extension);
-    try (Writer writer =
-        new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
-      writer.write(content);
+    mCoolReader
+        .getDB()
+        .loadBookRefs(crcs, refs -> writeExport(format, dicEntries, historyEntries, refs));
+  }
+
+  private void writeExport(
+      int format,
+      ArrayList<UserDicEntry> dicEntries,
+      ArrayList<DicSearchHistoryEntry> historyEntries,
+      HashMap<String, BookRef> refs) {
+    boolean history = openPage == 2;
+    String[] headers = exportHeaders(history);
+    ArrayList<String[]> rows = exportRows(dicEntries, historyEntries, refs, history);
+    String subtitle = scopeTitle() + "; records: " + rows.size();
+    try {
+      File file =
+          Exports.write(
+              Engine.getExportDirectory(),
+              sectionFileTag(),
+              format,
+              sectionTitle(),
+              subtitle,
+              headers,
+              rows);
+      mCoolReader.showToast(mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
     } catch (Exception e) {
       Log.e("cr3", "export failed", e);
-      mCoolReader.showToast(R.string.userdic_export_failed);
-      return;
+      mCoolReader.showToast(R.string.export_failed);
     }
-    mCoolReader.showToast(
-        mCoolReader.getString(R.string.userdic_export_done, file.getAbsolutePath()));
   }
 
-  private String[] exportHeaders() {
-    if (openPage == 2) return new String[] {"Query", "Translation", "Language", "Seen", "Date"};
+  private String[] exportHeaders(boolean history) {
+    if (history)
+      return new String[] {
+        "Query", "Translation", "Language", "Seen", "Created", "Last used", "Dictionary",
+        "Book", "File", "Author"
+      };
     if (openPage == 1)
-      return new String[] {"Text", "Translation", "Language", "Seen", "Created", "Context"};
-    return new String[] {"Word", "Translation", "Language", "Seen", "Created"};
+      return new String[] {
+        "Text", "Translation", "Language", "Seen", "Created", "Last used", "Context", "Book",
+        "File", "Author"
+      };
+    return new String[] {
+      "Word", "Translation", "Language", "Seen", "Created", "Last used", "Context", "Book", "File",
+      "Author"
+    };
   }
 
-  private ArrayList<String[]> exportRows() {
+  private ArrayList<String[]> exportRows(
+      ArrayList<UserDicEntry> dicEntries,
+      ArrayList<DicSearchHistoryEntry> historyEntries,
+      HashMap<String, BookRef> refs,
+      boolean history) {
     ArrayList<String[]> rows = new ArrayList<>();
     SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
-    if (openPage == 2) {
-      for (DicSearchHistoryEntry entry : mDicSearchHistory)
+    if (history) {
+      for (DicSearchHistoryEntry entry : historyEntries) {
+        BookRef ref = bookRef(refs, entry.getSearch_from_book());
         rows.add(
             new String[] {
               entry.getSearch_text(),
               entry.getText_translate(),
               langPair(entry.getLanguage_from(), entry.getLanguage_to()),
               String.valueOf(entry.getSeen_count()),
-              dateFormat.format(new Date(entry.getCreate_time()))
+              dateFormat.format(new Date(entry.getCreate_time())),
+              dateFormat.format(new Date(entry.getLast_access_time())),
+              StrUtils.getNonEmptyStr(entry.getDictionary_used(), true),
+              bookTitle(ref),
+              bookFile(ref),
+              bookAuthors(ref)
             });
-    } else {
-      for (UserDicEntry entry : mUserDic) {
-        String created = dateFormat.format(new Date(entry.getCreate_time()));
-        if (openPage == 1)
-          rows.add(
-              new String[] {
-                entry.getDic_word(),
-                entry.getDic_word_translate(),
-                langPair(entry.getLanguage(), ""),
-                String.valueOf(entry.getSeen_count()),
-                created,
-                StrUtils.getNonEmptyStr(entry.getShortContext(), true)
-              });
-        else
-          rows.add(
-              new String[] {
-                entry.getDic_word(),
-                entry.getDic_word_translate(),
-                langPair(entry.getLanguage(), ""),
-                String.valueOf(entry.getSeen_count()),
-                created
-              });
       }
+      return rows;
+    }
+    for (UserDicEntry entry : dicEntries) {
+      BookRef ref = bookRef(refs, entry.getDic_from_book());
+      rows.add(
+          new String[] {
+            entry.getDic_word(),
+            entry.getDic_word_translate(),
+            langPair(entry.getLanguage(), ""),
+            String.valueOf(entry.getSeen_count()),
+            dateFormat.format(new Date(entry.getCreate_time())),
+            dateFormat.format(new Date(entry.getLast_access_time())),
+            StrUtils.getNonEmptyStr(entry.getShortContext(), true),
+            bookTitle(ref),
+            bookFile(ref),
+            bookAuthors(ref)
+          });
     }
     return rows;
   }
@@ -780,84 +801,21 @@ public class UserDicDlg extends BaseDialog {
     return f + " > " + t;
   }
 
-  private String toCsv(String[] headers, ArrayList<String[]> rows) {
-    StringBuilder sb = new StringBuilder();
-    appendCsvRow(sb, headers);
-    for (String[] row : rows) appendCsvRow(sb, row);
-    return sb.toString();
+  private static BookRef bookRef(HashMap<String, BookRef> refs, String crc) {
+    if (refs == null || StrUtils.isEmptyStr(crc)) return null;
+    return refs.get(crc.trim());
   }
 
-  private static void appendCsvRow(StringBuilder sb, String[] values) {
-    for (int i = 0; i < values.length; i++) {
-      if (i > 0) sb.append(',');
-      sb.append(csvField(values[i]));
-    }
-    sb.append("\r\n");
+  private static String bookTitle(BookRef ref) {
+    return ref == null ? "" : StrUtils.getNonEmptyStr(ref.title, true);
   }
 
-  private static String csvField(String value) {
-    String s = value == null ? "" : value;
-    if (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0)
-      return '"' + s.replace("\"", "\"\"") + '"';
-    return s;
+  private static String bookFile(BookRef ref) {
+    return ref == null ? "" : StrUtils.getNonEmptyStr(ref.fileName, true);
   }
 
-  private String toMarkdown(String[] headers, ArrayList<String[]> rows) {
-    StringBuilder sb = new StringBuilder();
-    sb.append("# ").append(sectionTitle()).append("\n\n");
-    sb.append("Scope: ")
-        .append(scopeTitle())
-        .append("; records: ")
-        .append(rows.size())
-        .append("\n\n");
-    sb.append('|');
-    for (String header : headers) sb.append(' ').append(mdField(header)).append(" |");
-    sb.append("\n|");
-    for (int i = 0; i < headers.length; i++) sb.append(" --- |");
-    sb.append('\n');
-    for (String[] row : rows) {
-      sb.append('|');
-      for (String value : row) sb.append(' ').append(mdField(value)).append(" |");
-      sb.append('\n');
-    }
-    return sb.toString();
-  }
-
-  private static String mdField(String value) {
-    String s = value == null ? "" : value;
-    return s.replace("|", "\\|").replace("\n", "<br>");
-  }
-
-  private String toHtml(String[] headers, ArrayList<String[]> rows) {
-    StringBuilder sb = new StringBuilder();
-    sb.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n");
-    sb.append("<title>").append(htmlField(sectionTitle())).append("</title>\n");
-    sb.append(
-        "<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #999;padding:6px 10px;vertical-align:top;text-align:left}th{background:#eee}</style>\n");
-    sb.append("</head>\n<body>\n<h1>").append(htmlField(sectionTitle())).append("</h1>\n");
-    sb.append("<p>")
-        .append(htmlField(scopeTitle()))
-        .append("; records: ")
-        .append(rows.size())
-        .append("</p>\n<table>\n<thead><tr>");
-    for (String header : headers) sb.append("<th>").append(htmlField(header)).append("</th>");
-    sb.append("</tr></thead>\n<tbody>\n");
-    for (String[] row : rows) {
-      sb.append("<tr>");
-      for (String value : row) sb.append("<td>").append(htmlField(value)).append("</td>");
-      sb.append("</tr>\n");
-    }
-    sb.append("</tbody>\n</table>\n</body>\n</html>\n");
-    return sb.toString();
-  }
-
-  private static String htmlField(String value) {
-    String s = value == null ? "" : value;
-    return s.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("\n", "<br>");
+  private static String bookAuthors(BookRef ref) {
+    return ref == null ? "" : StrUtils.getNonEmptyStr(ref.authors, true);
   }
 
   @Override
