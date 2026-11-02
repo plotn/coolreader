@@ -147,6 +147,9 @@ public class FrameController {
                   case DCMD_CURRENT_BOOK:
                     cr.showCurrentBook();
                     break;
+                  case DCMD_CURRENT_BOOK_DIRECTORY:
+                    cr.showCurrentBookDirectory();
+                    break;
                   case DCMD_OPTIONS_DIALOG:
                     cr.showBrowserOptionsDialog();
                     break;

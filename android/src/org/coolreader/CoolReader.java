@@ -3270,6 +3270,20 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (bi != null) loadDocument(bi.getFileInfo(), false);
   }
 
+  /**
+   * Opens the folder of the last read book. The parent path is used instead of the cached
+   * FileInfo: some devices keep a non-canonical path (/sdcard vs /storage/emulated/0) and the
+   * scanner could not find the folder node, so the list came up empty.
+   */
+  public void showCurrentBookDirectory() {
+    BookInfo bi = Services.getHistory().getLastBook();
+    if (bi == null || bi.getFileInfo() == null) return;
+    String path = bi.getFileInfo().getPathName();
+    if (StrUtils.isEmptyStr(path) || path.startsWith("@")) return;
+    String parent = new java.io.File(path).getParent();
+    if (parent != null) showBrowser(parent);
+  }
+
   public void readResizeHistory() {
     log.d("Reading rh.json");
     String rh = Utils.readFileToStringOrEmpty(getSettingsFileF(0).getParent() + "/rh.json");

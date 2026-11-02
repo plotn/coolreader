@@ -561,7 +561,16 @@ public class BookInfoDialog extends BaseDialog {
     btnBookFolderOpen.setOnClickListener(v -> {
       CoolReader cr = (CoolReader) mCoolReader;
       if (mBookInfo != null) {
-        cr.showDirectory(mBookInfo.getFileInfo(), "");
+        FileInfo fileInfo = mBookInfo.getFileInfo();
+        String path = fileInfo != null ? fileInfo.getPathName() : null;
+        // Use the parent path: a non-canonical stored path (/sdcard vs /storage/emulated/0)
+        // otherwise resolves to an empty folder list.
+        String parent =
+            StrUtils.isEmptyStr(path) || path.startsWith("@")
+                ? null
+                : new java.io.File(path).getParent();
+        if (parent != null) cr.showBrowser(parent);
+        else cr.showDirectory(fileInfo, "");
         dismiss();
       }
     });
