@@ -4023,6 +4023,49 @@ public class MainDB extends BaseDB {
     return null;
   }
 
+  /**
+   * A scan only reads the path and basic properties from the file system. When a renamed or
+   * moved file adopts the existing row, keep the metadata that row already has instead of
+   * wiping it with the empty values of the freshly scanned FileInfo.
+   */
+  private static void adoptMetadata(FileInfo dst, FileInfo src) {
+    if (StrUtils.isEmptyStr(dst.title)) dst.title = src.title;
+    if (StrUtils.isEmptyStr(dst.authors)) dst.authors = src.authors;
+    if (StrUtils.isEmptyStr(dst.authorext)) dst.authorext = src.authorext;
+    if (StrUtils.isEmptyStr(dst.series)) dst.series = src.series;
+    if (dst.seriesNumber == 0) dst.seriesNumber = src.seriesNumber;
+    if (StrUtils.isEmptyStr(dst.genre)) dst.genre = src.genre;
+    if (StrUtils.isEmptyStr(dst.genre_list)) dst.genre_list = src.genre_list;
+    if (StrUtils.isEmptyStr(dst.annotation)) dst.annotation = src.annotation;
+    if (StrUtils.isEmptyStr(dst.description)) dst.description = src.description;
+    if (StrUtils.isEmptyStr(dst.srclang)) dst.srclang = src.srclang;
+    if (StrUtils.isEmptyStr(dst.language)) dst.language = src.language;
+    if (StrUtils.isEmptyStr(dst.lang_from)) dst.lang_from = src.lang_from;
+    if (StrUtils.isEmptyStr(dst.lang_to)) dst.lang_to = src.lang_to;
+    if (StrUtils.isEmptyStr(dst.getBookdate()) && !StrUtils.isEmptyStr(src.getBookdate()))
+      dst.setBookdate(src.getBookdate());
+    if (StrUtils.isEmptyStr(dst.getDocdate()) && !StrUtils.isEmptyStr(src.getDocdate()))
+      dst.setDocdate(src.getDocdate());
+    if (StrUtils.isEmptyStr(dst.getPublyear()) && !StrUtils.isEmptyStr(src.getPublyear()))
+      dst.setPublyear(src.getPublyear());
+    if (StrUtils.isEmptyStr(dst.translator)) dst.translator = src.translator;
+    if (StrUtils.isEmptyStr(dst.docauthor)) dst.docauthor = src.docauthor;
+    if (StrUtils.isEmptyStr(dst.docprogram)) dst.docprogram = src.docprogram;
+    if (StrUtils.isEmptyStr(dst.docsrcurl)) dst.docsrcurl = src.docsrcurl;
+    if (StrUtils.isEmptyStr(dst.docsrcocr)) dst.docsrcocr = src.docsrcocr;
+    if (StrUtils.isEmptyStr(dst.docversion)) dst.docversion = src.docversion;
+    if (StrUtils.isEmptyStr(dst.publname)) dst.publname = src.publname;
+    if (StrUtils.isEmptyStr(dst.publisher)) dst.publisher = src.publisher;
+    if (StrUtils.isEmptyStr(dst.publcity)) dst.publcity = src.publcity;
+    if (StrUtils.isEmptyStr(dst.publisbn)) dst.publisbn = src.publisbn;
+    if (StrUtils.isEmptyStr(dst.publseries)) dst.publseries = src.publseries;
+    if (dst.publseriesNumber == 0) dst.publseriesNumber = src.publseriesNumber;
+    if (StrUtils.isEmptyStr(dst.opdsLink)) dst.opdsLink = src.opdsLink;
+    if (dst.flags == 0) dst.flags = src.flags;
+    if (dst.symCount == 0) dst.symCount = src.symCount;
+    if (dst.wordCount == 0) dst.wordCount = src.wordCount;
+  }
+
   private FileInfo findUniqueFileInfoByCrc32(long crc32, long size) {
     if (crc32 == 0 || crc32 == -1 || size <= 0) return null;
     try (Cursor rs =
@@ -4434,12 +4477,17 @@ public class MainDB extends BaseDB {
       FileInfo oldValue = findFileInfoByPathname(fileInfo.getPathName(), false);
       if (oldValue == null && fileInfo.id != null) oldValue = findFileInfoById(fileInfo.id);
       if (oldValue == null) {
-        // A renamed file has a new path but the same content: adopt the existing row so the
-        // bookmarks, reading progress and status are preserved.
+        // A renamed or moved file has a new path but the same content: adopt the existing row so
+        // the bookmarks, reading progress and status are preserved. Only when the recorded file is
+        // gone: a copy of an existing book must not steal the original row.
         FileInfo renamed = findUniqueFileInfoByCrc32(fileInfo.crc32, fileInfo.size);
-        if (renamed != null) {
+        if (renamed != null
+            && !StrUtils.isEmptyStr(renamed.getPathName())
+            && !renamed.getPathName().startsWith("@")
+            && !new java.io.File(renamed.getPathName()).exists()) {
           oldValue = renamed;
           fileInfo.id = renamed.id;
+          adoptMetadata(fileInfo, renamed);
           vlog.i("file renamed: " + renamed.getPathName() + " -> " + fileInfo.getPathName());
         }
       }
@@ -4657,7 +4705,7 @@ public class MainDB extends BaseDB {
       String oldVal = StrUtils.isEmptyStr(oldValue) ? "" : oldValue;
       if (val != null && (oldVal == null || !oldVal.equals(val))) {
         fields.add(fieldName);
-        values.add(value);
+        values.add(val);
       }
       return this;
     }
@@ -4730,7 +4778,7 @@ public class MainDB extends BaseDB {
       buf.append(" WHERE id=" + id);
       vlog.v("executing " + buf);
       for (Object o : values) {
-        vlog.v("value:" + o.toString());
+        vlog.v("value:" + o);
       }
       mDB.execSQL(buf.toString(), values.toArray());
       flushAndTransaction();

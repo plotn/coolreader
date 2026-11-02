@@ -297,6 +297,7 @@ public class StrUtils {
    * @see SimpleDateFormat
    */
   public static String determineDateFormat(String dateString) {
+    if (dateString == null) return null;
     for (String regexp : DATE_FORMAT_REGEXPS.keySet()) {
       if (dateString.toLowerCase().matches(regexp)) {
         return DATE_FORMAT_REGEXPS.get(regexp);
