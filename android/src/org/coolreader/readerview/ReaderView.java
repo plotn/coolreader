@@ -4429,9 +4429,10 @@ public class ReaderView
 
   void showProgress(int position, int titleResource) {
     int pos = position / 100;
+    // On e-ink every popup is a separate window update and adds flashes; the reader surface
+    // already shows the loading background, so do not show the percentage plate there.
     if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
       showCenterPopup(pos + "% " + mActivity.getString(titleResource), -1, false);
-    else showBottomPopup(pos + "% " + mActivity.getString(titleResource), -1, false);
     boolean first = currentProgressTitleId == 0;
     if (currentProgressPosition != position || currentProgressTitleId != titleResource) {
       currentProgressPosition = position;
