@@ -1222,6 +1222,41 @@ public class Scanner extends FileInfoChangeSource {
   private final Engine engine;
   private final BaseActivity mActivity;
 
+  /**
+   * Generates covers for a few PDFs per scan so the list shows a preview without waiting for the
+   * first open. Limited per batch to keep scanning cheap.
+   */
+  private void schedulePdfCovers(java.util.ArrayList<FileInfo> files) {
+    int scheduled = 0;
+    for (FileInfo fi : files) {
+      if (scheduled >= 5) break;
+      if (fi == null || fi.format != DocumentFormat.PDF) continue;
+      final File pdf = new File(fi.getPathName());
+      if (!pdf.isFile()) continue;
+      scheduled++;
+      BackgroundThread.instance()
+          .postBackground(
+              () -> {
+                try {
+                  org.coolreader.db.CRDBService.LocalBinder db = mActivity.getDB();
+                  if (db == null) return;
+                  final String path = pdf.getAbsolutePath();
+                  db.loadBookCoverpage(
+                      new FileInfo(path),
+                      (fileInfo, existing) -> {
+                        if (existing != null && existing.length > 0) return;
+                        byte[] cover = org.coolreader.crengine.PdfConverter.renderCover(mActivity, pdf);
+                        if (cover == null) return;
+                        org.coolreader.crengine.Services.getCoverpageManager()
+                            .setCoverpageData(db, new FileInfo(path), cover);
+                      });
+                } catch (Exception e) {
+                  log.w("cannot generate PDF cover for " + pdf, e);
+                }
+              });
+    }
+  }
+
   /** Internal caches (PDF conversions etc.) must never appear in the library. */
   private boolean isInternalCachePath(String path) {
     if (path == null || path.length() == 0) return false;
@@ -1486,6 +1521,7 @@ public class Scanner extends FileInfoChangeSource {
                         try {
                           if (filesForSave1.size() > 0) {
                             db.saveFileInfos(filesForSave1);
+                            schedulePdfCovers(filesForSave1);
                           }
                           for (FileInfo file : filesForSave1) baseDir.setFile(file);
                         } catch (Exception e) {
