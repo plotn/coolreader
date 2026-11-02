@@ -3927,6 +3927,10 @@ public class ReaderView
   }
 
   public void drawCallback(DrawCanvasCallback callback, Rect rc, boolean isPartially) {
+    if (surface instanceof GLReaderSurface) {
+      ((GLReaderSurface) surface).drawCallbackFrame(callback);
+      return;
+    }
     if (!mSurfaceCreated) return;
     long thisTime = System.currentTimeMillis();
     // synchronized(surfaceLock) { }

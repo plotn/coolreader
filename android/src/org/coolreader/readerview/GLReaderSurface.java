@@ -117,10 +117,13 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     }
     composeCanvas.setBitmap(composeBitmap);
     composeCanvas.drawColor(android.graphics.Color.WHITE);
-    // Page-turn animation frames are not supported by this pilot yet: always draw the current page
-    // (and its overlays) with the normal reader canvas code.
-    if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
-    composer.doDraw(composeCanvas);
+    if (callback != null) {
+      // A page-turn animation frame: the animation draws both pages itself.
+      callback.drawTo(composeCanvas);
+    } else {
+      if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
+      composer.doDraw(composeCanvas);
+    }
     mReaderView.hideLoadingOverlay();
     requestedBitmap = composeBitmap;
     synchronized (renderLock) {
