@@ -1261,12 +1261,18 @@ public class Scanner extends FileInfoChangeSource {
     }
   }
 
-  /** Internal caches (PDF conversions etc.) must never appear in the library. */
+  /**
+   * Internal caches (PDF conversions etc.) and the export folder must never appear in the library.
+   */
   private boolean isInternalCachePath(String path) {
     if (path == null || path.length() == 0) return false;
-    File cache = Engine.getCacheDirectory();
-    if (cache == null) return false;
-    String root = cache.getAbsolutePath();
+    return isUnder(path, Engine.getCacheDirectory())
+        || isUnder(path, Engine.getExportDirectory());
+  }
+
+  private static boolean isUnder(String path, File dir) {
+    if (dir == null) return false;
+    String root = dir.getAbsolutePath();
     if (root == null || root.length() == 0) return false;
     return path.equals(root) || path.startsWith(root + "/");
   }

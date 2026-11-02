@@ -41,6 +41,7 @@ import org.coolreader.crengine.BaseActivity;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BaseListView;
 import org.coolreader.crengine.DicSearchHistoryEntry;
+import org.coolreader.crengine.Engine;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
@@ -684,7 +685,11 @@ public class UserDicDlg extends BaseDialog {
       extension = "csv";
       content = toCsv(headers, rows);
     }
-    File dir = new File(mCoolReader.getSettingsFileF(0).getParent(), "export");
+    File dir = Engine.getExportDirectory();
+    if (dir == null) {
+      mCoolReader.showToast(R.string.userdic_export_failed);
+      return;
+    }
     if (!dir.exists() && !dir.mkdirs()) {
       mCoolReader.showToast(R.string.userdic_export_failed);
       return;

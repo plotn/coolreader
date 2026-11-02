@@ -1118,6 +1118,12 @@ public class Engine {
     return CR3_SETTINGS_DIR_NAME != null ? new File(CR3_SETTINGS_DIR_NAME) : null;
   }
 
+  /** Folder for the exported user dictionary / citations / search history files. */
+  public static File getExportDirectory() {
+    File settings = getExternalSettingsDir();
+    return settings != null ? new File(settings, "export") : null;
+  }
+
   public static boolean moveFile(File oldPlace, File newPlace) {
     boolean removeNewFile = true;
     log.i("Moving file " + oldPlace.getAbsolutePath() + " to " + newPlace.getAbsolutePath());
