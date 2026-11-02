@@ -55,32 +55,69 @@ public class EinkScreenOnyx implements EinkScreen {
     return new java.io.File(SYSFS_WARM_VALUE).exists();
   }
 
-  private Boolean sysfsColdWritable;
-  private Boolean sysfsWarmWritable;
-
-  /** True when the sysfs node is present and writable by the app (older firmware only). */
-  private boolean sysfsColdUsable() {
-    if (sysfsColdWritable == null) {
-      boolean usable = false;
-      if (hasSysfsFrontLight()) {
-        int current = readIntFromFile(SYSFS_COLD_VALUE, -1);
-        usable = (current >= 0) && writeIntToFile(SYSFS_COLD_VALUE, current);
-      }
-      sysfsColdWritable = usable;
-    }
-    return sysfsColdWritable;
+  /** How the light of a channel is controlled on this device. */
+  private enum LightMethod {
+    UNKNOWN,
+    /** Write the world-writable sysfs node directly (older firmware, e.g. Poke3). */
+    SYSFS,
+    /** Call the vendor service, which applies the raw 0..max value itself (e.g. NovaAirC). */
+    VENDOR
   }
 
-  private boolean sysfsWarmUsable() {
-    if (sysfsWarmWritable == null) {
-      boolean usable = false;
-      if (hasSysfsWarmLight()) {
-        int current = readIntFromFile(SYSFS_WARM_VALUE, -1);
-        usable = (current >= 0) && writeIntToFile(SYSFS_WARM_VALUE, current);
-      }
-      sysfsWarmWritable = usable;
+  private LightMethod coldMethod = LightMethod.UNKNOWN;
+  private LightMethod warmMethod = LightMethod.UNKNOWN;
+
+  private static final int VENDOR_TYPE_COLD = 1;
+  private static final int VENDOR_TYPE_WARM = 2;
+
+  private static int vendorGetLightValue(int type) {
+    try {
+      Class<?> dc = Class.forName("android.onyx.hardware.DeviceController");
+      java.lang.reflect.Method m = dc.getMethod("getLightValue", int.class);
+      Object res = m.invoke(null, type);
+      if (res instanceof Integer) return (Integer) res;
+    } catch (Throwable ignored) {
     }
-    return sysfsWarmWritable;
+    return -1;
+  }
+
+  private static boolean vendorSetLightValue(int type, int value) {
+    try {
+      Class<?> dc = Class.forName("android.onyx.hardware.DeviceController");
+      java.lang.reflect.Method m = dc.getMethod("setLightValue", int.class, int.class);
+      m.invoke(null, type, value);
+      return true;
+    } catch (Throwable ignored) {
+      return false;
+    }
+  }
+
+  /**
+   * Picks the control method for one channel: first the direct sysfs write (Poke3), then the
+   * vendor service (NovaAirC). The sysfs method is only accepted when a probe value can be read
+   * back, otherwise the vendor call is used.
+   */
+  private LightMethod detectLightMethod(Context context, boolean cold) {
+    String path = cold ? SYSFS_COLD_VALUE : SYSFS_WARM_VALUE;
+    int vendorType = cold ? VENDOR_TYPE_COLD : VENDOR_TYPE_WARM;
+    if (!new java.io.File(path).exists()) return LightMethod.VENDOR;
+    int max = cold ? sysfsColdLightMax() : sysfsWarmLightMax();
+    int current = readIntFromFile(path, -1);
+    if (current < 0) current = vendorGetLightValue(vendorType);
+    if (current < 0) current = Math.max(1, max / 2);
+    int probe = (current >= max) ? current - 1 : current + 1;
+    probe = Math.max(0, Math.min(max, probe));
+    if (writeIntToFile(path, probe)) {
+      int readBack = readIntFromFile(path, -1);
+      if (readBack < 0) readBack = vendorGetLightValue(vendorType);
+      if (readBack == probe) {
+        writeIntToFile(path, current);
+        return LightMethod.SYSFS;
+      }
+      writeIntToFile(path, current);
+    }
+    log.d("using the vendor light API for " + (cold ? "cold" : "warm") + " light");
+    return LightMethod.VENDOR;
   }
 
   public static int sysfsColdLightMax() {
@@ -405,8 +442,12 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public int getFrontLightValue(Context context) {
-    if (sysfsColdUsable()) {
+    if (coldMethod == LightMethod.UNKNOWN) coldMethod = detectLightMethod(context, true);
+    if (coldMethod == LightMethod.SYSFS) {
       int value = readIntFromFile(SYSFS_COLD_VALUE, -1);
+      if (value >= 0) return value;
+    } else {
+      int value = vendorGetLightValue(VENDOR_TYPE_COLD);
       if (value >= 0) return value;
     }
     int res = 0;
@@ -423,9 +464,11 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public boolean setFrontLightValue(Context context, int value) {
-    if (sysfsColdUsable()) {
+    if (coldMethod == LightMethod.UNKNOWN) coldMethod = detectLightMethod(context, true);
+    if (coldMethod == LightMethod.SYSFS) {
       int max = sysfsColdLightMax();
-      return writeIntToFile(SYSFS_COLD_VALUE, Math.max(0, Math.min(max, value)));
+      if (writeIntToFile(SYSFS_COLD_VALUE, Math.max(0, Math.min(max, value)))) return true;
+      coldMethod = LightMethod.VENDOR;
     }
     boolean res = false;
     if (DeviceInfo.ONYX_HAVE_FRONTLIGHT) {
@@ -454,8 +497,12 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public int getWarmLightValue(Context context) {
-    if (sysfsWarmUsable()) {
+    if (warmMethod == LightMethod.UNKNOWN) warmMethod = detectLightMethod(context, false);
+    if (warmMethod == LightMethod.SYSFS) {
       int value = readIntFromFile(SYSFS_WARM_VALUE, -1);
+      if (value >= 0) return value;
+    } else {
+      int value = vendorGetLightValue(VENDOR_TYPE_WARM);
       if (value >= 0) return value;
     }
     int res = 0;
@@ -470,9 +517,11 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public boolean setWarmLightValue(Context context, int value) {
-    if (sysfsWarmUsable()) {
+    if (warmMethod == LightMethod.UNKNOWN) warmMethod = detectLightMethod(context, false);
+    if (warmMethod == LightMethod.SYSFS) {
       int max = sysfsWarmLightMax();
-      return writeIntToFile(SYSFS_WARM_VALUE, Math.max(0, Math.min(max, value)));
+      if (writeIntToFile(SYSFS_WARM_VALUE, Math.max(0, Math.min(max, value)))) return true;
+      warmMethod = LightMethod.VENDOR;
     }
     boolean res = false;
     if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
