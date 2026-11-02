@@ -350,6 +350,45 @@ public class BookmarksDlg extends BaseDialog {
     setFlingHandlers(mList, null, null);
   }
 
+  /** The old .bmk.txt export, kept for users who are used to the format. */
+  private void exportBookmarksLegacy() {
+    if (mBookInfo.getBookmarkCount() > 0) {
+      FileInfo fi = mBookInfo.getFileInfo();
+      String s = fi.getPathName();
+      s = s.replace(FileInfo.ARC_SEPARATOR, "_");
+      s = s + ".bmk.txt";
+      String sDir = "";
+      ArrayList<String> tDirs = Engine.getDataDirsExt(Engine.DataDirType.BookmarksDirs, true);
+      if (tDirs.size() > 0) sDir = tDirs.get(0);
+      if (!StrUtils.isEmptyStr(sDir))
+        if ((!sDir.endsWith("/")) && (!sDir.endsWith("\\"))) sDir = sDir + "/";
+      boolean saved1 = mBookInfo.exportBookmarks(s);
+      boolean saved2 = mBookInfo.exportBookmarks(sDir + FileUtils.getFileName(s));
+      String savedMsg = getContext().getString(R.string.toast_bookmark_export_ok);
+      if (saved1) savedMsg = savedMsg + " " + s;
+      if (saved1 && saved2) savedMsg = savedMsg + "; " + sDir + FileUtils.getFileName(s);
+      if ((!saved1) && saved2) savedMsg = savedMsg + " " + sDir + FileUtils.getFileName(s);
+      if (saved1 || saved2) {
+        ArrayList<String> sButtons = new ArrayList<>();
+        sButtons.add(mActivity.getString(R.string.ok));
+        sButtons.add(0, "*" + savedMsg);
+        SomeButtonsToolbarDlg.showDialog(
+            mActivity, mReaderView.surface, 0, true, "", sButtons, null, null);
+      } else {
+        mCoolReader.showToast(
+            getContext().getString(R.string.toast_bookmark_export_failed)
+                + " "
+                + s
+                + "; "
+                + sDir
+                + FileUtils.getFileName(s));
+      }
+    }
+    dismiss();
+  }
+
+  private static final int EXPORT_LEGACY = 100;
+
   private void showBookmarkExportMenu(View anchor) {
     if (mBookInfo == null || mBookInfo.getBookmarkCount() == 0) {
       mCoolReader.showToast(R.string.bookmark_export_empty);
@@ -359,9 +398,12 @@ public class BookmarksDlg extends BaseDialog {
     menu.getMenu().add(Menu.NONE, Exports.CSV, 0, "CSV");
     menu.getMenu().add(Menu.NONE, Exports.MARKDOWN, 1, "Markdown");
     menu.getMenu().add(Menu.NONE, Exports.HTML, 2, "HTML");
+    menu.getMenu()
+        .add(Menu.NONE, EXPORT_LEGACY, 3, mActivity.getString(R.string.mi_bookmark_export_legacy));
     menu.setOnMenuItemClickListener(
         item -> {
-          exportBookmarksAs(item.getItemId());
+          if (item.getItemId() == EXPORT_LEGACY) exportBookmarksLegacy();
+          else exportBookmarksAs(item.getItemId());
           return true;
         });
     menu.show();
@@ -558,39 +600,7 @@ public class BookmarksDlg extends BaseDialog {
       dismiss();
       return true;
     } else if (itemId == R.id.bookmark_export) {
-      if (mBookInfo.getBookmarkCount() > 0) {
-        FileInfo fi = mBookInfo.getFileInfo();
-        String s = fi.getPathName();
-        s = s.replace(FileInfo.ARC_SEPARATOR, "_");
-        s = s + ".bmk.txt";
-        String sDir = "";
-        ArrayList<String> tDirs = Engine.getDataDirsExt(Engine.DataDirType.BookmarksDirs, true);
-        if (tDirs.size() > 0) sDir = tDirs.get(0);
-        if (!StrUtils.isEmptyStr(sDir))
-          if ((!sDir.endsWith("/")) && (!sDir.endsWith("\\"))) sDir = sDir + "/";
-        boolean saved1 = mBookInfo.exportBookmarks(s);
-        boolean saved2 = mBookInfo.exportBookmarks(sDir + FileUtils.getFileName(s));
-        String savedMsg = getContext().getString(R.string.toast_bookmark_export_ok);
-        if (saved1) savedMsg = savedMsg + " " + s;
-        if (saved1 && saved2) savedMsg = savedMsg + "; " + sDir + FileUtils.getFileName(s);
-        if ((!saved1) && saved2) savedMsg = savedMsg + " " + sDir + FileUtils.getFileName(s);
-        if (saved1 || saved2) {
-          ArrayList<String> sButtons = new ArrayList<>();
-          sButtons.add(mActivity.getString(R.string.ok));
-          sButtons.add(0, "*" + savedMsg);
-          SomeButtonsToolbarDlg.showDialog(
-              mActivity, mReaderView.surface, 0, true, "", sButtons, null, null);
-        } else {
-          mCoolReader.showToast(
-              getContext().getString(R.string.toast_bookmark_export_failed)
-                  + " "
-                  + s
-                  + "; "
-                  + sDir
-                  + FileUtils.getFileName(s));
-        }
-      }
-      dismiss();
+      exportBookmarksLegacy();
       return true;
     } else if (itemId == R.id.bookmark_send) {
       if (mBookInfo.getBookmarkCount() > 0) {
