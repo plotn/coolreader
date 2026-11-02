@@ -125,54 +125,68 @@ public class FileBrowserAdapter extends BaseListAdapter {
     TextView linkToFile;
     TextView fieldState;
 
+    private boolean actionsSpread;
+    private LinearLayout actionInfoHalf;
+    private LinearLayout actionMenuHalf;
+
     /**
-     * A row with a cover page is tall, so the action icons are stacked vertically and pushed to the
-     * top and the bottom of the row: they stay easy to hit instead of sitting in the middle.
+     * A row with a cover page is tall, so the action icons are stacked vertically and centred in
+     * the two halves of the row height: each icon stays easy to hit and the row looks balanced.
      * Rows without a cover keep the icons side by side.
      */
     private void layoutActionButtons(boolean spreadVertically) {
-      if (browserItemBtnsBody == null) return;
+      if (browserItemBtnsBody == null || imageAddInfo == null || imageAddMenu == null) return;
+      if (spreadVertically && !actionsSpread) {
+        actionInfoHalf = new LinearLayout(mActivity);
+        actionInfoHalf.setOrientation(LinearLayout.VERTICAL);
+        actionInfoHalf.setGravity(Gravity.CENTER);
+        actionMenuHalf = new LinearLayout(mActivity);
+        actionMenuHalf.setOrientation(LinearLayout.VERTICAL);
+        actionMenuHalf.setGravity(Gravity.CENTER);
+        browserItemBtnsBody.removeAllViews();
+        imageAddInfo.setLayoutParams(actionButtonParams());
+        actionInfoHalf.addView(imageAddInfo);
+        imageAddMenu.setLayoutParams(actionButtonParams());
+        actionMenuHalf.addView(imageAddMenu);
+        browserItemBtnsBody.addView(
+            actionInfoHalf,
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f));
+        browserItemBtnsBody.addView(
+            actionMenuHalf,
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f));
+        actionsSpread = true;
+      } else if (!spreadVertically && actionsSpread) {
+        browserItemBtnsBody.removeAllViews();
+        actionInfoHalf.removeAllViews();
+        actionMenuHalf.removeAllViews();
+        imageAddInfo.setLayoutParams(actionButtonParams());
+        imageAddMenu.setLayoutParams(actionButtonParams());
+        browserItemBtnsBody.addView(imageAddInfo);
+        browserItemBtnsBody.addView(imageAddMenu);
+        actionsSpread = false;
+      }
       ViewGroup.LayoutParams bodyParams = browserItemBtnsBody.getLayoutParams();
       if (bodyParams instanceof LinearLayout.LayoutParams) {
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) bodyParams;
         lp.height =
-            spreadVertically ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT;
+            spreadVertically
+                ? LinearLayout.LayoutParams.MATCH_PARENT
+                : LinearLayout.LayoutParams.WRAP_CONTENT;
         lp.gravity = Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
         browserItemBtnsBody.setLayoutParams(lp);
       }
       browserItemBtnsBody.setOrientation(
           spreadVertically ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-      if (imageAddInfo != null)
-        configureActionButton(
-            imageAddInfo, spreadVertically, true, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-      if (imageAddMenu != null)
-        configureActionButton(
-            imageAddMenu, spreadVertically, false, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
       browserItemBtnsBody.requestLayout();
     }
 
-    private void configureActionButton(
-        ImageView button, boolean spreadVertically, boolean grow, int gravity) {      ViewGroup.LayoutParams params = button.getLayoutParams();
-      if (!(params instanceof LinearLayout.LayoutParams)) return;
-      LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) params;
-      if (spreadVertically && grow) {
-        // The icon above takes the free space: it is pinned to the top edge of the row.
-        lp.height = 0;
-        lp.weight = 1f;
-        lp.gravity = gravity;
-        button.setScaleType(ImageView.ScaleType.FIT_START);
-      } else if (spreadVertically) {
-        lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
-        lp.weight = 0f;
-        lp.gravity = gravity;
-        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-      } else {
-        lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
-        lp.weight = 0f;
-        lp.gravity = Gravity.CENTER;
-        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-      }
-      button.setLayoutParams(lp);
+    private LinearLayout.LayoutParams actionButtonParams() {
+      int margin = (int) (4 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+      LinearLayout.LayoutParams lp =
+          new LinearLayout.LayoutParams(
+              ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      lp.setMargins(margin, margin, margin, margin);
+      return lp;
     }
 
     /** File name adds nothing when it is empty or reduced to the "*" placeholder. */
