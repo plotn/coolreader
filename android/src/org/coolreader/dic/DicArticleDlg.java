@@ -133,6 +133,7 @@ public class DicArticleDlg extends BaseDialog {
       int position,
       TranslLine tl,
       View dicContent) {
+    coolReader.hideDicSearchIndicator();
     setCancelable(true);
     this.mCoolReader = coolReader;
     mTranslLine = tl;
