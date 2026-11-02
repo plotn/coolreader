@@ -348,6 +348,11 @@ public class DeviceInfo {
           }
         }
       }
+      // Modern Onyx devices have a front light even when the old SDK cannot detect it.
+      if (Build.VERSION.SDK_INT >= 29) {
+        if (!onyx_have_frontlight) onyx_have_frontlight = true;
+        if (!onyx_have_natural_backlight) onyx_have_natural_backlight = true;
+      }
       // switch (OnyxDevice.currentDeviceType()) {
       switch (com.onyx.android.sdk.device.Device.currentDeviceIndex()) {
         case Rk31xx:
