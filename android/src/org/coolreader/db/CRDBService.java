@@ -381,6 +381,30 @@ public class CRDBService extends BaseService {
         });
   }
 
+  public void deleteUserDicEntries(final List<UserDicEntry> entries) {
+    if (entries == null || entries.isEmpty()) return;
+    final ArrayList<UserDicEntry> copy = new ArrayList<>(entries);
+    execTask(
+        new Task("deleteUserDicEntries") {
+          @Override
+          public void work() {
+            mainDB.deleteUserDicEntries(copy);
+          }
+        });
+  }
+
+  public void deleteDicSearchHistoryEntries(final List<DicSearchHistoryEntry> entries) {
+    if (entries == null || entries.isEmpty()) return;
+    final ArrayList<DicSearchHistoryEntry> copy = new ArrayList<>(entries);
+    execTask(
+        new Task("deleteDicSearchHistoryEntries") {
+          @Override
+          public void work() {
+            mainDB.deleteDicSearchHistoryEntries(copy);
+          }
+        });
+  }
+
   public void updateDicSearchHistory(final DicSearchHistoryEntry dshe, final int action) {
     execTask(
         new Task("updateDicSearchHistory") {
@@ -1573,6 +1597,22 @@ public class CRDBService extends BaseService {
 
     public void saveUserDic(final UserDicEntry ude, final int action) {
       getService().saveUserDic(ude, action);
+    }
+
+    public void deleteUserDicEntries(final List<UserDicEntry> entries, final CoolReader act) {
+      if (entries == null || entries.isEmpty()) return;
+      if (act != null) act.updateUserDicWords();
+      getService().deleteUserDicEntries(entries);
+    }
+
+    public void deleteDicSearchHistoryEntries(
+        final List<DicSearchHistoryEntry> entries, final CoolReader act) {
+      if (entries == null || entries.isEmpty()) return;
+      if (act != null) {
+        act.updateUserDicWords();
+        UserDicDlg.updDicSearchHistoryAll(act);
+      }
+      getService().deleteDicSearchHistoryEntries(entries);
     }
 
     public void updateDicSearchHistory(

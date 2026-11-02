@@ -1495,6 +1495,58 @@ public class MainDB extends BaseDB {
     return true;
   }
 
+  /** Deletes a batch of user dictionary entries in one transaction. */
+  public boolean deleteUserDicEntries(List<UserDicEntry> entries) {
+    if (entries == null || entries.isEmpty()) return false;
+    if (!isOpened()) return false;
+    try {
+      beginChanges();
+      for (UserDicEntry ude : entries) {
+        if (ude == null) continue;
+        String word = ude.getDic_word();
+        if (word == null) continue;
+        word = word.toLowerCase();
+        if (ude.getIs_citation() == 0) word = word.trim().toLowerCase();
+        if (word.length() == 0) continue;
+        if (ude.getThisIsDSHE())
+          execSQL("DELETE FROM dic_search_history where search_text = " + quoteSqlString(word));
+        else
+          execSQL(
+              "DELETE FROM user_dic where dic_word = "
+                  + quoteSqlString(word)
+                  + " and coalesce(is_citation,0) = "
+                  + ude.getIs_citation());
+      }
+      flushAndTransaction();
+      return true;
+    } catch (Exception e) {
+      Log.e("cr3db", "exception while deleting user dic entries", e);
+      return false;
+    }
+  }
+
+  /** Deletes a batch of dictionary search history entries in one transaction. */
+  public boolean deleteDicSearchHistoryEntries(List<DicSearchHistoryEntry> entries) {
+    if (entries == null || entries.isEmpty()) return false;
+    if (!isOpened()) return false;
+    try {
+      beginChanges();
+      for (DicSearchHistoryEntry dshe : entries) {
+        if (dshe == null) continue;
+        String text = dshe.getSearch_text();
+        if (text == null) continue;
+        text = text.trim().toLowerCase();
+        if (text.length() == 0) continue;
+        execSQL("DELETE FROM dic_search_history where search_text = " + quoteSqlString(text));
+      }
+      flushAndTransaction();
+      return true;
+    } catch (Exception e) {
+      Log.e("cr3db", "exception while deleting dic search history", e);
+      return false;
+    }
+  }
+
   public boolean updateDicSearchHistory(DicSearchHistoryEntry dshe, int action) {
     Log.i("cr3db", "saving dic search history");
     Cursor rs = null;

@@ -625,26 +625,15 @@ public class UserDicDlg extends BaseDialog {
 
   private void deleteRecords() {
     if (openPage == 2) {
-      for (DicSearchHistoryEntry entry : new ArrayList<>(mDicSearchHistory))
-        mCoolReader
-            .getDB()
-            .updateDicSearchHistory(entry, DicSearchHistoryEntry.ACTION_DELETE, mCoolReader);
+      // One DB task and one transaction for the whole visible list.
+      mCoolReader.getDB().deleteDicSearchHistoryEntries(new ArrayList<>(mDicSearchHistory), mCoolReader);
       mDicSearchHistory.clear();
     } else {
-      for (UserDicEntry entry : new ArrayList<>(mUserDic)) {
-        if (entry.getThisIsDSHE()) {
-          DicSearchHistoryEntry dshe = new DicSearchHistoryEntry();
-          dshe.setSearch_text(entry.getDic_word());
-          mCoolReader
-              .getDB()
-              .updateDicSearchHistory(dshe, DicSearchHistoryEntry.ACTION_DELETE, mCoolReader);
-        } else {
-          mCoolReader.getDB().saveUserDic(entry, UserDicEntry.ACTION_DELETE);
-        }
+      ArrayList<UserDicEntry> entries = new ArrayList<>(mUserDic);
+      for (UserDicEntry entry : entries)
         mCoolReader.getmUserDic().remove(entry.getIs_citation() + entry.getDic_word());
-      }
+      mCoolReader.getDB().deleteUserDicEntries(entries, mCoolReader);
       mUserDic.clear();
-      mCoolReader.updateUserDicWords();
     }
     listUpdated();
   }
