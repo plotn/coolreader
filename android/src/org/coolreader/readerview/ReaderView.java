@@ -4393,6 +4393,13 @@ public class ReaderView
    */
   void clearPageForLoading() {
     BackgroundThread.ensureGUI();
+    // The page background colour is only applied once the document exists, so until then the
+    // surface is filled with the initial black value - a black flash before a white page. Take the
+    // colour from the settings right away; e-ink falls back to white.
+    int loadingBackground = mSettings.getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
+    if (loadingBackground == 0 && DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
+      loadingBackground = 0xFFFFFF;
+    currentBackgroundColor = loadingBackground;
     if (currentAnimation == null) {
       if (mCurrentPageInfo != null) {
         mCurrentPageInfo.recycle();
