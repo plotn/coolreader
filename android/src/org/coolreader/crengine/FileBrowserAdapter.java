@@ -124,6 +124,63 @@ public class FileBrowserAdapter extends BaseListAdapter {
     View fbody;
     TextView linkToFile;
     TextView fieldState;
+
+    /**
+     * A row with a cover page is tall, so the action icons are stacked vertically and pushed to the
+     * top and the bottom of the row: they stay easy to hit instead of sitting in the middle.
+     * Rows without a cover keep the icons side by side.
+     */
+    private void layoutActionButtons(boolean spreadVertically) {
+      if (browserItemBtnsBody == null) return;
+      ViewGroup.LayoutParams bodyParams = browserItemBtnsBody.getLayoutParams();
+      if (bodyParams instanceof LinearLayout.LayoutParams) {
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) bodyParams;
+        lp.height =
+            spreadVertically ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT;
+        lp.gravity = Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
+        browserItemBtnsBody.setLayoutParams(lp);
+      }
+      browserItemBtnsBody.setOrientation(
+          spreadVertically ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+      if (imageAddInfo != null)
+        configureActionButton(
+            imageAddInfo, spreadVertically, true, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+      if (imageAddMenu != null)
+        configureActionButton(
+            imageAddMenu, spreadVertically, false, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+      browserItemBtnsBody.requestLayout();
+    }
+
+    private void configureActionButton(
+        ImageView button, boolean spreadVertically, boolean grow, int gravity) {      ViewGroup.LayoutParams params = button.getLayoutParams();
+      if (!(params instanceof LinearLayout.LayoutParams)) return;
+      LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) params;
+      if (spreadVertically && grow) {
+        // The icon above takes the free space: it is pinned to the top edge of the row.
+        lp.height = 0;
+        lp.weight = 1f;
+        lp.gravity = gravity;
+        button.setScaleType(ImageView.ScaleType.FIT_START);
+      } else if (spreadVertically) {
+        lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+        lp.weight = 0f;
+        lp.gravity = gravity;
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+      } else {
+        lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+        lp.weight = 0f;
+        lp.gravity = Gravity.CENTER;
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+      }
+      button.setLayoutParams(lp);
+    }
+
+    /** File name adds nothing when it is empty or reduced to the "*" placeholder. */
+    private boolean hasFileInfo(String name) {
+      String s = StrUtils.getNonEmptyStr(name, true).trim();
+      return s.length() > 0 && !"*".equals(s);
+    }
+
     ImageView imageAddInfo;
     LinearLayout browserItemBtnsBody;
     ImageView imageAddMenu;
@@ -596,6 +653,7 @@ public class FileBrowserAdapter extends BaseListAdapter {
         }
       } else {
         boolean isSimple = (viewType == VIEW_TYPE_FILE_SIMPLE);
+        layoutActionButtons(!isSimple && fb.coverPagesEnabled);
         if (image != null) {
           if (isSimple) {
             image.setImageResource(
@@ -737,23 +795,28 @@ public class FileBrowserAdapter extends BaseListAdapter {
             if (title == null || title.length() == 0) {
               title = filename1;
               wasFN1 = true;
-              if (seriesName == null) {
+              // Parentheses hold the archive name: with no archive there is nothing to show,
+              // otherwise the row gets an empty "()" line.
+              if (seriesName == null && hasFileInfo(filename2)) {
                 seriesName = "(" + filename2 + ")";
                 wasFN2 = true;
               }
-            } else if (seriesName == null) {
+            } else if (seriesName == null && hasFileInfo(filename1)) {
               seriesName = "(" + filename1 + ")";
               wasFN1 = true;
             }
             if ((fb.fileBrowserModeSelected == 1) || (fb.fileBrowserModeSelected == 2))
-              if ((!wasFN1) && (!StrUtils.isEmptyStr(filename1)))
+              if ((!wasFN1) && hasFileInfo(filename1))
                 seriesName =
                     (StrUtils.getNonEmptyStr(seriesName, true) + "; (" + filename1 + ")").trim();
             if ((fb.fileBrowserModeSelected == 2) || (fb.fileBrowserModeSelected == 3))
-              if ((!wasFN2) && (!StrUtils.isEmptyStr(filename2)))
+              if ((!wasFN2) && hasFileInfo(filename2))
                 seriesName =
                     (StrUtils.getNonEmptyStr(seriesName, true) + " [" + filename2 + "]").trim();
-            if (seriesName.startsWith(";")) seriesName = seriesName.substring(1).trim();
+            if (seriesName != null && seriesName.startsWith(";"))
+              seriesName = seriesName.substring(1).trim();
+            // A lone "*" means the title and the file name are the same: nothing to add.
+            if (seriesName != null && seriesName.matches("^[(\\[][*\\s]*[)\\]]$")) seriesName = null;
           }
           String sLangFrom = item.lang_from;
           String sLangTo = item.lang_to;
@@ -766,6 +829,10 @@ public class FileBrowserAdapter extends BaseListAdapter {
           if (sLang.equals("")) setText(name, title, 0);
           else setText(name, title + "; " + sLang, 0);
           setText(series, seriesName, colorIcon);
+          // Do not leave an empty line where the series/archive name would be.
+          if (series != null)
+            series.setVisibility(
+                StrUtils.isEmptyStr(seriesName) ? View.GONE : View.VISIBLE);
 
           //						field1.setVisibility(View.VISIBLE);
           //						field2.setVisibility(View.VISIBLE);
