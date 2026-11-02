@@ -1,5 +1,6 @@
 package org.coolreader.readerview;
 
+import android.os.Build;
 import android.view.SurfaceView;
 import java.util.List;
 import org.coolreader.CoolReader;
@@ -204,16 +205,25 @@ class BrightnessSwipeController {
 
   /** How fast the levels change; 1.0 means "the whole list per full screen height". */
   private float swipeSpeed() {
+    float speed;
     switch (rv.mSettings.getInt(Settings.PROP_APP_BACKLIGHT_SWIPE_SENSIVITY, 0)) {
       case 1:
-        return 1.0f;
+        speed = 1.0f;
+        break;
       case 2:
-        return 1.2f;
+        speed = 1.2f;
+        break;
       case 3:
-        return 1.7f;
+        speed = 1.7f;
+        break;
       default:
-        return 1.4f;
+        speed = 1.4f;
+        break;
     }
+    // Newer Onyx firmware (Android 11, e.g. NovaAirC) exposes a much finer light scale, so the
+    // same finger travel changes the visible brightness far slower than on Android 10 devices.
+    if (Build.VERSION.SDK_INT >= 30) speed *= 2f;
+    return speed;
   }
 
   private static int clamp(int index, int count) {
