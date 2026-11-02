@@ -43,6 +43,10 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   private Bitmap composeBitmap;
   private Canvas composeCanvas;
   private ReaderSurface composer;
+  private Bitmap animBitmap;
+  private Canvas animCanvas;
+  private int animWidth;
+  private int animHeight;
   private boolean composePosted = false;
   private int composeWidth;
   private int composeHeight;
@@ -94,10 +98,10 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   }
 
   public void drawCallbackFrame(DrawCanvasCallback callback) {
-    // Page-turn animation frames are not drawn in GL mode yet: they flicker and sometimes leave a
-    // white frame, so the page is simply redrawn once the turn is finished.
-    scheduleCompose(null);
+    scheduleCompose(callback);
   }
+
+  private final Runnable settleRunnable = () -> scheduleCompose(null);
 
   // ---- composition ------------------------------------------------------------------------
 
@@ -136,8 +140,23 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     composeCanvas.setBitmap(composeBitmap);
     composeCanvas.drawColor(android.graphics.Color.WHITE);
     if (callback != null) {
-      // A page-turn animation frame: the animation draws both pages itself.
-      callback.drawTo(composeCanvas);
+      // Animation frames are drawn by the normal canvas code and shown directly: sending them
+      // through the GL readback path was slow enough to make the turn flicker.
+      if (animBitmap == null || animWidth != w || animHeight != h) {
+        if (animBitmap != null) animBitmap.recycle();
+        animBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        animCanvas = new Canvas(animBitmap);
+        animWidth = w;
+        animHeight = h;
+      }
+      animCanvas.setBitmap(animBitmap);
+      animCanvas.drawColor(android.graphics.Color.WHITE);
+      callback.drawTo(animCanvas);
+      presentBitmap = animBitmap;
+      removeCallbacks(settleRunnable);
+      postDelayed(settleRunnable, 350);
+      GLReaderSurface.super.invalidate();
+      return;
     } else {
       if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
       composer.doDraw(composeCanvas);
