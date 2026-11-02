@@ -112,6 +112,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   }
 
   private int composeRetries = 0;
+  private int blankRetries = 0;
 
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
@@ -152,6 +153,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       animCanvas.setBitmap(animBitmap);
       animCanvas.drawColor(android.graphics.Color.WHITE);
       callback.drawTo(animCanvas);
+      // Any GL frame still in flight belongs to an older state; make sure it cannot replace this
+      // animation frame when the readback finishes.
+      shownSeq = ++requestedSeq;
       presentBitmap = animBitmap;
       removeCallbacks(settleRunnable);
       postDelayed(settleRunnable, 350);
@@ -161,12 +165,40 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
       composer.doDraw(composeCanvas);
     }
+    // Right after a page turn the document may still be painting the new page, which shows up as a
+    // fully blank (white) frame for a moment. Do not present such a frame: keep the previous one
+    // and retry shortly.
+    if (callback == null && blankRetries < 6 && isBlank(composeBitmap)) {
+      blankRetries++;
+      postDelayed(() -> scheduleCompose(null), 60);
+      return;
+    }
+    blankRetries = 0;
     mReaderView.hideLoadingOverlay();
     requestedBitmap = composeBitmap;
     requestedSeq++;
     synchronized (renderLock) {
       renderLock.notifyAll();
     }
+  }
+
+  /** True when the bitmap has no dark pixels at all (an empty/white page). */
+  private static boolean isBlank(Bitmap bmp) {
+    if (bmp == null) return true;
+    int w = bmp.getWidth();
+    int h = bmp.getHeight();
+    int stepX = Math.max(1, w / 24);
+    int stepY = Math.max(1, h / 32);
+    for (int y = stepY / 2; y < h; y += stepY) {
+      for (int x = stepX / 2; x < w; x += stepX) {
+        int c = bmp.getPixel(x, y);
+        int r = (c >> 16) & 0xFF;
+        int g = (c >> 8) & 0xFF;
+        int bl = c & 0xFF;
+        if ((r + g + bl) / 3 < 200) return false;
+      }
+    }
+    return true;
   }
 
   private void ensureThread() {
