@@ -39,6 +39,10 @@ public class SettingsMigrationController {
     return settingsMayBeMigratedLastInd;
   }
 
+  private File migrationMarker() {
+    return new File(cr.getSettingsFileExt("[DEFAULT]", 0).getParent(), ".settings_migrated");
+  }
+
   void migrateSettings() {
     ArrayList<CloudFileInfo> afi = new ArrayList<>();
     for (int i = 0; i <= settingsMayBeMigratedLastInd; i++) {
@@ -51,6 +55,13 @@ public class SettingsMigrationController {
         }
     }
     CloudSync.restoreSettingsFiles(cr, null, afi, false);
+    // Remember that the user already applied the migration: otherwise the notice is shown on
+    // every start while the old .cr3 files are still present.
+    try {
+      migrationMarker().createNewFile();
+    } catch (Exception e) {
+      log.w("cannot create settings migration marker", e);
+    }
   }
 
   void showReadyNotice() {
@@ -79,6 +90,11 @@ public class SettingsMigrationController {
   }
 
   void checkIfWeCanMigrateSettings() {
+    if (migrationMarker().exists()) {
+      settingsCanBeMigratedLastInd = -1;
+      settingsMayBeMigratedLastInd = -1;
+      return;
+    }
     int i = 0;
     // move files to safe place if exists in old
     String fpath1 = cr.getSettingsFileF(0).getParent() + "/ynd_cloud_settings.json";
