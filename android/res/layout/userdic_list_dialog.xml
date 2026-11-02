@@ -4,7 +4,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical"
     android:layout_width="fill_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="match_parent">
 
     <TableLayout
         android:id="@+id/rg_type"
@@ -163,6 +163,33 @@
                 android:text="@string/dlg_userdic_all" />
         </TableRow>
     </TableLayout>
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:id="@+id/layout_clear_hist"
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="0dip"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:layout_marginTop="3dip"
+        android:layout_marginBottom="3dip"
+        android:layout_marginLeft="2dip"
+        android:layout_marginRight="2dip"
+        >
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                android:id="@+id/userdic_list"
+                android:orientation="vertical"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:layout_marginTop="0dip"
+                android:layout_marginBottom="0dip"
+                android:layout_marginLeft="0dip"
+                android:layout_marginRight="0dip"
+                >
+
+            </LinearLayout>
+        </LinearLayout>
     <LinearLayout
         android:id="@+id/userdic_tools"
         android:orientation="horizontal"
@@ -206,31 +233,4 @@
             android:textColor="?attr/colorIcon"
             android:contentDescription="@string/userdic_delete" />
     </LinearLayout>
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        android:id="@+id/layout_clear_hist"
-        android:orientation="horizontal"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:layout_marginTop="3dip"
-        android:layout_marginBottom="3dip"
-        android:layout_marginLeft="2dip"
-        android:layout_marginRight="2dip"
-        >
-
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                android:id="@+id/userdic_list"
-                android:orientation="vertical"
-                android:layout_weight="8"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:baselineAligned="false"
-                android:layout_marginTop="0dip"
-                android:layout_marginBottom="0dip"
-                android:layout_marginLeft="0dip"
-                android:layout_marginRight="0dip"
-                >
-
-            </LinearLayout>
-        </LinearLayout>
 </LinearLayout>
