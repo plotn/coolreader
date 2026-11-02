@@ -654,6 +654,17 @@ public class UserDicDlg extends BaseDialog {
             ? Color.WHITE
             : Color.argb(200, Color.red(bg), Color.green(bg), Color.blue(bg)));
     if (isEInk) Utils.setSolidButtonEink(button);
+    // The bundled icons have different intrinsic sizes: give both buttons one icon size and one
+    // height, otherwise they end up as two differently sized boxes.
+    float density = mCoolReader.getResources().getDisplayMetrics().density;
+    int iconSize = (int) (20 * density + 0.5f);
+    Drawable[] compound = button.getCompoundDrawables();
+    if (compound[0] != null) {
+      compound[0].setBounds(0, 0, iconSize, iconSize);
+      button.setCompoundDrawables(compound[0], compound[1], compound[2], compound[3]);
+    }
+    button.setMinHeight((int) (44 * density + 0.5f));
+    button.setMinWidth(0);
     mCoolReader.tintViewIcons(button, true);
   }
 
