@@ -242,717 +242,721 @@ public class FileBrowserAdapter extends BaseListAdapter {
     }
 
     @SuppressLint("ResourceType")
-    void setItem(final FileInfo item, FileInfo parentItem) {
-      int colorIcon;
-      int colorGrayC;
+    void setItem(final FileInfo item, final FileInfo parentItem) {
+      if (item == null) {
+        bindParentRow(parentItem);
+        return;
+      }
+      RowColors colors = rowColors();
+      bindRowActions(item);
+      bindFavoriteStar(item);
+      if (item.isDirectory) bindFolderRow(item, colors);
+      else bindBookRow(item, colors);
+    }
+
+    /** Theme colours shared by the row views. */
+    private static final class RowColors {
+      final int icon;
+      final int gray;
+      final int grayT;
+      final int grayT2;
+
+      RowColors(int icon, int gray) {
+        this.icon = icon;
+        this.gray = gray;
+        this.grayT = Color.argb(30, Color.red(gray), Color.green(gray), Color.blue(gray));
+        this.grayT2 = Color.argb(200, Color.red(gray), Color.green(gray), Color.blue(gray));
+      }
+    }
+
+    private RowColors rowColors() {
       TypedArray a =
           mActivity
               .getTheme()
               .obtainStyledAttributes(new int[] {R.attr.colorIcon, R.attr.colorThemeGray2Contrast});
-      colorIcon = a.getColor(0, Color.GRAY);
-      colorGrayC = a.getColor(1, Color.GRAY);
-      int colorGrayCT =
-          Color.argb(30, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
-      int colorGrayCT2 =
-          Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
-      if (item == null) {
-        image.setImageResource(
-            Utils.resolveResourceIdByAttr(
-                mActivity, R.attr.cr3_browser_back_drawable, R.drawable.cr3_browser_back));
-        mActivity.tintViewIcons(image, true);
-        String thisDir = "";
-        if (parentItem != null) {
-          if (parentItem.pathname.startsWith("@")) thisDir = "/" + parentItem.getFilename();
-          //						else if ( parentItem.isArchive )
-          //							thisDir = parentItem.arcname;
-          else thisDir = parentItem.pathname;
-          // parentDir = parentItem.path;
-        }
-        name.setText(thisDir);
-        return;
+      int icon = a.getColor(0, Color.GRAY);
+      int gray = a.getColor(1, Color.GRAY);
+      a.recycle();
+      return new RowColors(icon, gray);
+    }
+
+    private void bindParentRow(FileInfo parentItem) {
+      image.setImageResource(
+          Utils.resolveResourceIdByAttr(
+              mActivity, R.attr.cr3_browser_back_drawable, R.drawable.cr3_browser_back));
+      mActivity.tintViewIcons(image, true);
+      String thisDir = "";
+      if (parentItem != null) {
+        if (parentItem.pathname.startsWith("@")) thisDir = "/" + parentItem.getFilename();
+        //						else if ( parentItem.isArchive )
+        //							thisDir = parentItem.arcname;
+        else thisDir = parentItem.pathname;
+        // parentDir = parentItem.path;
       }
+      name.setText(thisDir);
+    }
+
+    private void bindRowActions(final FileInfo item) {
       if (imageAddInfo != null) {
         mActivity.tintViewIcons(imageAddInfo, true);
-        imageAddInfo.setOnClickListener(v ->
-            Services.getHistory()
-                .getOrCreateBookInfo(
-                    mActivity.getDB(),
-                    item,
-                    bookInfo -> {
-                      FileInfo itemF = item;
-                      try {
-                        if (StrUtils.isEmptyStr(item.getAuthors()))
-                          itemF =
-                              FileUtils.getFileProps(
-                                  itemF,
-                                  new File(item.getBasePath()),
-                                  new FileInfo(new File(item.getBasePath()).getParent()),
-                                  true);
-                        if (StrUtils.isEmptyStr(itemF.getAuthors()))
-                          Services.getEngine().scanBookProperties(itemF);
-                      } catch (Exception e) {
-                        // do nothing
-                      }
-                      fb.doBookAddInfoClick(itemF);
-                    }));
+        imageAddInfo.setOnClickListener(
+            v ->
+                Services.getHistory()
+                    .getOrCreateBookInfo(
+                        mActivity.getDB(),
+                        item,
+                        bookInfo -> withScannedBookProps(item, fb::doBookAddInfoClick)));
       }
-
       if (imageAddMenu != null) {
         mActivity.tintViewIcons(imageAddMenu, true);
-        imageAddMenu.setOnClickListener(v -> {
-          if (item != null) {
-            FileInfo itemF = item;
-            try {
-              if (StrUtils.isEmptyStr(item.getAuthors()))
-                itemF =
-                    FileUtils.getFileProps(
-                        itemF,
-                        new File(item.getBasePath()),
-                        new FileInfo(new File(item.getBasePath()).getParent()),
-                        true);
-              if (StrUtils.isEmptyStr(itemF.getAuthors()))
-                Services.getEngine().scanBookProperties(itemF);
-            } catch (Exception e) {
-
-            }
-            fb.selectedItem = itemF;
-            fb.showItemPopupMenu();
-          }
-        });
+        imageAddMenu.setOnClickListener(v -> withScannedBookProps(item, this::selectAndShowMenu));
       }
-
       if (browserItemBtnsBody != null) {
-        browserItemBtnsBody.setOnClickListener(v -> {
-          boolean b = false;
-          if (imageFavFolder != null)
-            if (imageFavFolder.getVisibility() == View.INVISIBLE) b = true;
-          if (b && (item != null)) {
-            FileInfo itemF = item;
-            try {
-              if (StrUtils.isEmptyStr(item.getAuthors()))
-                itemF =
-                    FileUtils.getFileProps(
-                        itemF,
-                        new File(item.getBasePath()),
-                        new FileInfo(new File(item.getBasePath()).getParent()),
-                        true);
-              if (StrUtils.isEmptyStr(itemF.getAuthors()))
-                Services.getEngine().scanBookProperties(itemF);
-            } catch (Exception e) {
-
-            }
-            fb.selectedItem = itemF;
-            fb.showItemPopupMenu();
-          }
-        });
+        browserItemBtnsBody.setOnClickListener(
+            v -> {
+              if (isFavoriteStarHidden() && item != null)
+                withScannedBookProps(item, this::selectAndShowMenu);
+            });
       }
+    }
 
-      if (imageFavFolder != null) {
-        imageFavFolder.setVisibility(View.VISIBLE);
-        boolean isFav = false;
-        if ((fb.mOnlyFSFolders.contains(item.pathname))
-            || (fb.containsEq(fb.mfavFolders, item.pathname))) {
-          imageFavFolder.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.attr_icons8_fav_star_filled,
-                  R.drawable.icons8_fav_star_filled));
-          mActivity.tintViewIcons(imageFavFolder, true);
-        } else {
-          imageFavFolder.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_fav_star, R.drawable.icons8_fav_star));
-          mActivity.tintViewIcons(imageFavFolder, true);
-        }
-        if (item.pathname.startsWith(FileInfo.OPDS_DIR_PREFIX + "search:"))
-          imageFavFolder.setVisibility(View.INVISIBLE);
-        if (!item.pathname.startsWith(FileInfo.OPDS_DIR_PREFIX)) {
-          File f = new File(item.pathname);
-          if (!f.exists()) imageFavFolder.setVisibility(View.INVISIBLE);
-        }
-        if (!item.isOPDSDir()) item.isFav = false;
-        Long id = -1L;
-        if (!item.isOPDSDir())
-          if (fb.mFileSystemFoldersH != null)
-            for (Map.Entry<Long, String> entry : fb.mFileSystemFoldersH.entrySet()) {
-              if (entry.getValue().equals(item.pathname)) {
-                id = entry.getKey();
-                item.isFav = true;
-                imageFavFolder.setImageResource(
-                    Utils.resolveResourceIdByAttr(
-                        mActivity,
-                        R.attr.attr_icons8_fav_star_filled,
-                        R.drawable.icons8_fav_star_filled));
-                mActivity.tintViewIcons(imageFavFolder, true);
-              }
+    /** The star is hidden for folders that cannot be favourite, and the whole right side opens
+     * the row menu in that case. */
+    private boolean isFavoriteStarHidden() {
+      return imageFavFolder != null && imageFavFolder.getVisibility() == View.INVISIBLE;
+    }
+
+    private void selectAndShowMenu(FileInfo scannedItem) {
+      fb.selectedItem = scannedItem;
+      fb.showItemPopupMenu();
+    }
+
+    /** A row may be built before the book properties were scanned: read them once on demand. */
+    private void withScannedBookProps(
+        final FileInfo item, java.util.function.Consumer<FileInfo> action) {
+      FileInfo itemF = item;
+      try {
+        if (StrUtils.isEmptyStr(item.getAuthors()))
+          itemF =
+              FileUtils.getFileProps(
+                  itemF,
+                  new File(item.getBasePath()),
+                  new FileInfo(new File(item.getBasePath()).getParent()),
+                  true);
+        if (StrUtils.isEmptyStr(itemF.getAuthors()))
+          Services.getEngine().scanBookProperties(itemF);
+      } catch (Exception e) {
+        // do nothing
+      }
+      action.accept(itemF);
+    }
+
+    private void bindFavoriteStar(final FileInfo item) {
+      if (imageFavFolder == null) return;
+      imageFavFolder.setVisibility(View.VISIBLE);
+      boolean isFav = false;
+      if ((fb.mOnlyFSFolders.contains(item.pathname))
+          || (fb.containsEq(fb.mfavFolders, item.pathname))) {
+        imageFavFolder.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.attr_icons8_fav_star_filled,
+                R.drawable.icons8_fav_star_filled));
+        mActivity.tintViewIcons(imageFavFolder, true);
+      } else {
+        imageFavFolder.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_fav_star, R.drawable.icons8_fav_star));
+        mActivity.tintViewIcons(imageFavFolder, true);
+      }
+      if (item.pathname.startsWith(FileInfo.OPDS_DIR_PREFIX + "search:"))
+        imageFavFolder.setVisibility(View.INVISIBLE);
+      if (!item.pathname.startsWith(FileInfo.OPDS_DIR_PREFIX)) {
+        File f = new File(item.pathname);
+        if (!f.exists()) imageFavFolder.setVisibility(View.INVISIBLE);
+      }
+      if (!item.isOPDSDir()) item.isFav = false;
+      Long id = -1L;
+      if (!item.isOPDSDir())
+        if (fb.mFileSystemFoldersH != null)
+          for (Map.Entry<Long, String> entry : fb.mFileSystemFoldersH.entrySet()) {
+            if (entry.getValue().equals(item.pathname)) {
+              id = entry.getKey();
+              item.isFav = true;
+              imageFavFolder.setImageResource(
+                  Utils.resolveResourceIdByAttr(
+                      mActivity,
+                      R.attr.attr_icons8_fav_star_filled,
+                      R.drawable.icons8_fav_star_filled));
+              mActivity.tintViewIcons(imageFavFolder, true);
             }
-        final Long id2 = id;
-        imageFavFolder.setOnClickListener(v -> {
-          if (item != null) {
-            fb.selectedItem = item;
-            boolean bCont = fb.containsEq(fb.mfavFolders, item.pathname);
-            bCont = bCont && item.isOPDSDir();
-            if (!fb.mOnlyFSFolders.contains(item.pathname)) {
-              if (!(item.isFav || bCont)) {
-                fb.addToFavorites(fb.selectedItem);
-                item.isFav = true;
-                if (!item.isOPDSDir()) fb.mFileSystemFoldersH.put(item.id, item.pathname);
-                if (item.isOPDSDir()) {
-                  boolean bExists = false;
-                  for (FileInfo fiF : fb.mfavFolders)
-                    if (fiF.pathname.equals(item.pathname)) {
-                      bExists = true;
-                      break;
-                    }
-                  if (!bExists) fb.mfavFolders.add(item);
-                }
-              } else {
-                FileInfo fi = new FileInfo(item);
-                if (!item.isOPDSDir()) fi.id = id2;
-                Services.getFileSystemFolders().removeFavoriteFolder(mActivity.getDB(), fi);
-                item.isFav = false;
-                if (!item.isOPDSDir()) fb.mFileSystemFoldersH.remove(id2);
-                else {
-                  for (FileInfo fi2 : fb.mfavFolders) {
-                    if (fi2.pathname.equals(item.pathname)) {
-                      fb.mfavFolders.remove(fi2);
-                      break;
-                    }
+          }
+      final Long id2 = id;
+      imageFavFolder.setOnClickListener(v -> {
+        if (item != null) {
+          fb.selectedItem = item;
+          boolean bCont = fb.containsEq(fb.mfavFolders, item.pathname);
+          bCont = bCont && item.isOPDSDir();
+          if (!fb.mOnlyFSFolders.contains(item.pathname)) {
+            if (!(item.isFav || bCont)) {
+              fb.addToFavorites(fb.selectedItem);
+              item.isFav = true;
+              if (!item.isOPDSDir()) fb.mFileSystemFoldersH.put(item.id, item.pathname);
+              if (item.isOPDSDir()) {
+                boolean bExists = false;
+                for (FileInfo fiF : fb.mfavFolders)
+                  if (fiF.pathname.equals(item.pathname)) {
+                    bExists = true;
+                    break;
+                  }
+                if (!bExists) fb.mfavFolders.add(item);
+              }
+            } else {
+              FileInfo fi = new FileInfo(item);
+              if (!item.isOPDSDir()) fi.id = id2;
+              Services.getFileSystemFolders().removeFavoriteFolder(mActivity.getDB(), fi);
+              item.isFav = false;
+              if (!item.isOPDSDir()) fb.mFileSystemFoldersH.remove(id2);
+              else {
+                for (FileInfo fi2 : fb.mfavFolders) {
+                  if (fi2.pathname.equals(item.pathname)) {
+                    fb.mfavFolders.remove(fi2);
+                    break;
                   }
                 }
               }
-              fb.currentListAdapter = new FileBrowserAdapter(fb);
-              fb.mListView.setAdapter(fb.currentListAdapter);
-              fb.currentListAdapter.notifyDataSetChanged();
             }
+            fb.currentListAdapter = new FileBrowserAdapter(fb);
+            fb.mListView.setAdapter(fb.currentListAdapter);
+            fb.currentListAdapter.notifyDataSetChanged();
           }
-        });
-      }
+        }
+      });
+    }
+
+    private void bindFolderRow(FileInfo item, RowColors colors) {
+      int colorIcon = colors.icon;
+      int colorGrayC = colors.gray;
       boolean doTint = true;
-      if (item.isDirectory) {
-        // CR implementation of genres - commenting
-        // if (item.isBooksByGenreRoot() || item.isBooksByGenreDir())
-        //	image.setImageResource(Utils.resolveResourceIdByAttr(mActivity,
-        // R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors));
-        if (item.isLitresPaginationNextPage()) {
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.cr3_button_next_drawable, R.drawable.icons8_forward));
-        } else if (item.isLitresPaginationPrevPage())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.cr3_button_prev_drawable, R.drawable.icons8_back));
-        else if (item.isBooksByAuthorDir()
-            || item.isBooksByAuthorRoot()
-            || item.isBooksByLitresPersonDir()
-            || item.isBooksByLitresPersonRoot()
-            || item.isBooksByCalibreAuthorDir())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_folder_author, R.drawable.icons8_folder_author));
-        else if (item.isBooksBySeriesRoot()
-            || item.isBooksByLitresSequenceDir()
-            || item.isBooksByLitresSequenceRoot()
-            || item.isLitresSequence())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_folder_hash, R.drawable.icons8_folder_hash));
-        else if (item.isBooksByBookdateRoot()
-            || item.isBooksByDocdateRoot()
-            || item.isBooksByPublyearRoot()
-            || item.isBooksByFiledateRoot())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_folder_year, R.drawable.icons8_folder_year));
-        else if (item.isBooksByTitleRoot())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.cr3_browser_folder_authors_drawable,
-                  R.drawable.cr3_browser_folder_authors));
-        else if (item.isBooksByRatingRoot())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_folder_stars, R.drawable.icons8_folder_stars));
-        else if (item.isBooksByStateReadingRoot()
-            || item.isBooksByStateToReadRoot()
-            || item.isBooksByStateFinishedRoot())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.cr3_browser_folder_authors_drawable,
-                  R.drawable.cr3_browser_folder_authors));
-        else if (item.isOPDSRoot() || item.isOPDSDir())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.cr3_browser_folder_opds_drawable,
-                  R.drawable.cr3_browser_folder_opds));
-        else if (item.isBooksByLitresGenreRoot()
-            || item.isBooksByLitresGenreDir()
-            || item.isBooksByLitresGenreGroupDir()
-            || item.isBooksByGenreDir()
-            || item.isBooksByGenreRoot())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_theatre_mask, R.drawable.icons8_theatre_mask));
-        else if (item.isBooksByTagRoot() || item.isBooksByTagDir())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.attr_icons8_tag, R.drawable.icons8_tag));
-        else if (item.isOnlineCatalogPluginDir()) {
-          image.setImageResource(R.drawable.litres);
-          doTint = false;
-        } else if (item.isSearchShortcut())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.cr3_browser_find_drawable, R.drawable.cr3_browser_find));
-        else if (item.isRecentDir())
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.cr3_browser_folder_recent_drawable,
-                  R.drawable.cr3_browser_folder_recent));
-        else if (item.isArchive)
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity,
-                  R.attr.cr3_browser_folder_zip_drawable,
-                  R.drawable.cr3_browser_folder_zip));
-        else
-          image.setImageResource(
-              Utils.resolveResourceIdByAttr(
-                  mActivity, R.attr.cr3_browser_folder_drawable, R.drawable.cr3_browser_folder));
-        if (doTint) mActivity.tintViewIcons(image, true);
-        String title = item.getFilename();
+      // CR implementation of genres - commenting
+      // if (item.isBooksByGenreRoot() || item.isBooksByGenreDir())
+      //	image.setImageResource(Utils.resolveResourceIdByAttr(mActivity,
+      // R.attr.cr3_browser_folder_authors_drawable, R.drawable.cr3_browser_folder_authors));
+      if (item.isLitresPaginationNextPage()) {
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.cr3_button_next_drawable, R.drawable.icons8_forward));
+      } else if (item.isLitresPaginationPrevPage())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.cr3_button_prev_drawable, R.drawable.icons8_back));
+      else if (item.isBooksByAuthorDir()
+          || item.isBooksByAuthorRoot()
+          || item.isBooksByLitresPersonDir()
+          || item.isBooksByLitresPersonRoot()
+          || item.isBooksByCalibreAuthorDir())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_folder_author, R.drawable.icons8_folder_author));
+      else if (item.isBooksBySeriesRoot()
+          || item.isBooksByLitresSequenceDir()
+          || item.isBooksByLitresSequenceRoot()
+          || item.isLitresSequence())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_folder_hash, R.drawable.icons8_folder_hash));
+      else if (item.isBooksByBookdateRoot()
+          || item.isBooksByDocdateRoot()
+          || item.isBooksByPublyearRoot()
+          || item.isBooksByFiledateRoot())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_folder_year, R.drawable.icons8_folder_year));
+      else if (item.isBooksByTitleRoot())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.cr3_browser_folder_authors_drawable,
+                R.drawable.cr3_browser_folder_authors));
+      else if (item.isBooksByRatingRoot())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_folder_stars, R.drawable.icons8_folder_stars));
+      else if (item.isBooksByStateReadingRoot()
+          || item.isBooksByStateToReadRoot()
+          || item.isBooksByStateFinishedRoot())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.cr3_browser_folder_authors_drawable,
+                R.drawable.cr3_browser_folder_authors));
+      else if (item.isOPDSRoot() || item.isOPDSDir())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.cr3_browser_folder_opds_drawable,
+                R.drawable.cr3_browser_folder_opds));
+      else if (item.isBooksByLitresGenreRoot()
+          || item.isBooksByLitresGenreDir()
+          || item.isBooksByLitresGenreGroupDir()
+          || item.isBooksByGenreDir()
+          || item.isBooksByGenreRoot())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_theatre_mask, R.drawable.icons8_theatre_mask));
+      else if (item.isBooksByTagRoot() || item.isBooksByTagDir())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.attr_icons8_tag, R.drawable.icons8_tag));
+      else if (item.isOnlineCatalogPluginDir()) {
+        image.setImageResource(R.drawable.litres);
+        doTint = false;
+      } else if (item.isSearchShortcut())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.cr3_browser_find_drawable, R.drawable.cr3_browser_find));
+      else if (item.isRecentDir())
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.cr3_browser_folder_recent_drawable,
+                R.drawable.cr3_browser_folder_recent));
+      else if (item.isArchive)
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity,
+                R.attr.cr3_browser_folder_zip_drawable,
+                R.drawable.cr3_browser_folder_zip));
+      else
+        image.setImageResource(
+            Utils.resolveResourceIdByAttr(
+                mActivity, R.attr.cr3_browser_folder_drawable, R.drawable.cr3_browser_folder));
+      if (doTint) mActivity.tintViewIcons(image, true);
+      String title = item.getFilename();
 
-        if (item.isOnlineCatalogPluginDir())
-          title = fb.onlineCatalog().translateOnlineStorePluginItem(item);
+      if (item.isOnlineCatalogPluginDir())
+        title = fb.onlineCatalog().translateOnlineStorePluginItem(item);
 
-        setText(name, title, 0, item.pathname);
+      setText(name, title, 0, item.pathname);
 
-        if (item.isLitresPrefix()) {
-          setText(series, "", colorIcon);
-          setText(author, "", colorIcon);
-        }
+      if (item.isLitresPrefix()) {
+        setText(series, "", colorIcon);
+        setText(author, "", colorIcon);
+      }
 
-        //					CR implementation of genres - commenting
-        //					if ( item.isBooksByGenreDir() ) {
-        //						if (item.tag instanceof Integer) {
-        //							int code = (Integer) item.tag;
-        //							setText(field1, "books: " + (code & FileInfo.GENRE_DATA_BOOKCOUNT_MASK));
-        //							if ((code & FileInfo.GENRE_DATA_INCCHILD_MASK) ==
-        // FileInfo.GENRE_DATA_INCCHILD_MASK) {
-        //								setText(field2, mActivity.getString(R.string.including_subgenres));
-        //							} else {
-        //								setText(field2, "");
-        //							}
-        //						} else {
-        //							setText(field1, "");
-        //							setText(field2, "");
-        //						}
-        //					}
+      //					CR implementation of genres - commenting
+      //					if ( item.isBooksByGenreDir() ) {
+      //						if (item.tag instanceof Integer) {
+      //							int code = (Integer) item.tag;
+      //							setText(field1, "books: " + (code & FileInfo.GENRE_DATA_BOOKCOUNT_MASK));
+      //							if ((code & FileInfo.GENRE_DATA_INCCHILD_MASK) ==
+      // FileInfo.GENRE_DATA_INCCHILD_MASK) {
+      //								setText(field2, mActivity.getString(R.string.including_subgenres));
+      //							} else {
+      //								setText(field2, "");
+      //							}
+      //						} else {
+      //							setText(field1, "");
+      //							setText(field2, "");
+      //						}
+      //					}
 
-        if (item.isBooksBySeriesDir()
-            || item.isBooksByBookdateDir()
-            || item.isBooksByDocdateDir()
-            || item.isBooksByPublyearDir()
-            || item.isBooksByFiledateDir()
-            || item.isBooksByAuthorDir()
-            || item.isBooksByCalibreAuthorDir()
-            || item.isBooksByGenreDir()
-            || item.isBooksByTitleLevel()
-            || item.isBooksByTagDir()) {
-          int bookCount = 0;
-          if (item.fileCount() > 0) bookCount = item.fileCountTotal();
-          else if (item.tag != null && item.tag instanceof Integer) bookCount = (Integer) item.tag;
-          if (!item.isLitresPrefix())
-            setText(
-                field1,
-                mActivity.getString(R.string.books_l) + " " + bookCount,
-                colorIcon,
-                bookCount);
-          else setText(field1, "", colorIcon);
-          if (item.isLoadingStub())
-            setText(field1, mActivity.getString(R.string.action_in_progress), colorIcon);
-          if (item.isNotFoundStub())
-            setText(field1, mActivity.getString(R.string.action_finished), colorIcon);
-          // setText(field2, "folders: 0", colorIcon);
-          setText(field2, "", colorIcon);
-          setText(fieldState, "", colorIcon);
-          if (item.isBooksByTagDir()) {
-            if (fbody != null)
-              fbody.setBackgroundColor(
-                  CoverpageManager.randomColor((item.getFilename()).hashCode()));
-          }
-        } else if (item.isOPDSDir()) {
-          setText(field1, item.title, colorIcon);
-          setText(field2, "", colorIcon);
-          setText(fieldState, "", colorIcon);
-        } else if (!item.isOPDSDir()
-            && !item.isSearchShortcut()
-            && ((!item.isOPDSRoot()
-                    && !item.isBooksByAuthorRoot()
-                    && !item.isBooksBySeriesRoot()
-                    && !item.isBooksByBookdateRoot()
-                    && !item.isBooksByDocdateRoot()
-                    && !item.isBooksByPublyearRoot()
-                    && !item.isBooksByFiledateRoot()
-                    && !item.isBooksByTitleRoot())
-                || item.dirCount() > 0)
-            && !item.isOnlineCatalogPluginDir()
-            && !item.isLitresPrefix()) {
-          int fc = item.fileCountTotal();
-          setText(field1, mActivity.getString(R.string.books_l) + " " + fc, colorIcon, fc);
-          if (item.dirCount() > 0)
-            setText(
-                field2,
-                mActivity.getString(R.string.folders_l) + " " + item.dirCount(),
-                colorIcon,
-                item.dirCount());
-          else setText(field2, "", colorIcon);
-          setText(fieldState, "", colorIcon);
-        } else {
-          setText(field1, "", colorIcon);
-          setText(field2, "", colorIcon);
-          setText(fieldState, "", colorIcon);
-        }
+      if (item.isBooksBySeriesDir()
+          || item.isBooksByBookdateDir()
+          || item.isBooksByDocdateDir()
+          || item.isBooksByPublyearDir()
+          || item.isBooksByFiledateDir()
+          || item.isBooksByAuthorDir()
+          || item.isBooksByCalibreAuthorDir()
+          || item.isBooksByGenreDir()
+          || item.isBooksByTitleLevel()
+          || item.isBooksByTagDir()) {
+        int bookCount = 0;
+        if (item.fileCount() > 0) bookCount = item.fileCountTotal();
+        else if (item.tag != null && item.tag instanceof Integer) bookCount = (Integer) item.tag;
+        if (!item.isLitresPrefix())
+          setText(
+              field1,
+              mActivity.getString(R.string.books_l) + " " + bookCount,
+              colorIcon,
+              bookCount);
+        else setText(field1, "", colorIcon);
         if (item.isLoadingStub())
           setText(field1, mActivity.getString(R.string.action_in_progress), colorIcon);
         if (item.isNotFoundStub())
           setText(field1, mActivity.getString(R.string.action_finished), colorIcon);
-        if (item.isLitresCollection()
-            || item.isLitresSequence()
-            || item.isBooksByLitresGenreGroupDir()
-            || item.isBooksByLitresGenreDir()
-            || item.isLitresPerson()) {
+        // setText(field2, "folders: 0", colorIcon);
+        setText(field2, "", colorIcon);
+        setText(fieldState, "", colorIcon);
+        if (item.isBooksByTagDir()) {
+          if (fbody != null)
+            fbody.setBackgroundColor(
+                CoverpageManager.randomColor((item.getFilename()).hashCode()));
+        }
+      } else if (item.isOPDSDir()) {
+        setText(field1, item.title, colorIcon);
+        setText(field2, "", colorIcon);
+        setText(fieldState, "", colorIcon);
+      } else if (!item.isOPDSDir()
+          && !item.isSearchShortcut()
+          && ((!item.isOPDSRoot()
+                  && !item.isBooksByAuthorRoot()
+                  && !item.isBooksBySeriesRoot()
+                  && !item.isBooksByBookdateRoot()
+                  && !item.isBooksByDocdateRoot()
+                  && !item.isBooksByPublyearRoot()
+                  && !item.isBooksByFiledateRoot()
+                  && !item.isBooksByTitleRoot())
+              || item.dirCount() > 0)
+          && !item.isOnlineCatalogPluginDir()
+          && !item.isLitresPrefix()) {
+        int fc = item.fileCountTotal();
+        setText(field1, mActivity.getString(R.string.books_l) + " " + fc, colorIcon, fc);
+        if (item.dirCount() > 0)
           setText(
-              series, StrUtils.getNonEmptyStr(item.top_arts, true).replace("|", "; "), colorIcon);
-        }
-        if (item.isLitresSequence() || item.isLitresPerson()) {
-          setText(
-              author, StrUtils.getNonEmptyStr(item.top_genres, true).replace("|", "; "), colorIcon);
-        }
-        if (item.isLitresPerson()) {
-          btn1.setBackgroundColor(colorGrayC);
-          btn1.setText(R.string.info);
-          btn1.setOnClickListener(v -> {
-            mActivity.showCloudItemInfo(item, fb, fb.currDirectory);
-          });
-          btn2.setBackgroundColor(colorGrayC);
-          btn2.setOnClickListener(v -> {
-            mActivity.showCloudItemInfo(item, fb, fb.currDirectory);
-          });
-          btn2.setText(R.string.books);
-          btn2.setOnClickListener(v -> {
-            int personId =
-                Integer.parseInt(item.pathname.replace(FileInfo.LITRES_PERSONS_PREFIX, ""));
-            LitresSearchParams lsp =
-                new LitresSearchParams(
-                    LitresSearchParams.SEARCH_TYPE_ARTS_BY_PERSON, 0, 0, 20, "", personId, 0);
-            mActivity.showBrowser(FileInfo.LITRES_TAG, lsp);
-          });
-        }
-        if (item.isBooksByLitresGenreGroupDir()) {
-          btn1.setBackgroundColor(colorGrayC);
-          btn1.setText(R.string.books);
-          btn1.setOnClickListener(v -> {
-            int genreId =
-                Integer.parseInt(item.pathname.replace(FileInfo.LITRES_GENRE_GROUP_PREFIX, ""));
-            LitresSearchParams lsp =
-                new LitresSearchParams(
-                    LitresSearchParams.SEARCH_TYPE_ARTS_BY_GENRE, 0, 0, 20, "", genreId, 0);
-            mActivity.showBrowser(FileInfo.LITRES_TAG, lsp);
-          });
-        }
+              field2,
+              mActivity.getString(R.string.folders_l) + " " + item.dirCount(),
+              colorIcon,
+              item.dirCount());
+        else setText(field2, "", colorIcon);
+        setText(fieldState, "", colorIcon);
       } else {
-        boolean isSimple = (viewType == VIEW_TYPE_FILE_SIMPLE);
-        layoutActionButtons(!isSimple && fb.coverPagesEnabled);
-        if (image != null) {
-          if (isSimple) {
-            image.setImageResource(
-                // item.format.getIconResourceId()
-                item.format.getIconResourceIdThemed(mActivity));
-            mActivity.tintViewIcons(image, true);
-          } else {
-            if (fb.coverPagesEnabled) {
-              image.setImageDrawable(
-                  fb.mCoverpageManager.getCoverpageDrawableFor(mActivity.getDB(), item));
-              if (item.isOPDSBook()) {
-                final FileInfo finalItem = item;
-                if (((!StrUtils.isEmptyStr(item.pathnameR))
-                        || (!StrUtils.isEmptyStr(item.arcnameR)))
-                    && (!StrUtils.isEmptyStr(item.opdsLinkR))) {
-                  Services.getHistory()
-                      .getFileInfoByOPDSLink(
-                          mActivity.getDB(),
-                          finalItem.opdsLinkR,
-                          finalItem.isLitresBook(),
-                          new History.FileInfo1LoadedCallback() {
+        setText(field1, "", colorIcon);
+        setText(field2, "", colorIcon);
+        setText(fieldState, "", colorIcon);
+      }
+      if (item.isLoadingStub())
+        setText(field1, mActivity.getString(R.string.action_in_progress), colorIcon);
+      if (item.isNotFoundStub())
+        setText(field1, mActivity.getString(R.string.action_finished), colorIcon);
+      if (item.isLitresCollection()
+          || item.isLitresSequence()
+          || item.isBooksByLitresGenreGroupDir()
+          || item.isBooksByLitresGenreDir()
+          || item.isLitresPerson()) {
+        setText(
+            series, StrUtils.getNonEmptyStr(item.top_arts, true).replace("|", "; "), colorIcon);
+      }
+      if (item.isLitresSequence() || item.isLitresPerson()) {
+        setText(
+            author, StrUtils.getNonEmptyStr(item.top_genres, true).replace("|", "; "), colorIcon);
+      }
+      if (item.isLitresPerson()) {
+        btn1.setBackgroundColor(colorGrayC);
+        btn1.setText(R.string.info);
+        btn1.setOnClickListener(v -> {
+          mActivity.showCloudItemInfo(item, fb, fb.currDirectory);
+        });
+        btn2.setBackgroundColor(colorGrayC);
+        btn2.setOnClickListener(v -> {
+          mActivity.showCloudItemInfo(item, fb, fb.currDirectory);
+        });
+        btn2.setText(R.string.books);
+        btn2.setOnClickListener(v -> {
+          int personId =
+              Integer.parseInt(item.pathname.replace(FileInfo.LITRES_PERSONS_PREFIX, ""));
+          LitresSearchParams lsp =
+              new LitresSearchParams(
+                  LitresSearchParams.SEARCH_TYPE_ARTS_BY_PERSON, 0, 0, 20, "", personId, 0);
+          mActivity.showBrowser(FileInfo.LITRES_TAG, lsp);
+        });
+      }
+      if (item.isBooksByLitresGenreGroupDir()) {
+        btn1.setBackgroundColor(colorGrayC);
+        btn1.setText(R.string.books);
+        btn1.setOnClickListener(v -> {
+          int genreId =
+              Integer.parseInt(item.pathname.replace(FileInfo.LITRES_GENRE_GROUP_PREFIX, ""));
+          LitresSearchParams lsp =
+              new LitresSearchParams(
+                  LitresSearchParams.SEARCH_TYPE_ARTS_BY_GENRE, 0, 0, 20, "", genreId, 0);
+          mActivity.showBrowser(FileInfo.LITRES_TAG, lsp);
+        });
+      }
+    }
 
-                            @Override
-                            public void onFileInfoLoadBegin() {}
-
-                            @Override
-                            public void onFileInfoLoaded(final FileInfo fileInfo) {
-                              if (fileInfo != null) {
-                                image.setImageDrawable(
-                                    fb.mCoverpageManager.getCoverpageDrawableFor(
-                                        mActivity.getDB(), fileInfo));
-                              } else {
-                                image.setImageDrawable(
-                                    fb.mCoverpageManager.getCoverpageDrawableFor(
-                                        mActivity.getDB(), item));
-                              }
-                            }
-                          });
-                }
-              }
-              //								still doesnt work
-              //								if (item!=null)
-              //									if (item.isOPDSBook() || item.isOPDSRoot() || item.isOPDSDir()) {
-              //										for (OPDSUtil.LinkInfo link: item.links) {
-              //											if (link.type.contains("image")) {
-              //												new DownloadImageTask(image).execute(link.href);
-              //												break;
-              //											}
-              //										}
-              //									}
-              image.setMinimumHeight(fb.coverPageHeight);
-              image.setMinimumWidth(fb.coverPageWidth);
-              image.setMaxHeight(fb.coverPageHeight);
-              image.setMaxWidth(fb.coverPageWidth);
-              image.setTag(item);
-            } else {
-              image.setImageDrawable(null);
-              image.setMinimumHeight(0);
-              image.setMinimumWidth(0);
-              image.setMaxHeight(0);
-              image.setMaxWidth(0);
-            }
-            // mActivity.tintViewIcons(image,true);
-          }
-        }
+    private void bindBookRow(FileInfo item, RowColors colors) {
+      int colorIcon = colors.icon;
+      int colorGrayCT = colors.grayT;
+      int colorGrayCT2 = colors.grayT2;
+      boolean isSimple = (viewType == VIEW_TYPE_FILE_SIMPLE);
+      layoutActionButtons(!isSimple && fb.coverPagesEnabled);
+      if (image != null) {
         if (isSimple) {
-          String fn = item.getFileNameToDisplay2();
-          setText(filename, fn, 0);
+          image.setImageResource(
+              // item.format.getIconResourceId()
+              item.format.getIconResourceIdThemed(mActivity));
+          mActivity.tintViewIcons(image, true);
         } else {
-          setText(author, Utils.formatAuthors(item.getAuthors()), colorIcon);
-          // setText( author, item.authors );
-          String seriesName = Utils.formatSeries(item.series, item.seriesNumber);
-          String genres = Utils.getGenreText(mActivity, item, false);
-          if (!StrUtils.isEmptyStr(genres)) {
-            if (!StrUtils.isEmptyStr(seriesName)) seriesName = seriesName + ";\n" + genres + "\n";
-            else seriesName = genres + "\n";
-          }
-          String title = StrUtils.getNonEmptyStr(item.title, true);
-          String filename1 = StrUtils.getNonEmptyStr(item.getFilename(), true);
-          String filename2 =
-              StrUtils.getNonEmptyStr(
-                  item.isArchive && item.arcname != null /*&& !item.isDirectory */
-                      ? new File(item.arcname).getName()
-                      : null,
-                  true);
-          if (!StrUtils.isEmptyStr(filename1.trim())) {
-            if (fb.fileBrowserModeSelected == 2)
-              filename2 = StrUtils.getNonEmptyStr(filename2, true).replace(filename1.trim(), "*");
-            else filename2 = StrUtils.getNonEmptyStr(filename2, true);
-          }
-          if (!StrUtils.isEmptyStr(title)) {
-            filename1 = StrUtils.getNonEmptyStr(filename1, true).replace(title, "*");
-          }
-          String onlineBookInfo = "";
-          if (item.getOnlineStoreBookInfo() != null) {
-            OnlineStoreBook book = item.getOnlineStoreBookInfo();
-            onlineBookInfo = "";
-            if (book.rating > 0) onlineBookInfo = onlineBookInfo + "rating:" + book.rating + "  ";
-            if (book.price > 0) onlineBookInfo = onlineBookInfo + "price: " + book.price + "  ";
-          }
-          if (item.isLitresBook()) {
-            if (item.free == 1) {
-              onlineBookInfo =
-                  onlineBookInfo + mActivity.getString(R.string.online_store_status_free) + " ";
-            } else if (item.finalPrice > 0)
-              onlineBookInfo =
-                  onlineBookInfo
-                      + mActivity.getString(R.string.online_store_book_price)
-                      + ": "
-                      + String.format("%.2f", item.finalPrice)
-                      + " "
-                      + LitresConfig.currency
-                      + " ";
-            if (item.lvl > 0)
-              onlineBookInfo =
-                  onlineBookInfo
-                      + mActivity.getString(R.string.online_store_book_rating)
-                      + ": "
-                      + item.lvl
-                      + " ";
-          }
-          if (item.isLitresPerson()) {
-            if (item.lvl > 0)
-              onlineBookInfo =
-                  onlineBookInfo
-                      + mActivity.getString(R.string.online_store_book_rating)
-                      + ": "
-                      + item.lvl;
-            if (!StrUtils.isEmptyStr(item.top_genres))
-              // onlineBookInfo = onlineBookInfo + "\n" + item.top_genres.replace("|", "; ");
-              seriesName = "; " + item.top_genres.replace("|", "; ");
-            if (!StrUtils.isEmptyStr(item.top_arts))
-              onlineBookInfo = onlineBookInfo + "; " + item.top_arts.replace("|", "; ");
-            if (onlineBookInfo.startsWith("; ")) onlineBookInfo = onlineBookInfo.substring(1);
-          }
-          if (!item.isCloudBook()) {
-            boolean wasFN1 = false;
-            boolean wasFN2 = false;
-            if (title == null || title.length() == 0) {
-              title = filename1;
-              wasFN1 = true;
-              // Parentheses hold the archive name: with no archive there is nothing to show,
-              // otherwise the row gets an empty "()" line.
-              if (seriesName == null && hasFileInfo(filename2)) {
-                seriesName = "(" + filename2 + ")";
-                wasFN2 = true;
-              }
-            } else if (seriesName == null && hasFileInfo(filename1)) {
-              seriesName = "(" + filename1 + ")";
-              wasFN1 = true;
-            }
-            if ((fb.fileBrowserModeSelected == 1) || (fb.fileBrowserModeSelected == 2))
-              if ((!wasFN1) && hasFileInfo(filename1))
-                seriesName =
-                    (StrUtils.getNonEmptyStr(seriesName, true) + "; (" + filename1 + ")").trim();
-            if ((fb.fileBrowserModeSelected == 2) || (fb.fileBrowserModeSelected == 3))
-              if ((!wasFN2) && hasFileInfo(filename2))
-                seriesName =
-                    (StrUtils.getNonEmptyStr(seriesName, true) + " [" + filename2 + "]").trim();
-            if (seriesName != null && seriesName.startsWith(";"))
-              seriesName = seriesName.substring(1).trim();
-            // A lone "*" means the title and the file name are the same: nothing to add.
-            if (seriesName != null && seriesName.matches("^[(\\[][*\\s]*[)\\]]$")) seriesName = null;
-          }
-          String sLangFrom = item.lang_from;
-          String sLangTo = item.lang_to;
-          String sLang = "";
-          if ((!StrUtils.isEmptyStr(sLangFrom)) || (!StrUtils.isEmptyStr(sLangTo))) {
-            if (StrUtils.isEmptyStr(sLangFrom)) sLangFrom = "any";
-            if (StrUtils.isEmptyStr(sLangTo)) sLangTo = "any";
-            sLang = "[" + sLangFrom + " > " + sLangTo + "] ";
-          }
-          if (sLang.equals("")) setText(name, title, 0);
-          else setText(name, title + "; " + sLang, 0);
-          setText(series, seriesName, colorIcon);
-          // Do not leave an empty line where the series/archive name would be.
-          if (series != null)
-            series.setVisibility(
-                StrUtils.isEmptyStr(seriesName) ? View.GONE : View.VISIBLE);
+          if (fb.coverPagesEnabled) {
+            image.setImageDrawable(
+                fb.mCoverpageManager.getCoverpageDrawableFor(mActivity.getDB(), item));
+            if (item.isOPDSBook()) {
+              final FileInfo finalItem = item;
+              if (((!StrUtils.isEmptyStr(item.pathnameR))
+                      || (!StrUtils.isEmptyStr(item.arcnameR)))
+                  && (!StrUtils.isEmptyStr(item.opdsLinkR))) {
+                Services.getHistory()
+                    .getFileInfoByOPDSLink(
+                        mActivity.getDB(),
+                        finalItem.opdsLinkR,
+                        finalItem.isLitresBook(),
+                        new History.FileInfo1LoadedCallback() {
 
-          //						field1.setVisibility(View.VISIBLE);
-          //						field2.setVisibility(View.VISIBLE);
-          //						field3.setVisibility(View.VISIBLE);
-          String state = Utils.formatReadingState(mActivity, item);
-          String pos = " " + Utils.formatLastPositionShort(mActivity, fb.mHistory.getLastPos(item));
-          if (field1 != null) {
-            if (fieldState == null) {
-              field1.setText(
-                  onlineBookInfo
-                      + "  "
-                      + state
-                      + pos
-                      + " "
-                      + Utils.formatFileInfo(mActivity, item));
-              field1.setTextColor(mActivity.getTextColor(colorIcon));
-            } else {
-              field1.setText(onlineBookInfo + pos + " " + Utils.formatFileInfo(mActivity, item));
-              field1.setTextColor(mActivity.getTextColor(colorIcon));
-            }
-          }
-          if (fieldState != null) {
-            if (field1 == null) {
-              fieldState.setText(state + pos);
-            } else {
-              fieldState.setText(state);
-            }
-            int colorBlue = fb.themeColors.get(R.attr.colorThemeBlue);
-            int colorGreen = fb.themeColors.get(R.attr.colorThemeGreen);
-            int colorGray = fb.themeColors.get(R.attr.colorThemeGray);
-            fieldState.setTag("notint");
-            if (state.contains(mActivity.getString(R.string.book_state_reading))) {
-              fieldState.setTextColor(colorGreen);
-            }
-            if (state.contains(mActivity.getString(R.string.book_state_toread))) {
-              fieldState.setTextColor(colorBlue);
-            }
-            if (state.contains(mActivity.getString(R.string.book_state_finished))) {
-              fieldState.setTextColor(colorGray);
-            }
-          }
-          if ((field2 != null) && (field1 == null) && (fieldState == null)) {
-            field2.setText(Utils.formatLastPosition(mActivity, fb.mHistory.getLastPos(item)));
-            field2.setTextColor(mActivity.getTextColor(colorIcon));
-            field2.setBackgroundColor(colorGrayCT);
-          }
-          // field2.setText(formatDate(pos!=null ? pos.getTimeStamp() : item.createTime));
-          TextView fld = linkToFile;
-          if (fld == null) fld = field2;
-          if (fld != null) fld.setText("");
-          if (fld != null) {
-            if ((!StrUtils.isEmptyStr(item.pathnameR)) || (!StrUtils.isEmptyStr(item.arcnameR))) {
-              String s = "";
-              if (!StrUtils.isEmptyStr(item.arcnameR)) {
-                if ((item.arcnameR.contains(item.pathnameR))
-                    || (item.arcnameR.contains(StrUtils.stripExtension(item.pathnameR))))
-                  s = item.arcnameR;
-                else s = item.arcnameR + "@" + item.pathnameR;
-              } else s = item.pathnameR;
-              s = s.replace("/storage/emulated/0", "/s/e/0");
-              if (s.contains("/fragments/")) s = mActivity.getString(R.string.fragment) + ": " + s;
-              final String fS = s;
-              fld.setText(fS);
-              // log.i("Setting linked file for: " + item.pathname + " to " +
-              //		item.pathnameR);
-              fld.setTextColor(mActivity.getTextColor(colorIcon));
-              fld.setBackgroundColor(colorGrayCT2);
-            }
-          }
-          if (llTags != null) {
-            llTags.removeAllViews();
-            if (!StrUtils.isEmptyStr(item.tag_list)) {
-              for (String s : StrUtils.getNonEmptyStr(item.tag_list, true).split("\\|")) {
-                TextView tagButton = new TextView(mActivity);
-                tagButton.setText(s);
-                tagButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, fb.newTextSize);
-                tagButton.setTextColor(mActivity.getTextColor(colorIcon));
-                tagButton.setBackgroundColor(CoverpageManager.randomColor(s.hashCode()));
-                tagButton.setPadding(5, 5, 5, 5);
-                LinearLayout.LayoutParams llp =
-                    new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                llp.setMargins(4, 2, 8, 4);
-                tagButton.setLayoutParams(llp);
-                tagButton.setMaxLines(1);
-                tagButton.setEllipsize(TextUtils.TruncateAt.END);
-                tagButton.setClickable(false);
-                tagButton.setFocusable(false);
-                tagButton.setFocusableInTouchMode(false);
-                llTags.addView(tagButton);
+                          @Override
+                          public void onFileInfoLoadBegin() {}
+
+                          @Override
+                          public void onFileInfoLoaded(final FileInfo fileInfo) {
+                            if (fileInfo != null) {
+                              image.setImageDrawable(
+                                  fb.mCoverpageManager.getCoverpageDrawableFor(
+                                      mActivity.getDB(), fileInfo));
+                            } else {
+                              image.setImageDrawable(
+                                  fb.mCoverpageManager.getCoverpageDrawableFor(
+                                      mActivity.getDB(), item));
+                            }
+                          }
+                        });
               }
             }
+            //								still doesnt work
+            //								if (item!=null)
+            //									if (item.isOPDSBook() || item.isOPDSRoot() || item.isOPDSDir()) {
+            //										for (OPDSUtil.LinkInfo link: item.links) {
+            //											if (link.type.contains("image")) {
+            //												new DownloadImageTask(image).execute(link.href);
+            //												break;
+            //											}
+            //										}
+            //									}
+            image.setMinimumHeight(fb.coverPageHeight);
+            image.setMinimumWidth(fb.coverPageWidth);
+            image.setMaxHeight(fb.coverPageHeight);
+            image.setMaxWidth(fb.coverPageWidth);
+            image.setTag(item);
+          } else {
+            image.setImageDrawable(null);
+            image.setMinimumHeight(0);
+            image.setMinimumWidth(0);
+            image.setMaxHeight(0);
+            image.setMaxWidth(0);
           }
-          //						CR infoButton - we dont use it, KR have its own UI here
-          //						if (infoButton != null)
-          //							infoButton.setOnClickListener(v ->
-          // mActivity.editBookInfo(Services.getScanner().createRecentRoot(), item));
+          // mActivity.tintViewIcons(image,true);
         }
       }
-      // This is not a decision - view always reused and removing view affects future rendering
-      //				if ((linearLayoutF1and2!=null)&&(field2!=null)) {
-      //					if (StrUtils.isEmptyStr(field2.getText().toString())) {
-      //						//linearLayoutF1and2.removeView(field2);
-      //						field2.setTextSize(1);
-      //					} else field2.setTextSize(TypedValue.COMPLEX_UNIT_PX, fb.newTextSize);
-      //				}
+      if (isSimple) {
+        String fn = item.getFileNameToDisplay2();
+        setText(filename, fn, 0);
+      } else {
+        setText(author, Utils.formatAuthors(item.getAuthors()), colorIcon);
+        // setText( author, item.authors );
+        String seriesName = Utils.formatSeries(item.series, item.seriesNumber);
+        String genres = Utils.getGenreText(mActivity, item, false);
+        if (!StrUtils.isEmptyStr(genres)) {
+          if (!StrUtils.isEmptyStr(seriesName)) seriesName = seriesName + ";\n" + genres + "\n";
+          else seriesName = genres + "\n";
+        }
+        String title = StrUtils.getNonEmptyStr(item.title, true);
+        String filename1 = StrUtils.getNonEmptyStr(item.getFilename(), true);
+        String filename2 =
+            StrUtils.getNonEmptyStr(
+                item.isArchive && item.arcname != null /*&& !item.isDirectory */
+                    ? new File(item.arcname).getName()
+                    : null,
+                true);
+        if (!StrUtils.isEmptyStr(filename1.trim())) {
+          if (fb.fileBrowserModeSelected == 2)
+            filename2 = StrUtils.getNonEmptyStr(filename2, true).replace(filename1.trim(), "*");
+          else filename2 = StrUtils.getNonEmptyStr(filename2, true);
+        }
+        if (!StrUtils.isEmptyStr(title)) {
+          filename1 = StrUtils.getNonEmptyStr(filename1, true).replace(title, "*");
+        }
+        String onlineBookInfo = "";
+        if (item.getOnlineStoreBookInfo() != null) {
+          OnlineStoreBook book = item.getOnlineStoreBookInfo();
+          onlineBookInfo = "";
+          if (book.rating > 0) onlineBookInfo = onlineBookInfo + "rating:" + book.rating + "  ";
+          if (book.price > 0) onlineBookInfo = onlineBookInfo + "price: " + book.price + "  ";
+        }
+        if (item.isLitresBook()) {
+          if (item.free == 1) {
+            onlineBookInfo =
+                onlineBookInfo + mActivity.getString(R.string.online_store_status_free) + " ";
+          } else if (item.finalPrice > 0)
+            onlineBookInfo =
+                onlineBookInfo
+                    + mActivity.getString(R.string.online_store_book_price)
+                    + ": "
+                    + String.format("%.2f", item.finalPrice)
+                    + " "
+                    + LitresConfig.currency
+                    + " ";
+          if (item.lvl > 0)
+            onlineBookInfo =
+                onlineBookInfo
+                    + mActivity.getString(R.string.online_store_book_rating)
+                    + ": "
+                    + item.lvl
+                    + " ";
+        }
+        if (item.isLitresPerson()) {
+          if (item.lvl > 0)
+            onlineBookInfo =
+                onlineBookInfo
+                    + mActivity.getString(R.string.online_store_book_rating)
+                    + ": "
+                    + item.lvl;
+          if (!StrUtils.isEmptyStr(item.top_genres))
+            // onlineBookInfo = onlineBookInfo + "\n" + item.top_genres.replace("|", "; ");
+            seriesName = "; " + item.top_genres.replace("|", "; ");
+          if (!StrUtils.isEmptyStr(item.top_arts))
+            onlineBookInfo = onlineBookInfo + "; " + item.top_arts.replace("|", "; ");
+          if (onlineBookInfo.startsWith("; ")) onlineBookInfo = onlineBookInfo.substring(1);
+        }
+        if (!item.isCloudBook()) {
+          boolean wasFN1 = false;
+          boolean wasFN2 = false;
+          if (title == null || title.length() == 0) {
+            title = filename1;
+            wasFN1 = true;
+            // Parentheses hold the archive name: with no archive there is nothing to show,
+            // otherwise the row gets an empty "()" line.
+            if (seriesName == null && hasFileInfo(filename2)) {
+              seriesName = "(" + filename2 + ")";
+              wasFN2 = true;
+            }
+          } else if (seriesName == null && hasFileInfo(filename1)) {
+            seriesName = "(" + filename1 + ")";
+            wasFN1 = true;
+          }
+          if ((fb.fileBrowserModeSelected == 1) || (fb.fileBrowserModeSelected == 2))
+            if ((!wasFN1) && hasFileInfo(filename1))
+              seriesName =
+                  (StrUtils.getNonEmptyStr(seriesName, true) + "; (" + filename1 + ")").trim();
+          if ((fb.fileBrowserModeSelected == 2) || (fb.fileBrowserModeSelected == 3))
+            if ((!wasFN2) && hasFileInfo(filename2))
+              seriesName =
+                  (StrUtils.getNonEmptyStr(seriesName, true) + " [" + filename2 + "]").trim();
+          if (seriesName != null && seriesName.startsWith(";"))
+            seriesName = seriesName.substring(1).trim();
+          // A lone "*" means the title and the file name are the same: nothing to add.
+          if (seriesName != null && seriesName.matches("^[(\\[][*\\s]*[)\\]]$")) seriesName = null;
+        }
+        String sLangFrom = item.lang_from;
+        String sLangTo = item.lang_to;
+        String sLang = "";
+        if ((!StrUtils.isEmptyStr(sLangFrom)) || (!StrUtils.isEmptyStr(sLangTo))) {
+          if (StrUtils.isEmptyStr(sLangFrom)) sLangFrom = "any";
+          if (StrUtils.isEmptyStr(sLangTo)) sLangTo = "any";
+          sLang = "[" + sLangFrom + " > " + sLangTo + "] ";
+        }
+        if (sLang.equals("")) setText(name, title, 0);
+        else setText(name, title + "; " + sLang, 0);
+        setText(series, seriesName, colorIcon);
+        // Do not leave an empty line where the series/archive name would be.
+        if (series != null)
+          series.setVisibility(
+              StrUtils.isEmptyStr(seriesName) ? View.GONE : View.VISIBLE);
+
+        //						field1.setVisibility(View.VISIBLE);
+        //						field2.setVisibility(View.VISIBLE);
+        //						field3.setVisibility(View.VISIBLE);
+        String state = Utils.formatReadingState(mActivity, item);
+        String pos = " " + Utils.formatLastPositionShort(mActivity, fb.mHistory.getLastPos(item));
+        if (field1 != null) {
+          if (fieldState == null) {
+            field1.setText(
+                onlineBookInfo
+                    + "  "
+                    + state
+                    + pos
+                    + " "
+                    + Utils.formatFileInfo(mActivity, item));
+            field1.setTextColor(mActivity.getTextColor(colorIcon));
+          } else {
+            field1.setText(onlineBookInfo + pos + " " + Utils.formatFileInfo(mActivity, item));
+            field1.setTextColor(mActivity.getTextColor(colorIcon));
+          }
+        }
+        if (fieldState != null) {
+          if (field1 == null) {
+            fieldState.setText(state + pos);
+          } else {
+            fieldState.setText(state);
+          }
+          int colorBlue = fb.themeColors.get(R.attr.colorThemeBlue);
+          int colorGreen = fb.themeColors.get(R.attr.colorThemeGreen);
+          int colorGray = fb.themeColors.get(R.attr.colorThemeGray);
+          fieldState.setTag("notint");
+          if (state.contains(mActivity.getString(R.string.book_state_reading))) {
+            fieldState.setTextColor(colorGreen);
+          }
+          if (state.contains(mActivity.getString(R.string.book_state_toread))) {
+            fieldState.setTextColor(colorBlue);
+          }
+          if (state.contains(mActivity.getString(R.string.book_state_finished))) {
+            fieldState.setTextColor(colorGray);
+          }
+        }
+        if ((field2 != null) && (field1 == null) && (fieldState == null)) {
+          field2.setText(Utils.formatLastPosition(mActivity, fb.mHistory.getLastPos(item)));
+          field2.setTextColor(mActivity.getTextColor(colorIcon));
+          field2.setBackgroundColor(colorGrayCT);
+        }
+        // field2.setText(formatDate(pos!=null ? pos.getTimeStamp() : item.createTime));
+        TextView fld = linkToFile;
+        if (fld == null) fld = field2;
+        if (fld != null) fld.setText("");
+        if (fld != null) {
+          if ((!StrUtils.isEmptyStr(item.pathnameR)) || (!StrUtils.isEmptyStr(item.arcnameR))) {
+            String s = "";
+            if (!StrUtils.isEmptyStr(item.arcnameR)) {
+              if ((item.arcnameR.contains(item.pathnameR))
+                  || (item.arcnameR.contains(StrUtils.stripExtension(item.pathnameR))))
+                s = item.arcnameR;
+              else s = item.arcnameR + "@" + item.pathnameR;
+            } else s = item.pathnameR;
+            s = s.replace("/storage/emulated/0", "/s/e/0");
+            if (s.contains("/fragments/")) s = mActivity.getString(R.string.fragment) + ": " + s;
+            final String fS = s;
+            fld.setText(fS);
+            // log.i("Setting linked file for: " + item.pathname + " to " +
+            //		item.pathnameR);
+            fld.setTextColor(mActivity.getTextColor(colorIcon));
+            fld.setBackgroundColor(colorGrayCT2);
+          }
+        }
+        bindTags(item, colorIcon);
+      }
+    }
+
+    /** Tag chips under a row: rebuilt on every bind because the row view is reused. */
+    private void bindTags(FileInfo item, int colorIcon) {
+      if (llTags == null) return;
+      llTags.removeAllViews();
+      if (StrUtils.isEmptyStr(item.tag_list)) return;
+      for (String s : StrUtils.getNonEmptyStr(item.tag_list, true).split("\\|")) {
+        TextView tagButton = new TextView(mActivity);
+        tagButton.setText(s);
+        tagButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, fb.newTextSize);
+        tagButton.setTextColor(mActivity.getTextColor(colorIcon));
+        tagButton.setBackgroundColor(CoverpageManager.randomColor(s.hashCode()));
+        tagButton.setPadding(5, 5, 5, 5);
+        LinearLayout.LayoutParams llp =
+            new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.setMargins(4, 2, 8, 4);
+        tagButton.setLayoutParams(llp);
+        tagButton.setMaxLines(1);
+        tagButton.setEllipsize(TextUtils.TruncateAt.END);
+        tagButton.setClickable(false);
+        tagButton.setFocusable(false);
+        tagButton.setFocusableInTouchMode(false);
+        llTags.addView(tagButton);
+      }
     }
   }
 
