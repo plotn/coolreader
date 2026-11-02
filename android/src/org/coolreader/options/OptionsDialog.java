@@ -1679,7 +1679,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
                     R.attr.attr_icons8_paint_palette1, R.drawable.icons8_paint_palette1);
     pco.updateFilterEnd();
     mOptionsPage.add(pco);
-    if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
+    if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) {
       mOptionsPage.add(
           new TextureOptions(
                   this,
@@ -1687,6 +1687,17 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
                   getString(R.string.options_background_texture_add_info),
                   filter)
               .setIconIdByAttr(R.attr.attr_icons8_texture, R.drawable.icons8_texture));
+      mOptionsPage.add(
+          new BoolOption(
+                  this,
+                  getString(R.string.options_opengl_render),
+                  Settings.PROP_APP_OPENGL,
+                  getString(R.string.options_opengl_render_add_info),
+                  filter,
+                  false)
+              .setDefaultValue("0")
+              .noIcon());
+    }
     if ((DeviceInfo.EINK_SCREEN_UPDATE_MODES_SUPPORTED)
         || (DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))) {
       EinkScreenUpdateOption esuo =

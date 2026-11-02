@@ -131,6 +131,8 @@
     <string name="options_color_saturation">Saturation</string>
     <string name="options_color_brightness">Brightness</string>
     <string name="options_background_texture">Background texture</string>
+    <string name="options_opengl_render">OpenGL page rendering (experimental)</string>
+    <string name="options_opengl_render_add_info">Renders the reader page with OpenGL instead of the normal canvas. Requires application restart. Ignored on e-ink screens.</string>
     <string name="options_hyphenation_dictionary">Hyphenation dictionary</string>
     <string name="options_page_show_titlebar">Show title bar</string>
     <string name="options_page_show_titlebar_in_scroll_mode">Show title bar in scroll mode</string>

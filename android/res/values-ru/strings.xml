@@ -113,6 +113,8 @@
     <string name="options_color_saturation">Насыщенность</string>
     <string name="options_color_brightness">Яркость</string>
     <string name="options_background_texture">Текстура фона</string>
+    <string name="options_opengl_render">Отрисовка страницы через OpenGL (эксперимент)</string>
+    <string name="options_opengl_render_add_info">Страница рисуется через OpenGL вместо обычного canvas. Требуется перезапуск приложения. На e-ink игнорируется.</string>
     <string name="options_hyphenation_dictionary">Словарь переносов</string>
     <string name="options_page_show_titlebar">Колонтитул</string>
     <string name="options_page_show_titlebar_in_scroll_mode">Показывать колонтитул в режиме свитка</string>
