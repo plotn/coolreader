@@ -12,7 +12,6 @@ import java.io.File;
 import java.util.Map;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
-import org.coolreader.cloud.litres.LitresConfig;
 import org.coolreader.cloud.litres.LitresSearchParams;
 import org.coolreader.plugins.*;
 import org.coolreader.utils.FileUtils;
@@ -60,17 +59,17 @@ public class FileBrowserAdapter extends BaseListAdapter {
     return position;
   }
 
-  public final int VIEW_TYPE_LEVEL_UP = 0;
-  public final int VIEW_TYPE_DIRECTORY = 1;
-  public final int VIEW_TYPE_FILE = 2;
-  public final int VIEW_TYPE_FILE_SIMPLE = 3;
-  public final int VIEW_TYPE_OPDS_BOOK = 4;
-  public final int VIEW_TYPE_DIRECTORY_LITRES = 5;
-  public final int VIEW_TYPE_DIRECTORY_LITRES_1BTN = 6;
-  public final int VIEW_TYPE_DIRECTORY_LITRES_2BTN = 7;
-  public final int VIEW_TYPE_COUNT = 11;
-  public final int VIEW_TYPE_STUB = 9;
-  public final int VIEW_TYPE_OPDS_NEXT = 10;
+  public static final int VIEW_TYPE_LEVEL_UP = 0;
+  public static final int VIEW_TYPE_DIRECTORY = 1;
+  public static final int VIEW_TYPE_FILE = 2;
+  public static final int VIEW_TYPE_FILE_SIMPLE = 3;
+  public static final int VIEW_TYPE_OPDS_BOOK = 4;
+  public static final int VIEW_TYPE_DIRECTORY_LITRES = 5;
+  public static final int VIEW_TYPE_DIRECTORY_LITRES_1BTN = 6;
+  public static final int VIEW_TYPE_DIRECTORY_LITRES_2BTN = 7;
+  public static final int VIEW_TYPE_COUNT = 11;
+  public static final int VIEW_TYPE_STUB = 9;
+  public static final int VIEW_TYPE_OPDS_NEXT = 10;
 
   public int getItemViewType(int position) {
     Object itm = getItem(position);
@@ -187,12 +186,6 @@ public class FileBrowserAdapter extends BaseListAdapter {
               ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
       lp.setMargins(margin, margin, margin, margin);
       return lp;
-    }
-
-    /** File name adds nothing when it is empty or reduced to the "*" placeholder. */
-    private boolean hasFileInfo(String name) {
-      String s = StrUtils.getNonEmptyStr(name, true).trim();
-      return s.length() > 0 && !"*".equals(s);
     }
 
     ImageView imageAddInfo;
@@ -676,11 +669,24 @@ public class FileBrowserAdapter extends BaseListAdapter {
     }
 
     private void bindBookRow(FileInfo item, RowColors colors) {
-      int colorIcon = colors.icon;
-      int colorGrayCT = colors.grayT;
-      int colorGrayCT2 = colors.grayT2;
       boolean isSimple = (viewType == VIEW_TYPE_FILE_SIMPLE);
       layoutActionButtons(!isSimple && fb.coverPagesEnabled);
+      bindBookCover(item, isSimple);
+      if (isSimple) {
+        setText(filename, item.getFileNameToDisplay2(), 0);
+        return;
+      }
+      BookRowTexts texts = BookRowTexts.forBook(mActivity, item, fb.fileBrowserModeSelected);
+      setText(author, texts.author, colors.icon);
+      setText(name, texts.title, 0);
+      setText(series, texts.series, colors.icon);
+      // Do not leave an empty line where the series/archive name would be.
+      if (series != null)
+        series.setVisibility(StrUtils.isEmptyStr(texts.series) ? View.GONE : View.VISIBLE);
+      bindBookState(item, texts, colors);
+    }
+
+    private void bindBookCover(FileInfo item, boolean isSimple) {
       if (image != null) {
         if (isSimple) {
           image.setImageResource(
@@ -746,191 +752,79 @@ public class FileBrowserAdapter extends BaseListAdapter {
           // mActivity.tintViewIcons(image,true);
         }
       }
-      if (isSimple) {
-        String fn = item.getFileNameToDisplay2();
-        setText(filename, fn, 0);
-      } else {
-        setText(author, Utils.formatAuthors(item.getAuthors()), colorIcon);
-        // setText( author, item.authors );
-        String seriesName = Utils.formatSeries(item.series, item.seriesNumber);
-        String genres = Utils.getGenreText(mActivity, item, false);
-        if (!StrUtils.isEmptyStr(genres)) {
-          if (!StrUtils.isEmptyStr(seriesName)) seriesName = seriesName + ";\n" + genres + "\n";
-          else seriesName = genres + "\n";
-        }
-        String title = StrUtils.getNonEmptyStr(item.title, true);
-        String filename1 = StrUtils.getNonEmptyStr(item.getFilename(), true);
-        String filename2 =
-            StrUtils.getNonEmptyStr(
-                item.isArchive && item.arcname != null /*&& !item.isDirectory */
-                    ? new File(item.arcname).getName()
-                    : null,
-                true);
-        if (!StrUtils.isEmptyStr(filename1.trim())) {
-          if (fb.fileBrowserModeSelected == 2)
-            filename2 = StrUtils.getNonEmptyStr(filename2, true).replace(filename1.trim(), "*");
-          else filename2 = StrUtils.getNonEmptyStr(filename2, true);
-        }
-        if (!StrUtils.isEmptyStr(title)) {
-          filename1 = StrUtils.getNonEmptyStr(filename1, true).replace(title, "*");
-        }
-        String onlineBookInfo = "";
-        if (item.getOnlineStoreBookInfo() != null) {
-          OnlineStoreBook book = item.getOnlineStoreBookInfo();
-          onlineBookInfo = "";
-          if (book.rating > 0) onlineBookInfo = onlineBookInfo + "rating:" + book.rating + "  ";
-          if (book.price > 0) onlineBookInfo = onlineBookInfo + "price: " + book.price + "  ";
-        }
-        if (item.isLitresBook()) {
-          if (item.free == 1) {
-            onlineBookInfo =
-                onlineBookInfo + mActivity.getString(R.string.online_store_status_free) + " ";
-          } else if (item.finalPrice > 0)
-            onlineBookInfo =
-                onlineBookInfo
-                    + mActivity.getString(R.string.online_store_book_price)
-                    + ": "
-                    + String.format("%.2f", item.finalPrice)
-                    + " "
-                    + LitresConfig.currency
-                    + " ";
-          if (item.lvl > 0)
-            onlineBookInfo =
-                onlineBookInfo
-                    + mActivity.getString(R.string.online_store_book_rating)
-                    + ": "
-                    + item.lvl
-                    + " ";
-        }
-        if (item.isLitresPerson()) {
-          if (item.lvl > 0)
-            onlineBookInfo =
-                onlineBookInfo
-                    + mActivity.getString(R.string.online_store_book_rating)
-                    + ": "
-                    + item.lvl;
-          if (!StrUtils.isEmptyStr(item.top_genres))
-            // onlineBookInfo = onlineBookInfo + "\n" + item.top_genres.replace("|", "; ");
-            seriesName = "; " + item.top_genres.replace("|", "; ");
-          if (!StrUtils.isEmptyStr(item.top_arts))
-            onlineBookInfo = onlineBookInfo + "; " + item.top_arts.replace("|", "; ");
-          if (onlineBookInfo.startsWith("; ")) onlineBookInfo = onlineBookInfo.substring(1);
-        }
-        if (!item.isCloudBook()) {
-          boolean wasFN1 = false;
-          boolean wasFN2 = false;
-          if (title == null || title.length() == 0) {
-            title = filename1;
-            wasFN1 = true;
-            // Parentheses hold the archive name: with no archive there is nothing to show,
-            // otherwise the row gets an empty "()" line.
-            if (seriesName == null && hasFileInfo(filename2)) {
-              seriesName = "(" + filename2 + ")";
-              wasFN2 = true;
-            }
-          } else if (seriesName == null && hasFileInfo(filename1)) {
-            seriesName = "(" + filename1 + ")";
-            wasFN1 = true;
-          }
-          if ((fb.fileBrowserModeSelected == 1) || (fb.fileBrowserModeSelected == 2))
-            if ((!wasFN1) && hasFileInfo(filename1))
-              seriesName =
-                  (StrUtils.getNonEmptyStr(seriesName, true) + "; (" + filename1 + ")").trim();
-          if ((fb.fileBrowserModeSelected == 2) || (fb.fileBrowserModeSelected == 3))
-            if ((!wasFN2) && hasFileInfo(filename2))
-              seriesName =
-                  (StrUtils.getNonEmptyStr(seriesName, true) + " [" + filename2 + "]").trim();
-          if (seriesName != null && seriesName.startsWith(";"))
-            seriesName = seriesName.substring(1).trim();
-          // A lone "*" means the title and the file name are the same: nothing to add.
-          if (seriesName != null && seriesName.matches("^[(\\[][*\\s]*[)\\]]$")) seriesName = null;
-        }
-        String sLangFrom = item.lang_from;
-        String sLangTo = item.lang_to;
-        String sLang = "";
-        if ((!StrUtils.isEmptyStr(sLangFrom)) || (!StrUtils.isEmptyStr(sLangTo))) {
-          if (StrUtils.isEmptyStr(sLangFrom)) sLangFrom = "any";
-          if (StrUtils.isEmptyStr(sLangTo)) sLangTo = "any";
-          sLang = "[" + sLangFrom + " > " + sLangTo + "] ";
-        }
-        if (sLang.equals("")) setText(name, title, 0);
-        else setText(name, title + "; " + sLang, 0);
-        setText(series, seriesName, colorIcon);
-        // Do not leave an empty line where the series/archive name would be.
-        if (series != null)
-          series.setVisibility(
-              StrUtils.isEmptyStr(seriesName) ? View.GONE : View.VISIBLE);
+    }
 
-        //						field1.setVisibility(View.VISIBLE);
-        //						field2.setVisibility(View.VISIBLE);
-        //						field3.setVisibility(View.VISIBLE);
-        String state = Utils.formatReadingState(mActivity, item);
-        String pos = " " + Utils.formatLastPositionShort(mActivity, fb.mHistory.getLastPos(item));
-        if (field1 != null) {
-          if (fieldState == null) {
-            field1.setText(
-                onlineBookInfo
-                    + "  "
-                    + state
-                    + pos
-                    + " "
-                    + Utils.formatFileInfo(mActivity, item));
-            field1.setTextColor(mActivity.getTextColor(colorIcon));
-          } else {
-            field1.setText(onlineBookInfo + pos + " " + Utils.formatFileInfo(mActivity, item));
-            field1.setTextColor(mActivity.getTextColor(colorIcon));
-          }
+    private void bindBookState(FileInfo item, BookRowTexts texts, RowColors colors) {
+      int colorIcon = colors.icon;
+      int colorGrayCT = colors.grayT;
+      int colorGrayCT2 = colors.grayT2;
+      String state = texts.state;
+      String onlineBookInfo = texts.onlineInfo;
+      String pos = " " + Utils.formatLastPositionShort(mActivity, fb.mHistory.getLastPos(item));
+      if (field1 != null) {
+        if (fieldState == null) {
+          field1.setText(
+              onlineBookInfo
+                  + "  "
+                  + state
+                  + pos
+                  + " "
+                  + Utils.formatFileInfo(mActivity, item));
+          field1.setTextColor(mActivity.getTextColor(colorIcon));
+        } else {
+          field1.setText(onlineBookInfo + pos + " " + Utils.formatFileInfo(mActivity, item));
+          field1.setTextColor(mActivity.getTextColor(colorIcon));
         }
-        if (fieldState != null) {
-          if (field1 == null) {
-            fieldState.setText(state + pos);
-          } else {
-            fieldState.setText(state);
-          }
-          int colorBlue = fb.themeColors.get(R.attr.colorThemeBlue);
-          int colorGreen = fb.themeColors.get(R.attr.colorThemeGreen);
-          int colorGray = fb.themeColors.get(R.attr.colorThemeGray);
-          fieldState.setTag("notint");
-          if (state.contains(mActivity.getString(R.string.book_state_reading))) {
-            fieldState.setTextColor(colorGreen);
-          }
-          if (state.contains(mActivity.getString(R.string.book_state_toread))) {
-            fieldState.setTextColor(colorBlue);
-          }
-          if (state.contains(mActivity.getString(R.string.book_state_finished))) {
-            fieldState.setTextColor(colorGray);
-          }
-        }
-        if ((field2 != null) && (field1 == null) && (fieldState == null)) {
-          field2.setText(Utils.formatLastPosition(mActivity, fb.mHistory.getLastPos(item)));
-          field2.setTextColor(mActivity.getTextColor(colorIcon));
-          field2.setBackgroundColor(colorGrayCT);
-        }
-        // field2.setText(formatDate(pos!=null ? pos.getTimeStamp() : item.createTime));
-        TextView fld = linkToFile;
-        if (fld == null) fld = field2;
-        if (fld != null) fld.setText("");
-        if (fld != null) {
-          if ((!StrUtils.isEmptyStr(item.pathnameR)) || (!StrUtils.isEmptyStr(item.arcnameR))) {
-            String s = "";
-            if (!StrUtils.isEmptyStr(item.arcnameR)) {
-              if ((item.arcnameR.contains(item.pathnameR))
-                  || (item.arcnameR.contains(StrUtils.stripExtension(item.pathnameR))))
-                s = item.arcnameR;
-              else s = item.arcnameR + "@" + item.pathnameR;
-            } else s = item.pathnameR;
-            s = s.replace("/storage/emulated/0", "/s/e/0");
-            if (s.contains("/fragments/")) s = mActivity.getString(R.string.fragment) + ": " + s;
-            final String fS = s;
-            fld.setText(fS);
-            // log.i("Setting linked file for: " + item.pathname + " to " +
-            //		item.pathnameR);
-            fld.setTextColor(mActivity.getTextColor(colorIcon));
-            fld.setBackgroundColor(colorGrayCT2);
-          }
-        }
-        bindTags(item, colorIcon);
       }
+      if (fieldState != null) {
+        if (field1 == null) {
+          fieldState.setText(state + pos);
+        } else {
+          fieldState.setText(state);
+        }
+        int colorBlue = fb.themeColors.get(R.attr.colorThemeBlue);
+        int colorGreen = fb.themeColors.get(R.attr.colorThemeGreen);
+        int colorGray = fb.themeColors.get(R.attr.colorThemeGray);
+        fieldState.setTag("notint");
+        if (state.contains(mActivity.getString(R.string.book_state_reading))) {
+          fieldState.setTextColor(colorGreen);
+        }
+        if (state.contains(mActivity.getString(R.string.book_state_toread))) {
+          fieldState.setTextColor(colorBlue);
+        }
+        if (state.contains(mActivity.getString(R.string.book_state_finished))) {
+          fieldState.setTextColor(colorGray);
+        }
+      }
+      if ((field2 != null) && (field1 == null) && (fieldState == null)) {
+        field2.setText(Utils.formatLastPosition(mActivity, fb.mHistory.getLastPos(item)));
+        field2.setTextColor(mActivity.getTextColor(colorIcon));
+        field2.setBackgroundColor(colorGrayCT);
+      }
+      // field2.setText(formatDate(pos!=null ? pos.getTimeStamp() : item.createTime));
+      TextView fld = linkToFile;
+      if (fld == null) fld = field2;
+      if (fld != null) fld.setText("");
+      if (fld != null) {
+        if ((!StrUtils.isEmptyStr(item.pathnameR)) || (!StrUtils.isEmptyStr(item.arcnameR))) {
+          String s = "";
+          if (!StrUtils.isEmptyStr(item.arcnameR)) {
+            if ((item.arcnameR.contains(item.pathnameR))
+                || (item.arcnameR.contains(StrUtils.stripExtension(item.pathnameR))))
+              s = item.arcnameR;
+            else s = item.arcnameR + "@" + item.pathnameR;
+          } else s = item.pathnameR;
+          s = s.replace("/storage/emulated/0", "/s/e/0");
+          if (s.contains("/fragments/")) s = mActivity.getString(R.string.fragment) + ": " + s;
+          final String fS = s;
+          fld.setText(fS);
+          // log.i("Setting linked file for: " + item.pathname + " to " +
+          //		item.pathnameR);
+          fld.setTextColor(mActivity.getTextColor(colorIcon));
+          fld.setBackgroundColor(colorGrayCT2);
+        }
+      }
+      bindTags(item, colorIcon);
     }
 
     /** Tag chips under a row: rebuilt on every bind because the row view is reused. */
@@ -960,6 +854,60 @@ public class FileBrowserAdapter extends BaseListAdapter {
     }
   }
 
+  /** Row layout per view type: keeps the type switch out of getView(). */
+  private static int layoutForViewType(int viewType) {
+    switch (viewType) {
+      case VIEW_TYPE_LEVEL_UP:
+        return R.layout.browser_item_parent_dir;
+      case VIEW_TYPE_DIRECTORY:
+        return R.layout.browser_item_folder;
+      case VIEW_TYPE_DIRECTORY_LITRES:
+        return R.layout.browser_item_folder_litres;
+      case VIEW_TYPE_DIRECTORY_LITRES_1BTN:
+        return R.layout.browser_item_folder_litres_1btn;
+      case VIEW_TYPE_DIRECTORY_LITRES_2BTN:
+        return R.layout.browser_item_folder_litres_2btn;
+      case VIEW_TYPE_FILE_SIMPLE:
+        return R.layout.browser_item_book_simple;
+      case VIEW_TYPE_OPDS_BOOK:
+        return R.layout.browser_item_opds_book;
+      case VIEW_TYPE_STUB:
+        return R.layout.browser_item_stub;
+      case VIEW_TYPE_OPDS_NEXT:
+        return R.layout.browser_item_opds_next;
+      default:
+        return R.layout.browser_item_book;
+    }
+  }
+
+  /** Resolves the row views once, when the row is inflated; setItem() only fills them then. */
+  private ViewHolder createViewHolder(View view) {
+    ViewHolder holder = new ViewHolder();
+    holder.image = view.findViewById(R.id.book_icon);
+    holder.name = view.findViewById(R.id.book_name);
+    holder.author = view.findViewById(R.id.book_author);
+    holder.series = view.findViewById(R.id.book_series);
+    holder.filename = view.findViewById(R.id.book_filename);
+    holder.field1 = view.findViewById(R.id.browser_item_field1);
+    holder.field2 = view.findViewById(R.id.browser_item_field2);
+    holder.fbody = view.findViewById(R.id.browser_item_body);
+    // holder.field2.setTextSize(2);
+    holder.linearLayoutF1and2 = view.findViewById(R.id.browser_item_fields1_and_2);
+    holder.linkToFile = view.findViewById(R.id.linkToFile);
+    holder.fieldState = view.findViewById(R.id.browser_item_field_state);
+    holder.llTags = view.findViewById(R.id.ll_tags);
+    holder.imageAddInfo = view.findViewById(R.id.btn_option_add_info);
+    holder.browserItemBtnsBody = view.findViewById(R.id.browser_item_btns_body);
+    holder.imageAddMenu = view.findViewById(R.id.btn_add_menu);
+    holder.imageFavFolder = view.findViewById(R.id.btn_fav_folder);
+    holder.btn1 = view.findViewById(R.id.btn_1);
+    holder.btn2 = view.findViewById(R.id.btn_2);
+    // holder.field3 = (TextView)view.findViewById(R.id.browser_item_field3);
+    // CR infoButton - we dont use it, KR have its own UI here
+    // holder.infoButton = view.findViewById(R.id.browser_item_button_info);
+    return holder;
+  }
+
   public View getView(int position, View convertView, ViewGroup parent) {
     if (fb.currDirectoryFiltered == null) return null;
     View view;
@@ -982,45 +930,8 @@ public class FileBrowserAdapter extends BaseListAdapter {
       return view;
     }
     if (convertView == null) {
-      if (vt == VIEW_TYPE_LEVEL_UP)
-        view = fb.mInflater.inflate(R.layout.browser_item_parent_dir, null);
-      else if (vt == VIEW_TYPE_DIRECTORY)
-        view = fb.mInflater.inflate(R.layout.browser_item_folder, null);
-      else if (vt == VIEW_TYPE_DIRECTORY_LITRES)
-        view = fb.mInflater.inflate(R.layout.browser_item_folder_litres, null);
-      else if (vt == VIEW_TYPE_DIRECTORY_LITRES_1BTN)
-        view = fb.mInflater.inflate(R.layout.browser_item_folder_litres_1btn, null);
-      else if (vt == VIEW_TYPE_DIRECTORY_LITRES_2BTN)
-        view = fb.mInflater.inflate(R.layout.browser_item_folder_litres_2btn, null);
-      else if (vt == VIEW_TYPE_FILE_SIMPLE)
-        view = fb.mInflater.inflate(R.layout.browser_item_book_simple, null);
-      else if (vt == VIEW_TYPE_OPDS_BOOK)
-        view = fb.mInflater.inflate(R.layout.browser_item_opds_book, null);
-      else if (vt == VIEW_TYPE_STUB) view = fb.mInflater.inflate(R.layout.browser_item_stub, null);
-      else view = fb.mInflater.inflate(R.layout.browser_item_book, null);
-      holder = new ViewHolder();
-      holder.image = view.findViewById(R.id.book_icon);
-      holder.name = view.findViewById(R.id.book_name);
-      holder.author = view.findViewById(R.id.book_author);
-      holder.series = view.findViewById(R.id.book_series);
-      holder.filename = view.findViewById(R.id.book_filename);
-      holder.field1 = view.findViewById(R.id.browser_item_field1);
-      holder.field2 = view.findViewById(R.id.browser_item_field2);
-      holder.fbody = view.findViewById(R.id.browser_item_body);
-      // holder.field2.setTextSize(2);
-      holder.linearLayoutF1and2 = view.findViewById(R.id.browser_item_fields1_and_2);
-      holder.linkToFile = view.findViewById(R.id.linkToFile);
-      holder.fieldState = view.findViewById(R.id.browser_item_field_state);
-      holder.llTags = view.findViewById(R.id.ll_tags);
-      holder.imageAddInfo = view.findViewById(R.id.btn_option_add_info);
-      holder.browserItemBtnsBody = view.findViewById(R.id.browser_item_btns_body);
-      holder.imageAddMenu = view.findViewById(R.id.btn_add_menu);
-      holder.imageFavFolder = view.findViewById(R.id.btn_fav_folder);
-      holder.btn1 = view.findViewById(R.id.btn_1);
-      holder.btn2 = view.findViewById(R.id.btn_2);
-      // holder.field3 = (TextView)view.findViewById(R.id.browser_item_field3);
-      // CR infoButton - we dont use it, KR have its own UI here
-      // holder.infoButton = view.findViewById(R.id.browser_item_button_info);
+      view = fb.mInflater.inflate(layoutForViewType(vt), null);
+      holder = createViewHolder(view);
       view.setTag(holder);
     } else {
       view = convertView;
