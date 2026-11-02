@@ -267,6 +267,8 @@ public class DocLoadController {
       rv.drawPage();
       return false;
     }
+    // Do not keep the previous book on screen while this one is being prepared.
+    rv.clearPageForLoading();
     boolean needAsk = false;
     Bookmark bmk = mActivity.readCurPosFile(true);
     if (bmk != null) {

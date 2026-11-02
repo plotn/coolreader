@@ -4386,6 +4386,28 @@ public class ReaderView
     return !einkModeClients.isEmpty();
   }
 
+  /**
+   * Clears the previous book from the surface while the next one is loading. On slow e-ink
+   * screens the old page used to stay visible until the new document was parsed, which looked
+   * like an extra flash before the book opened.
+   */
+  void clearPageForLoading() {
+    BackgroundThread.ensureGUI();
+    if (currentAnimation == null) {
+      if (mCurrentPageInfo != null) {
+        mCurrentPageInfo.recycle();
+        mCurrentPageInfo = null;
+      }
+      if (mNextPageInfo != null) {
+        mNextPageInfo.recycle();
+        mNextPageInfo = null;
+      }
+    } else invalidImages = true;
+    docIsLoading = true;
+    showProgress(1000, R.string.progress_loading);
+    if (surface != null) surface.postInvalidate();
+  }
+
   void showProgress(int position, int titleResource) {
     int pos = position / 100;
     if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
