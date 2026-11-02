@@ -433,7 +433,13 @@ public class EinkScreenOnyx implements EinkScreen {
         Integer alignedValue = Utils.findNearestValue(getFrontLightLevels(context), value);
         if (null != alignedValue) {
           if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
-            res = onyxD_setColdLightDeviceValue(context, alignedValue);
+            int raw = alignedValue;
+            List<Integer> levels = getFrontLightLevels(context);
+            if ((levels != null) && (levels.size() > 0)) {
+              int levelMax = levels.get(levels.size() - 1);
+              if (levelMax > 32) raw = Math.round(alignedValue * 32f / levelMax);
+            }
+            res = onyxD_setColdLightDeviceValue(context, raw);
           } else {
             if (onyxD_setFrontLightDeviceValue(context, alignedValue))
               res = onyxD_setFrontLightConfigValue(context, alignedValue);
@@ -471,9 +477,16 @@ public class EinkScreenOnyx implements EinkScreen {
     boolean res = false;
     if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
       if (value >= 0) {
-        Integer alignedValue = Utils.findNearestValue(getWarmLightLevels(context), value);
+        List<Integer> levels = getWarmLightLevels(context);
+        Integer alignedValue = Utils.findNearestValue(levels, value);
         if (null != alignedValue) {
-          res = onyxD_setWarmLightDeviceValue(context, alignedValue);
+          // The CTM level list is 0..255 while the vendor call takes the raw 0..32 scale.
+          int raw = alignedValue;
+          if ((levels != null) && (levels.size() > 0)) {
+            int levelMax = levels.get(levels.size() - 1);
+            if (levelMax > 32) raw = Math.round(alignedValue * 32f / levelMax);
+          }
+          res = onyxD_setWarmLightDeviceValue(context, raw);
         }
       } else {
         // system default, just ignore
