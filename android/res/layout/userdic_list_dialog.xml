@@ -168,19 +168,26 @@
         android:orientation="horizontal"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
+        android:gravity="center"
         android:layout_marginTop="2dip"
         android:layout_marginBottom="2dip"
         android:layout_marginRight="4dip"
         android:baselineAligned="false">
-        <ImageButton
+        <Button
             android:id="@+id/userdic_export"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:src="@drawable/icons8_bookmarks_export"
+            android:layout_marginLeft="2dip"
+            android:layout_marginRight="2dip"
+            android:drawableLeft="@drawable/icons8_bookmarks_export"
+            android:drawablePadding="6dip"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:tag="tint"
-            android:background="@null"
-            android:padding="8dip"
+            android:text="@string/userdic_export"
+            android:textColor="?attr/colorIcon"
             android:contentDescription="@string/userdic_export" />
         <Button
             android:id="@+id/userdic_delete"

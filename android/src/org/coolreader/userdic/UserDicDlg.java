@@ -62,7 +62,7 @@ public class UserDicDlg extends BaseDialog {
   final Button btnAll2;
   final ImageButton searchButton;
   final EditText selEdit;
-  final ImageButton btnExport;
+  final Button btnExport;
   final Button btnDeleteRecords;
 
   private ArrayList<UserDicEntry> mUserDic = new ArrayList<>();
@@ -490,18 +490,8 @@ public class UserDicDlg extends BaseDialog {
     selEdit.clearFocus();
     btnFake.requestFocus();
     setFlingHandlers(mList, null, null);
-    mCoolReader.tintViewIcons(btnExport, true);
-    mCoolReader.tintViewIcons(btnDeleteRecords, true);
-    // A flat theme colour keeps the label readable on the dark dialog background.
-    int[] attrs = new int[] {R.attr.colorThemeGray2Contrast};
-    TypedArray ta = mCoolReader.getTheme().obtainStyledAttributes(attrs);
-    int deleteBg = ta.getColor(0, colorGrayC);
-    ta.recycle();
-    btnDeleteRecords.setBackgroundColor(
-        isEInk
-            ? Color.WHITE
-            : Color.argb(200, Color.red(deleteBg), Color.green(deleteBg), Color.blue(deleteBg)));
-    if (isEInk) Utils.setSolidButtonEink(btnDeleteRecords);
+    styleToolButton(btnExport);
+    styleToolButton(btnDeleteRecords);
     btnExport.setOnClickListener(v -> chooseExportFormat());
     btnDeleteRecords.setOnClickListener(v -> confirmDeleteRecords());
 
@@ -652,6 +642,20 @@ public class UserDicDlg extends BaseDialog {
   private static final int EXPORT_CSV = 1;
   private static final int EXPORT_MD = 2;
   private static final int EXPORT_HTML = 3;
+
+  /** A flat theme colour keeps the captions readable on the dark dialog background. */
+  private void styleToolButton(Button button) {
+    int[] attrs = new int[] {R.attr.colorThemeGray2Contrast};
+    TypedArray ta = mCoolReader.getTheme().obtainStyledAttributes(attrs);
+    int bg = ta.getColor(0, colorGrayC);
+    ta.recycle();
+    button.setBackgroundColor(
+        isEInk
+            ? Color.WHITE
+            : Color.argb(200, Color.red(bg), Color.green(bg), Color.blue(bg)));
+    if (isEInk) Utils.setSolidButtonEink(button);
+    mCoolReader.tintViewIcons(button, true);
+  }
 
   private void chooseExportFormat() {
     if (recordCount() == 0) {
