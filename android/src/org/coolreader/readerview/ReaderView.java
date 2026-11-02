@@ -4178,15 +4178,17 @@ public class ReaderView
     if (surface != null) surface.postInvalidate();
   }
 
-  /** Onyx-only group: system back/home/recent apps, full repaint and a screenshot. */
+  /** Onyx-only group: system back/home/recent apps, brightness dialog, repaint and a screenshot. */
   private void showOnyxSystemMenu() {
     ArrayList<ReaderAction> actions =
         ReaderAction.createList(
             ReaderAction.EINK_ONYX_BACK,
             ReaderAction.EINK_ONYX_HOME,
-            ReaderAction.EINK_ONYX_RECENT,
-            ReaderAction.EINK_ONYX_REPAINT_SCREEN,
-            ReaderAction.EINK_ONYX_SCREENSHOT);
+            ReaderAction.EINK_ONYX_RECENT);
+    if (DeviceInfo.ONYX_HAVE_BRIGHTNESS_SYSTEM_DIALOG)
+      actions.add(ReaderAction.SHOW_SYSTEM_BACKLIGHT_DIALOG);
+    actions.add(ReaderAction.EINK_ONYX_REPAINT_SCREEN);
+    actions.add(ReaderAction.EINK_ONYX_SCREENSHOT);
     CRToolBar.showPopup(
         mActivity,
         surface,

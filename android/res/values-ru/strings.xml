@@ -2082,7 +2082,7 @@
     <string name="switch_to_a2">Переключаться в режим A2 в режиме выделения</string>
     <string name="switch_to_a2_add_info">Позволяет избежать лишних перерисовок экрана в режиме выделения (только для Onyx)</string>
     <string name="action_eink_onyx_menu">Onyx</string>
-    <string name="action_eink_onyx_menu_add_info">Системные кнопки прошивки Onyx: назад, домой, недавние приложения, полная перерисовка экрана и скриншот</string>
+    <string name="action_eink_onyx_menu_add_info">Системные кнопки прошивки Onyx: назад, домой, недавние приложения, диалог яркости, полная перерисовка экрана и скриншот</string>
     <string name="action_eink_onyx_back">Назад (система)</string>
     <string name="action_eink_onyx_home">Домой (система)</string>
     <string name="action_eink_onyx_recent">Недавние приложения</string>
