@@ -42,6 +42,7 @@ import org.coolreader.crengine.BaseListView;
 import org.coolreader.crengine.BookRef;
 import org.coolreader.crengine.DicSearchHistoryEntry;
 import org.coolreader.crengine.Engine;
+import org.coolreader.crengine.SomeButtonsToolbarDlg;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.utils.Exports;
 import org.coolreader.utils.StrUtils;
@@ -668,9 +669,14 @@ public class UserDicDlg extends BaseDialog {
     mCoolReader.tintViewIcons(button, true);
   }
 
+  /** The export result goes to the same popup the legacy bookmark export uses. */
+  private void showExportMessage(String message) {
+    SomeButtonsToolbarDlg.showMessage(mCoolReader, btnExport, message);
+  }
+
   private void chooseExportFormat() {
     if (recordCount() == 0) {
-      mCoolReader.showToast(R.string.userdic_nothing_export);
+      showExportMessage(mCoolReader.getString(R.string.userdic_nothing_export));
       return;
     }
     PopupMenu menu = new PopupMenu(mCoolReader, btnExport);
@@ -724,10 +730,10 @@ public class UserDicDlg extends BaseDialog {
               subtitle,
               headers,
               rows);
-      mCoolReader.showToast(mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
+      showExportMessage(mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
     } catch (Exception e) {
       Log.e("cr3", "export failed", e);
-      mCoolReader.showToast(R.string.export_failed);
+      showExportMessage(mCoolReader.getString(R.string.export_failed));
     }
   }
 

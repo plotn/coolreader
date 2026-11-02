@@ -391,7 +391,8 @@ public class BookmarksDlg extends BaseDialog {
 
   private void showBookmarkExportMenu(View anchor) {
     if (mBookInfo == null || mBookInfo.getBookmarkCount() == 0) {
-      mCoolReader.showToast(R.string.bookmark_export_empty);
+      SomeButtonsToolbarDlg.showMessage(
+          mCoolReader, anchor, mCoolReader.getString(R.string.bookmark_export_empty));
       return;
     }
     PopupMenu menu = new PopupMenu(mActivity, anchor);
@@ -403,13 +404,13 @@ public class BookmarksDlg extends BaseDialog {
     menu.setOnMenuItemClickListener(
         item -> {
           if (item.getItemId() == EXPORT_LEGACY) exportBookmarksLegacy();
-          else exportBookmarksAs(item.getItemId());
+          else exportBookmarksAs(item.getItemId(), anchor);
           return true;
         });
     menu.show();
   }
 
-  private void exportBookmarksAs(int format) {
+  private void exportBookmarksAs(int format, View anchor) {
     ArrayList<Bookmark> bookmarks = mBookInfo.getAllBookmarks();
     FileInfo fileInfo = mBookInfo.getFileInfo();
     String bookTitle = StrUtils.getNonEmptyStr(fileInfo.title, true);
@@ -453,10 +454,12 @@ public class BookmarksDlg extends BaseDialog {
               subtitle,
               headers,
               rows);
-      mCoolReader.showToast(mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
+      SomeButtonsToolbarDlg.showMessage(
+          mCoolReader, anchor, mCoolReader.getString(R.string.export_done, file.getAbsolutePath()));
     } catch (Exception e) {
       Log.e("cr3", "bookmark export failed", e);
-      mCoolReader.showToast(R.string.export_failed);
+      SomeButtonsToolbarDlg.showMessage(
+          mCoolReader, anchor, mCoolReader.getString(R.string.export_failed));
     }
   }
 

@@ -48,6 +48,19 @@ public class SomeButtonsToolbarDlg {
 
   public final ButtonPressedCallback callback;
 
+  /** Shows a single message in the same popup style as the bookmark export result. */
+  public static void showMessage(CoolReader coolReader, View anchor, String message) {
+    if (coolReader == null) return;
+    if (anchor == null) {
+      coolReader.showToast(message);
+      return;
+    }
+    ArrayList<String> buttons = new ArrayList<>();
+    buttons.add(coolReader.getString(R.string.ok));
+    buttons.add(0, "*" + message);
+    showDialog(coolReader, anchor, 0, true, "", buttons, null, null);
+  }
+
   public static void showDialog(
       CoolReader coolReader,
       View anchor,
