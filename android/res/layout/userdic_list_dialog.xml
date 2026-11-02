@@ -163,6 +163,35 @@
                 android:text="@string/dlg_userdic_all" />
         </TableRow>
     </TableLayout>
+    <LinearLayout
+        android:id="@+id/userdic_tools"
+        android:orientation="horizontal"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:layout_marginTop="2dip"
+        android:layout_marginBottom="2dip"
+        android:layout_marginRight="4dip"
+        android:baselineAligned="false">
+        <ImageButton
+            android:id="@+id/userdic_export"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@drawable/icons8_bookmarks_export"
+            android:tag="tint"
+            android:background="@null"
+            android:padding="8dip"
+            android:contentDescription="@string/userdic_export" />
+        <ImageButton
+            android:id="@+id/userdic_delete"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:src="@drawable/icons8_delete"
+            android:tag="tint"
+            android:background="@null"
+            android:padding="8dip"
+            android:contentDescription="@string/userdic_delete" />
+    </LinearLayout>
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:id="@+id/layout_clear_hist"
         android:orientation="horizontal"

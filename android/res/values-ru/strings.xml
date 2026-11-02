@@ -1030,6 +1030,20 @@
     <string name="options_app_dict_longtap_change">Кнопка словаря: поменять короткий/длинный тап</string>
     <string name="options_app_dict_longtap_change_add_info">Есть два варианта тапа на кнопку \"словарь\" на \"панели выделения\" (когда вы выделяете текст) - длинный и короткий тапы. Этот параметр позволяет поменять их местами.</string>
     <string name="win_title_user_dic">Личный словарь / цитаты / история поиска</string>
+
+    <string name="userdic_delete">Удалить записи</string>
+    <string name="userdic_export">Экспорт</string>
+    <string name="userdic_delete_confirm">Удалить %1$s из «%2$s» (%3$s)?\n\nОтменить это действие нельзя.</string>
+    <string name="userdic_export_done">Экспортировано в %1$s</string>
+    <string name="userdic_export_failed">Не удалось выполнить экспорт</string>
+    <string name="userdic_nothing_delete">Нет записей для удаления</string>
+    <string name="userdic_nothing_export">Нет записей для экспорта</string>
+    <plurals name="userdic_records">
+        <item quantity="one">%d запись</item>
+        <item quantity="few">%d записи</item>
+        <item quantity="many">%d записей</item>
+        <item quantity="other">%d записи</item>
+    </plurals>
     <string name="win_title_user_dic_short">Личный словарь / цитаты ...</string>
     <string name="win_title_citations">Цитаты</string>
     <string name="dlg_userdic_page">Страница</string>

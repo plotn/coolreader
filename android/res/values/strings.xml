@@ -1015,6 +1015,18 @@
     <string name="options_app_dict_longtap_change">Dictionary button action: short/long tap</string>
     <string name="options_app_dict_longtap_change_add_info">There are two different actions on a \"dictionary\" button on \"selection toolbar\" (when you select text while reading) - fired by short and long taps. This option allows to swap them.</string>
     <string name="win_title_user_dic">User dic / cites / search history</string>
+
+    <string name="userdic_delete">Delete records</string>
+    <string name="userdic_export">Export</string>
+    <string name="userdic_delete_confirm">Delete %1$s from “%2$s” (%3$s)?\n\nThis cannot be undone.</string>
+    <string name="userdic_export_done">Exported to %1$s</string>
+    <string name="userdic_export_failed">Export failed</string>
+    <string name="userdic_nothing_delete">No records to delete</string>
+    <string name="userdic_nothing_export">No records to export</string>
+    <plurals name="userdic_records">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
     <string name="win_title_user_dic_short">User dic / cites ...</string>
     <string name="win_title_citations">Citations</string>
     <string name="dlg_userdic_page">Page</string>

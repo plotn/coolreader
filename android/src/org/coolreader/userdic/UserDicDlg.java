@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -18,11 +19,20 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ListAdapter;
 import android.widget.ListView;
+import android.widget.PopupMenu;
 import android.widget.TableRow;
 import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.zip.CRC32;
 import org.coolreader.CoolReader;
@@ -50,6 +60,8 @@ public class UserDicDlg extends BaseDialog {
   final Button btnAll2;
   final ImageButton searchButton;
   final EditText selEdit;
+  final ImageButton btnExport;
+  final ImageButton btnDeleteRecords;
 
   private ArrayList<UserDicEntry> mUserDic = new ArrayList<>();
   public static ArrayList<DicSearchHistoryEntry> mDicSearchHistoryAll = new ArrayList<>();
@@ -464,6 +476,8 @@ public class UserDicDlg extends BaseDialog {
     ImageButton btnFake = frame.findViewById(R.id.btn_fake);
     rb_descr = frame.findViewById(R.id.lbl_rb_descr);
     tr_descr = frame.findViewById(R.id.tr_rb_descr);
+    btnExport = frame.findViewById(R.id.userdic_export);
+    btnDeleteRecords = frame.findViewById(R.id.userdic_delete);
     if (openPage == 0) setChecked(btnUserDic);
     if (openPage == 1) setChecked(btnCitation);
     if (openPage == 2) setChecked(btnDicSearchHistory);
@@ -474,6 +488,10 @@ public class UserDicDlg extends BaseDialog {
     selEdit.clearFocus();
     btnFake.requestFocus();
     setFlingHandlers(mList, null, null);
+    mCoolReader.tintViewIcons(btnExport, true);
+    mCoolReader.tintViewIcons(btnDeleteRecords, true);
+    btnExport.setOnClickListener(v -> chooseExportFormat());
+    btnDeleteRecords.setOnClickListener(v -> confirmDeleteRecords());
 
     btnPage2.setOnClickListener(v -> checkedCallback(btnPage2));
     btnBook2.setOnClickListener(v -> checkedCallback(btnBook2));
@@ -563,6 +581,263 @@ public class UserDicDlg extends BaseDialog {
             }
           });
     }
+  }
+
+  /** Localized name of the open section. */
+  private String sectionTitle() {
+    if (openPage == 1) return mCoolReader.getString(R.string.dlg_bookmark_citation);
+    if (openPage == 2) return mCoolReader.getString(R.string.dlg_button_dic_search_hist);
+    return mCoolReader.getString(R.string.dlg_bookmark_user_dic);
+  }
+
+  /** ASCII part of the export file name: what the exported records are. */
+  private String sectionFileTag() {
+    if (openPage == 1) return "citations";
+    if (openPage == 2) return "search-history";
+    return "user-dictionary";
+  }
+
+  private String scopeTitle() {
+    if (getCheckedFromTag(btnPage2.getTag())) return mCoolReader.getString(R.string.dlg_userdic_page);
+    if (getCheckedFromTag(btnBook2.getTag())) return mCoolReader.getString(R.string.dlg_userdic_book);
+    return mCoolReader.getString(R.string.dlg_userdic_all);
+  }
+
+  /** Number of the records currently shown: the section, scope and search filter apply. */
+  private int recordCount() {
+    if (openPage == 2) return mDicSearchHistory == null ? 0 : mDicSearchHistory.size();
+    return mUserDic == null ? 0 : mUserDic.size();
+  }
+
+  private void confirmDeleteRecords() {
+    final int count = recordCount();
+    if (count == 0) {
+      mCoolReader.showToast(R.string.userdic_nothing_delete);
+      return;
+    }
+    String records =
+        mCoolReader.getResources().getQuantityString(R.plurals.userdic_records, count, count);
+    String question =
+        mCoolReader.getString(R.string.userdic_delete_confirm, records, sectionTitle(), scopeTitle());
+    mCoolReader.askConfirmation(question, this::deleteRecords, null);
+  }
+
+  private void deleteRecords() {
+    if (openPage == 2) {
+      for (DicSearchHistoryEntry entry : new ArrayList<>(mDicSearchHistory))
+        mCoolReader
+            .getDB()
+            .updateDicSearchHistory(entry, DicSearchHistoryEntry.ACTION_DELETE, mCoolReader);
+      mDicSearchHistory.clear();
+    } else {
+      for (UserDicEntry entry : new ArrayList<>(mUserDic)) {
+        if (entry.getThisIsDSHE()) {
+          DicSearchHistoryEntry dshe = new DicSearchHistoryEntry();
+          dshe.setSearch_text(entry.getDic_word());
+          mCoolReader
+              .getDB()
+              .updateDicSearchHistory(dshe, DicSearchHistoryEntry.ACTION_DELETE, mCoolReader);
+        } else {
+          mCoolReader.getDB().saveUserDic(entry, UserDicEntry.ACTION_DELETE);
+        }
+        mCoolReader.getmUserDic().remove(entry.getIs_citation() + entry.getDic_word());
+      }
+      mUserDic.clear();
+      mCoolReader.updateUserDicWords();
+    }
+    listUpdated();
+  }
+
+  private static final int EXPORT_CSV = 1;
+  private static final int EXPORT_MD = 2;
+  private static final int EXPORT_HTML = 3;
+
+  private void chooseExportFormat() {
+    if (recordCount() == 0) {
+      mCoolReader.showToast(R.string.userdic_nothing_export);
+      return;
+    }
+    PopupMenu menu = new PopupMenu(mCoolReader, btnExport);
+    menu.getMenu().add(Menu.NONE, EXPORT_CSV, 0, "CSV");
+    menu.getMenu().add(Menu.NONE, EXPORT_MD, 1, "Markdown");
+    menu.getMenu().add(Menu.NONE, EXPORT_HTML, 2, "HTML");
+    menu.setOnMenuItemClickListener(
+        item -> {
+          exportAs(item.getItemId());
+          return true;
+        });
+    menu.show();
+  }
+
+  private void exportAs(int format) {
+    String[] headers = exportHeaders();
+    ArrayList<String[]> rows = exportRows();
+    String extension;
+    String content;
+    if (format == EXPORT_MD) {
+      extension = "md";
+      content = toMarkdown(headers, rows);
+    } else if (format == EXPORT_HTML) {
+      extension = "html";
+      content = toHtml(headers, rows);
+    } else {
+      extension = "csv";
+      content = toCsv(headers, rows);
+    }
+    File dir = new File(mCoolReader.getSettingsFileF(0).getParent(), "export");
+    if (!dir.exists() && !dir.mkdirs()) {
+      mCoolReader.showToast(R.string.userdic_export_failed);
+      return;
+    }
+    // date_section_records.ext, blocks separated with underscores
+    String stamp = new SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(new Date());
+    File file =
+        new File(dir, stamp + "_" + sectionFileTag() + "_" + rows.size() + "." + extension);
+    try (Writer writer =
+        new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8)) {
+      writer.write(content);
+    } catch (Exception e) {
+      Log.e("cr3", "export failed", e);
+      mCoolReader.showToast(R.string.userdic_export_failed);
+      return;
+    }
+    mCoolReader.showToast(
+        mCoolReader.getString(R.string.userdic_export_done, file.getAbsolutePath()));
+  }
+
+  private String[] exportHeaders() {
+    if (openPage == 2) return new String[] {"Query", "Translation", "Language", "Seen", "Date"};
+    if (openPage == 1)
+      return new String[] {"Text", "Translation", "Language", "Seen", "Created", "Context"};
+    return new String[] {"Word", "Translation", "Language", "Seen", "Created"};
+  }
+
+  private ArrayList<String[]> exportRows() {
+    ArrayList<String[]> rows = new ArrayList<>();
+    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+    if (openPage == 2) {
+      for (DicSearchHistoryEntry entry : mDicSearchHistory)
+        rows.add(
+            new String[] {
+              entry.getSearch_text(),
+              entry.getText_translate(),
+              langPair(entry.getLanguage_from(), entry.getLanguage_to()),
+              String.valueOf(entry.getSeen_count()),
+              dateFormat.format(new Date(entry.getCreate_time()))
+            });
+    } else {
+      for (UserDicEntry entry : mUserDic) {
+        String created = dateFormat.format(new Date(entry.getCreate_time()));
+        if (openPage == 1)
+          rows.add(
+              new String[] {
+                entry.getDic_word(),
+                entry.getDic_word_translate(),
+                langPair(entry.getLanguage(), ""),
+                String.valueOf(entry.getSeen_count()),
+                created,
+                StrUtils.getNonEmptyStr(entry.getShortContext(), true)
+              });
+        else
+          rows.add(
+              new String[] {
+                entry.getDic_word(),
+                entry.getDic_word_translate(),
+                langPair(entry.getLanguage(), ""),
+                String.valueOf(entry.getSeen_count()),
+                created
+              });
+      }
+    }
+    return rows;
+  }
+
+  private static String langPair(String from, String to) {
+    String f = StrUtils.getNonEmptyStr(from, true);
+    String t = StrUtils.getNonEmptyStr(to, true);
+    if (f.length() == 0) return t;
+    if (t.length() == 0) return f;
+    return f + " > " + t;
+  }
+
+  private String toCsv(String[] headers, ArrayList<String[]> rows) {
+    StringBuilder sb = new StringBuilder();
+    appendCsvRow(sb, headers);
+    for (String[] row : rows) appendCsvRow(sb, row);
+    return sb.toString();
+  }
+
+  private static void appendCsvRow(StringBuilder sb, String[] values) {
+    for (int i = 0; i < values.length; i++) {
+      if (i > 0) sb.append(',');
+      sb.append(csvField(values[i]));
+    }
+    sb.append("\r\n");
+  }
+
+  private static String csvField(String value) {
+    String s = value == null ? "" : value;
+    if (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0)
+      return '"' + s.replace("\"", "\"\"") + '"';
+    return s;
+  }
+
+  private String toMarkdown(String[] headers, ArrayList<String[]> rows) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("# ").append(sectionTitle()).append("\n\n");
+    sb.append("Scope: ")
+        .append(scopeTitle())
+        .append("; records: ")
+        .append(rows.size())
+        .append("\n\n");
+    sb.append('|');
+    for (String header : headers) sb.append(' ').append(mdField(header)).append(" |");
+    sb.append("\n|");
+    for (int i = 0; i < headers.length; i++) sb.append(" --- |");
+    sb.append('\n');
+    for (String[] row : rows) {
+      sb.append('|');
+      for (String value : row) sb.append(' ').append(mdField(value)).append(" |");
+      sb.append('\n');
+    }
+    return sb.toString();
+  }
+
+  private static String mdField(String value) {
+    String s = value == null ? "" : value;
+    return s.replace("|", "\\|").replace("\n", "<br>");
+  }
+
+  private String toHtml(String[] headers, ArrayList<String[]> rows) {
+    StringBuilder sb = new StringBuilder();
+    sb.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n");
+    sb.append("<title>").append(htmlField(sectionTitle())).append("</title>\n");
+    sb.append(
+        "<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #999;padding:6px 10px;vertical-align:top;text-align:left}th{background:#eee}</style>\n");
+    sb.append("</head>\n<body>\n<h1>").append(htmlField(sectionTitle())).append("</h1>\n");
+    sb.append("<p>")
+        .append(htmlField(scopeTitle()))
+        .append("; records: ")
+        .append(rows.size())
+        .append("</p>\n<table>\n<thead><tr>");
+    for (String header : headers) sb.append("<th>").append(htmlField(header)).append("</th>");
+    sb.append("</tr></thead>\n<tbody>\n");
+    for (String[] row : rows) {
+      sb.append("<tr>");
+      for (String value : row) sb.append("<td>").append(htmlField(value)).append("</td>");
+      sb.append("</tr>\n");
+    }
+    sb.append("</tbody>\n</table>\n</body>\n</html>\n");
+    return sb.toString();
+  }
+
+  private static String htmlField(String value) {
+    String s = value == null ? "" : value;
+    return s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("\n", "<br>");
   }
 
   @Override
