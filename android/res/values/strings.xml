@@ -2121,6 +2121,8 @@
     <string name="dont_update_onyx_library_add_info">KR will not attempt to update book info in Onyx system library</string>
     <string name="switch_to_a2">Switch to A2 mode in selection mode</string>
     <string name="switch_to_a2_add_info">Allow to avoid screen repaint when you select text (Onyx only)</string>
+    <string name="action_eink_onyx_menu">Onyx</string>
+    <string name="action_eink_onyx_menu_add_info">System buttons of the Onyx firmware: back, home, recent apps, full screen repaint and a screenshot</string>
     <string name="action_eink_onyx_back">Back (system)</string>
     <string name="action_eink_onyx_home">Home (system)</string>
     <string name="action_eink_onyx_recent">Recent apps</string>

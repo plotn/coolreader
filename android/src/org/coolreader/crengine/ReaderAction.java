@@ -1400,6 +1400,17 @@ public class ReaderAction {
               R.string.option_add_info_empty_text)
           .setCanRepeat()
           .setIconId(R.drawable.icons8_brightness_warm_up);
+  public static final ReaderAction EINK_ONYX_MENU =
+      new ReaderAction(
+              "EINK_ONYX_MENU",
+              0,
+              R.string.action_eink_onyx_menu,
+              ReaderCommand.DCMD_EINK_ONYX_MENU,
+              1,
+              0,
+              null,
+              R.string.action_eink_onyx_menu_add_info)
+          .setIconId(R.drawable.cr3_onyx_menu);
   public static final ReaderAction EINK_ONYX_BACK =
       new ReaderAction(
               "EINK_ONYX_BACK",
@@ -1826,13 +1837,14 @@ public class ReaderAction {
     }
     if (DeviceInfo.EINK_ONYX) {
       int count = BASE_ACTIONS.length;
-      ReaderAction[] new_array = new ReaderAction[count + 5];
+      ReaderAction[] new_array = new ReaderAction[count + 6];
       System.arraycopy(BASE_ACTIONS, 0, new_array, 0, count);
-      new_array[count] = EINK_ONYX_BACK;
-      new_array[count + 1] = EINK_ONYX_HOME;
-      new_array[count + 2] = EINK_ONYX_RECENT;
-      new_array[count + 3] = EINK_ONYX_REPAINT_SCREEN;
-      new_array[count + 4] = EINK_ONYX_SCREENSHOT;
+      new_array[count] = EINK_ONYX_MENU;
+      new_array[count + 1] = EINK_ONYX_BACK;
+      new_array[count + 2] = EINK_ONYX_HOME;
+      new_array[count + 3] = EINK_ONYX_RECENT;
+      new_array[count + 4] = EINK_ONYX_REPAINT_SCREEN;
+      new_array[count + 5] = EINK_ONYX_SCREENSHOT;
       BASE_ACTIONS = new_array;
     }
     AVAILABLE_ACTIONS = BASE_ACTIONS;

@@ -218,6 +218,11 @@ public class CRToolBar extends ViewGroup {
     return view;
   }
 
+  private static void addFirst(List<ReaderAction> list, ReaderAction action) {
+    list.remove(action);
+    list.add(0, action);
+  }
+
   public void createActionsLists(ArrayList<ReaderAction> actions, boolean ignoreSett) {
     if (ignoreSett) {
       this.actions = actions;
@@ -260,6 +265,12 @@ public class CRToolBar extends ViewGroup {
               if (!this.actionsMore.contains(ra)) this.actionsMore.add(ra);
             }
         }
+      if (DeviceInfo.EINK_ONYX) {
+        // Group of the Onyx system buttons; always the first button of the quick panel and menu.
+        addFirst(this.actions, ReaderAction.EINK_ONYX_MENU);
+        addFirst(this.actionsToolbar, ReaderAction.EINK_ONYX_MENU);
+        addFirst(this.actionsMore, ReaderAction.EINK_ONYX_MENU);
+      }
       if (!this.actionsMore.contains(ReaderAction.OPTIONS))
         this.actionsMore.add(ReaderAction.OPTIONS);
       if (!this.actionsMore.contains(ReaderAction.FILE_BROWSER_ROOT))

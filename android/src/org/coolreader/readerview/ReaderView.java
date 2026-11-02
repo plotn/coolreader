@@ -52,6 +52,7 @@ import org.coolreader.cloud.CloudSync;
 import org.coolreader.crengine.BackgroundTextureInfo;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.BaseActivity;
+import org.coolreader.crengine.CRToolBar;
 import org.coolreader.crengine.BaseDialog;
 import org.coolreader.crengine.BookInfo;
 import org.coolreader.crengine.BookInfoDialog;
@@ -2230,6 +2231,9 @@ public class ReaderView
           mActivity.setSettings(settings, 500, true);
         }
         break;
+      case DCMD_EINK_ONYX_MENU:
+        showOnyxSystemMenu();
+        break;
       case DCMD_EINK_ONYX_BACK:
         mActivity.sendBroadcast(
             new Intent("onyx.android.intent.send.key.event").putExtra("key_code", 4));
@@ -2246,6 +2250,8 @@ public class ReaderView
         break;
       case DCMD_EINK_ONYX_REPAINT_SCREEN:
         mActivity.sendBroadcast(new Intent("onyx.android.intent.action.REFRESH_SCREEN"));
+        // Also run our own full repaint in case the system broadcast is ignored.
+        if ((DeviceInfo.EINK_SCREEN) && (mEinkScreen != null)) mEinkScreen.refreshScreen(surface);
         break;
       case DCMD_EINK_ONYX_SCREENSHOT:
         mActivity.sendBroadcast(new Intent("onyx.android.intent.screenshot"));
@@ -4170,6 +4176,28 @@ public class ReaderView
     docIsLoading = true;
     showProgress(1000, R.string.progress_loading);
     if (surface != null) surface.postInvalidate();
+  }
+
+  /** Onyx-only group: system back/home/recent apps, full repaint and a screenshot. */
+  private void showOnyxSystemMenu() {
+    ArrayList<ReaderAction> actions =
+        ReaderAction.createList(
+            ReaderAction.EINK_ONYX_BACK,
+            ReaderAction.EINK_ONYX_HOME,
+            ReaderAction.EINK_ONYX_RECENT,
+            ReaderAction.EINK_ONYX_REPAINT_SCREEN,
+            ReaderAction.EINK_ONYX_SCREENSHOT);
+    CRToolBar.showPopup(
+        mActivity,
+        surface,
+        actions,
+        item -> {
+          onAction(item);
+          return true;
+        },
+        null,
+        1,
+        VIEWER_TOOLBAR_BOTTOM);
   }
 
   void showProgress(int position, int titleResource) {
