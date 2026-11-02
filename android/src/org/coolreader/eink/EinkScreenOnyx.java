@@ -29,6 +29,12 @@ public class EinkScreenOnyx implements EinkScreen {
   private boolean mInA2Mode = false;
   // Front light levels
   private List<Integer> mFrontLineLevels = null;
+  // Newer Onyx firmware does not route the SDK light calls to the hardware any more: the lights
+  // are plain world-writable sysfs files.
+  private static final String SYSFS_COLD_VALUE = "/sys/class/backlight/onyx_bl_br/brightness";
+  private static final String SYSFS_COLD_MAX = "/sys/class/backlight/onyx_bl_br/max_brightness";
+  private static final String SYSFS_WARM_VALUE = "/sys/class/backlight/onyx_bl_ct/brightness";
+  private static final String SYSFS_WARM_MAX = "/sys/class/backlight/onyx_bl_ct/max_brightness";
   private List<Integer> mWarmLightLevels = null;
   private UpdateOption mOnyxUpdateOption = UpdateOption.NORMAL;
   private int mExtraDelayFullRefresh = 0;
@@ -39,6 +45,49 @@ public class EinkScreenOnyx implements EinkScreen {
   private boolean mSelectionActive = false;
 
   private com.onyx.android.sdk.device.BaseDevice curDev;
+
+  /** True when the firmware exposes the lights as sysfs files (Android 10 Onyx devices). */
+  public static boolean hasSysfsFrontLight() {
+    return new java.io.File(SYSFS_COLD_VALUE).exists();
+  }
+
+  public static boolean hasSysfsWarmLight() {
+    return new java.io.File(SYSFS_WARM_VALUE).exists();
+  }
+
+  public static int sysfsColdLightMax() {
+    return readIntFromFile(SYSFS_COLD_MAX, 100);
+  }
+
+  public static int sysfsWarmLightMax() {
+    return readIntFromFile(SYSFS_WARM_MAX, 100);
+  }
+
+  private static int readIntFromFile(String path, int defaultValue) {
+    try (java.io.BufferedReader reader =
+        new java.io.BufferedReader(new java.io.FileReader(path))) {
+      String line = reader.readLine();
+      if (line != null) return Integer.parseInt(line.trim());
+    } catch (Exception ignored) {
+    }
+    return defaultValue;
+  }
+
+  private static boolean writeIntToFile(String path, int value) {
+    try (java.io.FileWriter writer = new java.io.FileWriter(path)) {
+      writer.write(String.valueOf(value));
+      return true;
+    } catch (Exception e) {
+      log.w("cannot write " + path, e);
+      return false;
+    }
+  }
+
+  private static List<Integer> levelRange(int max) {
+    List<Integer> levels = new java.util.ArrayList<>();
+    for (int i = 0; i <= max; i++) levels.add(i);
+    return levels;
+  }
 
   private boolean onyxD_enableScreenUpdate(View view, boolean enable) {
     return curDev.enableScreenUpdate(view, enable);
@@ -70,11 +119,25 @@ public class EinkScreenOnyx implements EinkScreen {
   }
 
   private boolean onyxD_setWarmLightDeviceValue(Context context, int value) {
-    return FrontLightController.setWarmLightDeviceValue(context, value);
+    try {
+      boolean res = FrontLightController.setWarmLightDeviceValue(context, value);
+      log.d("setWarmLightDeviceValue(" + value + ") -> " + res);
+      return res;
+    } catch (Throwable t) {
+      log.e("setWarmLightDeviceValue(" + value + ") failed: " + t);
+      return false;
+    }
   }
 
   private boolean onyxD_setColdLightDeviceValue(Context context, int value) {
-    return FrontLightController.setColdLightDeviceValue(context, value);
+    try {
+      boolean res = FrontLightController.setColdLightDeviceValue(context, value);
+      log.d("setColdLightDeviceValue(" + value + ") -> " + res);
+      return res;
+    } catch (Throwable t) {
+      log.e("setColdLightDeviceValue(" + value + ") failed: " + t);
+      return false;
+    }
   }
 
   private boolean onyxD_setFrontLightDeviceValue(Context context, int value) {
@@ -314,6 +377,7 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public int getFrontLightValue(Context context) {
+    if (hasSysfsFrontLight()) return readIntFromFile(SYSFS_COLD_VALUE, 0);
     int res = 0;
     try {
       if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
@@ -328,6 +392,10 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public boolean setFrontLightValue(Context context, int value) {
+    if (hasSysfsFrontLight()) {
+      int max = sysfsColdLightMax();
+      return writeIntToFile(SYSFS_COLD_VALUE, Math.max(0, Math.min(max, value)));
+    }
     boolean res = false;
     if (DeviceInfo.ONYX_HAVE_FRONTLIGHT) {
       if (value >= 0) {
@@ -349,6 +417,7 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public int getWarmLightValue(Context context) {
+    if (hasSysfsWarmLight()) return readIntFromFile(SYSFS_WARM_VALUE, 0);
     int res = 0;
     try {
       if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
@@ -361,6 +430,10 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public boolean setWarmLightValue(Context context, int value) {
+    if (hasSysfsWarmLight()) {
+      int max = sysfsWarmLightMax();
+      return writeIntToFile(SYSFS_WARM_VALUE, Math.max(0, Math.min(max, value)));
+    }
     boolean res = false;
     if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
       if (value >= 0) {
@@ -377,6 +450,10 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public List<Integer> getFrontLightLevels(Context context) {
+    if (hasSysfsFrontLight()) {
+      if (mFrontLineLevels == null) mFrontLineLevels = levelRange(sysfsColdLightMax());
+      return mFrontLineLevels;
+    }
     if (DeviceInfo.ONYX_HAVE_FRONTLIGHT || DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {
       if (null == mFrontLineLevels) {
         try {
@@ -393,6 +470,10 @@ public class EinkScreenOnyx implements EinkScreen {
 
   @Override
   public List<Integer> getWarmLightLevels(Context context) {
+    if (hasSysfsWarmLight()) {
+      if (mWarmLightLevels == null) mWarmLightLevels = levelRange(sysfsWarmLightMax());
+      return mWarmLightLevels;
+    }
     if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT) {
       if (null == mWarmLightLevels) {
         if (DeviceInfo.ONYX_HAVE_NATURAL_BACKLIGHT) {

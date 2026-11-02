@@ -179,6 +179,16 @@ public class DeviceInfo {
     return getSDKLevel() >= HONEYCOMB;
   }
 
+  private static int readIntFile(String path, int defaultValue) {
+    try (java.io.BufferedReader reader =
+        new java.io.BufferedReader(new java.io.FileReader(path))) {
+      String line = reader.readLine();
+      if (line != null) return Integer.parseInt(line.trim());
+    } catch (Exception ignored) {
+    }
+    return defaultValue;
+  }
+
   static {
     MANUFACTURER = StrUtils.getNonEmptyStr(getBuildField("MANUFACTURER"), false);
     MODEL = StrUtils.getNonEmptyStr(getBuildField("MODEL"), false);
@@ -276,6 +286,20 @@ public class DeviceInfo {
     boolean onyx_support_regal = false;
     boolean onyx_have_brightness_system_dialog = false;
     if (EINK_ONYX) {
+      // Newer Onyx firmware exposes the lights as sysfs files (onyx_bl_br / onyx_bl_ct) and the
+      // old SDK calls silently do nothing there.
+      boolean onyx_sysfs_lights =
+          new java.io.File("/sys/class/backlight/onyx_bl_br/brightness").exists();
+      if (onyx_sysfs_lights) {
+        onyx_have_frontlight = true;
+        onyx_max_screen_brightness_value =
+            readIntFile("/sys/class/backlight/onyx_bl_br/max_brightness", 100);
+        if (new java.io.File("/sys/class/backlight/onyx_bl_ct/brightness").exists()) {
+          onyx_have_natural_backlight = true;
+          onyx_max_screen_brightness_warm_value =
+              readIntFile("/sys/class/backlight/onyx_bl_ct/max_brightness", 100);
+        }
+      }
       // OnyxEinkDeviceImpl onyxEinkDevice = OnyxDevice.currentDevice();
       // onyx_support_regal = onyxEinkDevice.supportRegal();
       BaseDevice curDev = com.onyx.android.sdk.device.Device.currentDevice();
@@ -287,7 +311,7 @@ public class DeviceInfo {
         app = (Application) method.invoke(null);
       } catch (Exception ignored) {
       }
-      if (null != app) {
+      if ((null != app) && (!onyx_sysfs_lights)) {
         // onyx_have_frontlight = onyxEinkDevice.hasFLBrightness(app);
         onyx_have_frontlight = FrontLightController.hasFLBrightness(app);
         List<Integer> list = null;
