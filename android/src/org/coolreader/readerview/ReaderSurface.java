@@ -83,10 +83,10 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
   @Override
   public void onWindowVisibilityChanged(int visibility) {
     if (visibility == VISIBLE) {
-      // On the first show the page is not drawn yet: a full refresh here flashes a blank screen
-      // before the book appears. The focus callback below repeats the refresh after the first
-      // frame, so only resume the ghosting cleanup for an already drawn page.
-      if (DeviceInfo.isEinkScreen(mActivity.getScreenForceEink()) && mReaderView.mInitialized)
+      // On e-ink the last frame stays on the panel, so a refresh on visibility only adds a flash;
+      // the delayed refresh on window focus below does the ghosting cleanup. On ordinary screens
+      // keep it, the surface has to be redrawn after it becomes visible.
+      if (!DeviceInfo.isEinkScreen(mActivity.getScreenForceEink()) && mReaderView.mInitialized)
         mReaderView.mEinkScreen.refreshScreen(mReaderView.surface);
       mReaderView.startStats();
       mReaderView.checkSize();
@@ -97,9 +97,11 @@ public class ReaderSurface extends SurfaceView implements ReaderView.BookView {
   @Override
   public void onWindowFocusChanged(boolean hasWindowFocus) {
     if (hasWindowFocus) {
+      // On e-ink the panel keeps the last frame, so the delayed full refresh on every focus change
+      // only flashes. Redraw the page instead, without forcing a full refresh.
       if (DeviceInfo.isEinkScreen(mActivity.getScreenForceEink()))
         BackgroundThread.instance()
-            .postGUI(() -> mReaderView.mEinkScreen.refreshScreen(mReaderView.surface), 400);
+            .postGUI(() -> mReaderView.getSurface().invalidate(), 400);
       mReaderView.startStats();
       mReaderView.checkSize();
     } else mReaderView.stopStats();

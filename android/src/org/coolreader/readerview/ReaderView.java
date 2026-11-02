@@ -646,9 +646,17 @@ public class ReaderView
   public long lastTimeTap = 0L;
   private long lastTimeKey = 0L;
 
+  private boolean a2ModeForced = false;
+
+  public boolean isA2ModeForced() {
+    return a2ModeForced;
+  }
+
   public void toggleScreenUpdateModeMode(boolean force) {
     log.v("toggleScreenUpdateModeMode(" + force + ")");
     if (!mActivity.mOnyxSwitchToA2) return;
+    if (force) a2ModeForced = true;
+    else a2ModeForced = false;
     if ((force)
         || (selectionModeActive)
         || (inspectorModeActive)

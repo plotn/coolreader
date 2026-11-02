@@ -956,7 +956,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       BackgroundThread.instance()
           .postGUI(
               () -> {
-                if (getReaderView() != null) {
+                // Only when the reader was left in A2 mode (selection, dictionary...) and could
+                // not restore it; an unconditional toggle repaints the screen on every resume.
+                if ((getReaderView() != null) && (getReaderView().isA2ModeForced())) {
                   getReaderView().toggleScreenUpdateModeMode(true);
                   getReaderView().toggleScreenUpdateModeMode(false);
                 }
