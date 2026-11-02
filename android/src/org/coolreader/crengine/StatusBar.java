@@ -176,6 +176,9 @@ public class StatusBar extends LinearLayout implements Settings {
           activity.getReaderView() != null ? activity.getReaderView().getBatteryChargeLevel() : 0;
       append(pos, "[" + (batteryLevel < 10 ? "0" : "") + batteryLevel + "%]", " ");
     }
+    // In page header/footer modes this view is GONE: changing its texts still triggers a full
+    // window layout, and on e-ink that adds a second full-screen refresh after every page turn.
+    if (!isShown()) return;
     boolean updated = false;
     if (!lblPosition.getText().equals(pos)) {
       this.lblPosition.setText(pos);

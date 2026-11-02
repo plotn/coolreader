@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.gson.Gson;
@@ -301,10 +302,13 @@ public class UserDicPanel extends LinearLayout implements Settings {
     this.book = book != null ? new FileInfo(book) : null;
     this.position = position != null ? new Bookmark(position) : null;
     this.props = props != null ? new PositionProperties(props) : null;
-    BackgroundThread.instance().postGUI(() -> updateUserDicWords(), 500);
+    // Update together with the page draw: a delayed update lands in a separate frame and makes
+    // the e-ink panel refresh twice per page turn.
+    BackgroundThread.instance().postGUI(() -> updateUserDicWords(), 0);
   }
 
   public void updateSavingMark(final String mark) {
+    if ((getVisibility() != View.VISIBLE) || (!isShown()) || (getHeight() == 0)) return;
     BackgroundThread.instance()
         .postGUI(
             () -> {
@@ -553,6 +557,9 @@ public class UserDicPanel extends LinearLayout implements Settings {
   }
 
   private void updateViews() {
+    // A hidden panel must not touch its TextViews: the requestLayout bubbles up to the window and
+    // on e-ink that adds a second full-screen refresh after every page turn.
+    if ((getVisibility() != View.VISIBLE) || (!isShown()) || (getHeight() == 0)) return;
     String sWC = mCoolReader.getString(R.string.wc) + ": " + this.wc;
     if (this.wc == 0) sWC = "";
     String sAll = this.lblWordFound.getText().toString();
