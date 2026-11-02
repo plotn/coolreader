@@ -1759,7 +1759,17 @@ public class ReaderView
           mActivity.showBrowser(!mActivity.isBrowserCreated() ? getOpenedFileInfo() : null, "");
         break;
       case DCMD_CURRENT_BOOK_DIRECTORY:
-        mActivity.showBrowser(getOpenedFileInfo(), "");
+        {
+          // Open the parent folder by path rather than by the cached FileInfo: on some devices
+          // the stored path is not canonical (/sdcard vs /storage/emulated/0) and the scanner
+          // cannot find the parent node, which showed an empty list.
+          FileInfo opened = getOpenedFileInfo();
+          String parent = null;
+          if (opened != null && opened.getPathName() != null)
+            parent = new java.io.File(opened.getPathName()).getParent();
+          if (parent != null) mActivity.showBrowser(parent);
+          else mActivity.showBrowser(opened, "");
+        }
         break;
       case DCMD_OPTIONS_DIALOG:
         mActivity.optionsFilter = "";
