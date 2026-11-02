@@ -351,7 +351,7 @@ public class BookmarksDlg extends BaseDialog {
   }
 
   /** The old .bmk.txt export, kept for users who are used to the format. */
-  private void exportBookmarksLegacy() {
+  private void exportBookmarksLegacy(View anchor) {
     if (mBookInfo.getBookmarkCount() > 0) {
       FileInfo fi = mBookInfo.getFileInfo();
       String s = fi.getPathName();
@@ -369,11 +369,7 @@ public class BookmarksDlg extends BaseDialog {
       if (saved1 && saved2) savedMsg = savedMsg + "; " + sDir + FileUtils.getFileName(s);
       if ((!saved1) && saved2) savedMsg = savedMsg + " " + sDir + FileUtils.getFileName(s);
       if (saved1 || saved2) {
-        ArrayList<String> sButtons = new ArrayList<>();
-        sButtons.add(mActivity.getString(R.string.ok));
-        sButtons.add(0, "*" + savedMsg);
-        SomeButtonsToolbarDlg.showDialog(
-            mActivity, mReaderView.surface, 0, true, "", sButtons, null, null);
+        SomeButtonsToolbarDlg.showMessage(mCoolReader, anchor, savedMsg);
       } else {
         mCoolReader.showToast(
             getContext().getString(R.string.toast_bookmark_export_failed)
@@ -384,7 +380,6 @@ public class BookmarksDlg extends BaseDialog {
                 + FileUtils.getFileName(s));
       }
     }
-    dismiss();
   }
 
   private static final int EXPORT_LEGACY = 100;
@@ -403,7 +398,7 @@ public class BookmarksDlg extends BaseDialog {
         .add(Menu.NONE, EXPORT_LEGACY, 3, mActivity.getString(R.string.mi_bookmark_export_legacy));
     menu.setOnMenuItemClickListener(
         item -> {
-          if (item.getItemId() == EXPORT_LEGACY) exportBookmarksLegacy();
+          if (item.getItemId() == EXPORT_LEGACY) exportBookmarksLegacy(anchor);
           else exportBookmarksAs(item.getItemId(), anchor);
           return true;
         });
@@ -603,7 +598,7 @@ public class BookmarksDlg extends BaseDialog {
       dismiss();
       return true;
     } else if (itemId == R.id.bookmark_export) {
-      exportBookmarksLegacy();
+      exportBookmarksLegacy(mList);
       return true;
     } else if (itemId == R.id.bookmark_send) {
       if (mBookInfo.getBookmarkCount() > 0) {
