@@ -1004,6 +1004,7 @@ public class CoverpageManager {
                           DeviceInfo.isBlackAndWhiteEinkScreen(BaseActivity.getScreenTypeForce())
                               ? 4
                               : 16);
+                  stretchContrastForEink(buffer);
                   BackgroundThread.instance()
                       .postGUI(() -> {
                         boolean isCustomCover = false;
@@ -1107,6 +1108,79 @@ public class CoverpageManager {
     return new Rect(dst.left + dx, dst.top + dy, dst.left + w1, dst.top + h1);
   }
 
+  /**
+   * Black and white e-ink panels show a colour cover as a narrow band of mid greys, which looks
+   * washed out. Stretch the luminance histogram of the drawn cover to the full 0..255 range; a 1%
+   * cut on both ends keeps single hot pixels from breaking the mapping.
+   */
+  static void stretchContrastForEink(Bitmap bmp) {
+    if (bmp == null || bmp.isRecycled()) return;
+    if (!DeviceInfo.isBlackAndWhiteEinkScreen(BaseActivity.getScreenTypeForce())) return;
+    int width = bmp.getWidth();
+    int height = bmp.getHeight();
+    if (width <= 0 || height <= 0) return;
+    int[] pixels = new int[width * height];
+    try {
+      bmp.getPixels(pixels, 0, width, 0, 0, width, height);
+    } catch (Exception e) {
+      return;
+    }
+    int[] histogram = new int[256];
+    int counted = 0;
+    for (int pixel : pixels) {
+      if (((pixel >>> 24) & 0xff) < 16) continue;
+      histogram[luma(pixel)]++;
+      counted++;
+    }
+    if (counted < 64) return;
+    int cut = Math.max(1, counted / 100);
+    int low = 0;
+    int high = 255;
+    int sum = 0;
+    for (int i = 0; i < 256; i++) {
+      sum += histogram[i];
+      if (sum > cut) {
+        low = i;
+        break;
+      }
+    }
+    sum = 0;
+    for (int i = 255; i >= 0; i--) {
+      sum += histogram[i];
+      if (sum > cut) {
+        high = i;
+        break;
+      }
+    }
+    // Already contrasty enough (or a flat image): leave it alone.
+    if (high - low < 40) return;
+    int[] lut = new int[256];
+    float scale = 255f / (high - low);
+    for (int i = 0; i < 256; i++) {
+      int v = Math.round((i - low) * scale);
+      lut[i] = Math.max(0, Math.min(255, v));
+    }
+    for (int i = 0; i < pixels.length; i++) {
+      int pixel = pixels[i];
+      int alpha = (pixel >>> 24) & 0xff;
+      if (alpha < 16) continue;
+      int gray = lut[luma(pixel)];
+      pixels[i] = (alpha << 24) | (gray << 16) | (gray << 8) | gray;
+    }
+    try {
+      bmp.setPixels(pixels, 0, width, 0, 0, width, height);
+    } catch (Exception e) {
+      log.w("cannot stretch cover contrast", e);
+    }
+  }
+
+  private static int luma(int pixel) {
+    int r = (pixel >> 16) & 0xff;
+    int g = (pixel >> 8) & 0xff;
+    int b = pixel & 0xff;
+    return (r * 77 + g * 151 + b * 28) >> 8;
+  }
+
   private Bitmap drawCoverpage(byte[] data, ImageItem file) {
     try {
       Bitmap bmp =
@@ -1125,6 +1199,7 @@ public class CoverpageManager {
               file.file.series,
               file.file.seriesNumber,
               DeviceInfo.isBlackAndWhiteEinkScreen(BaseActivity.getScreenTypeForce()) ? 4 : 16);
+      stretchContrastForEink(bmp);
       return bmp;
     } catch (Exception e) {
       Log.e("cr3", "exception while decoding coverpage " + e.getMessage());
