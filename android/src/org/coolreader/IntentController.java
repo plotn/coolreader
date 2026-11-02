@@ -99,6 +99,16 @@ public class IntentController {
   }
 
   public void processIntentContent(String stype, Object obj, String fileToOpen) {
+    // When the activity was started by this intent there is no frame yet; a dialog over an empty
+    // activity window looks like a black frozen screen. Show the root window first.
+    if (cr.mCurrentFrame == null) {
+      cr.showRootWindow();
+      BackgroundThread.instance()
+          .postGUI(() -> showContentDialog(stype, obj, fileToOpen), 600);
+    } else showContentDialog(stype, obj, fileToOpen);
+  }
+
+  private void showContentDialog(String stype, Object obj, String fileToOpen) {
     if (stype.startsWith("image/")) {
       PictureCameDialog dlg = new PictureCameDialog(cr, obj, stype, "");
       dlg.show();

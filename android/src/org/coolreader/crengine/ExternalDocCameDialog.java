@@ -247,6 +247,14 @@ public class ExternalDocCameDialog extends BaseDialog {
             ? outMetrics.widthPixels
             : outMetrics.heightPixels;
     this.mActivity = activity;
+    // On e-ink the dialog used to open as a blank black window (the content view is not set in
+    // some flows), which looked like a frozen app. Paint the window with the page colour.
+    if (DeviceInfo.EINK_SCREEN) {
+      int bg = activity.settings().getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
+      getWindow()
+          .setBackgroundDrawable(
+              new android.graphics.drawable.ColorDrawable(bg | 0xFF000000));
+    }
     this.mFileToOpen = fileToOpen;
     mLogFileRoot = activity.getSettingsFileF(0).getParent() + "/";
     this.stype = stype;
@@ -263,14 +271,6 @@ public class ExternalDocCameDialog extends BaseDialog {
   protected void onCreate() {
     setCancelable(true);
     setCanceledOnTouchOutside(true);
-    // On e-ink the dialog used to open as a blank black window (the content view is not set in
-    // some flows), which looked like a frozen app. Paint the window with the page colour.
-    if (DeviceInfo.EINK_SCREEN) {
-      int bg = mActivity.settings().getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
-      getWindow()
-          .setBackgroundDrawable(
-              new android.graphics.drawable.ColorDrawable(bg | 0xFF000000));
-    }
 
     super.onCreate();
     L.v("ExternalDocCameDialog is created");
@@ -933,15 +933,24 @@ public class ExternalDocCameDialog extends BaseDialog {
           .postBackground(() -> BackgroundThread.instance().postGUI(() -> switchHTML(true), 200));
     }
     if (!StrUtils.isEmptyStr(mFileToOpen)) hideExistingFromStreamControls(view);
-    if (!immediateClose) setView(view);
+    // Always attach the content: an empty fullscreen dialog window looked like a frozen black
+    // screen while the countdown or the download was running.
+    setView(view);
     // if link is http
     if (uri == null) doDownloadHttp(sUriUpd);
+  }
+
+  /** The activity may have been started by the intent and still have no frame attached. */
+  private void restoreWindowIfEmpty() {
+    ViewGroup frame = mActivity.mCurrentFrame;
+    if ((frame == null) || (!frame.isAttachedToWindow())) mActivity.showRootWindow();
   }
 
   @Override
   protected void onPositiveButtonClick() {
     super.onPositiveButtonClick();
     stopCount = true;
+    restoreWindowIfEmpty();
   }
 
   @Override
