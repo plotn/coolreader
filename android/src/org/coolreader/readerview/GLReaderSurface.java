@@ -43,8 +43,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   private Bitmap composeBitmap;
   private Canvas composeCanvas;
   private ReaderSurface composer;
-  private Bitmap animBitmap;
-  private Canvas animCanvas;
+  private final Bitmap[] animBitmaps = new Bitmap[3];
+  private final Canvas[] animCanvases = new Canvas[3];
+  private int animIndex;
   private int animWidth;
   private int animHeight;
   private boolean composePosted = false;
@@ -119,9 +120,8 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
 
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
-    // While a page-turn animation is running doDraw() would paint partial animation frames; showing
-    // those through GL caused heavy flicker, so keep the current frame and compose the final page
-    // once the animation has finished.
+    // While a page-turn animation is running doDraw() would paint partial animation frames, so keep
+    // the current frame and compose the final page once the animation has finished.
     if (callback == null
         && (mReaderView.currentAnimation != null
             || (mReaderView.currentAutoScrollAnimation != null
@@ -133,86 +133,90 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     int w = getWidth();
     int h = getHeight();
     if (w <= 0 || h <= 0) return;
-    if (composeBitmap == null || composeWidth != w || composeHeight != h) {
-      if (composeBitmap != null) composeBitmap.recycle();
-      composeBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-      composeCanvas = new Canvas(composeBitmap);
+    if (composeWidth != w || composeHeight != h) {
       composeWidth = w;
       composeHeight = h;
       ensureThread();
     }
     int bgColor = 0xFF000000 | mReaderView.currentBackgroundColor;
-    composeCanvas.setBitmap(composeBitmap);
-    composeCanvas.drawColor(bgColor);
+
     if (callback != null) {
-      // Animation frames are drawn by the normal canvas code and shown directly: sending them
-      // through the GL readback path was slow enough to make the turn flicker.
-      if (animBitmap == null || animWidth != w || animHeight != h) {
-        if (animBitmap != null) animBitmap.recycle();
-        animBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        animCanvas = new Canvas(animBitmap);
+      // Animation frames are drawn by the normal canvas code and shown directly: they are smooth
+      // and keep their correct colours, while routing them through the GL readback flickered.
+      if (animBitmaps[0] == null || animWidth != w || animHeight != h) {
+        // Rotate through three buffers: the view may still be drawing one of the previous frames,
+        // and reusing a buffer under it showed as a white flash.
+        for (int i = 0; i < animBitmaps.length; i++) {
+          animBitmaps[i] = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+          animCanvases[i] = new Canvas(animBitmaps[i]);
+        }
+        animIndex = 0;
         animWidth = w;
         animHeight = h;
       }
       if (animStartPos == null) animStartPos = currentPos();
+      animIndex = (animIndex + 1) % animBitmaps.length;
+      Bitmap animBitmap = animBitmaps[animIndex];
+      Canvas animCanvas = animCanvases[animIndex];
       animCanvas.setBitmap(animBitmap);
       animCanvas.drawColor(bgColor);
       callback.drawTo(animCanvas);
-      if (isBlank(animBitmap)) {
-        // The animation occasionally produces an empty frame at the very end of the turn; showing
-        // it looks like a white flash, so keep the previous frame and let the settle draw the page.
+      int animDark = countDark(animBitmap);
+      if (isBlank(animBitmap) || !hasBodyText(animBitmap)
+          || animDark < Math.max(15, lastDarkCount / 4)) {
+        // The animation occasionally produces an empty frame at the very end; showing it looks like
+        // a white flash, so keep the previous frame and let the settle draw the page.
         removeCallbacks(settleRunnable);
         postDelayed(settleRunnable, 120);
         return;
       }
-      // Any GL frame still in flight belongs to an older state; make sure it cannot replace this
-      // animation frame when the readback finishes.
       shownSeq = ++requestedSeq;
-      lastDarkCount = countDark(animBitmap);
+      afterAnimation = true;
+      lastDarkCount = animDark;
       presentBitmap = animBitmap;
       removeCallbacks(settleRunnable);
       postDelayed(settleRunnable, 350);
       GLReaderSurface.super.invalidate();
       return;
-    } else {
-      if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
-      composer.doDraw(composeCanvas);
     }
-    // Right after a page turn the document may still be painting the new page, which shows up as a
-    // fully blank (white) frame for a moment. Do not present such a frame: keep the previous one
-    // and retry shortly.
-    // After a page turn the animation may already have finished while mCurrentPageInfo still holds
-    // the old page; presenting it would make the page blink back before the new page arrives.
+
+    // Page frame. A fresh bitmap is used every time: the GL thread uploads it asynchronously, and
+    // reusing one buffer let the next composition overwrite the texture while it was being read.
+    Bitmap frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+    Canvas frameCanvas = new Canvas(frame);
+    frameCanvas.drawColor(bgColor);
+    if (composer == null) composer = new ReaderSurface(mReaderView, mActivity);
+    composer.doDraw(frameCanvas);
+
+    // After a page turn mCurrentPageInfo may still hold the old page; presenting it would make the
+    // page blink back before the new page arrives.
     String pos = currentPos();
-    if (callback == null && animStartPos != null && animStartPos.equals(pos)
-        && blankRetries < 25) {
-      blankRetries++;
-      postDelayed(() -> scheduleCompose(null), 60);
+    if (animStartPos != null && animStartPos.equals(pos)) {
+      if (blankRetries++ < 100) postDelayed(() -> scheduleCompose(null), 60);
       return;
     }
     animStartPos = null;
-    if (afterAnimation) {
-      // The animation already ends with the settled new page drawn by the normal canvas code.
-      // Present that page directly instead of waiting for the GL readback, which could arrive with a
-      // slightly different frame and looked like the page blinking right after the turn.
-      afterAnimation = false;
-      blankRetries = 0;
-      shownSeq = ++requestedSeq;
-      lastDarkCount = countDark(composeBitmap);
-      presentBitmap = composeBitmap;
-      GLReaderSurface.super.invalidate();
-      return;
-    }
-    int dark = countDark(composeBitmap);
-    if (blankRetries < 6 && (dark == 0 || (lastDarkCount > 200 && dark * 5 < lastDarkCount))) {
-      blankRetries++;
-      postDelayed(() -> scheduleCompose(null), 60);
+    int dark = countDark(frame);
+    if (!hasBodyText(frame) || dark == 0
+        || (lastDarkCount > 200 && dark * 5 < lastDarkCount)) {
+      // Never show an empty page: keep the current frame and retry. If retries run out, simply
+      // wait for the next draw request instead of flashing white.
+      if (blankRetries++ < 100) postDelayed(() -> scheduleCompose(null), 60);
       return;
     }
     blankRetries = 0;
     lastDarkCount = dark;
+    if (afterAnimation) {
+      // After a page turn the animation already ends with the settled page; present the composed
+      // page directly instead of waiting for the GL readback.
+      afterAnimation = false;
+      shownSeq = ++requestedSeq;
+      presentBitmap = frame;
+      GLReaderSurface.super.invalidate();
+      return;
+    }
     mReaderView.hideLoadingOverlay();
-    requestedBitmap = composeBitmap;
+    requestedBitmap = frame;
     requestedSeq++;
     synchronized (renderLock) {
       renderLock.notifyAll();
@@ -240,6 +244,24 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       }
     }
     return count;
+  }
+
+  /** True when the page has some text below the header area (not just paper and a header). */
+  private static boolean hasBodyText(Bitmap bmp) {
+    if (bmp == null) return false;
+    int w = bmp.getWidth();
+    int h = bmp.getHeight();
+    int y0 = Math.min(h - 2, Math.max(1, h * 12 / 100));
+    int y1 = Math.max(y0 + 2, h - h / 20);
+    int stepX = Math.max(1, w / 24);
+    int stepY = Math.max(1, (y1 - y0) / 32);
+    for (int y = y0; y < y1; y += stepY) {
+      for (int x = stepX / 2; x < w; x += stepX) {
+        int c = bmp.getPixel(x, y);
+        if ((((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) / 3 < 200) return true;
+      }
+    }
+    return false;
   }
 
   /** True when the bitmap has no dark pixels at all (an empty/white page). */
@@ -288,6 +310,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       // Draw 1:1: scaling the page bitmap to the view would shift text relative to touch
       // coordinates (and therefore to the selection rectangles).
       canvas.drawBitmap(bmp, 0, 0, paint);
+    } else {
+      // Never leave the window background (white) visible through the reader area.
+      canvas.drawColor(0xFF000000 | mReaderView.currentBackgroundColor);
     }
   }
 
@@ -343,6 +368,11 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
             post(
                 () -> {
                   if (frameSeq < shownSeq) return; // a newer frame is already on screen
+                  if (!hasBodyText(result) || countDark(result) == 0) {
+                    // Corrupt/empty readback (for example from a lost GL context): keep the page
+                    // that is already on screen instead of flashing a white frame.
+                    return;
+                  }
                   shownSeq = frameSeq;
                   presentBitmap = result;
                   GLReaderSurface.super.invalidate();
