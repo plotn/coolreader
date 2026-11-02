@@ -1035,6 +1035,7 @@
     <string name="userdic_export">Экспорт</string>
     <string name="export_done">Экспортировано в %1$s</string>
     <string name="export_failed">Не удалось выполнить экспорт</string>
+    <string name="bookmark_go_to_user_dic">Перейти к словарю…</string>
     <string name="bookmark_export_new">Экспорт</string>
     <string name="bookmark_export_empty">Нет закладок для экспорта</string>
     <string name="mi_bookmark_export_legacy">Экспорт (legacy)</string>

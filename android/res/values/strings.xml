@@ -1020,6 +1020,7 @@
     <string name="userdic_export">Export</string>
     <string name="export_done">Exported to %1$s</string>
     <string name="export_failed">Export failed</string>
+    <string name="bookmark_go_to_user_dic">Go to user dic…</string>
     <string name="bookmark_export_new">Export</string>
     <string name="bookmark_export_empty">No bookmarks to export</string>
     <string name="mi_bookmark_export_legacy">Export (legacy)</string>

@@ -9,18 +9,6 @@
         android:layout_width="fill_parent"
         android:layout_height="match_parent">
 
- <Button
-         android:id="@+id/btn_user_dic"
-         android:layout_width="match_parent"
-         android:layout_height="wrap_content"
-         android:checked="true"
-         android:drawableLeft="?attr/attr_icons8_google_translate_user"
-         android:tag="tint"
-         android:textColor="?attr/colorIcon"
-         style="@style/TextAppearance.Medium"
-         android:text="@string/win_title_user_dic_short" />
-
-
  <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
        android:id="@+id/bookmark_list"
        android:orientation="vertical"
@@ -58,5 +46,21 @@
             android:text="@string/bookmark_export_new"
             android:textColor="?attr/colorIcon"
             android:contentDescription="@string/bookmark_export_new" />
+        <Button
+            android:id="@+id/btn_user_dic"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="2dip"
+            android:layout_marginRight="2dip"
+            android:drawableLeft="?attr/attr_icons8_google_translate_user"
+            android:drawablePadding="6dip"
+            android:paddingLeft="10dip"
+            android:paddingRight="10dip"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:tag="tint"
+            android:text="@string/bookmark_go_to_user_dic"
+            android:textColor="?attr/colorIcon"
+            android:contentDescription="@string/bookmark_go_to_user_dic" />
     </LinearLayout>
 </LinearLayout>

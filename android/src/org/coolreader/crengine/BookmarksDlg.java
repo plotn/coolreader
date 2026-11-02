@@ -4,6 +4,7 @@ import android.content.Context;
 import android.database.DataSetObserver;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.ContextMenu;
@@ -330,14 +331,11 @@ public class BookmarksDlg extends BaseDialog {
     int colorGrayCT2 =
         Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
 
-    if (isEInk) Utils.setSolidButtonEink((Button) frame.findViewById(R.id.btn_user_dic));
-    else frame.findViewById(R.id.btn_user_dic).setBackgroundColor(colorGrayCT2);
-
     Button btnBookmarkExport = frame.findViewById(R.id.btn_bookmark_export_new);
-    btnBookmarkExport.setBackgroundColor(isEInk ? Color.WHITE : colorGrayCT2);
-    if (isEInk) Utils.setSolidButtonEink(btnBookmarkExport);
-    mActivity.tintViewIcons(btnBookmarkExport, true);
+    styleToolButton(btnBookmarkExport, colorGrayCT2);
     btnBookmarkExport.setOnClickListener(v -> showBookmarkExportMenu(btnBookmarkExport));
+    Button btnUserDic = frame.findViewById(R.id.btn_user_dic);
+    styleToolButton(btnUserDic, colorGrayCT2);
 
     setThirdButtonImage(
         Utils.resolveResourceIdByAttr(
@@ -383,6 +381,22 @@ public class BookmarksDlg extends BaseDialog {
   }
 
   private static final int EXPORT_LEGACY = 100;
+
+  /** Both buttons get one icon size and one height: the bundled icons differ in size. */
+  private void styleToolButton(Button button, int backgroundColor) {
+    button.setBackgroundColor(isEInk ? Color.WHITE : backgroundColor);
+    if (isEInk) Utils.setSolidButtonEink(button);
+    float density = mActivity.getResources().getDisplayMetrics().density;
+    int iconSize = (int) (20 * density + 0.5f);
+    Drawable[] compound = button.getCompoundDrawables();
+    if (compound[0] != null) {
+      compound[0].setBounds(0, 0, iconSize, iconSize);
+      button.setCompoundDrawables(compound[0], compound[1], compound[2], compound[3]);
+    }
+    button.setMinHeight((int) (44 * density + 0.5f));
+    button.setMinWidth(0);
+    mActivity.tintViewIcons(button, true);
+  }
 
   private void showBookmarkExportMenu(View anchor) {
     if (mBookInfo == null || mBookInfo.getBookmarkCount() == 0) {
