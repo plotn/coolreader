@@ -107,8 +107,21 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
     post(() -> composeNow(callback));
   }
 
+  private int composeRetries = 0;
+
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
+    // While a page-turn animation is running doDraw() would paint partial animation frames; showing
+    // those through GL caused heavy flicker, so keep the current frame and compose the final page
+    // once the animation has finished.
+    if (callback == null
+        && (mReaderView.currentAnimation != null
+            || (mReaderView.currentAutoScrollAnimation != null
+                && !mReaderView.currentAutoScrollAnimation.mIsSimple))) {
+      if (composeRetries++ < 60) postDelayed(() -> scheduleCompose(null), 50);
+      return;
+    }
+    composeRetries = 0;
     int w = getWidth();
     int h = getHeight();
     if (w <= 0 || h <= 0) return;
