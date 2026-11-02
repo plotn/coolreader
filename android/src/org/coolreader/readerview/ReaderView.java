@@ -238,10 +238,10 @@ public class ReaderView
   // point
   public static final int DOUBLE_TAP_RADIUS = 60;
 
-  public static final int BRIGHTNESS_TYPE_LEFT_SIDE = 0;
-  public static final int BRIGHTNESS_TYPE_RIGHT_SIDE = 1;
-  public static final int BRIGHTNESS_TYPE_COLD_VAL = 2;
-  public static final int BRIGHTNESS_TYPE_WARM_VAL = 3;
+  public static final int BRIGHTNESS_TYPE_LEFT_SIDE = BrightnessSwipeController.SIDE_LEFT;
+  public static final int BRIGHTNESS_TYPE_RIGHT_SIDE = BrightnessSwipeController.SIDE_RIGHT;
+  public static final int BRIGHTNESS_TYPE_COLD_VAL = BrightnessSwipeController.COLD_VALUE;
+  public static final int BRIGHTNESS_TYPE_WARM_VAL = BrightnessSwipeController.WARM_VALUE;
 
   // KR warning! we have our own implementation of this - mmaybe we'll switch to CR's - not sure
   /// Always sync this constants with crengine/include/lvdocview.h! Battery state: no battery
@@ -617,7 +617,7 @@ public class ReaderView
   //	}
 
   public int isBacklightControlFlick = 1;
-  private boolean backlightFixDelta = false;
+  boolean backlightFixDelta = false;
 
   private boolean isTouchScreenEnabled = true;
   //	private boolean isManualScrollActive = false;
@@ -3750,279 +3750,24 @@ public class ReaderView
     return false;
   }
 
-  int currentBrightnessValueIndex = -1;
-  int currentBrightnessValue = -1;
-  int currentBrightnessValueIndexCold = -1;
-  int currentBrightnessValueCold = -1;
-  int currentBrightnessValueIndexWarm = -1;
-  int currentBrightnessValueWarm = -1;
-  int currentBrightnessPrevYPos = -1;
+  private BrightnessSwipeController brightnessSwipe;
+
+  private BrightnessSwipeController brightnessSwipe() {
+    if (brightnessSwipe == null) brightnessSwipe = new BrightnessSwipeController(this);
+    return brightnessSwipe;
+  }
 
   void startBrightnessControl(final int startX, final int startY, int type) {
-    // for onyx double light type will be overridden with exact values for both sides
-    // not eink or not onyx
-    log.i("startBrightnessControl called");
-    if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()) || (!DeviceInfo.EINK_ONYX)) {
-      log.i("startBrightnessControl: device is not onyx or not eink");
-      currentBrightnessValue = mActivity.getScreenBacklightLevel();
-      currentBrightnessValueIndex = OptionsDialog.findBacklightSettingIndex(currentBrightnessValue);
-      if (0 == currentBrightnessValueIndex) { // system backlight level
-        // A trick that allows you to reduce the brightness of the backlight
-        // if the brightness is set to the same as in the system.
-        currentBrightnessValue = 50;
-        currentBrightnessValueIndex =
-            OptionsDialog.findBacklightSettingIndex(currentBrightnessValue);
-      }
-      currentBrightnessValueCold = currentBrightnessValue;
-      currentBrightnessValueIndexCold = currentBrightnessValueIndex;
-    } else {
-      log.i("startBrightnessControl: device is onyx");
-      if (DeviceInfo.EINK_HAVE_FRONTLIGHT) {
-        int initialBacklight = mEinkScreen.getFrontLightValue(mActivity);
-        if (initialBacklight != -1) currentBrightnessValueCold = initialBacklight;
-        else currentBrightnessValueCold = mActivity.getScreenBacklightLevel();
-        if (null != mEinkScreen)
-          currentBrightnessValueIndexCold =
-              Utils.findNearestIndex(
-                  mEinkScreen.getFrontLightLevels(mActivity), currentBrightnessValueCold);
-      }
-      if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT) {
-        int initialWarmBacklight = mEinkScreen.getWarmLightValue(mActivity);
-        if (initialWarmBacklight != -1) currentBrightnessValueWarm = initialWarmBacklight;
-        else currentBrightnessValueWarm = mActivity.getScreenBacklightLevel();
-        if (null != mEinkScreen)
-          currentBrightnessValueIndexWarm =
-              Utils.findNearestIndex(
-                  mEinkScreen.getWarmLightLevels(mActivity), currentBrightnessValueWarm);
-      }
-    }
-    currentBrightnessPrevYPos = startY;
-    updateBrightnessControl(startY, type);
+    brightnessSwipe().start(startX, startY, type);
   }
 
   void updateBrightnessControl(final int y, int type) {
-    boolean bLeftCold = getBacklightEnabled(isBacklightControlFlick, true, true);
-    boolean bRightCold = getBacklightEnabled(isBacklightControlFlick, false, true);
-    boolean bLeftWarm = getBacklightEnabled(isBacklightControlFlick, true, false);
-    boolean bRightWarm = getBacklightEnabled(isBacklightControlFlick, false, false);
-    boolean bOnyxLight = false;
-    boolean bOnyxWarmLight = false;
-    //		log.i("bLeftCold = " + bLeftCold);
-    //		log.i("bRightCold = " + bRightCold);
-    //		log.i("bLeftWarm = " + bLeftWarm);
-    //		log.i("bRightWarm = " + bRightWarm);
-
-    BrightnessPanel panel = detectBrightnessPanel();
-    bOnyxLight = panel.onyxLight;
-    bOnyxWarmLight = panel.onyxWarmLight;
-    int countCold = panel.countCold;
-    int countWarm = panel.countWarm;
-    List<Integer> levelListCold = panel.levelListCold;
-    List<Integer> levelListWarm = panel.levelListWarm;
-    float koef = computeBacklightSwipeKoef();
-
-    int diffCold = (int) koef * countCold * (currentBrightnessPrevYPos - y) / surface.getHeight();
-    int diffWarm = (int) koef * countWarm * (currentBrightnessPrevYPos - y) / surface.getHeight();
-    log.i("countWarm = " + countWarm);
-    log.i("countCold = " + countCold);
-    log.i("diffWarm = " + diffWarm);
-    log.i("diffCold = " + diffCold);
-    log.i("currentBrightnessPrevYPos = " + currentBrightnessPrevYPos);
-    log.i("y = " + y);
-    if ((diffCold == 0) && (diffWarm == 0)) return;
-    int indexCold = currentBrightnessValueIndexCold;
-    if ((!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) || (!DeviceInfo.EINK_ONYX)) {
-      indexCold = currentBrightnessValueIndex;
-      log.i("updateBrightnessControl: device is not onyx or not eink, index = " + indexCold);
-    }
-    int indexWarm = currentBrightnessValueIndexWarm;
-    if (type == BRIGHTNESS_TYPE_LEFT_SIDE) {
-      if (bLeftCold) indexCold = currentBrightnessValueIndexCold + diffCold;
-      if (bLeftWarm) indexWarm = currentBrightnessValueIndexWarm + diffWarm;
-      if ((bLeftCold) && (bLeftWarm) && (backlightFixDelta)) {
-        while ((indexCold < 0) || (indexWarm < 0)) {
-          indexCold++;
-          indexWarm++;
-        }
-        while ((indexCold >= countCold) || (indexWarm >= countWarm)) {
-          indexCold--;
-          indexWarm--;
-        }
-      }
-    }
-    if (type == BRIGHTNESS_TYPE_RIGHT_SIDE) {
-      if (bRightCold) indexCold = currentBrightnessValueIndexCold + diffCold;
-      if (bRightWarm) indexWarm = currentBrightnessValueIndexWarm + diffWarm;
-      if ((bLeftCold) && (bLeftWarm) && (backlightFixDelta)) {
-        while ((indexCold < 0) || (indexWarm < 0)) {
-          indexCold++;
-          indexWarm++;
-        }
-        while ((indexCold >= countCold) || (indexWarm >= countWarm)) {
-          indexCold--;
-          indexWarm--;
-        }
-      }
-    }
-    if (type == BRIGHTNESS_TYPE_COLD_VAL) {
-      indexCold = currentBrightnessValueIndexCold + diffCold;
-      indexWarm = currentBrightnessValueIndexWarm;
-    }
-    if (type == BRIGHTNESS_TYPE_WARM_VAL) {
-      indexCold = currentBrightnessValueIndexCold;
-      indexWarm = currentBrightnessValueIndexWarm + diffWarm;
-    }
-    if ((type == BRIGHTNESS_TYPE_COLD_VAL) || (type == BRIGHTNESS_TYPE_WARM_VAL)) {
-      if (backlightFixDelta) {
-        while ((indexCold < 0) || (indexWarm < 0)) {
-          indexCold++;
-          indexWarm++;
-        }
-        while ((indexCold >= countCold) || (indexWarm >= countWarm)) {
-          indexCold--;
-          indexWarm--;
-        }
-      }
-    }
-    if (indexCold < 0) {
-      indexCold = 0;
-    } else if (indexCold >= countCold) indexCold = countCold - 1;
-    if (indexWarm < 0) indexWarm = 0;
-    else if (indexWarm >= countWarm) indexWarm = countWarm - 1;
-    if ((!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) && (!DeviceInfo.EINK_ONYX)) {
-      if (indexCold == 0) {
-        // ignore system brightness level on non eink devices
-        currentBrightnessPrevYPos = y;
-        return;
-      }
-    }
-    log.i("indexCold = " + indexCold);
-    log.i("currentBrightnessValueIndexCold = " + currentBrightnessValueIndexCold);
-    if (indexCold != currentBrightnessValueIndexCold) {
-      //			log.i("setting cold from " + currentBrightnessValueIndexCold + " to " + indexCold);
-      currentBrightnessValueIndexCold = indexCold;
-      if (levelListCold == null)
-        currentBrightnessValueCold =
-            BacklightOption.mBacklightLevels[currentBrightnessValueIndexCold];
-      else currentBrightnessValueCold = levelListCold.get(currentBrightnessValueIndexCold);
-      currentBrightnessValueIndex = currentBrightnessValueIndexCold;
-      currentBrightnessValue = currentBrightnessValueCold;
-      mActivity.setScreenBacklightLevel(currentBrightnessValueCold);
-    }
-    if (bOnyxWarmLight)
-      if (indexWarm != currentBrightnessValueIndexWarm) {
-        //			log.i("setting warm from " + currentBrightnessValueIndexWarm + " to " + indexWarm);
-        currentBrightnessValueIndexWarm = indexWarm;
-        currentBrightnessValueWarm = levelListWarm.get(currentBrightnessValueIndexWarm);
-        mActivity.setScreenWarmBacklightLevel(currentBrightnessValueWarm);
-      }
-    currentBrightnessPrevYPos = y;
-    if ((!bOnyxLight) && (!bOnyxWarmLight)) {
-      if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-        if ((type != BRIGHTNESS_TYPE_COLD_VAL) && (type != BRIGHTNESS_TYPE_WARM_VAL))
-          showCenterPopup(currentBrightnessValue + "%", 2000, true);
-      // mr Kaz asked to turn off backlight on eink - so let it be
-      // else
-      //	showBottomPopup(currentBrightnessValue + "%");
-    } else {
-      float percentLevelCold;
-      float percentLevelWarm;
-      percentLevelCold =
-          100 * currentBrightnessValueCold / (float) DeviceInfo.MAX_SCREEN_BRIGHTNESS_VALUE;
-      percentLevelWarm =
-          100 * currentBrightnessValueWarm / (float) DeviceInfo.MAX_SCREEN_BRIGHTNESS_WARM_VALUE;
-      String sVal = currentBrightnessValueCold + "% / " + currentBrightnessValueWarm + "%";
-      if (percentLevelCold < 10) sVal = String.format("%1$.1f%%", percentLevelCold);
-      else sVal = String.format("%1$.0f%%", percentLevelCold);
-      if (percentLevelWarm < 10) sVal = sVal + " / " + String.format("%1$.1f%%", percentLevelWarm);
-      else sVal = sVal + " / " + String.format("%1$.0f%%", percentLevelWarm);
-      // mr Katz asked to turn off backlight indication on eink - so let it be
-      // showBottomPopup(sVal);
-    }
-  }
-
-  private static class BrightnessPanel {
-    boolean onyxLight;
-    boolean onyxWarmLight;
-    int countCold;
-    int countWarm;
-    List<Integer> levelListCold;
-    List<Integer> levelListWarm;
-  }
-
-  private BrightnessPanel detectBrightnessPanel() {
-    BrightnessPanel panel = new BrightnessPanel();
-    List<Integer> levelListCold = null;
-    int countCold = 0;
-    List<Integer> levelListWarm = null;
-    int countWarm = 0;
-    if ((!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) || (!DeviceInfo.EINK_ONYX)) {
-      panel.countCold = BacklightOption.mBacklightLevels.length;
-      log.i("updateBrightnessControl: device is not onyx or not eink, count = " + panel.countCold);
-    } else {
-      log.i("updateBrightnessControl: device is onyx");
-      if (DeviceInfo.EINK_HAVE_FRONTLIGHT) {
-        log.i("updateBrightnessControl: device is onyx, have frontlight");
-        panel.onyxLight = true;
-        if (null != mEinkScreen) panel.levelListCold = mEinkScreen.getFrontLightLevels(mActivity);
-        if (null != panel.levelListCold) {
-          panel.countCold = panel.levelListCold.size();
-        }
-      }
-      if (DeviceInfo.EINK_HAVE_NATURAL_BACKLIGHT) {
-        log.i("updateBrightnessControl: device is onyx, have naturallight");
-        panel.onyxWarmLight = true;
-        if (null != mEinkScreen) panel.levelListWarm = mEinkScreen.getWarmLightLevels(mActivity);
-        if (null != panel.levelListWarm) {
-          panel.countWarm = panel.levelListWarm.size();
-        }
-      }
-    }
-    return panel;
-  }
-
-  private float computeBacklightSwipeKoef() {
-    // plotn: added 1.3 koef so it was very slow change - through all the screen height
-    int sens = mSettings.getInt(PROP_APP_BACKLIGHT_SWIPE_SENSIVITY, 0);
-    float koef = 1.4f;
-    if (sens == 1) koef = 1.0f;
-    if (sens == 2) koef = 1.2f;
-    if (sens == 3) koef = 1.7f;
-    if (sens == 4) koef = 2.0f;
-    return koef;
+    brightnessSwipe().update(y, type);
   }
 
   void stopBrightnessControl(final int x, final int y, int type) {
-    if ((currentBrightnessValueIndex >= 0)
-        || (currentBrightnessValueIndexCold >= 0)
-        || (currentBrightnessValueIndexWarm >= 0)) {
-      if (x >= 0 && y >= 0) {
-        updateBrightnessControl(y, type);
-      }
-      if (currentBrightnessValueIndex >= 0)
-        mSettings.setInt(PROP_APP_SCREEN_BACKLIGHT, currentBrightnessValue);
-      if (currentBrightnessValueIndexCold >= 0)
-        mSettings.setInt(PROP_APP_SCREEN_BACKLIGHT, currentBrightnessValueCold);
-      if (currentBrightnessValueIndexWarm >= 0)
-        mSettings.setInt(PROP_APP_SCREEN_WARM_BACKLIGHT, currentBrightnessValueWarm);
-      if (showBrightnessFlickToast) {
-        BacklightOption.mBacklightLevelsTitles[0] =
-            mActivity.getString(R.string.options_app_backlight_screen_default);
-        String s = BacklightOption.mBacklightLevelsTitles[currentBrightnessValueIndex];
-        mActivity.showToast(s);
-      }
-      if (!DeviceInfo.EINK_SCREEN) saveSettings(mSettings);
-      currentBrightnessValue = -1;
-      currentBrightnessValueIndex = -1;
-      currentBrightnessValueCold = -1;
-      currentBrightnessValueIndexCold = -1;
-      currentBrightnessValueWarm = -1;
-      currentBrightnessValueIndexWarm = -1;
-      currentBrightnessPrevYPos = -1;
-    }
+    brightnessSwipe().stop(x, y, type);
   }
-
-  private static final boolean showBrightnessFlickToast = false;
 
   void startAnimation(
       final int startX,
