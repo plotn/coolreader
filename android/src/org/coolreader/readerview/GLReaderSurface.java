@@ -115,6 +115,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   private int blankRetries = 0;
   private int lastDarkCount = -1;
   private String animStartPos;
+  private boolean afterAnimation;
 
   private void composeNow(DrawCanvasCallback callback) {
     composePosted = false;
@@ -140,8 +141,9 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       composeHeight = h;
       ensureThread();
     }
+    int bgColor = 0xFF000000 | mReaderView.currentBackgroundColor;
     composeCanvas.setBitmap(composeBitmap);
-    composeCanvas.drawColor(android.graphics.Color.WHITE);
+    composeCanvas.drawColor(bgColor);
     if (callback != null) {
       // Animation frames are drawn by the normal canvas code and shown directly: sending them
       // through the GL readback path was slow enough to make the turn flicker.
@@ -154,7 +156,7 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       }
       if (animStartPos == null) animStartPos = currentPos();
       animCanvas.setBitmap(animBitmap);
-      animCanvas.drawColor(android.graphics.Color.WHITE);
+      animCanvas.drawColor(bgColor);
       callback.drawTo(animCanvas);
       if (isBlank(animBitmap)) {
         // The animation occasionally produces an empty frame at the very end of the turn; showing
@@ -189,6 +191,18 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
       return;
     }
     animStartPos = null;
+    if (afterAnimation) {
+      // The animation already ends with the settled new page drawn by the normal canvas code.
+      // Present that page directly instead of waiting for the GL readback, which could arrive with a
+      // slightly different frame and looked like the page blinking right after the turn.
+      afterAnimation = false;
+      blankRetries = 0;
+      shownSeq = ++requestedSeq;
+      lastDarkCount = countDark(composeBitmap);
+      presentBitmap = composeBitmap;
+      GLReaderSurface.super.invalidate();
+      return;
+    }
     int dark = countDark(composeBitmap);
     if (blankRetries < 6 && (dark == 0 || (lastDarkCount > 200 && dark * 5 < lastDarkCount))) {
       blankRetries++;
@@ -255,12 +269,25 @@ public class GLReaderSurface extends View implements ReaderView.BookView {
   }
 
   @Override
+  protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+    super.onSizeChanged(w, h, oldw, oldh);
+    // The normal reader surface reports its size through SurfaceHolder callbacks; this View must do
+    // it explicitly, otherwise the page is rendered for a stale size and touch/selection mapping is
+    // off by a few characters.
+    if (w > 0 && h > 0) {
+      mReaderView.requestResize(w, h);
+      scheduleCompose(null);
+    }
+  }
+
+  @Override
   protected void onDraw(Canvas canvas) {
     super.onDraw(canvas);
     Bitmap bmp = presentBitmap;
     if (bmp != null && !bmp.isRecycled()) {
-      Rect dst = new Rect(0, 0, getWidth(), getHeight());
-      canvas.drawBitmap(bmp, null, dst, paint);
+      // Draw 1:1: scaling the page bitmap to the view would shift text relative to touch
+      // coordinates (and therefore to the selection rectangles).
+      canvas.drawBitmap(bmp, 0, 0, paint);
     }
   }
 
