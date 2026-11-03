@@ -2319,6 +2319,12 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 		if ( !r.getStart().isVisibleWordStart() )
 			r.getStart().prevVisibleWordStart();
 		//lString32 start = r.getStart().toString();
+        bool singleTap = (abs(startpt.x - endpt.x) <= 4 && abs(startpt.y - endpt.y) <= 4);
+        if (singleTap) {
+            // A tap in the gap between words must select one word (the one before the gap), not
+            // this word plus the next one.
+            r.getEnd() = r.getStart();
+        }
 		if (!r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
 			if (!r.getEnd().isVisibleWordEnd())
 				r.getEnd().nextVisibleWordEnd();
