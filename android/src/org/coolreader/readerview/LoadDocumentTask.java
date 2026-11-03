@@ -214,7 +214,18 @@ public class LoadDocumentTask extends Task {
       log.v("updating loaded book info");
       mReaderView.updateLoadedBookInfo(null != docBuffer);
       log.i("Document " + filename + " is loaded successfully");
-      if (pos == null) {
+      // A stream-loaded PDF has its last position in the database; the cur_pos file is only the
+      // "currently open book" marker written just before loading, so it must not be reported as a
+      // recovered position on every open.
+      org.coolreader.crengine.FileInfo curFi = mReaderView.mBookInfo.getFileInfo();
+      String curName = curFi.getFilename() != null ? curFi.getFilename().toLowerCase() : "";
+      String curPath = curFi.pathname != null ? curFi.pathname.toLowerCase() : "";
+      boolean skipRecoveryFile =
+          (docBuffer != null)
+              && ((curFi.format == org.coolreader.crengine.DocumentFormat.PDF)
+                  || curName.endsWith(".pdf")
+                  || curPath.endsWith(".pdf"));
+      if (pos == null && !skipRecoveryFile) {
         Bookmark bmk = mActivity.readCurPosFile(false);
         if (bmk != null) {
           boolean bSameBook = true;

@@ -374,18 +374,27 @@ public class DocLoadController {
     final String prettyJson = gson.toJson(bmk);
     mActivity.saveCurPosFile(true, prettyJson);
     byte[] docBuffer = outputStream.toByteArray();
-    // Don't search in DB this memory stream before opening it
-    BookInfo bookInfo = new BookInfo(fileInfo);
-    log.v("posting LoadDocument task to background thread");
-    BackgroundThread.instance()
-        .postBackground(() -> {
-          log.v("posting LoadDocument task to GUI thread");
-          BackgroundThread.instance()
-              .postGUI(() -> {
-                log.v("synced posting LoadDocument task to GUI thread");
-                rv.post(new LoadDocumentTask(rv, bookInfo, docBuffer, doneHandler, errorHandler));
-              });
-        });
+    // Take the last reading position from the database for this identity (for PDF it is the
+    // original PDF path). Without this a stream-loaded document always looked like it had no saved
+    // position, fell back to the cur_pos recovery file and reported a bogus "position recovered".
+    Services.getHistory()
+        .getOrCreateBookInfo(
+            mActivity.getDB(),
+            fileInfo,
+            bookInfo -> {
+              log.v("posting LoadDocument task to background thread");
+              BackgroundThread.instance()
+                  .postBackground(() -> {
+                    log.v("posting LoadDocument task to GUI thread");
+                    BackgroundThread.instance()
+                        .postGUI(() -> {
+                          log.v("synced posting LoadDocument task to GUI thread");
+                          rv.post(
+                              new LoadDocumentTask(
+                                  rv, bookInfo, docBuffer, doneHandler, errorHandler));
+                        });
+                  });
+            });
   }
 
   public boolean loadDocumentFromStream(
