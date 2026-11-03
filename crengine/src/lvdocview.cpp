@@ -4101,13 +4101,20 @@ void LVDocView::updateBookMarksRanges()
                     continue;
                 ldomXRange *n_range = new ldomXRange(p, ep, 0, bmk->getIsCustomColor(), bmk->getCustomColor());
                 if (!n_range->isNull()) {
-                    int flags = 1;
+                    // Old stored highlights may start/end in the middle of a word (created by an
+                    // older selection bug); snap them to whole words when loading.
+                    n_range->getStart().prevVisibleWordStart();
+                    n_range->getEnd().nextVisibleWordEnd();
+                    // 0x10 selects enhanced per-line drawing (rectangles from the real glyph
+                    // geometry); legacy flags 1..8 build one full-width rectangle per range and
+                    // shift the saved highlight by a fraction of a letter.
+                    int flags = 0x11;
                     if (t == bmkt_pos)
-                        flags = 2;
+                        flags = 0x12;
                     if (t == bmkt_comment)
-                        flags = 4;
+                        flags = 0x14;
                     if (t == bmkt_correction)
-                        flags = 8;
+                        flags = 0x18;
                     n_range->setFlags(flags);
                     ranges.add(n_range);
                 } else
