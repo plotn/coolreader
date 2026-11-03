@@ -6,6 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -23,6 +26,7 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.Gravity;
 import android.view.View;
 import android.view.View.OnFocusChangeListener;
 import android.view.View.OnKeyListener;
@@ -4172,8 +4176,23 @@ public class ReaderView
     return !einkModeClients.isEmpty();
   }
 
+  private int pendingLoadingColor;
+  private Drawable pendingLoadingDrawable;
+  private boolean loadingOverlayPending;
+
   void hideLoadingOverlay() {
+    loadingOverlayPending = false;
+    pendingLoadingDrawable = null;
     if (mActivity.getmReaderFrame() != null) mActivity.getmReaderFrame().hideLoadingOverlay();
+  }
+
+  /** Shows the loading cover once the reader frame exists (it may be requested earlier). */
+  public void applyPendingLoadingOverlay() {
+    if (!loadingOverlayPending || mActivity.getmReaderFrame() == null) return;
+    if (pendingLoadingDrawable != null)
+      mActivity.getmReaderFrame().showLoadingOverlay(pendingLoadingDrawable);
+    else mActivity.getmReaderFrame().showLoadingOverlay(pendingLoadingColor);
+    loadingOverlayPending = false;
   }
 
   /**
@@ -4186,12 +4205,45 @@ public class ReaderView
     // The page background colour is only applied once the document exists, so until then the
     // surface is filled with the initial black value - a black flash before a white page. Take the
     // colour from the settings right away; e-ink falls back to white.
-    int loadingBackground = mSettings.getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
-    if (loadingBackground == 0 && DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()))
-      loadingBackground = 0xFFFFFF;
+    // mSettings may not be initialised yet when the first document is opened, so take the
+    // current profile settings directly and never leave the loading screen transparent/black.
+    Properties loadingSettings = mActivity.settings();
+    int loadingBackground = loadingSettings.getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
+    if (loadingBackground == 0) loadingBackground = 0xFFFFFF;
     currentBackgroundColor = loadingBackground;
-    if (mActivity.getmReaderFrame() != null)
-      mActivity.getmReaderFrame().showLoadingOverlay(loadingBackground);
+    // On ordinary screens show the configured page background (texture or colour) instead of a
+    // plain white flash while the book is being opened. E-ink keeps the plain fallback.
+    Drawable loadingDrawable = null;
+    if (!DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink())) {
+      String textureId =
+          loadingSettings.getProperty(Settings.PROP_PAGE_BACKGROUND_IMAGE, Engine.NO_TEXTURE.id);
+      if (textureId != null && !textureId.equals(Engine.NO_TEXTURE.id)) {
+        for (BackgroundTextureInfo texture : mEngine.getAvailableTextures()) {
+          if (!texture.id.equals(textureId)) continue;
+          byte[] data = mEngine.getImageData(texture);
+          if (data == null || data.length == 0) break;
+          Bitmap textureBitmap = null;
+          try {
+            textureBitmap = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
+          } catch (Exception e) {
+            log.e("Cannot decode page background texture for loading screen", e);
+          }
+          if (textureBitmap != null) {
+            loadingBackground = CoverpageManager.getDominantColor(textureBitmap);
+            BitmapDrawable bitmapDrawable = new BitmapDrawable(mActivity.getResources(), textureBitmap);
+            if (texture.tiled)
+              bitmapDrawable.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            else bitmapDrawable.setGravity(Gravity.FILL);
+            loadingDrawable = bitmapDrawable;
+          }
+          break;
+        }
+      }
+    }
+    pendingLoadingColor = loadingBackground;
+    pendingLoadingDrawable = loadingDrawable;
+    loadingOverlayPending = true;
+    applyPendingLoadingOverlay();
     // The surface is created asynchronously; until its first frame the window background is what
     // the user sees, and the default one is black.
     if (mActivity.getWindow() != null)

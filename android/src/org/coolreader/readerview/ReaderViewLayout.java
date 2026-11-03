@@ -48,6 +48,13 @@ public class ReaderViewLayout extends ViewGroup implements Settings {
 
   private View loadingOverlay;
 
+  public void showLoadingOverlay(android.graphics.drawable.Drawable drawable) {
+    if (loadingOverlay == null) return;
+    loadingOverlay.setBackground(drawable);
+    loadingOverlay.setVisibility(View.VISIBLE);
+    loadingOverlay.bringToFront();
+  }
+
   public void showLoadingOverlay(int color) {
     if (loadingOverlay == null) return;
     loadingOverlay.setBackgroundColor(color | 0xFF000000);

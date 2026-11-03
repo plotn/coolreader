@@ -486,6 +486,51 @@ public class BaseActivity extends Activity implements Settings {
     return maxFontSize;
   }
 
+  /**
+   * Paints the activity window with the configured page background (texture or colour) on ordinary
+   * screens, so the reader does not flash a plain white/black window while a book is loading.
+   */
+  public void applyPageBackgroundToWindow() {
+    if (DeviceInfo.isEinkScreen(getScreenForceEink())) return;
+    Properties s = settings();
+    int color = s.getColor(Settings.PROP_BACKGROUND_COLOR, 0xFFFFFF);
+    android.graphics.drawable.Drawable background = null;
+    String textureId = s.getProperty(Settings.PROP_PAGE_BACKGROUND_IMAGE, Engine.NO_TEXTURE.id);
+    if (textureId != null && !Engine.NO_TEXTURE.id.equals(textureId)) {
+      Engine engine = Engine.getInstance(this);
+      for (BackgroundTextureInfo texture : engine.getAvailableTextures()) {
+        if (!texture.id.equals(textureId)) continue;
+        byte[] data = engine.getImageData(texture);
+        if (data != null && data.length > 0) {
+          android.graphics.Bitmap bmp = null;
+          try {
+            bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
+          } catch (Exception e) {
+            log.e("Cannot decode page background texture", e);
+          }
+          if (bmp != null) {
+            color = CoverpageManager.getDominantColor(bmp);
+            android.graphics.drawable.BitmapDrawable drawable =
+                new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
+            if (texture.tiled)
+              drawable.setTileModeXY(
+                  android.graphics.Shader.TileMode.REPEAT,
+                  android.graphics.Shader.TileMode.REPEAT);
+            else drawable.setGravity(android.view.Gravity.FILL);
+            background = drawable;
+          }
+        }
+        break;
+      }
+    }
+    Window window = getWindow();
+    if (window != null) {
+      View decor = window.getDecorView();
+      if (background != null) decor.setBackground(background);
+      else decor.setBackgroundColor(color);
+    }
+  }
+
   public void updateBackground() {
     TypedArray a =
         getTheme()

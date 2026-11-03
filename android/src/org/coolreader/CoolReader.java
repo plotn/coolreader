@@ -488,6 +488,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     }
     log.i("CoolReader.onCreate() entered");
     super.onCreate(savedInstanceState);
+    applyPageBackgroundToWindow();
 
     themeColors = Utils.getThemeColors(this, isEInk);
 
@@ -1472,7 +1473,9 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   }
 
   public void showReader() {
+    applyPageBackgroundToWindow();
     frameController().showReader();
+    if (mReaderView != null) mReaderView.applyPendingLoadingOverlay();
   }
 
   public void showRootWindow() {
