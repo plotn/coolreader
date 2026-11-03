@@ -28,16 +28,32 @@ public class OrientationToolbarDlg {
   ReaderView mReaderView;
   View mPanel;
   private Handler mHandler = new Handler();
+  private long mShownAt;
+  private int mDismissDelayMs;
 
   private Runnable handleDismiss =
       new Runnable() {
         @Override
         public void run() {
+          // Keep the panel on screen for at least 5 seconds after it was (re)shown, so a rotation
+          // does not make it blink.
+          long elapsed = android.os.SystemClock.uptimeMillis() - mShownAt;
+          if (elapsed < 5000) {
+            mHandler.postDelayed(this, 5000 - elapsed);
+            return;
+          }
           if (mWindow != null) {
             mWindow.dismiss();
           }
         }
       };
+
+  /** Restarts the visibility timer (called when the orientation changes while the panel is shown). */
+  public void extend() {
+    mShownAt = android.os.SystemClock.uptimeMillis();
+    mHandler.removeCallbacks(handleDismiss);
+    mHandler.postDelayed(handleDismiss, Math.max(mDismissDelayMs, 5000));
+  }
 
   public static long lastOrientationShowTime = 0L;
 
@@ -213,10 +229,7 @@ public class OrientationToolbarDlg {
       return false;
     });
 
-    mWindow.setOnDismissListener(() -> {
-      restoreReaderMode();
-      mReaderView.clearSelection();
-    });
+    mWindow.setOnDismissListener(this::restoreReaderMode);
 
     mWindow.setBackgroundDrawable(new BitmapDrawable());
     mWindow.setWidth(WindowManager.LayoutParams.FILL_PARENT);
@@ -234,7 +247,9 @@ public class OrientationToolbarDlg {
     mWindow.showAtLocation(mAnchor, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
     mCoolReader.tintViewIcons(mPanel);
     int dur =
-        mCoolReader.settings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 10);
-    mHandler.postDelayed(handleDismiss, dur == 0 ? 7000 : dur * 1000);
+        mCoolReader.settings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 0);
+    mDismissDelayMs = dur == 0 ? 7000 : dur * 1000;
+    mShownAt = android.os.SystemClock.uptimeMillis();
+    mHandler.postDelayed(handleDismiss, Math.max(mDismissDelayMs, 5000));
   }
 }

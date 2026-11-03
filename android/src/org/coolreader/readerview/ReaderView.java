@@ -3311,15 +3311,20 @@ public class ReaderView
     int iOrnt = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION, 0);
     int curOrientation = getActivity().sensorCurRot;
     if ((bSwitched) && (iOrnt == 4)) {
-      int iSett = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 10);
+      int iSett = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 0);
       int iExtFS = getSettings().getInt(Settings.PROP_EXT_FULLSCREEN_MARGIN, 0);
       int iExtFSM = getSettings().getInt(Settings.PROP_EXT_FULLSCREEN_MOD, 0);
-      if (orientationToolbarDlg != null)
-        if (orientationToolbarDlg.mWindow != null) orientationToolbarDlg.mWindow.dismiss();
+      if (orientationToolbarDlg != null
+          && orientationToolbarDlg.mWindow != null
+          && orientationToolbarDlg.mWindow.isShowing()) {
+        // Keep the panel visible: dismissing it here made it flash on every rotation.
+        orientationToolbarDlg.extend();
+      } else orientationToolbarDlg = null;
       if ((iSett > 0) && (!isTTSActive())) {
         long curTime = System.currentTimeMillis();
         long interv = 3000L; // 3 seconds
-        if (curTime - OrientationToolbarDlg.lastOrientationShowTime > interv) {
+        if (orientationToolbarDlg == null
+            && curTime - OrientationToolbarDlg.lastOrientationShowTime > interv) {
           OrientationToolbarDlg.lastOrientationShowTime = curTime;
           orientationToolbarDlg =
               OrientationToolbarDlg.showDialog(mActivity, ReaderView.this, curOrientation, false);
@@ -3373,15 +3378,20 @@ public class ReaderView
       }
     }
     if (bSwitched) {
-      int iSett = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 10);
+      int iSett = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION_POPUP_DURATION, 0);
       int iOrnt = getSettings().getInt(Settings.PROP_APP_SCREEN_ORIENTATION, 0);
       int curOrientation = getActivity().sensorCurRot;
-      if (orientationToolbarDlg != null)
-        if (orientationToolbarDlg.mWindow != null) orientationToolbarDlg.mWindow.dismiss();
+      if (orientationToolbarDlg != null
+          && orientationToolbarDlg.mWindow != null
+          && orientationToolbarDlg.mWindow.isShowing()) {
+        // Keep the panel visible: dismissing it here made it flash on every rotation.
+        orientationToolbarDlg.extend();
+      } else orientationToolbarDlg = null;
       if (((iSett > 0) && (iOrnt != 4)) && (!isTTSActive())) {
         long curTime = System.currentTimeMillis();
         long interv = 3000L; // 3 seconds
-        if (curTime - OrientationToolbarDlg.lastOrientationShowTime > interv) {
+        if (orientationToolbarDlg == null
+            && curTime - OrientationToolbarDlg.lastOrientationShowTime > interv) {
           OrientationToolbarDlg.lastOrientationShowTime = curTime;
           orientationToolbarDlg =
               OrientationToolbarDlg.showDialog(mActivity, ReaderView.this, curOrientation, true);

@@ -178,7 +178,7 @@ public class PageAndOrientationOption extends SubmenuOption {
                   mActivity.getString(R.string.orient_add_info),
                   this.lastFilteredValue)
               .add(mOrient, mOrientTitles, mOrientAddInfos)
-              .setDefaultValue("10")
+              .setDefaultValue("0")
               .setIconIdByAttr(
                   R.attr.attr_icons8_disable_toolbar, R.drawable.icons8_disable_toolbar));
     } else
