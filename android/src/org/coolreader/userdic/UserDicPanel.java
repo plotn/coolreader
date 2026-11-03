@@ -585,8 +585,16 @@ public class UserDicPanel extends LinearLayout implements Settings {
           sKey = arrKey[0];
           arrLblWords.get(i).setText(sKey.replace("|", ""));
           Typeface tf = mCoolReader.getReaderFont();
-          if (ude.getThisIsDSHE()) arrLblWords.get(i).setTypeface(tf, Typeface.ITALIC);
-          else arrLblWords.get(i).setTypeface(tf);
+          if (ude.getThisIsDSHE()) {
+            arrLblWords.get(i).setTypeface(tf, Typeface.ITALIC);
+            // Italic glyphs lean right; give the label an extra half-letter of room so the tail of
+            // letters like 'd' is not clipped by the TextView bounds.
+            int extra = (int) (arrLblWords.get(i).getTextSize() * 0.5f + 0.5f);
+            arrLblWords.get(i).setPadding(0, 0, extra, 0);
+          } else {
+            arrLblWords.get(i).setTypeface(tf);
+            arrLblWords.get(i).setPadding(0, 0, 0, 0);
+          }
         } catch (Exception e) {
 
         }

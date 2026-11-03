@@ -477,7 +477,7 @@ public class LoadDocumentTask extends Task {
 
       UserDicDlg.updDicSearchHistoryAll(mActivity);
       mReaderView.mOpened = true;
-      mReaderView.highlightBookmarks(false);
+      mReaderView.highlightBookmarks(true);
       mReaderView.saveCurrentBookToOnyxLib();
       // Onyx - to prevent flicker
       mReaderView.drawPage();

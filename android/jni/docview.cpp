@@ -2323,7 +2323,7 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 			if (!r.getEnd().isVisibleWordEnd())
 				r.getEnd().nextVisibleWordEnd();
 		}
-        if ( startpt.x == endpt.x && startpt.y == endpt.y ) {
+        if ( abs(startpt.x - endpt.x) <= 4 && abs(startpt.y - endpt.y) <= 4 ) {
             // Word selection (single tap): do not include trailing punctuation in the range.
             while (!r.getEnd().isNull() && r.getEnd().getOffset() > 0) {
                 ldomNode *node = r.getEnd().getNode();
