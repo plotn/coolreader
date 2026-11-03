@@ -4551,6 +4551,22 @@ public class ReaderView
         //							break;
         //					}
         //				}
+        // On dark UI themes the reader chrome must follow the theme, not the page background
+        // texture: otherwise the toolbar/status panels (including the selection panels) are drawn
+        // with the light paper/fabric texture and look light brown against the dark theme.
+        int themeColor =
+            mActivity.getCurrentTheme() != null
+                ? mActivity.getCurrentTheme().getActionBarBackgroundColorReading()
+                : 0;
+        if (themeColor != 0) {
+          int r = (themeColor >> 16) & 0xFF;
+          int g = (themeColor >> 8) & 0xFF;
+          int b = themeColor & 0xFF;
+          if ((r + g + b) / 3 < 128) {
+            canvas.drawColor(0xFF000000 | themeColor);
+            return;
+          }
+        }
         drawPageBackground(canvas, dst, location, addDarken);
       } catch (Exception e) {
         L.e("Exception in ToolbarBackgroundDrawable.draw", e);
