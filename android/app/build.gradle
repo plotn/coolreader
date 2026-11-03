@@ -375,9 +375,9 @@ dependencies {
     implementation files('libs/commons.jar')
     implementation files('libs/OpenDocument.jar')
     //implementation files('libs/dsl4j-0.4.5-24-0fd0a0ac9b-SNAPSHOT.jar')
-    implementation 'io.github.dictzip:dictzip:0.13.0'
+    implementation 'tokyo.northside:dictzip:1.0.0'
     // for dsl4j
-    implementation 'io.github.eb4j:dsl4j:0.5.3'
+    implementation 'tokyo.northside:dsl4j:1.1.2'
     implementation 'com.ibm.icu:icu4j:51.1'
 //    implementation 'commons-io:commons-io:2.11.0'
 //    implementation 'io.github.eb4j:dsl4j:0.4.5-31-78c49a1bb9-SNAPSHOT'

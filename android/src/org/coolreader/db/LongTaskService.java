@@ -267,7 +267,7 @@ public class LongTaskService extends Service {
                   java.io.File dsl = new java.io.File(dicPath + "/" + dicName + ".dsl");
                   java.io.File src =
                       dsl.isFile() ? dsl : new java.io.File(dicPath + "/" + dicName + ".dsl.dz");
-                  io.github.eb4j.dsl.DslDictionary.loadDictionary(
+                  tokyo.northside.dsl4j.DslDictionary.loadDictionary(
                       java.nio.file.Paths.get(src.getAbsolutePath()),
                       java.nio.file.Paths.get(dicPath + "/" + dicName + ".idx"));
                   if (control.isStopped()) {

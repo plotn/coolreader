@@ -1,7 +1,7 @@
 package org.coolreader.dic.struct.dsl4j;
 
-import io.github.eb4j.dsl.DslArticle;
-import io.github.eb4j.dsl.visitor.DslVisitor;
+import tokyo.northside.dsl4j.DslArticle;
+import tokyo.northside.dsl4j.visitor.DslVisitor;
 import java.util.ArrayList;
 import java.util.List;
 import org.coolreader.dic.struct.ExampleLine;

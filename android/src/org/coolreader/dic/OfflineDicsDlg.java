@@ -24,7 +24,7 @@ import android.widget.TextView;
 import androidx.annotation.RequiresApi;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import io.github.eb4j.dsl.DslDictionary;
+import tokyo.northside.dsl4j.DslDictionary;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;

@@ -2,7 +2,7 @@ package org.coolreader.dic;
 
 import android.database.sqlite.SQLiteDatabase;
 import com.google.gson.annotations.Expose;
-import io.github.eb4j.dsl.DslDictionary;
+import tokyo.northside.dsl4j.DslDictionary;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
