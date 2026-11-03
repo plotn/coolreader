@@ -86,7 +86,8 @@ public class PageAndOrientationOption extends SubmenuOption {
         ReaderView.PAGE_ANIMATION_PAPER, ReaderView.PAGE_ANIMATION_BLUR,
             ReaderView.PAGE_ANIMATION_DIM,
         ReaderView.PAGE_ANIMATION_BLUR_DIM, ReaderView.PAGE_ANIMATION_MAG,
-            ReaderView.PAGE_ANIMATION_MAG_DIM, ReaderView.PAGE_ANIMATION_FADE
+            ReaderView.PAGE_ANIMATION_MAG_DIM, ReaderView.PAGE_ANIMATION_FADE,
+            ReaderView.PAGE_ANIMATION_FADE_FAST
       };
   int[] mAnimationTitles =
       new int[] {
@@ -99,10 +100,12 @@ public class PageAndOrientationOption extends SubmenuOption {
         R.string.options_page_animation_blur_dim,
         R.string.options_page_animation_mag,
         R.string.options_page_animation_mag_dim,
-        R.string.options_page_animation_fade
+        R.string.options_page_animation_fade,
+        R.string.options_page_animation_fade_fast
       };
   int[] mAnimationAddInfos =
       new int[] {
+        R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,

@@ -26,6 +26,7 @@ public class FadePageAnimation extends ViewAnimationBase {
   private final int maxX;
   private final int direction;
   private final Paint paint = new Paint();
+  private final boolean crossFade;
   private int progress;
   private int destProgress;
 
@@ -35,7 +36,12 @@ public class FadePageAnimation extends ViewAnimationBase {
   private int page2;
 
   FadePageAnimation(ReaderView rv, int startX, int maxX, int direction) {
+    this(rv, startX, maxX, direction, false);
+  }
+
+  FadePageAnimation(ReaderView rv, int startX, int maxX, int direction, boolean crossFade) {
     super(rv);
+    this.crossFade = crossFade;
     this.startX = startX;
     this.maxX = maxX;
     this.direction = direction;
@@ -132,6 +138,18 @@ public class FadePageAnimation extends ViewAnimationBase {
     canvas.drawColor(paperColor);
     Rect dst = new Rect(0, 0, canvas.getWidth(), canvas.getHeight());
     paint.setAlpha(255);
+    if (crossFade) {
+      // Fast develop: the old page stays opaque and the new page is blended on top in one pass,
+      // so the old letters dissolve while the new letters appear at the same time.
+      canvas.drawBitmap(image1.bitmap, null, dst, paint);
+      int alpha = progress * 255 / PROGRESS_MAX;
+      if (alpha > 0) {
+        paint.setAlpha(alpha);
+        canvas.drawBitmap(image2.bitmap, null, dst, paint);
+      }
+      paint.setAlpha(255);
+      return;
+    }
     if (progress <= HALF) {
       int alpha = 255 - progress * 255 / HALF;
       if (alpha > 0) {

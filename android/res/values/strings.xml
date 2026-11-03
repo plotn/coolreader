@@ -488,6 +488,7 @@
     <string name="options_page_animation_mag_dim">Magnification with dim</string>
     <string name="options_page_animation_dim">Dim</string>
     <string name="options_page_animation_fade">Develop</string>
+    <string name="options_page_animation_fade_fast">Fast develop</string>
     <string name="progress_downloading">Downloading</string>
     <string name="mi_book_opds_root">Online catalogs</string>
     <string name="mi_book_opds_root_short">Online</string>

@@ -231,7 +231,9 @@ public class ReaderView
   public static final int PAGE_ANIMATION_MAG_DIM = 8;
   /** Current page dissolves into the background, the next page develops from it. */
   public static final int PAGE_ANIMATION_FADE = 9;
-  public static final int PAGE_ANIMATION_MAX = 9;
+  /** Fast develop: old and new pages cross-fade in a single pass. */
+  public static final int PAGE_ANIMATION_FADE_FAST = 10;
+  public static final int PAGE_ANIMATION_MAX = 10;
 
   public static final int SEL_CMD_SELECT_FIRST_SENTENCE_ON_PAGE = 1;
   public static final int SEL_CMD_NEXT_SENTENCE = 2;
@@ -3604,6 +3606,8 @@ public class ReaderView
               int toX = dir2 > 0 ? 0 : w;
               if (pageFlipAnimationMode == PAGE_ANIMATION_FADE)
                 new FadePageAnimation(ReaderView.this, fromX, w, dir2);
+              else if (pageFlipAnimationMode == PAGE_ANIMATION_FADE_FAST)
+                new FadePageAnimation(ReaderView.this, fromX, w, dir2, true);
               else new PageViewAnimation(ReaderView.this, fromX, w, dir2);
               if (currentAnimation != null) {
                 if (currentAnimation != null) {
@@ -3818,6 +3822,8 @@ public class ReaderView
             //						sx = 0;
             if (pageFlipAnimationMode == PAGE_ANIMATION_FADE)
               new FadePageAnimation(ReaderView.this, sx, maxX, dir);
+            else if (pageFlipAnimationMode == PAGE_ANIMATION_FADE_FAST)
+              new FadePageAnimation(ReaderView.this, sx, maxX, dir, true);
             else new PageViewAnimation(ReaderView.this, sx, maxX, dir);
           } else {
             new ScrollViewAnimation(ReaderView.this, startY, maxY);
