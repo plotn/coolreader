@@ -1134,7 +1134,15 @@ public class SelectionToolbarDlg {
     mIsShort = isShort;
     HashMap<Integer, Integer> themeColors =
         Utils.getThemeColors(coolReader, DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink()));
-    colorGray = themeColors.get(R.attr.colorThemeGray);
+    // The selection panels must use the neutral reading-chrome colour of the theme. colorThemeGray
+    // is a decorative highlight colour (light yellow for GRAY1), which made the panels look light
+    // brown when they are drawn semi-transparent over the paper background.
+    int panelColor =
+        coolReader.getCurrentTheme() != null
+            ? coolReader.getCurrentTheme().getActionBarBackgroundColorReading()
+            : 0;
+    if (panelColor == 0) panelColor = themeColors.get(R.attr.colorThemeGray2Contrast);
+    colorGray = panelColor;
     colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
     colorIcon = themeColors.get(R.attr.colorIcon);
 
