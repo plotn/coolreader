@@ -1,5 +1,6 @@
 #include "docview.h"
 #include "lvdocview.h"
+#include "lvtinydom.h"
 #include "lvgraydrawbuf.h"
 #include "lvcolordrawbuf.h"
 #include "lvstreamutils.h"
@@ -1958,6 +1959,14 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateBookInfoIntern
             pos = genres.pos('\n', pos + 1);
         }
         genresField.set(genres);
+    }
+    {
+        // Translator belongs to the FB2 title-info. Stream-loaded books (for example FB2 inside a
+        // ZIP) may report an unknown format here, so extract it regardless of the detected format.
+        CRStringField translatorField(fileinfo, "translator");
+        ldomDocument * doc = p->_docview->getDocument();
+        if (translatorField.get().empty() && doc != NULL)
+            translatorField.set(extractDocTranslator(doc, false));
     }
     CRStringField descriptionField(fileinfo,"description");
     descriptionField.set(p->_docview->getDescription());

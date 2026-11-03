@@ -75,6 +75,72 @@ public class BookInfoController {
 
   public void showBookInfo(
       BookInfo setBI, final int actionType, final FileInfo currDir, final FileInfo origEntry) {
+    showBookInfo(setBI, actionType, currDir, origEntry, false);
+  }
+
+  /**
+   * Some books (notably FB2 inside ZIP) may have been indexed before the translator metadata was
+   * parsed, so the database row can miss it while the file itself contains it. Before showing the
+   * dialog, re-read the book properties once and merge the missing translator into the FileInfo.
+   */
+  private void showBookInfo(
+      final BookInfo setBI,
+      final int actionType,
+      final FileInfo currDir,
+      final FileInfo origEntry,
+      boolean metadataChecked) {
+    if (!metadataChecked && setBI != null && setBI.getFileInfo() != null) {
+      final FileInfo fi = setBI.getFileInfo();
+      if (StrUtils.isEmptyStr(fi.translator)
+          && fi.format != null
+          && fi.format.canParseProperties()
+          && !StrUtils.isEmptyStr(fi.pathname)) {
+        boolean exists =
+            !StrUtils.isEmptyStr(fi.arcname)
+                ? new File(fi.arcname).exists()
+                : new File(fi.pathname).exists();
+        if (exists) {
+          BackgroundThread.instance()
+              .postBackground(
+                  () -> {
+                    FileInfo scanned = new FileInfo(fi);
+                    // The FileInfo of an opened archive book has pathname "arc@/inner"; the native
+                    // scanner prepends the archive path itself, so pass the inner name only.
+                    if (!StrUtils.isEmptyStr(scanned.arcname)
+                        && scanned.pathname != null
+                        && scanned.pathname.startsWith(scanned.arcname)) {
+                      String inner = scanned.pathname.substring(scanned.arcname.length());
+                      if (inner.startsWith("@/")) inner = inner.substring(2);
+                      else if (inner.startsWith("@")) inner = inner.substring(1);
+                      scanned.pathname = inner;
+                    }
+                    boolean ok = false;
+                    try {
+                      ok = Engine.getInstance(cr).scanBookProperties(scanned);
+                    } catch (Exception e) {
+                      log.e("Cannot rescan book properties for " + fi.pathname, e);
+                    }
+                    final boolean scannedOk = ok;
+                    BackgroundThread.instance()
+                        .postGUI(
+                            () -> {
+                              if (scannedOk && StrUtils.isEmptyStr(fi.translator)) {
+                                fi.translator = scanned.translator;
+                                if (!StrUtils.isEmptyStr(fi.translator)) {
+                                  try {
+                                    cr.waitForCRDBService(
+                                        () -> cr.getDB().saveBookInfo(setBI));
+                                  } catch (Exception ignored) {
+                                  }
+                                }
+                              }
+                              showBookInfo(setBI, actionType, currDir, origEntry, true);
+                            });
+                  });
+          return;
+        }
+      }
+    }
     final ArrayList<BookInfoEntry> itemsAll = new ArrayList<>();
     final ArrayList<BookInfoEntry> itemsSys = new ArrayList<>();
     final ArrayList<BookInfoEntry> itemsFile = new ArrayList<>();
