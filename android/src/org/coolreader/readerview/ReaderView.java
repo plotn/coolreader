@@ -229,7 +229,9 @@ public class ReaderView
   public static final int PAGE_ANIMATION_BLUR_DIM = 6;
   public static final int PAGE_ANIMATION_MAG = 7;
   public static final int PAGE_ANIMATION_MAG_DIM = 8;
-  public static final int PAGE_ANIMATION_MAX = 8;
+  /** Current page dissolves into the background, the next page develops from it. */
+  public static final int PAGE_ANIMATION_FADE = 9;
+  public static final int PAGE_ANIMATION_MAX = 9;
 
   public static final int SEL_CMD_SELECT_FIRST_SENTENCE_ON_PAGE = 1;
   public static final int SEL_CMD_NEXT_SENTENCE = 2;
@@ -3589,7 +3591,9 @@ public class ReaderView
             if (currPos.pageMode != 0) {
               int fromX = dir2 > 0 ? w : 0;
               int toX = dir2 > 0 ? 0 : w;
-              new PageViewAnimation(ReaderView.this, fromX, w, dir2);
+              if (pageFlipAnimationMode == PAGE_ANIMATION_FADE)
+                new FadePageAnimation(ReaderView.this, fromX, w, dir2);
+              else new PageViewAnimation(ReaderView.this, fromX, w, dir2);
               if (currentAnimation != null) {
                 if (currentAnimation != null) {
                   nextHiliteId++;
@@ -3801,7 +3805,9 @@ public class ReaderView
             int sx = startX;
             //					if ( dir<0 )
             //						sx = 0;
-            new PageViewAnimation(ReaderView.this, sx, maxX, dir);
+            if (pageFlipAnimationMode == PAGE_ANIMATION_FADE)
+              new FadePageAnimation(ReaderView.this, sx, maxX, dir);
+            else new PageViewAnimation(ReaderView.this, sx, maxX, dir);
           } else {
             new ScrollViewAnimation(ReaderView.this, startY, maxY);
           }

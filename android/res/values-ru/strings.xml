@@ -457,6 +457,7 @@
     <string name="options_page_animation_mag">Приближение</string>
     <string name="options_page_animation_mag_dim">Приближение с затемнением</string>
     <string name="options_page_animation_dim">Затемнение</string>
+    <string name="options_page_animation_fade">Проявка</string>
     <string name="progress_downloading">Загружаю</string>
     <string name="mi_book_opds_root">Онлайн-каталоги</string>
     <string name="mi_book_opds_root_short">Онлайн</string>
