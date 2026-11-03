@@ -5163,8 +5163,37 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     ldomMarkedRange * range = marks->get(i);
                     // printf("marks #%d %d %d > %d %d\n", i, range->start.x, range->start.y, range->end.x, range->end.y);
                     if ( range->intersects( lineRect, mark ) ) {
-                        //
-                        buf->FillRect(mark.left + x, mark.top + y, mark.right + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
+                        // The mark's right edge may include the inter-word space of justified text.
+                        // Clamp it to the painted glyphs of the last word the mark reaches.
+                        int fillRight = mark.right;
+                        int lastWordX = -1;
+                        int lastGlyphRight = fillRight;
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mword = &frmline->words[k];
+                            src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                            if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                continue;
+                            int wx0 = frmline->x + mword->x;
+                            int wx1 = wx0 + mword->width;
+                            if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            if ( wx0 < lastWordX )
+                                continue;
+                            const lChar32 * wt = msrc->t.text + mword->t.start;
+                            int len = mword->t.len;
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0) )
+                                len--;
+                            if ( len <= 0 )
+                                continue;
+                            LVFont * mfont = (LVFont *) msrc->t.font;
+                            if ( !mfont )
+                                continue;
+                            lastWordX = wx0;
+                            lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                        }
+                        if ( lastWordX >= 0 && fillRight > lastGlyphRight )
+                            fillRight = lastGlyphRight;
+                        buf->FillRect(mark.left + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
                 }
             }
