@@ -162,7 +162,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
       tv.setPaintFlags(tv.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
       tv.setOnClickListener(v -> {
         if (v instanceof TextView) {
-          String sWord = StrUtils.getNonEmptyStr(((TextView) v).getText().toString(), false);
+          String sWord = StrUtils.getNonEmptyStr(((TextView) v).getText().toString().replace("\u200A", "").trim(), false);
 
           for (UserDicEntry ude : arrUdeWords) {
             String sKey = ude.getDic_word();
@@ -587,13 +587,11 @@ public class UserDicPanel extends LinearLayout implements Settings {
           Typeface tf = mCoolReader.getReaderFont();
           if (ude.getThisIsDSHE()) {
             arrLblWords.get(i).setTypeface(tf, Typeface.ITALIC);
-            // Italic glyphs lean right; give the label an extra half-letter of room so the tail of
-            // letters like 'd' is not clipped by the TextView bounds.
-            int extra = (int) (arrLblWords.get(i).getTextSize() * 0.5f + 0.5f);
-            arrLblWords.get(i).setPadding(0, 0, extra, 0);
+            // Italic glyphs lean right; add a hair space so the overhanging tail is inside the
+            // TextView's measured width (it is stripped again when the word is used).
+            arrLblWords.get(i).setText(sKey.replace("|", "") + "\u200A");
           } else {
             arrLblWords.get(i).setTypeface(tf);
-            arrLblWords.get(i).setPadding(0, 0, 0, 0);
           }
         } catch (Exception e) {
 

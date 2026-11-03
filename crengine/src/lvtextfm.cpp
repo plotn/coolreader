@@ -5182,7 +5182,11 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             const lChar32 * wt = msrc->t.text + mword->t.start;
                             int len = mword->t.len;
-                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0) )
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '.' || wt[len-1] == ',' || wt[len-1] == ';'
+                                    || wt[len-1] == ':' || wt[len-1] == '!' || wt[len-1] == '?'
+                                    || wt[len-1] == 0x2026 || wt[len-1] == 0x2019 || wt[len-1] == 0x201D
+                                    || wt[len-1] == '"' || wt[len-1] == ')' || wt[len-1] == 0x00BB) )
                                 len--;
                             if ( len <= 0 )
                                 continue;
@@ -5234,7 +5238,11 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             const lChar32 * wt = msrc->t.text + mword->t.start;
                             int len = mword->t.len;
-                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0) )
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '.' || wt[len-1] == ',' || wt[len-1] == ';'
+                                    || wt[len-1] == ':' || wt[len-1] == '!' || wt[len-1] == '?'
+                                    || wt[len-1] == 0x2026 || wt[len-1] == 0x2019 || wt[len-1] == 0x201D
+                                    || wt[len-1] == '"' || wt[len-1] == ')' || wt[len-1] == 0x00BB) )
                                 len--;
                             if ( len <= 0 )
                                 continue;
