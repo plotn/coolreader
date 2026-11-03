@@ -154,8 +154,11 @@ class BrightnessSwipeController {
         newWarm -= overflow;
       }
     }
-    newCold = clamp(newCold, panel.coldCount);
-    newWarm = clamp(newWarm, panel.warmCount);
+    // The system backlight list starts with -1 ("Default"), which must not be reached by a swipe:
+    // it is a special value, not a brightness level. Keep the swipe at 1% or above.
+    int minIndex = isOnyxEink() ? 0 : 1;
+    newCold = clamp(newCold, panel.coldCount, minIndex);
+    newWarm = clamp(newWarm, panel.warmCount, minIndex);
 
     if (changeCold && newCold != coldIndex) {
       coldIndex = newCold;
@@ -227,8 +230,12 @@ class BrightnessSwipeController {
   }
 
   private static int clamp(int index, int count) {
+    return clamp(index, count, 0);
+  }
+
+  private static int clamp(int index, int count, int minIndex) {
     if (count <= 0) return 0;
-    return Math.max(0, Math.min(count - 1, index));
+    return Math.max(minIndex, Math.min(count - 1, index));
   }
 
   private static int levelValue(List<Integer> levels, int index) {
