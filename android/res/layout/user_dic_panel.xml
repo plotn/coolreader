@@ -12,6 +12,8 @@
 
 	<LinearLayout
 		android:orientation="horizontal"
+		android:clipChildren="false"
+		android:clipToPadding="false"
 		android:layout_width="wrap_content"
 		android:layout_height="wrap_content">
 
@@ -24,7 +26,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -32,6 +33,8 @@
 			android:layout_height="wrap_content"/>
 
 			<LinearLayout
+		  android:clipChildren="false"
+		  android:clipToPadding="false"
 		  android:orientation="horizontal"
 		  android:layout_width="wrap_content"
 		  android:layout_height="wrap_content">
@@ -45,7 +48,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -60,7 +62,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -74,7 +75,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -88,7 +88,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -102,7 +101,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -116,7 +114,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -130,7 +127,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -144,7 +140,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -158,7 +153,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -172,7 +166,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
@@ -186,7 +179,6 @@
 			android:clickable="true"
 			android:layout_marginLeft="3dip"
 			android:layout_marginRight="3dip"
-			android:paddingRight="6dip"
 			android:layout_weight="1"
 			android:ellipsize="none"
 			android:layout_gravity="left"
