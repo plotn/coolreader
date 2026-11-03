@@ -5200,7 +5200,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             // which left the last letters unhighlighted or a space included.
                             ldomNode * wnode = (ldomNode *) msrc->object;
                             if ( wnode && wnode->isText() ) {
-                                ldomXPointer lastPtr(wnode, mword->t.start + len - 1);
+                                ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
                                 lvRect lastRc;
                                 if ( lastPtr.getRect(lastRc, true, true) )
                                     lastGlyphRight = lastRc.right;
@@ -5283,7 +5283,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                     lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
                                     ldomNode * wnode = (ldomNode *) msrc->object;
                                     if ( wnode && wnode->isText() ) {
-                                        ldomXPointer lastPtr(wnode, mword->t.start + len - 1);
+                                        ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
                                         lvRect lastRc;
                                         if ( lastPtr.getRect(lastRc, true, true) )
                                             lastGlyphRight = lastRc.right;
