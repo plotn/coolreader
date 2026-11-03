@@ -17,6 +17,7 @@
 
 
 #include "../include/crsetup.h"
+#include "../include/crlog.h"
 #include "../include/lvfnt.h"
 #include "../include/lvtextfm.h"
 #include "../include/lvdrawbuf.h"
@@ -5163,8 +5164,79 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     ldomMarkedRange * range = marks->get(i);
                     // printf("marks #%d %d %d > %d %d\n", i, range->start.x, range->start.y, range->end.x, range->end.y);
                     if ( range->intersects( lineRect, mark ) ) {
-                        //
-                        buf->FillRect(mark.left + x, mark.top + y, mark.right + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
+                        // The mark's right edge may include the inter-word space of justified text.
+                        // Clamp it to the painted glyphs of the last word the mark reaches.
+                        int fillRight = mark.right;
+                        int lastWordX = -1;
+                        int lastGlyphRight = fillRight;
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mword = &frmline->words[k];
+                            src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                            if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                continue;
+                            int wx0 = frmline->x + mword->x;
+                            int wx1 = wx0 + mword->width;
+                            if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            if ( wx0 < lastWordX )
+                                continue;
+                            const lChar32 * wt = msrc->t.text + mword->t.start;
+                            int len = mword->t.len;
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '.' || wt[len-1] == ',' || wt[len-1] == ';'
+                                    || wt[len-1] == ':' || wt[len-1] == '!' || wt[len-1] == '?'
+                                    || wt[len-1] == 0x2026 || wt[len-1] == 0x2019 || wt[len-1] == 0x201D
+                                    || wt[len-1] == '"' || wt[len-1] == ')' || wt[len-1] == 0x00BB) )
+                                len--;
+                            if ( len <= 0 )
+                                continue;
+                            LVFont * mfont = (LVFont *) msrc->t.font;
+                            if ( !mfont )
+                                continue;
+                            lastWordX = wx0;
+                            lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                            // Prefer the real glyph rectangle of the last character: measuring the
+                            // text can disagree with the painted glyphs (letter spacing, shaping),
+                            // which left the last letters unhighlighted or a space included.
+                            ldomNode * wnode = (ldomNode *) msrc->object;
+                            if ( wnode && wnode->isText() ) {
+                                ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
+                                lvRect lastRc;
+                                if ( lastPtr.getRect(lastRc, true, true) )
+                                    lastGlyphRight = lastRc.right;
+                            }
+                        }
+                        if ( lastWordX >= 0 && fillRight > lastGlyphRight )
+                            fillRight = lastGlyphRight;
+                        // Clamp the left edge to the start of the first word under the mark as well:
+                        // caret-based marks can start inside the first letter.
+                        int fillLeft = mark.left;
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mword = &frmline->words[k];
+                            src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                            if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                continue;
+                            int wx0 = frmline->x + mword->x;
+                            int wx1 = wx0 + mword->width;
+                            if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            // Skip whitespace-only words: a mark starting on a leading space must
+                            // not paint that space at the beginning of the line.
+                            const lChar32 * wt = msrc->t.text + mword->t.start;
+                            int len = mword->t.len;
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '\t'
+                                    || wt[len-1] == '.' || wt[len-1] == ',' || wt[len-1] == ';'
+                                    || wt[len-1] == ':' || wt[len-1] == '!' || wt[len-1] == '?'
+                                    || wt[len-1] == 0x2026 || wt[len-1] == 0x2019 || wt[len-1] == 0x201D
+                                    || wt[len-1] == '"' || wt[len-1] == ')' || wt[len-1] == 0x00BB) )
+                                len--;
+                            if ( len <= 0 )
+                                continue;
+                            if ( wx0 < fillLeft )
+                                fillLeft = wx0;
+                        }
+                        buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
                 }
             }
@@ -5174,8 +5246,54 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     lvRect mark;
                     ldomMarkedRange * range = bookmarks->get(i);
                     if ( range->intersects( lineRect, mark ) ) {
-                        //
-                        DrawBookmarkTextUnderline(*buf, mark.left + x, mark.top + y, mark.right + x, mark.bottom + y, mark.bottom + y - 2, range->flags,
+                        // Stored highlights use caret-based marks: clamp their horizontal extent to
+                        // the painted glyphs of the first and last words under the mark.
+                        int markLeft = mark.left;
+                        int markRight = mark.right;
+                        bool firstFound = false;
+                        int lastWordX = -1;
+                        int lastGlyphRight = markRight;
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mword = &frmline->words[k];
+                            src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                            if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                continue;
+                            int wx0 = frmline->x + mword->x;
+                            int wx1 = wx0 + mword->width;
+                            if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            const lChar32 * wt = msrc->t.text + mword->t.start;
+                            int len = mword->t.len;
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '.' || wt[len-1] == ',' || wt[len-1] == ';'
+                                    || wt[len-1] == ':' || wt[len-1] == '!' || wt[len-1] == '?'
+                                    || wt[len-1] == 0x2026 || wt[len-1] == 0x2019 || wt[len-1] == 0x201D
+                                    || wt[len-1] == '"' || wt[len-1] == ')' || wt[len-1] == 0x00BB) )
+                                len--;
+                            if ( len <= 0 )
+                                continue;
+                            if ( !firstFound ) {
+                                markLeft = wx0;
+                                firstFound = true;
+                            }
+                            if ( wx0 >= lastWordX ) {
+                                LVFont * mfont = (LVFont *) msrc->t.font;
+                                if ( mfont ) {
+                                    lastWordX = wx0;
+                                    lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                                    ldomNode * wnode = (ldomNode *) msrc->object;
+                                    if ( wnode && wnode->isText() ) {
+                                        ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
+                                        lvRect lastRc;
+                                        if ( lastPtr.getRect(lastRc, true, true) )
+                                            lastGlyphRight = lastRc.right;
+                                    }
+                                }
+                            }
+                        }
+                        if ( markLeft > mark.right ) markLeft = mark.right;
+                        if ( lastWordX >= 0 ) markRight = lastGlyphRight;
+                        DrawBookmarkTextUnderline(*buf, markLeft + x, mark.top + y, markRight + x, mark.bottom + y, mark.bottom + y - 2, range->flags,
                                                   &m_pbuffer->highlight_options, range->isCustomColor , range->customColor);
                     }
                 }
