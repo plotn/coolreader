@@ -4116,7 +4116,7 @@ void LVDocView::updateBookMarksRanges()
                             if (off <= 0 || off > (int)text.length())
                                 break;
                             lChar32 ch = text[off - 1];
-                            if (ch=='.' || ch==',' || ch==';' || ch==':' || ch=='!' || ch=='?'
+                            if (ch==' ' || ch=='\t' || ch==0x00A0 || ch=='.' || ch==',' || ch==';' || ch==':' || ch=='!' || ch=='?'
                                     || ch==0x2026 || ch==0x2019 || ch==0x201D || ch=='"' || ch==')' || ch==0x00BB)
                                 n_range->getEnd().setOffset(off - 1);
                             else
