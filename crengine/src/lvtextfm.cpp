@@ -5201,18 +5201,13 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 lastWordX0 = wx0;
                                 lastWordEnd = wx1;
                                 lastHadTrailing = (len < (int)mword->t.len);
-                                int glyphRight = wx0;
-                                ldomNode * wnode = (ldomNode *) msrc->object;
-                                if ( wnode && wnode->isText() ) {
-                                    ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
-                                    lvRect lastRc;
-                                    if ( lastPtr.getRect(lastRc, true, true) )
-                                        glyphRight = lastRc.right;
-                                } else {
-                                    LVFont * mfont = (LVFont *) msrc->t.font;
-                                    if ( mfont )
-                                        glyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
-                                }
+                                // Advance width of the letters up to and including the last
+                                // non-space/non-punctuation character: covers the full glyph box
+                                // (unlike the adjusted ink rect, which cuts side bearings) and
+                                // excludes the trailing space/punctuation.
+                                LVFont * mfont = (LVFont *) msrc->t.font;
+                                int glyphRight = mfont ? wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg)
+                                                       : wx0 + mword->width;
                                 if ( mword->added_letter_spacing > 0 && len > 1 )
                                     glyphRight += (len - 1) * mword->added_letter_spacing;
                                 lastGlyphRight = glyphRight;
