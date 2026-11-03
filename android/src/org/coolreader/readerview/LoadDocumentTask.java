@@ -477,6 +477,16 @@ public class LoadDocumentTask extends Task {
 
       UserDicDlg.updDicSearchHistoryAll(mActivity);
       mReaderView.mOpened = true;
+      // Refresh the user-dictionary panel after the document is loaded: it also highlights the
+      // dictionary words on the current page, which was skipped for the first page.
+      BackgroundThread.instance()
+          .postGUI(
+              () -> {
+                if (mActivity.getmReaderFrame() != null
+                    && mActivity.getmReaderFrame().getUserDicPanel() != null)
+                  mActivity.getmReaderFrame().getUserDicPanel().updateUserDicWords();
+              },
+              1500);
       mReaderView.highlightBookmarks(true);
       mReaderView.saveCurrentBookToOnyxLib();
       // Onyx - to prevent flicker
