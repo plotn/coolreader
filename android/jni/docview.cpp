@@ -2350,7 +2350,7 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
         //CRLog::debug("Range: %s - %s", UnicodeToUtf8(start).c_str(), UnicodeToUtf8(end).c_str());
 		//lString32 text = r.getRangeText();
 		//CRLog::debug("Range text: %s", UnicodeToUtf8(text).c_str());
-        r.setFlags(0x11); // enhanced per-line drawing: legacy mode assumed full-width LTR lines
+        r.setFlags(1);
         p->_docview->selectRange( r );
         int page = p->_docview->getBookmarkPage(startp);
         int pages = p->_docview->getPageCount();
