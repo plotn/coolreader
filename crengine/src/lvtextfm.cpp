@@ -5221,10 +5221,10 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         if ( lastGlyphRight > 0 ) {
                             // The mark may include trailing punctuation/space (dictionary word marks),
                             // or end at the advance width while justified glyphs extend further.
-                            // Extend to the painted glyph (justified letter spacing / side
-                            // bearings). Trailing punctuation/space is already removed from the
-                            // range itself, so shrinking here only cut the last letters.
-                            fillRight = std::max(fillRight, lastGlyphRight);
+                            // End at the painted glyph of the last non-space, non-punctuation
+                            // character (plus justified letter spacing): this excludes the trailing
+                            // space/punctuation that the word token may include.
+                            fillRight = lastGlyphRight;
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
