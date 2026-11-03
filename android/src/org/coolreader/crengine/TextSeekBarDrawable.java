@@ -132,7 +132,8 @@ public class TextSeekBarDrawable extends Drawable implements Runnable {
       mTextWidth = mOutlinePaint.measureText(mText);
     }
     float x = 6 + mTextXScale * (bounds.width() - mTextWidth - 6 - 6);
-    float y = (bounds.height() + mPaint.getTextSize()) / 2;
+    Paint.FontMetrics fm = mPaint.getFontMetrics();
+    float y = bounds.height() / 2.0f - (fm.ascent + fm.descent) / 2.0f;
     // mOutlinePaint.setAlpha(mActive? 255 : 180);
     mPaint.setAlpha(mActive ? 255 : 180);
     canvas.drawText(mText, x, y, mOutlinePaint);

@@ -54,6 +54,8 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
   private SeekBar mSaturation;
   private SeekBar mValue;
   private TextView mLabel;
+  private TextView mEmptyView;
+  private View mListContainer;
   private OnColorChangedListener mListener;
   private int mColor;
   private GradientDrawable mPreviewDrawable;
@@ -125,6 +127,8 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
     mSaturation = (SeekBar) root.findViewById(R.id.saturation);
     mValue = (SeekBar) root.findViewById(R.id.value);
     mLabel = (TextView) root.findViewById(R.id.value_label);
+    mEmptyView = (TextView) root.findViewById(R.id.color_empty);
+    mListContainer = root.findViewById(R.id.color_list);
 
     setupColor(color, res);
 
@@ -141,20 +145,7 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
         new TextWatcher() {
           @Override
           public void onTextChanged(CharSequence cs, int arg1, int arg2, int arg3) {
-            currentFilter = cs.toString();
-            boolean isHex = false;
-            try {
-              int color = Color.parseColor("#" + currentFilter.replace("#", ""));
-              isHex = true;
-              setupColor(color, res);
-            } catch (Exception e) {
-
-            }
-            if (!isHex) {
-              ColorPickerDialog.ColorListAdapter cla = new ColorPickerDialog.ColorListAdapter();
-              mList.setAdapter(cla);
-              cla.notifyDataSetChanged();
-            }
+            updateFilter(cs, res);
           }
 
           @Override
@@ -166,6 +157,35 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
 
     updatePreview(color);
     ibSearch.requestFocus();
+  }
+
+  /**
+   * Applies the search input: a hex value changes the picked colour directly, any other text filters
+   * the colour-name list. Shows an explanatory empty state instead of a silently empty list.
+   */
+  private void updateFilter(CharSequence cs, Resources res) {
+    String text = cs == null ? "" : cs.toString().trim();
+    boolean isHex = false;
+    if (!text.isEmpty()) {
+      try {
+        String hex = text.startsWith("#") ? text : "#" + text;
+        int color = Color.parseColor(hex);
+        setupColor(color, res);
+        isHex = true;
+      } catch (Exception ignored) {
+        // not a hex value - treat as a name filter
+      }
+    }
+    currentFilter = isHex ? "" : text;
+    ColorPickerDialog.ColorListAdapter cla = new ColorPickerDialog.ColorListAdapter();
+    mList.setAdapter(cla);
+    cla.notifyDataSetChanged();
+    boolean empty = !isHex && !text.isEmpty() && cla.getCount() == 0;
+    if (mEmptyView != null) {
+      if (empty) mEmptyView.setText(R.string.color_picker_empty_state);
+      mEmptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
+    }
+    if (mListContainer != null) mListContainer.setVisibility(empty ? View.GONE : View.VISIBLE);
   }
 
   private void setupSeekBar(SeekBar seekBar, int id, int value, Resources res) {
@@ -360,8 +380,7 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
       View view;
       int res = R.layout.color_item;
       view = mInflater.inflate(res, null);
-      TextView text1 = view.findViewById(R.id.color_item_title_w);
-      TextView text2 = view.findViewById(R.id.color_item_title_b);
+      TextView text1 = view.findViewById(R.id.color_item_title);
       int j = 0;
       String colorName = "undefined";
       int c = 0;
@@ -375,10 +394,12 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
       }
 
       text1.setBackgroundColor(c);
-      text2.setBackgroundColor(c);
-
       text1.setText(colorName);
-      text2.setText(colorName);
+      // Preview the swatch with the paragraph text colour from the current profile instead of the
+      // two hard-coded white/black variants.
+      int textColor = mActivity.settings().getColor(Settings.PROP_FONT_COLOR, Color.BLACK);
+      if (Color.alpha(textColor) == 0) textColor = Color.BLACK;
+      text1.setTextColor(textColor);
 
       return view;
     }

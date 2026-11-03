@@ -150,7 +150,8 @@
     <string name="dlg_search_case_sensitive">Учитывать регистр</string>
     <string name="dlg_search_reverse">Искать назад</string>
     <string name="dlg_search_hint">Введите строку для поиска</string>
-    <string name="dlg_search_hint_hex">Введите строку для поиска или шестнадцатеричное значение</string>
+    <string name="dlg_search_hint_hex">Название цвета или #RRGGBB</string>
+    <string name="color_picker_empty_state">Ничего не найдено. Введите название цвета или hex-значение вида #RRGGBB.</string>
     <string name="dlg_button_ok">Ok</string>
     <string name="dlg_button_cancel">Отмена</string>
     <string name="dlg_button_yes">Да</string>

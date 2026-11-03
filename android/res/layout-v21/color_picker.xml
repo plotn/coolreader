@@ -85,6 +85,7 @@
 	<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 		android:id="@+id/page_item_body"
 		android:orientation="horizontal"
+		android:gravity="center_vertical"
 		android:layout_width="fill_parent"
 		android:layout_height="wrap_content">
 		<EditText
@@ -96,12 +97,16 @@
 			android:layout_marginLeft="2dip"
 			android:layout_marginRight="2dip"
 			android:text=""
+			android:layout_gravity="center_vertical"
 			style="@style/TextAppearance.Widget.EditText"
-			android:editable="true" android:hint="@string/dlg_search_hint" android:singleLine="true"
+			android:editable="true" android:hint="@string/dlg_search_hint_hex" android:singleLine="true"
 			/>
 		<ImageButton android:id="@+id/btn_search"
-			android:layout_width="wrap_content"
-			android:layout_height="wrap_content"
+			android:layout_width="40dip"
+			android:layout_height="40dip"
+			android:layout_gravity="center_vertical"
+			android:scaleType="fitCenter"
+			android:padding="4dip"
 			android:layout_marginTop="3dip"
 			android:layout_marginBottom="3dip"
 			android:layout_marginLeft="2dip"
@@ -127,4 +132,12 @@
 		>
 
 	</LinearLayout>
+	<TextView android:id="@+id/color_empty"
+		style="@style/TextAppearance.Medium"
+		android:textColor="?attr/colorIcon"
+		android:layout_width="fill_parent"
+		android:layout_height="wrap_content"
+		android:padding="16dip"
+		android:gravity="center"
+		android:visibility="gone" />
 </LinearLayout>

@@ -15,37 +15,15 @@
 	android:layout_marginRight="2dip"
 	>
 
-	<TableLayout
-		android:id="@+id/color_cell"
+	<TextView android:id="@+id/color_item_title"
+		style="@style/TextAppearance.Medium"
+		android:text="10% Title Text"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
-		android:stretchColumns="1"
-		android:orientation="vertical">
-
-		<TableRow
-			android:layout_weight="1"
-			>
-			<TextView android:id="@+id/color_item_title_w"
-				style="@style/TextAppearance.Medium"
-				android:text="10% Title Text"
-				android:layout_width="0dip"
-				android:layout_weight="1"
-				android:layout_height="wrap_content"
-				android:singleLine="true"
-				android:ellipsize="end"
-				android:textColor="@color/White"
-				android:layout_gravity="left" />
-			<TextView android:id="@+id/color_item_title_b"
-				style="@style/TextAppearance.Medium"
-				android:text="10% Title Text"
-				android:layout_width="0dip"
-				android:layout_weight="1"
-				android:layout_height="wrap_content"
-				android:singleLine="true"
-				android:ellipsize="end"
-				android:textColor="@color/Black"
-				android:layout_gravity="left" />
-		</TableRow>
-	</TableLayout>
+		android:paddingTop="2dip"
+		android:paddingBottom="2dip"
+		android:singleLine="true"
+		android:ellipsize="end"
+		android:layout_gravity="left" />
 
 </LinearLayout>
