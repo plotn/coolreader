@@ -203,6 +203,8 @@ public class BookInfoDialog extends BaseDialog {
     mLabelMap.put("book.genre", R.string.book_info_book_genre);
     mLabelMap.put("book.srclang", R.string.book_info_book_srclang);
     mLabelMap.put("book.translator", R.string.book_info_book_translator);
+    mLabelMap.put("book.keywords", R.string.book_info_book_keywords);
+    mLabelMap.put("book.docid", R.string.book_info_book_docid);
     mLabelMap.put("book.symcount", R.string.book_info_book_symcount);
     mLabelMap.put("book.wordcount", R.string.book_info_book_wordcount);
     mLabelMap.put("book.sentenceinfo", R.string.book_info_save_sentence_info);

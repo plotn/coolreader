@@ -162,6 +162,8 @@ public class FileInfo implements Parcelable {
   public String srclang;
   private String bookdate;
   public String translator;
+  public String keywords;
+  public String docid;
   public String docauthor;
   public String docprogram;
   private String docdate;
@@ -517,6 +519,8 @@ public class FileInfo implements Parcelable {
     arcname = in.readString();
     language = in.readString();
     description = in.readString();
+    keywords = in.readString();
+    docid = in.readString();
     username = in.readString();
     password = in.readString();
     size = in.readLong();
@@ -705,6 +709,8 @@ public class FileInfo implements Parcelable {
     srclang = v.srclang;
     setBookdate(v.bookdate);
     translator = v.translator;
+    keywords = v.keywords;
+    docid = v.docid;
     docauthor = v.docauthor;
     docprogram = v.docprogram;
     setDocdate(v.docdate);
@@ -2063,6 +2069,8 @@ public class FileInfo implements Parcelable {
     dest.writeString(arcname);
     dest.writeString(language);
     dest.writeString(description);
+    dest.writeString(keywords);
+    dest.writeString(docid);
     dest.writeString(username);
     dest.writeString(password);
     dest.writeLong(size);

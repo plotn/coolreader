@@ -2947,6 +2947,8 @@ lString32 extractDocAnnotation( ldomDocument * doc );
 lString32 extractDocSrcLang( ldomDocument * doc );
 lString32 extractDocBookDate( ldomDocument * doc );
 lString32 extractDocTranslator( ldomDocument * doc, bool shortMiddleName  );
+lString32 extractDocTranslators( ldomDocument * doc, lString32 separator );
+lString32 extractDocId( ldomDocument * doc );
 lString32 extractDocAuthor( ldomDocument * doc );
 lString32 extractDocProgram( ldomDocument * doc );
 lString32 extractDocDate( ldomDocument * doc );
@@ -2965,6 +2967,7 @@ lString32 extractDocSeries( ldomDocument * doc, int * pSeriesNumber=NULL );
 lString32 extractDocSeriesAndNumber( ldomDocument * doc, lString32 & seriesNumber );
 lString32 extractDocPublishSeries( ldomDocument * doc, int * pSeriesNumber=NULL );
 lString32 extractDocKeywords( ldomDocument * doc );
+lString32 extractDocTitleKeywords( ldomDocument * doc );
 lString32 extractDocDescription( ldomDocument * doc );
 
 bool IsEmptySpace( const lChar32 * text, int len );

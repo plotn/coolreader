@@ -708,6 +708,8 @@
     <string name="book_info_book_genre">Genre</string>
     <string name="book_info_book_srclang">Source language</string>
     <string name="book_info_book_translator">Translator</string>
+    <string name="book_info_book_keywords">Keywords</string>
+    <string name="book_info_book_docid">Document ID</string>
     <string name="book_info_book_symcount">Stats - symbol count</string>
     <string name="book_info_book_wordcount">Stats - average word count</string>
     <string name="book_info_save_sentence_info">Save sentence info for audiobook (to .sentenceinfo file)</string>

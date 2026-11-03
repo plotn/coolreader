@@ -10617,7 +10617,47 @@ lString32 extractDocAuthor( ldomDocument * doc )
     if (( !nickName.empty() ) && ( !email.empty() )) return nickName + " (" +email+")";
     if ( !nickName.empty() ) return nickName;
     if ( !email.empty() ) return email;
-    return U"";
+    // Fall back to the real name of the document author, when no nickname/email is given.
+    lString32 firstName = doc->createXPointer(U"/FictionBook/description/document-info/author/first-name").getText().trim();
+    lString32 middleName = doc->createXPointer(U"/FictionBook/description/document-info/author/middle-name").getText().trim();
+    lString32 lastName = doc->createXPointer(U"/FictionBook/description/document-info/author/last-name").getText().trim();
+    lString32 res = firstName;
+    if ( !middleName.empty() ) {
+        if ( !res.empty() ) res += " ";
+        res += middleName;
+    }
+    if ( !lastName.empty() ) {
+        if ( !res.empty() ) res += " ";
+        res += lastName;
+    }
+    return res;
+}
+
+lString32 extractDocTranslators( ldomDocument * doc, lString32 separator )
+{
+    lString32 res;
+    for ( int i=1; i<16; i++ ) {
+        lString32 path = cs32("/FictionBook/description/title-info/translator[") + fmt::decimal(i) + "]";
+        ldomXPointer ptranslator = doc->createXPointer(path);
+        if ( !ptranslator ) break;
+        lString32 firstName = ptranslator.relative( U"/first-name" ).getText().trim();
+        lString32 middleName = ptranslator.relative( U"/middle-name" ).getText().trim();
+        lString32 lastName = ptranslator.relative( U"/last-name" ).getText().trim();
+        lString32 translator = firstName;
+        if ( !translator.empty() && !middleName.empty() ) translator += " ";
+        translator += middleName;
+        if ( !translator.empty() && !lastName.empty() ) translator += " ";
+        translator += lastName;
+        if ( translator.empty() ) continue;
+        if ( !res.empty() ) res += separator;
+        res += translator;
+    }
+    return res;
+}
+
+lString32 extractDocId( ldomDocument * doc )
+{
+    return doc->createXPointer(U"/FictionBook/description/document-info/id").getText().trim();
 }
 
 lString32 extractDocProgram( ldomDocument * doc )
@@ -10754,6 +10794,14 @@ lString32 extractDocKeywords( ldomDocument * doc )
             res << text;
         }
     }
+    return res;
+}
+
+lString32 extractDocTitleKeywords( ldomDocument * doc )
+{
+    lString32 res = doc->textFromXPath(U"/FictionBook/description/title-info/keywords").trim();
+    if (res.empty())
+        res = doc->createXPointer(U"/FictionBook/description/title-info/keywords").getText().trim();
     return res;
 }
 

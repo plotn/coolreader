@@ -738,6 +738,8 @@
     <string name="book_info_book_genre">Жанр</string>
     <string name="book_info_book_srclang">Язык оригинала</string>
     <string name="book_info_book_translator">Переводчик</string>
+    <string name="book_info_book_keywords">Ключевые слова</string>
+    <string name="book_info_book_docid">Идентификатор документа</string>
     <string name="book_info_book_symcount">Статистика - число символов</string>
     <string name="book_info_book_wordcount">Статистика - число слов (примерное)</string>
     <string name="book_info_save_sentence_info">Сохранить информацию о предложениях - для аудиокниги (в файл .sentenceinfo)</string>

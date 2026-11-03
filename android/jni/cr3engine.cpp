@@ -155,8 +155,12 @@ public:
 	lString32 authorext;
     lUInt32 crc32;
     lString32 keywords;
+    lString32 docid;
     lString32 description;
     doc_format_t format;
+
+    BookProperties()
+        : filesize(0), seriesNumber(0), publseriesNumber(0), crc32(0), format(doc_format_none) {}
 };
 
 static bool GetEPUBBookProperties(const char *name, LVStreamRef stream, BookProperties * pBookProps)
@@ -187,7 +191,16 @@ static bool GetEPUBBookProperties(const char *name, LVStreamRef stream, BookProp
         t = fs.st_mtime;
     }
 
-	lString32 author = doc->textFromXPath( lString32("package/metadata/creator")).trim();
+	lString32 authors;
+	for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
+		ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/creator[") << fmt::decimal(i) << "]");
+		if (!item) break;
+		lString32 creator = item->getText().trim();
+		if (creator.empty()) continue;
+		if (!authors.empty()) authors << "|";
+		authors << creator;
+	}
+	lString32 author = authors;
 	lString32 title = doc->textFromXPath( lString32("package/metadata/title")).trim();
 	lString32 language = doc->textFromXPath( lString32("package/metadata/language")).trim();
 	// There may be multiple <dc:subject> tags, which are usually used for keywords, categories
@@ -195,8 +208,7 @@ static bool GetEPUBBookProperties(const char *name, LVStreamRef stream, BookProp
 	lString32 subjects;
 	for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
 		ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/subject[") << fmt::decimal(i) << "]");
-		if (!item)
-			break;
+		if (!item) break;
 		lString32 subject = item->getText().trim();
 		if (subjects_set) {
 			subjects << "\n" << subject;
@@ -213,43 +225,99 @@ static bool GetEPUBBookProperties(const char *name, LVStreamRef stream, BookProp
 	lString32 annotation = doc->textFromXPath( lString32("package/metadata/description")).trim();
 	lString32 publisher = doc->textFromXPath( lString32("package/metadata/publisher")).trim();
 	lString32 genre = doc->textFromXPath( lString32("package/metadata/subject")).trim();
-	lString32 docsrcurl = doc->textFromXPath( lString32("package/metadata/identifier")).trim();
+	lString32 docsrcurl;
+	lString32 publisbn;
+	for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
+		ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/identifier[") << fmt::decimal(i) << "]");
+		if (!item) break;
+		lString32 identifier = item->getText().trim();
+		if (identifier.empty()) continue;
+		if (docsrcurl.empty()) docsrcurl = identifier;
+		lString32 lower = identifier;
+		lower.lowercase();
+		int digits = 0;
+		for (int k=0; k<(int)identifier.length(); k++) {
+			lChar32 c = identifier[k];
+			if (c >= '0' && c <= '9') digits++;
+		}
+		bool looksIsbn = lower.pos(cs32("isbn")) >= 0 || digits == 13 || digits == 10;
+		if (publisbn.empty() && looksIsbn) {
+			int colon = lower.rpos(cs32(":"));
+			publisbn = colon >= 0 ? identifier.substr(colon + 1) : identifier;
+		}
+	}
 	lString32 docsrcocr = doc->textFromXPath( lString32("package/metadata/source")).trim();
-	lString32 authorext = doc->textFromXPath( lString32("package/metadata/creator")).trim();
+	lString32 authorext = author;
+	// Translators and other contributors (EPUB3 dc:contributor and EPUB2 <dc:contributor>).
+	lString32 translators;
+	for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
+		ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/contributor[") << fmt::decimal(i) << "]");
+		if (!item) break;
+		lString32 contributor = item->getText().trim();
+		if (contributor.empty()) continue;
+		if (!translators.empty()) translators << " | ";
+		translators << contributor;
+	}
+	// Series: EPUB3 belongs-to-collection (+ group-position), fallback to calibre:series below.
+	lString32 series;
+	lString32 collectionId;
+	for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
+		ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/meta[") << fmt::decimal(i) << "]");
+		if (!item) break;
+		lString32 property = item->getAttributeValue("property");
+		if (property == "belongs-to-collection" && series.empty()) {
+			series = item->getText().trim();
+			collectionId = item->getAttributeValue("id");
+		}
+	}
+	if (!series.empty() && !collectionId.empty()) {
+		lString32 refinesId = cs32("#") + collectionId;
+		for ( size_t i=1; i<=EPUB_META_MAX_ITER; i++ ) {
+			ldomNode * item = doc->nodeFromXPath(lString32("package/metadata/meta[") << fmt::decimal(i) << "]");
+			if (!item) break;
+			if (item->getAttributeValue("refines") == refinesId
+					&& item->getAttributeValue("property") == "group-position") {
+				pBookProps->seriesNumber = item->getText().trim().atoi();
+				break;
+			}
+		}
+	}
 
-    pBookProps->author = author;
-    pBookProps->title = title;
-    pBookProps->language = language;
+	pBookProps->author = author;
+	pBookProps->title = title;
+	pBookProps->language = language;
 	pBookProps->keywords = subjects;
 	pBookProps->bookdate = bookdate;
 	pBookProps->annotation = annotation;
- 	pBookProps->publisher = publisher;
- 	pBookProps->genre = genre;
- 	pBookProps->docsrcurl = docsrcurl;
+	pBookProps->publisher = publisher;
+	pBookProps->genre = genre;
+	pBookProps->docsrcurl = docsrcurl;
 	pBookProps->docsrcocr = docsrcocr;
 	pBookProps->authorext = authorext;
-    pBookProps->description = description;
+	pBookProps->description = description;
+	pBookProps->translator = translators;
+	pBookProps->publisbn = publisbn;
+	pBookProps->series = series;
 
-    for ( int i=1; i<20; i++ ) {
-        ldomNode * item = doc->nodeFromXPath( lString32("package/metadata/meta[") << fmt::decimal(i) << "]" );
-        if ( !item )
-            break;
-        lString32 name = item->getAttributeValue("name");
-        lString32 content = item->getAttributeValue("content");
-        if (name == "calibre:series")
-        	pBookProps->series = content.trim();
-        else if (name == "calibre:series_index")
-        	pBookProps->seriesNumber = content.trim().atoi();
-    }
+	for ( int i=1; i<20; i++ ) {
+		ldomNode * item = doc->nodeFromXPath( lString32("package/metadata/meta[") << fmt::decimal(i) << "]" );
+		if ( !item )
+			break;
+		lString32 name = item->getAttributeValue("name");
+		lString32 content = item->getAttributeValue("content");
+		if (name == "calibre:series") {
+			pBookProps->series = content.trim();
+			if (pBookProps->series.empty()) pBookProps->series = series;
+		}
+		else if (name == "calibre:series_index")
+			pBookProps->seriesNumber = content.trim().atoi();
+	}
 
-    pBookProps->filesize = (long)stream->GetSize();
-    pBookProps->filename = lString32(name);
-    pBookProps->filedate = getDateTimeString( t );
-    pBookProps->crc32 = stream->getcrc32();
-
-    delete doc;
-
-    return true;
+	pBookProps->filesize = (long)stream->GetSize();
+	pBookProps->filename = lString32(name);
+	pBookProps->filedate = getDateTimeString( t );
+	pBookProps->crc32 = stream->getcrc32();
+	return true;
 }
 
 static bool GetFB3BookProperties(const char *name, LVStreamRef stream, BookProperties * pBookProps)
@@ -333,6 +401,11 @@ static bool GetFB3BookProperties(const char *name, LVStreamRef stream, BookPrope
 			docsrcocr = item->getAttributeValue("ocr");
 		}
 		lString32 series = descDoc->textFromXPath(cs32("fb3-description/sequence/title/main"));
+		ldomNode * seriesNode = descDoc->nodeFromXPath(cs32("fb3-description/sequence"));
+		if (seriesNode) {
+			lString32 seriesNumber = seriesNode->getAttributeValue("number");
+			pBookProps->seriesNumber = seriesNumber.trim().atoi();
+		}
 		ldomNode * item2 = descDoc->nodeFromXPath(cs32("fb3-description/paper-publish-info"));
 		lString32 publisher = cs32("");
 		lString32 city = cs32("");
@@ -344,6 +417,13 @@ static bool GetFB3BookProperties(const char *name, LVStreamRef stream, BookPrope
 		}
 		lString32 publisbn = descDoc->textFromXPath(cs32("fb3-description/paper-publish-info/isbn"));
 		lString32 publsequence = descDoc->textFromXPath(cs32("fb3-description/paper-publish-info/sequence"));
+		{
+			ldomNode * pubSeq = descDoc->nodeFromXPath(cs32("fb3-description/paper-publish-info/sequence"));
+			if (pubSeq) {
+				lString32 pubSeqNumber = pubSeq->getAttributeValue("number");
+				pBookProps->publseriesNumber = pubSeqNumber.trim().atoi();
+			}
+		}
 
 		pBookProps-> title = title;
 		pBookProps-> author = authors;
@@ -564,7 +644,10 @@ static bool GetBookProperties(const char *name,  BookProperties * pBookProps)
 	lString32 annotation = extractDocAnnotation( &doc );
 	lString32 srclang = extractDocSrcLang( &doc );
 	lString32 bookdate = extractDocBookDate( &doc );
-	lString32 translator = extractDocTranslator( &doc, false );
+	lString32 translator = extractDocTranslators( &doc, U" | " );
+	if ( translator.empty() )
+		translator = extractDocTranslator( &doc, false );
+	lString32 docid = extractDocId( &doc );
     lString32 docauthor = extractDocAuthor( &doc );
     lString32 docprogram = extractDocProgram( &doc );
     lString32 docdate = extractDocDate( &doc );
@@ -579,7 +662,7 @@ static bool GetBookProperties(const char *name,  BookProperties * pBookProps)
 	lString32 publseries = extractDocPublishSeries( &doc, &pBookProps->publseriesNumber );
 	lString32 authorext = extractDocAuthorsExt( &doc, lString32("~"), lString32("|") );
 	lString32 description = extractDocDescription( &doc );
-    lString32 keywords = extractDocKeywords( &doc );
+    lString32 keywords = extractDocTitleKeywords( &doc );
 #if SERIES_IN_AUTHORS==1
     if ( !series.empty() )
         authors << "    " << series;
@@ -597,6 +680,7 @@ static bool GetBookProperties(const char *name,  BookProperties * pBookProps)
 	pBookProps->srclang = srclang;
 	pBookProps->bookdate = bookdate;
 	pBookProps->translator = translator;
+	pBookProps->docid = docid;
     pBookProps->docauthor = docauthor;
     pBookProps->docprogram = docprogram;
     pBookProps->docdate = docdate;
@@ -971,6 +1055,8 @@ JNIEXPORT jboolean JNICALL Java_org_coolreader_crengine_Engine_scanBookPropertie
 	SET_STR_FLD("srclang",props.srclang);
 	SET_STR_FLD("bookdate",props.bookdate);
 	SET_STR_FLD("translator",props.translator);
+	SET_STR_FLD("keywords",props.keywords);
+	SET_STR_FLD("docid",props.docid);
     SET_STR_FLD("docauthor",props.docauthor);
     SET_STR_FLD("docprogram",props.docprogram);
     SET_STR_FLD("docdate",props.docdate);
@@ -987,15 +1073,7 @@ JNIEXPORT jboolean JNICALL Java_org_coolreader_crengine_Engine_scanBookPropertie
 	SET_STR_FLD("authorext",props.authorext);
 	SET_LONG_FLD("crc32",props.crc32);
 	if (doc_format_fb2 == props.format) {
-		// TODO: may be fb3 too...
-		// keywords separated by "\n", see lvtinydom.cpp:
-		//    lString32 extractDocKeywords( ldomDocument * doc )
-		int pos = props.keywords.pos('\n');
-		while (pos > 0) {
-			props.keywords[pos] = '|';
-			pos = props.keywords.pos('\n', pos + 1);
-		}
-		SET_STR_FLD("genres", props.keywords);
+		SET_STR_FLD("genres", props.genre);
 	}
 	SET_STR_FLD("description",props.description);
 

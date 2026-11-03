@@ -64,7 +64,7 @@ public class MainDB extends BaseDB {
   public static int iMaxGroupSizeDates = 0;
 
   private boolean pathCorrectionRequired = false;
-  public static final int DB_VERSION = 69;
+  public static final int DB_VERSION = 71;
 
   @Override
   protected boolean upgradeSchema() {
@@ -88,6 +88,9 @@ public class MainDB extends BaseDB {
     // execSQL("update book set saved_with_ver = 0 ");
     if (mDB.needUpgrade(DB_VERSION) || currentVersion < DB_VERSION) {
       log.i("DB_VERSION NEED UPGRADE");
+      // Added after DB v69; ALTER must run regardless of the version-specific blocks below.
+      execSQLIgnoreErrors("ALTER TABLE book ADD COLUMN keywords VARCHAR DEFAULT NULL");
+      execSQLIgnoreErrors("ALTER TABLE book ADD COLUMN docid VARCHAR DEFAULT NULL");
       execSQL(
           "CREATE TABLE IF NOT EXISTS author ("
               + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -167,6 +170,8 @@ public class MainDB extends BaseDB {
               + "annotation VARCHAR DEFAULT NULL, "
               + "srclang VARCHAR DEFAULT NULL, "
               + "translator VARCHAR DEFAULT NULL, "
+              + "keywords VARCHAR DEFAULT NULL, "
+              + "docid VARCHAR DEFAULT NULL, "
               + "docauthor VARCHAR DEFAULT NULL, "
               + "docprogram VARCHAR DEFAULT NULL, "
               + "docdate VARCHAR DEFAULT NULL, "
@@ -4908,6 +4913,8 @@ public class MainDB extends BaseDB {
       add("srclang", newValue.srclang, oldValue.srclang);
       add("bookdate", newValue.getBookdate(), oldValue.getBookdate());
       add("translator", newValue.translator, oldValue.translator);
+      add("keywords", newValue.keywords, oldValue.keywords);
+      add("docid", newValue.docid, oldValue.docid);
       add("docauthor", newValue.docauthor, oldValue.docauthor);
       add("docprogram", newValue.docprogram, oldValue.docprogram);
       add("docdate", newValue.getDocdate(), oldValue.getDocdate());
@@ -4974,7 +4981,7 @@ public class MainDB extends BaseDB {
           + "b.series_number, "
           + "b.format, b.filesize, b.arcsize, "
           + "b.create_time, b.last_access_time, b.flags, b.language, b.lang_from, b.lang_to, "
-          + "b.saved_with_ver, b.genre, b.annotation, b.srclang, b.bookdate, b.translator, b.docauthor, "
+          + "b.saved_with_ver, b.genre, b.annotation, b.srclang, b.bookdate, b.translator, b.keywords, b.docid, b.docauthor, "
           + "b.docprogram, b.docdate, b.docsrcurl, b.docsrcocr, b.docversion, b.publname, b.publisher, "
           + "b.publcity,  b.publyear, b.publisbn, "
           + "sp.name as publseries_name, "
@@ -5006,7 +5013,7 @@ public class MainDB extends BaseDB {
           + "  null as lang_to, null as saved_vith_ver, "
           + "  (SELECT GROUP_CONCAT(t.name,'|') FROM books_tags_link btl JOIN tags t on t.id = btl.tag WHERE btl.book=b.id) as genre, "
           + "  (SELECT GROUP_CONCAT(c.text,'|') FROM comments c WHERE c.book=b.id) as annotation, "
-          + "  null as srclang, b.pubdate as bookdate, null as translator, null as docauthor, "
+          + "  null as srclang, b.pubdate as bookdate, null as translator, null as keywords, null as docid, null as docauthor, "
           + "  null as docprogram, null as docdate, "
           + "  (SELECT  GROUP_CONCAT(i.val,', ') FROM identifiers i WHERE i.book=b.id and i.type = 'uri') as docsrcurl, "
           + "  null as docsrcocr, null as docversion, null as publname, null as publisher, "
@@ -5052,6 +5059,8 @@ public class MainDB extends BaseDB {
     fileInfo.srclang = rs.getString(i++);
     fileInfo.setBookdate(rs.getString(i++));
     fileInfo.translator = rs.getString(i++);
+    fileInfo.keywords = rs.getString(i++);
+    fileInfo.docid = rs.getString(i++);
     fileInfo.docauthor = rs.getString(i++);
     fileInfo.docprogram = rs.getString(i++);
     fileInfo.setDocdate(rs.getString(i++));

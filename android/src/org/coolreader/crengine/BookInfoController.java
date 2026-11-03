@@ -379,6 +379,17 @@ public class BookInfoController {
                             itemsBook.add(
                                 new BookInfoEntry("book.translator", fi.translator, "text"));
                           }
+                          if (!StrUtils.isEmptyStr(fi.keywords)) {
+                            itemsBook.add(
+                                new BookInfoEntry(
+                                    "book.keywords",
+                                    fi.keywords.replace("\n", ", "),
+                                    "text"));
+                          }
+                          if (!StrUtils.isEmptyStr(fi.docid)) {
+                            itemsBook.add(
+                                new BookInfoEntry("book.docid", fi.docid, "text"));
+                          }
                           itemsBook.add(
                               new BookInfoEntry("book.symcount", "" + fi.symCount, "text"));
                           itemsBook.add(

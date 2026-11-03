@@ -1961,12 +1961,25 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateBookInfoIntern
         genresField.set(genres);
     }
     {
-        // Translator belongs to the FB2 title-info. Stream-loaded books (for example FB2 inside a
-        // ZIP) may report an unknown format here, so extract it regardless of the detected format.
-        CRStringField translatorField(fileinfo, "translator");
+        // Translator, keywords and the document id belong to the FB2 description. Stream-loaded
+        // books (for example FB2 inside a ZIP) may report an unknown format here, so extract them
+        // regardless of the detected format.
         ldomDocument * doc = p->_docview->getDocument();
-        if (translatorField.get().empty() && doc != NULL)
-            translatorField.set(extractDocTranslator(doc, false));
+        CRStringField translatorField(fileinfo, "translator");
+        if (translatorField.get().empty() && doc != NULL) {
+            lString32 translators = extractDocTranslators(doc, U" | ");
+            if (translators.empty()) translators = extractDocTranslator(doc, false);
+            translatorField.set(translators);
+        }
+        CRStringField docidField(fileinfo, "docid");
+        if (docidField.get().empty() && doc != NULL)
+            docidField.set(extractDocId(doc));
+        CRStringField keywordsField(fileinfo, "keywords");
+        if (doc != NULL) {
+            lString32 keywords = extractDocTitleKeywords(doc);
+            // FB2 keywords may have been stored as genre codes by an older build; trust the file.
+            if (!keywords.empty()) keywordsField.set(keywords);
+        }
     }
     CRStringField descriptionField(fileinfo,"description");
     descriptionField.set(p->_docview->getDescription());
