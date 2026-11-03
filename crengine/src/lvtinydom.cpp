@@ -11625,8 +11625,21 @@ void ldomXRangeList::getRanges( ldomMarkedRangeList &dst )
             // (Updated to use toPoint(extended=true) to have them shifted
             // by the margins and paddings of final blocks, to be compatible
             // with getSegmentRects() below that does that internally.)
+            // Use the adjusted glyph rectangles of the first and last selected characters
+            // instead of the caret positions: caret positions include the side bearings and, for
+            // justified lines, the inter-word space, which made the highlight extend past the
+            // letters.
+            lvRect glyphRect;
             lvPoint ptStart = range->getStart().toPoint(true);
+            if (range->getStart().getRect(glyphRect, true, true))
+                ptStart = lvPoint(glyphRect.left, glyphRect.top);
             lvPoint ptEnd = range->getEnd().toPoint(true);
+            ldomXPointerEx endChar = range->getEnd();
+            if (!endChar.isNull() && endChar.getOffset() > 0) {
+                endChar.setOffset(endChar.getOffset() - 1);
+                if (endChar.getRect(glyphRect, true, true))
+                    ptEnd = lvPoint(glyphRect.right, glyphRect.top);
+            }
             // LVE:DEBUG
             // CRLog::trace("selectRange( %d,%d : %d,%d : %s, %s )", ptStart.x, ptStart.y, ptEnd.x, ptEnd.y,
             //              LCSTR(range->getStart().toString()), LCSTR(range->getEnd().toString()) );
