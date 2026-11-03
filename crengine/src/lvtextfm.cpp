@@ -5195,6 +5195,16 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             lastWordX = wx0;
                             lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                            // Prefer the real glyph rectangle of the last character: measuring the
+                            // text can disagree with the painted glyphs (letter spacing, shaping),
+                            // which left the last letters unhighlighted or a space included.
+                            ldomNode * wnode = (ldomNode *) msrc->object;
+                            if ( wnode && wnode->isText() ) {
+                                ldomXPointer lastPtr(wnode, mword->t.start + len - 1);
+                                lvRect lastRc;
+                                if ( lastPtr.getRect(lastRc, true, true) )
+                                    lastGlyphRight = lastRc.right;
+                            }
                         }
                         if ( lastWordX >= 0 && fillRight > lastGlyphRight )
                             fillRight = lastGlyphRight;
@@ -5271,6 +5281,13 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 if ( mfont ) {
                                     lastWordX = wx0;
                                     lastGlyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                                    ldomNode * wnode = (ldomNode *) msrc->object;
+                                    if ( wnode && wnode->isText() ) {
+                                        ldomXPointer lastPtr(wnode, mword->t.start + len - 1);
+                                        lvRect lastRc;
+                                        if ( lastPtr.getRect(lastRc, true, true) )
+                                            lastGlyphRight = lastRc.right;
+                                    }
                                 }
                             }
                         }

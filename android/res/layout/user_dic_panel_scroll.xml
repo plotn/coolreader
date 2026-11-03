@@ -34,8 +34,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -54,8 +53,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -68,8 +66,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -81,8 +78,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -94,8 +90,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -107,8 +102,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -120,8 +114,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -133,8 +126,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -146,8 +138,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -159,8 +150,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -172,8 +162,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
@@ -185,8 +174,7 @@
 				android:clickable="true"
 				android:layout_marginLeft="3dip"
 				android:layout_marginRight="3dip"
-				android:layout_weight="1"
-				android:ellipsize="none"
+					android:ellipsize="none"
 				android:layout_gravity="left"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"/>
