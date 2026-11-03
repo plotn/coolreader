@@ -124,28 +124,29 @@ public class FadePageAnimation extends ViewAnimationBase {
 
   @Override
   public void draw(Canvas canvas) {
-    if (image1 == null || image2 == null || image1.isReleased() || image2.isReleased()) return;
+    // The page bitmaps can be released by the reader while the animation frame is being composed,
+    // so take local references and check them right before every draw call.
+    Bitmap old = image1 != null ? image1.bitmap : null;
+    Bitmap next = image2 != null ? image2.bitmap : null;
+    if (old == null || old.isRecycled()) return;
     // Use the page bitmap's own paper colour as the backdrop: drawPageBackground() depends on the
     // texture having been loaded and can leave the canvas black in some modes, which made the text
     // dissolve into a grey/black field instead of the paper.
     int paperColor = 0xFF000000;
-    Bitmap old = image1.bitmap;
-    if (old != null && !old.isRecycled()) {
-      int px = old.getWidth() / 2;
-      int py = Math.max(0, old.getHeight() - 3);
-      paperColor = 0xFF000000 | old.getPixel(px, py);
-    }
+    int px = old.getWidth() / 2;
+    int py = Math.max(0, old.getHeight() - 3);
+    paperColor = 0xFF000000 | old.getPixel(px, py);
     canvas.drawColor(paperColor);
     Rect dst = new Rect(0, 0, canvas.getWidth(), canvas.getHeight());
     paint.setAlpha(255);
     if (crossFade) {
       // Fast develop: the old page stays opaque and the new page is blended on top in one pass,
       // so the old letters dissolve while the new letters appear at the same time.
-      canvas.drawBitmap(image1.bitmap, null, dst, paint);
+      canvas.drawBitmap(old, null, dst, paint);
       int alpha = progress * 255 / PROGRESS_MAX;
-      if (alpha > 0) {
+      if (alpha > 0 && next != null && !next.isRecycled()) {
         paint.setAlpha(alpha);
-        canvas.drawBitmap(image2.bitmap, null, dst, paint);
+        canvas.drawBitmap(next, null, dst, paint);
       }
       paint.setAlpha(255);
       return;
@@ -154,13 +155,13 @@ public class FadePageAnimation extends ViewAnimationBase {
       int alpha = 255 - progress * 255 / HALF;
       if (alpha > 0) {
         paint.setAlpha(alpha);
-        canvas.drawBitmap(image1.bitmap, null, dst, paint);
+        canvas.drawBitmap(old, null, dst, paint);
       }
     } else {
       int alpha = (progress - HALF) * 255 / HALF;
-      if (alpha > 0) {
+      if (alpha > 0 && next != null && !next.isRecycled()) {
         paint.setAlpha(alpha);
-        canvas.drawBitmap(image2.bitmap, null, dst, paint);
+        canvas.drawBitmap(next, null, dst, paint);
       }
     }
     paint.setAlpha(255);
