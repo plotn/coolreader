@@ -2316,13 +2316,34 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
         if ( r.getStart().isNull() || r.getEnd().isNull() )
             return;
         r.sort();
-		if ( !r.getStart().isVisibleWordStart() )
-			r.getStart().prevVisibleWordStart();
-		//lString32 start = r.getStart().toString();
-		if (!r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
-			if (!r.getEnd().isVisibleWordEnd())
-				r.getEnd().nextVisibleWordEnd();
-		}
+        // Snap to the nearest word boundary. Previously a touch in the gap between two words
+        // always snapped to the left word for the start and to the right word for the end, so the
+        // selection could include a word that was not touched.
+        auto wordEdgeDistance = [](ldomXPointerEx & edge, lvPoint pt) -> int {
+            lvRect rc;
+            if (!edge.getRect(rc)) return INT_MAX;
+            int dx = pt.x < rc.left ? rc.left - pt.x : (pt.x > rc.right ? pt.x - rc.right : 0);
+            int dy = pt.y < rc.top ? rc.top - pt.y : (pt.y > rc.bottom ? pt.y - rc.bottom : 0);
+            return dx * dx + dy * dy;
+        };
+        ldomXPointerEx & sp = r.getStart();
+        ldomXPointerEx & ep = r.getEnd();
+        if ( !sp.isVisibleWordStart() ) {
+            ldomXPointerEx prev = sp, next = sp;
+            bool hasPrev = prev.prevVisibleWordStart();
+            bool hasNext = next.nextVisibleWordStart();
+            int dPrev = hasPrev ? wordEdgeDistance(prev, startpt) : INT_MAX;
+            int dNext = hasNext ? wordEdgeDistance(next, startpt) : INT_MAX;
+            sp = (dNext < dPrev) ? next : prev;
+        }
+        if ( !ep.isSentenceEnd() && !ep.isVisibleWordEnd() ) {
+            ldomXPointerEx prev = ep, next = ep;
+            bool hasPrev = prev.prevVisibleWordEnd();
+            bool hasNext = next.nextVisibleWordEnd();
+            int dPrev = hasPrev ? wordEdgeDistance(prev, endpt) : INT_MAX;
+            int dNext = hasNext ? wordEdgeDistance(next, endpt) : INT_MAX;
+            ep = (dNext < dPrev) ? next : prev;
+        }
         if ( r.isNull() )
             return;
         //lString32 end = r.getEnd().toString();
