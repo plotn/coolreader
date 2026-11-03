@@ -7405,7 +7405,7 @@ int LVDocView::onSelectionCommand( int cmd, int param )
         currSel.setEnd(currSel.getStart());
         currSel.getEnd().thisSentenceEnd();
     }
-    currSel.setFlags(1);
+    currSel.setFlags(0x11); // enhanced per-line drawing
     selectRange(currSel);
     lvPoint startPoint = currSel.getStart().toPoint();
     lvPoint endPoint = currSel.getEnd().toPoint();
