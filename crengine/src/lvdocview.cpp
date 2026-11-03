@@ -4105,6 +4105,24 @@ void LVDocView::updateBookMarksRanges()
                     // older selection bug); snap them to whole words when loading.
                     n_range->getStart().prevVisibleWordStart();
                     n_range->getEnd().nextVisibleWordEnd();
+                    // Snap first, then drop the trailing punctuation the word end included.
+                    if (t != bmkt_pos) {
+                        while (!n_range->getEnd().isNull() && n_range->getEnd().getOffset() > 0) {
+                            ldomNode * node = n_range->getEnd().getNode();
+                            if (!node || !node->isText())
+                                break;
+                            lString32 text = node->getText();
+                            int off = n_range->getEnd().getOffset();
+                            if (off <= 0 || off > (int)text.length())
+                                break;
+                            lChar32 ch = text[off - 1];
+                            if (ch=='.' || ch==',' || ch==';' || ch==':' || ch=='!' || ch=='?'
+                                    || ch==0x2026 || ch==0x2019 || ch==0x201D || ch=='"' || ch==')' || ch==0x00BB)
+                                n_range->getEnd().setOffset(off - 1);
+                            else
+                                break;
+                        }
+                    }
                     // 0x10 selects enhanced per-line drawing (rectangles from the real glyph
                     // geometry); legacy flags 1..8 build one full-width rectangle per range and
                     // shift the saved highlight by a fraction of a letter.

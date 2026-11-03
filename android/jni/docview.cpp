@@ -2323,6 +2323,24 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 			if (!r.getEnd().isVisibleWordEnd())
 				r.getEnd().nextVisibleWordEnd();
 		}
+        if ( startpt.x == endpt.x && startpt.y == endpt.y ) {
+            // Word selection (single tap): do not include trailing punctuation in the range.
+            while (!r.getEnd().isNull() && r.getEnd().getOffset() > 0) {
+                ldomNode *node = r.getEnd().getNode();
+                if (!node || !node->isText())
+                    break;
+                lString32 text = node->getText();
+                int off = r.getEnd().getOffset();
+                if (off <= 0 || off > (int)text.length())
+                    break;
+                lChar32 ch = text[off - 1];
+                if (ch=='.' || ch==',' || ch==';' || ch==':' || ch=='!' || ch=='?'
+                        || ch==0x2026 || ch==0x2019 || ch==0x201D || ch=='"' || ch==')' || ch==0x00BB)
+                    r.getEnd().setOffset(off - 1);
+                else
+                    break;
+            }
+        }
         if ( r.isNull() )
             return;
         //lString32 end = r.getEnd().toString();

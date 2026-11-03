@@ -17,6 +17,7 @@
 
 
 #include "../include/crsetup.h"
+#include "../include/crlog.h"
 #include "../include/lvfnt.h"
 #include "../include/lvtextfm.h"
 #include "../include/lvdrawbuf.h"
@@ -5193,7 +5194,19 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         }
                         if ( lastWordX >= 0 && fillRight > lastGlyphRight )
                             fillRight = lastGlyphRight;
-                        buf->FillRect(mark.left + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
+                        // Clamp the left edge to the start of the first word under the mark as well:
+                        // caret-based marks can start inside the first letter.
+                        int fillLeft = mark.left;
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mword = &frmline->words[k];
+                            int wx0 = frmline->x + mword->x;
+                            int wx1 = wx0 + mword->width;
+                            if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            if ( wx0 < fillLeft )
+                                fillLeft = wx0;
+                        }
+                        buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
                 }
             }
