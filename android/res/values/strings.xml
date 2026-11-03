@@ -170,6 +170,8 @@
     <string name="dlg_search_hint">Type text here</string>
     <string name="dlg_search_hint_hex">Color name or #RRGGBB</string>
     <string name="color_picker_empty_state">No matching colors. Enter a color name or a hex value like #RRGGBB.</string>
+    <string name="color_picker_black_text">[Black text]</string>
+    <string name="color_picker_white_text">[White text]</string>
     <string name="dlg_button_ok">OK</string>
     <string name="dlg_button_cancel">Cancel</string>
     <string name="dlg_button_yes">Yes</string>

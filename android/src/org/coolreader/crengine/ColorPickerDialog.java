@@ -393,7 +393,8 @@ public class ColorPickerDialog extends BaseDialog implements OnSeekBarChangeList
         if (colorNames[i].toLowerCase().contains(currentFilter.toLowerCase())) j++;
       }
 
-      text1.setBackgroundColor(c);
+      // Paint the whole row with the candidate colour so both text samples are evaluated on it.
+      view.setBackgroundColor(c);
       text1.setText(colorName);
       // Preview the swatch with the paragraph text colour from the current profile instead of the
       // two hard-coded white/black variants.

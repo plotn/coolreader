@@ -18,12 +18,35 @@
 	<TextView android:id="@+id/color_item_title"
 		style="@style/TextAppearance.Medium"
 		android:text="10% Title Text"
-		android:layout_width="match_parent"
+		android:layout_width="0dip"
+		android:layout_weight="1"
 		android:layout_height="wrap_content"
 		android:paddingTop="2dip"
 		android:paddingBottom="2dip"
 		android:singleLine="true"
 		android:ellipsize="end"
-		android:layout_gravity="left" />
+		android:layout_gravity="center_vertical" />
+
+	<TextView android:id="@+id/color_item_text_black"
+		style="@style/TextAppearance.Small"
+		android:text="@string/color_picker_black_text"
+		android:textColor="@color/Black"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:paddingLeft="6dip"
+		android:paddingRight="6dip"
+		android:singleLine="true"
+		android:layout_gravity="center_vertical" />
+
+	<TextView android:id="@+id/color_item_text_white"
+		style="@style/TextAppearance.Small"
+		android:text="@string/color_picker_white_text"
+		android:textColor="@color/White"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:paddingLeft="6dip"
+		android:paddingRight="6dip"
+		android:singleLine="true"
+		android:layout_gravity="center_vertical" />
 
 </LinearLayout>
