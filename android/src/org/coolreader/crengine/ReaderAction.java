@@ -647,6 +647,59 @@ public class ReaderAction {
               null,
               R.string.option_add_info_empty_text)
           .setIconId(R.drawable.icons8_orientation);
+  public static final ReaderAction ROTATE_0 =
+      new ReaderAction(
+              "ROTATE_0",
+              R.string.action_rotate_0_short,
+              R.string.action_rotate_0,
+              ReaderCommand.DCMD_ROTATE_SET,
+              0,
+              0,
+              null,
+              R.string.option_add_info_empty_text)
+          .setIconId(R.drawable.cr3_action_rotate_0);
+  public static final ReaderAction ROTATE_90 =
+      new ReaderAction(
+              "ROTATE_90",
+              R.string.action_rotate_90_short,
+              R.string.action_rotate_90,
+              ReaderCommand.DCMD_ROTATE_SET,
+              1,
+              0,
+              null,
+              R.string.option_add_info_empty_text)
+          .setIconId(R.drawable.cr3_action_rotate_90);
+  public static final ReaderAction ROTATE_180 =
+      new ReaderAction(
+              "ROTATE_180",
+              R.string.action_rotate_180_short,
+              R.string.action_rotate_180,
+              ReaderCommand.DCMD_ROTATE_SET,
+              2,
+              0,
+              null,
+              R.string.option_add_info_empty_text)
+          .setIconId(R.drawable.cr3_action_rotate_180);
+  public static final ReaderAction ROTATE_270 =
+      new ReaderAction(
+              "ROTATE_270",
+              R.string.action_rotate_270_short,
+              R.string.action_rotate_270,
+              ReaderCommand.DCMD_ROTATE_SET,
+              3,
+              0,
+              null,
+              R.string.option_add_info_empty_text)
+          .setIconId(R.drawable.cr3_action_rotate_270);
+
+  static {
+    // Long tap on a toolbar button rotates to the opposite orientation: 0 <-> 180, 90 <-> 270.
+    ROTATE_0.setMirrorAction(ROTATE_180);
+    ROTATE_180.setMirrorAction(ROTATE_0);
+    ROTATE_90.setMirrorAction(ROTATE_270);
+    ROTATE_270.setMirrorAction(ROTATE_90);
+  }
+
   public static final ReaderAction TOGGLE_FULLSCREEN =
       new ReaderAction(
               "TOGGLE_FULLSCREEN",
@@ -1736,6 +1789,10 @@ public class ReaderAction {
           TOGGLE_SELECTION_MODE,
           TOGGLE_INSPECTOR_MODE,
           TOGGLE_ORIENTATION,
+          ROTATE_0,
+          ROTATE_90,
+          ROTATE_180,
+          ROTATE_270,
           TOGGLE_FULLSCREEN,
           GO_BACK,
           GO_FORWARD,

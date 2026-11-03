@@ -258,6 +258,14 @@
     <string name="action_toggle_inspector_mode_on">Inspector mode is on. Select text using touch screen.</string>
     <string name="action_go_forward">Forward</string>
     <string name="action_go_back">Back</string>
+    <string name="action_rotate_0">Rotate to 0° (portrait)</string>
+    <string name="action_rotate_0_short">0°</string>
+    <string name="action_rotate_90">Rotate to 90° (landscape)</string>
+    <string name="action_rotate_90_short">90°</string>
+    <string name="action_rotate_180">Rotate to 180° (portrait, upside down)</string>
+    <string name="action_rotate_180_short">180°</string>
+    <string name="action_rotate_270">Rotate to 270° (landscape, upside down)</string>
+    <string name="action_rotate_270_short">270°</string>
     <string name="action_toggle_screen_orientation">Toggle screen orientation</string>
     <string name="action_toggle_screen_orientation_short">Screen orientation</string>
     <string name="action_toggle_fullscreen">Toggle fullscreen</string>

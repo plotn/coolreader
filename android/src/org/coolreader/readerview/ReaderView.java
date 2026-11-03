@@ -1050,6 +1050,14 @@ public class ReaderView
     setSetting(name, value, true, true, true);
   }
 
+  /** Rotates the screen to the absolute orientation: 0 = 0, 1 = 90, 2 = 180, 3 = 270 degrees. */
+  public void setScreenOrientation(int orientation) {
+    int value = orientation & 3;
+    saveSetting(PROP_APP_SCREEN_ORIENTATION, String.valueOf(value));
+    bNeedRedrawOnce = true;
+    mActivity.setScreenOrientation(value);
+  }
+
   public void toggleScreenOrientation() {
     int orientation = mActivity.getScreenOrientation();
     orientation = (orientation == 0) ? 1 : 0;
@@ -1652,6 +1660,9 @@ public class ReaderView
         break;
       case DCMD_TOGGLE_ORIENTATION:
         toggleScreenOrientation();
+        break;
+      case DCMD_ROTATE_SET:
+        setScreenOrientation(param);
         break;
       case DCMD_TOGGLE_FULLSCREEN:
         toggleFullscreen();

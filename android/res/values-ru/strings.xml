@@ -240,6 +240,14 @@
     <string name="action_toggle_inspector_mode_on">Режим инспектора. Выделите текст, используя сенсорный экран.</string>
     <string name="action_go_forward">Вперед</string>
     <string name="action_go_back">Назад</string>
+    <string name="action_rotate_0">Повернуть экран в 0° (портрет)</string>
+    <string name="action_rotate_0_short">0°</string>
+    <string name="action_rotate_90">Повернуть экран в 90° (ландшафт)</string>
+    <string name="action_rotate_90_short">90°</string>
+    <string name="action_rotate_180">Повернуть экран в 180° (портрет, вверх ногами)</string>
+    <string name="action_rotate_180_short">180°</string>
+    <string name="action_rotate_270">Повернуть экран в 270° (ландшафт, вверх ногами)</string>
+    <string name="action_rotate_270_short">270°</string>
     <string name="action_toggle_screen_orientation">Переключить ориентацию экрана</string>
     <string name="action_toggle_screen_orientation_short">Ориентация экрана</string>
     <string name="action_toggle_fullscreen">Переключить полноэкранный режим</string>
