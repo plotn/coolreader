@@ -481,6 +481,9 @@ public class LoadDocumentTask extends Task {
       mReaderView.saveCurrentBookToOnyxLib();
       // Onyx - to prevent flicker
       mReaderView.drawPage();
+      // The bookmarks are highlighted on the engine thread; repaint once more after it has
+      // finished, otherwise the first page stays without the stored highlights.
+      BackgroundThread.instance().postGUI(mReaderView::drawPage, 400);
       mReaderView.toggleScreenUpdateModeMode(false);
       // OnyxCover.setCoverPage(mActivity, mReaderView.mBookInfo.getFileInfo());
     }
