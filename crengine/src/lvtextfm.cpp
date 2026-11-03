@@ -5203,9 +5203,21 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         int fillLeft = mark.left;
                         for ( int k=0; k<frmline->word_count; k++ ) {
                             formatted_word_t * mword = &frmline->words[k];
+                            src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                            if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                continue;
                             int wx0 = frmline->x + mword->x;
                             int wx1 = wx0 + mword->width;
                             if ( mark.left >= wx1 || mark.right <= wx0 )
+                                continue;
+                            // Skip whitespace-only words: a mark starting on a leading space must
+                            // not paint that space at the beginning of the line.
+                            const lChar32 * wt = msrc->t.text + mword->t.start;
+                            int len = mword->t.len;
+                            while ( len > 0 && (wt[len-1] == ' ' || wt[len-1] == 0x00A0
+                                    || wt[len-1] == '\t') )
+                                len--;
+                            if ( len <= 0 )
                                 continue;
                             if ( wx0 < fillLeft )
                                 fillLeft = wx0;
