@@ -4101,16 +4101,13 @@ void LVDocView::updateBookMarksRanges()
                     continue;
                 ldomXRange *n_range = new ldomXRange(p, ep, 0, bmk->getIsCustomColor(), bmk->getCustomColor());
                 if (!n_range->isNull()) {
-                    // 0x10 selects the enhanced per-line drawing (rectangles from the real glyph
-                    // geometry). Legacy flags 1..8 build one full-width rectangle per range and
-                    // left the saved highlight shifted by a fraction of a letter.
-                    int flags = 0x11;
+                    int flags = 1;
                     if (t == bmkt_pos)
-                        flags = 0x12;
+                        flags = 2;
                     if (t == bmkt_comment)
-                        flags = 0x14;
+                        flags = 4;
                     if (t == bmkt_correction)
-                        flags = 0x18;
+                        flags = 8;
                     n_range->setFlags(flags);
                     ranges.add(n_range);
                 } else
