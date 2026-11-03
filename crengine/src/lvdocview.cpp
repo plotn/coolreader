@@ -3655,6 +3655,25 @@ void LVDocView::selectWords(const LVArray<ldomWord> & words) {
 	ldomXRangeList & sel = getDocument()->getSelections();
 	sel.clear();
 	sel.addWords(words);
+	// Word ranges from findText may include the trailing punctuation/space; trim it so the
+	// dictionary-word highlights do not paint commas or spaces after the words.
+	for (int i = 0; i < sel.length(); i++) {
+		ldomXRange * r = sel[i];
+		if (!r || r->getEnd().isNull() || !r->getEnd().getNode() || !r->getEnd().getNode()->isText())
+			continue;
+		lString32 text = r->getEnd().getNode()->getText();
+		int off = r->getEnd().getOffset();
+		while (off > 0 && off <= (int)text.length()) {
+			lChar32 ch = text[off - 1];
+			if (ch == ' ' || ch == '\t' || ch == 0x00A0 || ch == '.' || ch == ',' || ch == ';'
+					|| ch == ':' || ch == '!' || ch == '?' || ch == 0x2026 || ch == 0x2019
+					|| ch == 0x201D || ch == '"' || ch == ')' || ch == 0x00BB) {
+				off--;
+				r->getEnd().setOffset(off);
+			} else
+				break;
+		}
+	}
 	updateSelections();
 }
 

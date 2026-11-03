@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 
 
 #include "../include/crsetup.h"
@@ -5169,8 +5170,9 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         int fillLeft = mark.left;
                         int fillRight = mark.right;
                         int lastWordEnd = -1;
-                        int lastWordLen = 0;
-                        int lastLetterSpacing = 0;
+                        int lastWordX0 = -1;
+                        int lastGlyphRight = -1;
+                        bool lastHadTrailing = false;
                         for ( int k=0; k<frmline->word_count; k++ ) {
                             formatted_word_t * mword = &frmline->words[k];
                             src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
@@ -5195,17 +5197,34 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             if ( wx0 < fillLeft )
                                 fillLeft = wx0;
-                            if ( wx0 >= lastWordEnd - mword->width ) {
-                                lastWordEnd = wx0 + mword->width;
-                                lastWordLen = len;
-                                lastLetterSpacing = mword->added_letter_spacing;
+                            if ( wx0 >= lastWordX0 ) {
+                                lastWordX0 = wx0;
+                                lastWordEnd = wx1;
+                                lastHadTrailing = (len < (int)mword->t.len);
+                                int glyphRight = wx0;
+                                ldomNode * wnode = (ldomNode *) msrc->object;
+                                if ( wnode && wnode->isText() ) {
+                                    ldomXPointer lastPtr(wnode, msrc->t.offset + mword->t.start + len - 1);
+                                    lvRect lastRc;
+                                    if ( lastPtr.getRect(lastRc, true, true) )
+                                        glyphRight = lastRc.right;
+                                } else {
+                                    LVFont * mfont = (LVFont *) msrc->t.font;
+                                    if ( mfont )
+                                        glyphRight = wx0 + mfont->getTextWidth(wt, len, msrc->lang_cfg);
+                                }
+                                if ( mword->added_letter_spacing > 0 && len > 1 )
+                                    glyphRight += (len - 1) * mword->added_letter_spacing;
+                                lastGlyphRight = glyphRight;
                             }
                         }
-                        if ( lastLetterSpacing > 0 && lastWordLen > 1 ) {
-                            // Justified text adds letter spacing when drawing; the layout rectangle
-                            // ends at the advance width without it, cutting the last letters.
-                            int extra = (lastWordLen - 1) * lastLetterSpacing;
-                            fillRight += extra;
+                        if ( lastGlyphRight > 0 ) {
+                            // The mark may include trailing punctuation/space (dictionary word marks),
+                            // or end at the advance width while justified glyphs extend further.
+                            if ( lastHadTrailing )
+                                fillRight = std::min(fillRight, lastGlyphRight);
+                            else
+                                fillRight = std::max(fillRight, lastGlyphRight);
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
