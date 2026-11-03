@@ -5168,6 +5168,9 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         // caret-based marks can start inside the first letter.
                         int fillLeft = mark.left;
                         int fillRight = mark.right;
+                        int lastWordEnd = -1;
+                        int lastWordLen = 0;
+                        int lastLetterSpacing = 0;
                         for ( int k=0; k<frmline->word_count; k++ ) {
                             formatted_word_t * mword = &frmline->words[k];
                             src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
@@ -5192,6 +5195,28 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             if ( wx0 < fillLeft )
                                 fillLeft = wx0;
+                            if ( wx0 >= lastWordEnd - mword->width ) {
+                                lastWordEnd = wx0 + mword->width;
+                                lastWordLen = len;
+                                lastLetterSpacing = mword->added_letter_spacing;
+                            }
+                        }
+                        for ( int k=0; k<frmline->word_count; k++ ) {
+                            formatted_word_t * mw = &frmline->words[k];
+                            src_text_fragment_t * ms = &m_pbuffer->srctext[mw->src_text_index];
+                            if ( mw->flags & LTEXT_WORD_IS_IMAGE ) continue;
+                            int wx0 = frmline->x + mw->x;
+                            int wx1 = wx0 + mw->width;
+                                ms->t.offset, mw->t.start, mw->t.len,
+                                LCSTR(lString32(ms->t.text + mw->t.start, mw->t.len)));
+                        }
+                        if ( lastLetterSpacing > 0 && lastWordLen > 1 ) {
+                            // Justified text adds letter spacing when drawing; the layout rectangle
+                            // ends at the advance width without it, cutting the last letters.
+                            int extra = (lastWordLen - 1) * lastLetterSpacing;
+                            fillRight += extra;
+                            if ( lastWordEnd > 0 && fillRight > lastWordEnd )
+                                fillRight = lastWordEnd;
                         }
                         buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
