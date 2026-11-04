@@ -95,9 +95,14 @@ enum css_style_rec_important_bit {
     imp_bit_word_break,
     imp_bit_box_sizing,
     imp_bit_content,
-    imp_bit_cr_hint
+    imp_bit_cr_hint,
+    imp_bit_position,
+    imp_bit_position_top,
+    imp_bit_position_right,
+    imp_bit_position_bottom,
+    imp_bit_position_left
 };
-#define NB_IMP_BITS 69 // The number of lines in the enum above: KEEP IT UPDATED.
+#define NB_IMP_BITS 74 // The number of lines in the enum above: KEEP IT UPDATED.
 
 #define NB_IMP_SLOTS    ((NB_IMP_BITS-1)>>5)+1
 // In lvstyles.cpp, we have hardcoded important[0] ... importance[2]
@@ -171,6 +176,8 @@ struct css_style_rec_tag {
     css_orphans_widows_value_t orphans;
     css_orphans_widows_value_t widows;
     css_float_t            float_; // "float" is a C++ keyword...
+    css_position_t          position;
+    css_length_t            position_offset[4]; // top, right, bottom, left
     css_clear_t            clear;
     css_direction_t        direction;
     css_visibility_t       visibility;
@@ -229,6 +236,7 @@ struct css_style_rec_tag {
     , orphans(css_orphans_widows_inherit)
     , widows(css_orphans_widows_inherit)
     , float_(css_f_none)
+    , position(css_pos_inherit)
     , clear(css_c_none)
     , direction(css_dir_inherit)
     , visibility(css_v_inherit)

@@ -14,6 +14,7 @@
 *******************************************************/
 
 #include "../include/lvstsheet.h"
+#include "../include/crlog.h"
 #include "../include/lvtinydom.h"
 #include "../include/fb2def.h"
 #include "../include/lvstreamutils.h"
@@ -139,6 +140,11 @@ enum css_decl_code {
     cssd_cr_ignore_if_dom_version_greater_or_equal,
     cssd_cr_hint,
     cssd_cr_only_if,
+    cssd_position,
+    cssd_position_top,
+    cssd_position_right,
+    cssd_position_bottom,
+    cssd_position_left,
     cssd_stop
 };
 
@@ -247,6 +253,11 @@ static const char * css_decl_name[] = {
     "-cr-ignore-if-dom-version-greater-or-equal",
     "-cr-hint",
     "-cr-only-if",
+    "position",
+    "top",
+    "right",
+    "bottom",
+    "left",
     NULL
 };
 
@@ -2807,6 +2818,15 @@ static const char * css_orphans_widows_names[]={
 };
 
 // float value names
+static const char * css_position_names[] = {
+    "inherit",
+    "static",
+    "relative",
+    "absolute",
+    "fixed",
+    NULL
+};
+
 static const char * css_f_names[] =
 {
     "inherit",
@@ -3569,6 +3589,10 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
             case cssd_margin_right:
             case cssd_margin_top:
             case cssd_margin_bottom:
+            case cssd_position_top:
+            case cssd_position_right:
+            case cssd_position_bottom:
+            case cssd_position_left:
             case cssd_padding_left:
             case cssd_padding_right:
             case cssd_padding_top:
@@ -3582,7 +3606,9 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
                     // only margin accepts negative values
                     bool accept_negative = false;
                     if ( prop_code==cssd_margin_bottom || prop_code==cssd_margin_top ||
-                            prop_code==cssd_margin_left || prop_code==cssd_margin_right )
+                            prop_code==cssd_margin_left || prop_code==cssd_margin_right ||
+                            prop_code==cssd_position_top || prop_code==cssd_position_right ||
+                            prop_code==cssd_position_bottom || prop_code==cssd_position_left )
                         accept_negative = true;
                     // only margin, width, height, min-width, min-height accept keyword "auto"
                     // (also accept it with max-width, max-height for style tweaks user sake)
@@ -4118,6 +4144,11 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
             case cssd_float:
                 n = parse_name( decl, css_f_names, -1 );
                 break;
+            case cssd_position:
+                n = parse_name( decl, css_position_names, -1 );
+                if (n == css_pos_absolute || n == css_pos_fixed)
+                    CRLog::debug("CSS: position %s", n == css_pos_absolute ? "absolute" : "fixed");
+                break;
             case cssd_clear:
                 n = parse_name( decl, css_c_names, -1 );
                 break;
@@ -4485,6 +4516,21 @@ void LVCssDeclaration::apply( css_style_rec_t * style )
             break;
         case cssd_float:
             style->Apply( (css_float_t) *p++, &style->float_, imp_bit_float, is_important );
+            break;
+        case cssd_position:
+            style->Apply( (css_position_t) *p++, &style->position, imp_bit_position, is_important );
+            break;
+        case cssd_position_top:
+            style->Apply( read_length(p), &style->position_offset[0], imp_bit_position_top, is_important );
+            break;
+        case cssd_position_right:
+            style->Apply( read_length(p), &style->position_offset[1], imp_bit_position_right, is_important );
+            break;
+        case cssd_position_bottom:
+            style->Apply( read_length(p), &style->position_offset[2], imp_bit_position_bottom, is_important );
+            break;
+        case cssd_position_left:
+            style->Apply( read_length(p), &style->position_offset[3], imp_bit_position_left, is_important );
             break;
         case cssd_clear:
             style->Apply( (css_clear_t) *p++, &style->clear, imp_bit_clear, is_important );

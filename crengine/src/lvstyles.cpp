@@ -119,6 +119,9 @@ lUInt32 calcHash(css_style_rec_t & rec)
          + (lUInt32)rec.font_name.getHash()
          + (lUInt32)rec.background_image.getHash()
          + (lUInt32)rec.content.getHash());
+    rec.hash = rec.hash * 31 + (lUInt32)rec.position;
+    for (int i = 0; i < 4; i++)
+        rec.hash = rec.hash * 31 + (lUInt32)rec.position_offset[i].pack();
     return rec.hash;
 }
 
@@ -189,6 +192,11 @@ bool operator == (const css_style_rec_t & r1, const css_style_rec_t & r2)
            r1.orphans==r2.orphans&&
            r1.widows==r2.widows&&
            r1.float_ == r2.float_&&
+           r1.position == r2.position&&
+           r1.position_offset[0] == r2.position_offset[0]&&
+           r1.position_offset[1] == r2.position_offset[1]&&
+           r1.position_offset[2] == r2.position_offset[2]&&
+           r1.position_offset[3] == r2.position_offset[3]&&
            r1.clear == r2.clear&&
            r1.direction == r2.direction&&
            r1.visibility == r2.visibility&&
@@ -320,7 +328,7 @@ lString8 joinPropertyValueList( const lString8Collection & list )
     return res;
 }
 
-static const char * style_magic = "CR3STYLE";
+static const char * style_magic = "CR3STYLE2";
 #define ST_PUT_ENUM(v) buf << (lUInt8)v
 #define ST_GET_ENUM(t,v) { lUInt8 tmp; buf >> tmp; v=(t)tmp; if (buf.error()) return false; }
 #define ST_PUT_LEN(v) buf << (lUInt8)v.type << (lInt32)v.value;
@@ -389,6 +397,8 @@ bool css_style_rec_t::serialize( SerialBuf & buf )
     ST_PUT_ENUM(orphans);
     ST_PUT_ENUM(widows);
     ST_PUT_ENUM(float_);
+    ST_PUT_ENUM(position);
+    ST_PUT_LEN4(position_offset);
     ST_PUT_ENUM(clear);
     ST_PUT_ENUM(direction);
     ST_PUT_ENUM(visibility);
@@ -461,6 +471,8 @@ bool css_style_rec_t::deserialize( SerialBuf & buf )
     ST_GET_ENUM(css_orphans_widows_value_t, orphans);
     ST_GET_ENUM(css_orphans_widows_value_t, widows);
     ST_GET_ENUM(css_float_t, float_);
+    ST_GET_ENUM(css_position_t, position);
+    ST_GET_LEN4(position_offset);
     ST_GET_ENUM(css_clear_t, clear);
     ST_GET_ENUM(css_direction_t, direction);
     ST_GET_ENUM(css_visibility_t, visibility);

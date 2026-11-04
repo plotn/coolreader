@@ -318,6 +318,15 @@ enum css_float_t {
     css_f_right
 };
 
+/// position property values
+enum css_position_t {
+    css_pos_inherit,
+    css_pos_static,
+    css_pos_relative,
+    css_pos_absolute,
+    css_pos_fixed
+};
+
 /// clear property values
 enum css_clear_t {
     css_c_inherit,
