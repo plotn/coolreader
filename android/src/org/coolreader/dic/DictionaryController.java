@@ -130,6 +130,8 @@ public class DictionaryController {
       found.setSeen_count(found.getSeen_count() + 1);
       found.setLast_access_time(System.currentTimeMillis());
     }
+    // The live selection replaces the page word highlighting; restore the panel highlights.
+    BackgroundThread.instance().postGUI(() -> cr.updateUserDicWords(), 300);
     return true;
   }
 
