@@ -981,6 +981,44 @@ void DocViewNative::clearSelection()
     _docview->clearSelection();
 }
 
+static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & src, const lString32 & key, LVArray<ldomWord> & partials)
+{
+    lString32 keyLower = key;
+    keyLower.lowercase();
+    for (int i = 0; i < src.length(); i++) {
+        ldomWord w = src[i];
+        lString32 wt = w.getText();
+        lString32 wtLower = wt;
+        wtLower.lowercase();
+        int p = keyLower.empty() ? -1 : wtLower.pos(keyLower);
+        // A key can be only a part of a longer word ("very" in "every"); findText may return
+        // just the matched substring, so check the neighbouring characters too.
+        bool embedded = false;
+        if (p >= 0 && w.getNode()) {
+            lString32 nodeTx = w.getNode()->getText();
+            auto isWordChar = [](lChar32 ch) {
+                return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')
+                    || (ch >= '0' && ch <= '9') || ch == '\'' || ch == 0x2019 || ch >= 0x80;
+            };
+            if (w.getStart() > 0 && w.getStart() <= (int)nodeTx.length()
+                    && isWordChar(nodeTx[w.getStart() - 1]))
+                embedded = true;
+            if (w.getEnd() >= 0 && w.getEnd() < (int)nodeTx.length()
+                    && isWordChar(nodeTx[w.getEnd()]))
+                embedded = true;
+        }
+        if (p >= 0 && (keyLower.length() < wtLower.length() || embedded)) {
+            // Partial match (e.g. "very" inside "everything"): highlight only the letters
+            // that are actually in the dictionary, not the whole word.
+            ldomWord pw(w.getNode(), w.getStart() + p, w.getStart() + p + keyLower.length());
+            dst.add(pw);
+            partials.add(pw);
+        } else {
+            dst.add(w);
+        }
+    }
+}
+
 bool DocViewNative::findText( lString32 pattern, int origin, bool reverse, bool caseInsensitive )
 {
     if ( pattern.empty() )
@@ -999,6 +1037,7 @@ bool DocViewNative::findText( lString32 pattern, int origin, bool reverse, bool 
         origin = 0;
 	_lastPattern = pattern2;
     LVArray<ldomWord> words;
+    LVArray<ldomWord> partials;
     lvRect rc;
     _docview->GetPos( rc );
     int pageHeight = rc.height();
@@ -1044,7 +1083,7 @@ bool DocViewNative::findText( lString32 pattern, int origin, bool reverse, bool 
 			if (_docview->getDocument()->findText(v2, caseInsensitive, reverse, start, end, words1,
 					10, pageHeight)) {
 				CRLog::debug("CRViewDialog::findText: pattern found");
-				for (int i = 0; i < words1.length(); i++) words.add(words1.get(i));
+				addTrimmedWords(words, words1, v2, partials);
 			}
 		}
 		//and a final word
@@ -1052,9 +1091,28 @@ bool DocViewNative::findText( lString32 pattern, int origin, bool reverse, bool 
 		if (_docview->getDocument()->findText(v1, caseInsensitive, reverse, start, end, words1,
 											  10, pageHeight)) {
 			CRLog::debug("CRViewDialog::findText: pattern found");
-			for (int i = 0; i < words1.length(); i++) words.add(words1.get(i));
+			addTrimmedWords(words, words1, v1, partials);
 		}
-		if ( !words.empty() ) _docview->selectWords(words);
+		if ( !words.empty() ) {
+			_docview->selectWords(words);
+			if (!partials.empty()) {
+				ldomXRangeList & sel = _docview->getDocument()->getSelections();
+				for (int i = 0; i < sel.length(); i++) {
+					ldomXRange * r = sel[i];
+					if (!r) continue;
+					for (int j = 0; j < partials.length(); j++) {
+						ldomWord pw = partials[j];
+						if (r->getStart().getNode() == pw.getNode()
+								&& r->getStart().getOffset() == pw.getStart()
+								&& r->getEnd().getOffset() == pw.getEnd()) {
+							r->setFlags(r->getFlags() | 0x20);
+							break;
+						}
+					}
+				}
+				_docview->updateSelections();
+			}
+		}
 		return true;
     } else {
 		if (_docview->getDocument()->findText(pattern2, caseInsensitive, reverse, start, end, words,

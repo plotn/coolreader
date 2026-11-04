@@ -11627,6 +11627,17 @@ void ldomXRangeList::getRanges( ldomMarkedRangeList &dst )
             // with getSegmentRects() below that does that internally.)
             lvPoint ptStart = range->getStart().toPoint(true);
             lvPoint ptEnd = range->getEnd().toPoint(true);
+            if (ptEnd.y > ptStart.y && ptEnd.x == 0) {
+                // The range ends exactly at a line break; toPoint() wraps to x=0 of the next
+                // line. Use the right edge of the last character instead.
+                ldomXPointerEx endp = range->getEnd();
+                if (endp.getOffset() > 0) {
+                    endp.setOffset(endp.getOffset() - 1);
+                    lvRect erc;
+                    if (endp.getRect(erc, true, true))
+                        ptEnd = lvPoint(erc.right, erc.top);
+                }
+            }
             // LVE:DEBUG
             // CRLog::trace("selectRange( %d,%d : %d,%d : %s, %s )", ptStart.x, ptStart.y, ptEnd.x, ptEnd.y,
             //              LCSTR(range->getStart().toString()), LCSTR(range->getEnd().toString()) );

@@ -48,3 +48,12 @@ mark в `ldomXRangeList::getRanges` и `ldomMarkedRangeList`, найти точ�
 Это лучший достигнутый вариант; если правильный фикс offset→x не получится — остаёмся на нём.
 Эксперименты с обрезкой в draw (selection/bookmarks) не меняли картинку, значит правый край
 приходит из готового mark (mark.right ≈ 205), а не из clamp.
+
+
+## Частичные словарные совпадения (very в every)
+
+When a dictionary key is only a part of a longer word, findText returns the matched substring but
+the highlight was snapped to the whole word (`every`, `washing`). Fixed: such ranges are marked
+exact (flag 0x20) and drawn without word snapping, so only the letters present in the dictionary
+are highlighted. Also fixed ranges ending at a line break (toPoint wrapped to x=0 of the next line).
+Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected.

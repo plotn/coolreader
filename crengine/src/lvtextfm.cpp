@@ -5229,6 +5229,11 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
+                        if (range->flags & 0x20) {
+                            // Exact (partial) dictionary match: do not snap edges to word bounds.
+                            fillLeft = mark.left;
+                            fillRight = mark.right;
+                        }
                         buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
                 }
