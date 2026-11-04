@@ -51,7 +51,9 @@
 Статус 2026-11-05: метаданные/DOM-description, CSS пакета (элементы и классы), FB2.1 style name,
 внешние картинки/namespace/colspan/strikethrough проверены. Закрыто: cover/relationships (обложка на первой странице и миниатюра в Book Info), TOC FB3
 (две главы), FB2 custom-info/history (добавляются в annotation — видны в Book Info).
-Осталось: реальный корпус FB2/FB3; лишний пустой пункт в TOC FB3 (косметика).
+Реальный FB2-корпус проверен (`cr3-manual-ru.fb2`), пустые пункты TOC исправлены
+(untitled-секции пропускаются, notes получает «Notes»). Осталось: реальный FB3-корпус
+(пока сгенерированные пакеты).
 
 ## 3. EPUB
 

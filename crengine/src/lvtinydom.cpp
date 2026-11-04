@@ -5744,10 +5744,25 @@ void ldomElementWriter::updateTocItem()
     if ( _parent->_tocItem ) { // <section> in the first <body>
         lString32 title = getSectionHeader( _element );
         //CRLog::trace("TOC ITEM: %s", LCSTR(title));
+        if ( title.empty() ) {
+            // Untitled sections would show as blank TOC rows; skip them (their titled
+            // children will attach to the nearest titled ancestor).
+            _isSection = false;
+            return;
+        }
         _tocItem = _parent->_tocItem->addChild(title, ldomXPointer(_element,0), getPath() );
     }
     else if ( getElement()->getNodeId() == el_body ) { // 2nd, 3rd... <body>, in FB2 documents
         lString32 title = getSectionHeader( _element );
+        if ( title.empty() ) {
+            lString32 bodyName = _element->getAttributeValue( U"name" );
+            if ( bodyName == U"notes" )
+                title = U"Notes";
+            else if ( bodyName == U"comments" )
+                title = U"Comments";
+            else
+                title = U"Notes"; // FB3 notes body often has no title
+        }
         _document->getToc()->addChild(title, ldomXPointer(_element,0), getPath() );
     }
     _isSection = false;
