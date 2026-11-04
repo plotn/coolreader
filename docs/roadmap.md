@@ -52,8 +52,8 @@
 внешние картинки/namespace/colspan/strikethrough проверены. Закрыто: cover/relationships (обложка на первой странице и миниатюра в Book Info), TOC FB3
 (две главы), FB2 custom-info/history (добавляются в annotation — видны в Book Info).
 Реальный FB2-корпус проверен (`cr3-manual-ru.fb2`), пустые пункты TOC исправлены
-(untitled-секции пропускаются, notes получает «Notes»). Осталось: реальный FB3-корпус
-(пока сгенерированные пакеты).
+(untitled-секции пропускаются, notes получает «Notes»). Реальный FB3-образец проверен (`EG5h/FB3`, anatomy): открывается, шапка/стили/TOC работают.
+FB2/FB3 закрыты.
 
 ## 3. EPUB
 

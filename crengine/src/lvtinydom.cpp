@@ -5723,7 +5723,19 @@ static lString32 getSectionHeader( ldomNode * section )
     ldomNode * child = section->getChildElementNode(0, U"title");
     if ( !child )
         return header;
-    header = child->getText(U' ', 1024);
+    // Join multiple title paragraphs/subtitles with a space (getText can glue them).
+    for ( int i = 0; i < child->getChildCount(); i++ ) {
+        ldomNode * part = child->getChildNode( i );
+        lString32 text = part->getText( U' ', 1024 );
+        text.trim();
+        if ( text.empty() )
+            continue;
+        if ( !header.empty() )
+            header << " ";
+        header << text;
+    }
+    if ( header.empty() )
+        header = child->getText( U' ', 1024 );
     return header;
 }
 
