@@ -4146,8 +4146,6 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
                 break;
             case cssd_position:
                 n = parse_name( decl, css_position_names, -1 );
-                if (n == css_pos_absolute || n == css_pos_fixed)
-                    CRLog::debug("CSS: position %s", n == css_pos_absolute ? "absolute" : "fixed");
                 break;
             case cssd_clear:
                 n = parse_name( decl, css_c_names, -1 );
