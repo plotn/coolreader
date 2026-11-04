@@ -14,6 +14,8 @@
 #include "../include/lvtinydom.h"
 #include "../include/fb2def.h"
 #include "../include/lvstreamutils.h"
+#include "../include/lvcontainer.h"
+#include "../include/lvcontaineriteminfo.h"
 #include "../include/lvxmlparser.h"
 #include "../include/crlog.h"
 
@@ -64,6 +66,34 @@ public:
     bool OnBlob(lString32 name, const lUInt8 *data, int size) { return m_parent->OnBlob(name, data, size); }
     void OnDocProperty(const char *name, lString8 value)  { m_parent->OnDocProperty(name, value);  }
 };
+
+static void loadPackageStyles( LVContainerRef arc, ldomDocument * doc )
+{
+    if ( arc.isNull() || !doc )
+        return;
+    for ( int i = 0; i < arc->GetObjectCount(); i++ ) {
+        const LVContainerItemInfo * info = arc->GetObjectInfo( i );
+        if ( !info || info->IsContainer() )
+            continue;
+        lString32 name = info->GetName();
+        if ( name.length() < 5 )
+            continue;
+        lString32 ext = name.substr( name.length() - 4 );
+        ext.lowercase();
+        if ( ext != U".css" )
+            continue;
+        LVStreamRef stream = arc->OpenStream( name.c_str(), LVOM_READ );
+        if ( stream.isNull() )
+            continue;
+        lString8 css;
+        char buf[4096];
+        lvsize_t n = 0;
+        while ( stream->Read( buf, sizeof(buf), &n ) == LVERR_OK && n > 0 )
+            css.append( buf, (int)n );
+        if ( !css.empty() )
+            doc->getStyleSheet()->parse( css.c_str(), false );
+    }
+}
 
 bool ImportFb3Document( LVStreamRef stream, ldomDocument * doc, LVDocViewCallback * progressCallback, CacheLoadingCallback * formatCallback )
 {
@@ -120,6 +150,8 @@ bool ImportFb3Document( LVStreamRef stream, ldomDocument * doc, LVDocViewCallbac
         return true;
     }
 #endif
+
+    loadPackageStyles( arc, doc );
 
     LVStreamRef bookStream = context.openBook();
     if ( bookStream.isNull() ) {
