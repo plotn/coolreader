@@ -113,3 +113,35 @@ P2:
    затем relationships/footnotes/TOC.
 3. Добавить оба формата в общий регрессионный прогон (открытие, метаданные, TOC,
    сноски, картинки) — по аналогии с EPUB-сьютом.
+
+## Проверка на реальных файлах (Xiaomi, 2026-11-04)
+
+### FB2: `meta_all.fb2` (полный набор полей)
+
+Book Info показал корректно:
+
+- Authors: `Иван Иванович Автор`; Title: `Полный тест FB2`;
+- Series: `Серия FB2 #3`; Book date: `2 января 2020`; Language: Russian;
+- Genre: `Alternate History, Cyberpunk, Fantasy, Science Fiction, Police Stories, Crime`
+  (коды жанров смаппились в названия);
+- Source language: `en`; Translator: `Пётр Петрович Первый | Сидор Второй`;
+- Keywords: `ключ1, ключ2, тест`; Document ID: `doc-id-12345`;
+- Document author: `Док Автор`; program: `TestGenerator 1.0`; date: `3 февраля 2021`;
+  URL: `http://source.example/book`; OCR: `OCR Master`; version: `1.2`;
+- Publish info: name `Публикационное имя`, publisher `Издательство Тест`,
+  city `Москва`, year `2019`, ISBN `978-5-00000-000-0`,
+  publish series `Публикационная серия #7`.
+
+Вывод: извлечение и отображение метаданных FB2 работает полно.
+
+### FB2.ZIP: `zip2.fb2.zip`
+
+Открывается и рендерится корректно (заголовок, текст главы).
+
+### Осталось проверить по FB2
+
+- внешние `<image href="...">` (не binary);
+- namespace-ссылки `l:href`/`xlink:href`;
+- FB2.1 (`style name`, colspan/rowspan);
+- большие `<binary>` (память);
+- битые файлы (нет description/body, битый base64).
