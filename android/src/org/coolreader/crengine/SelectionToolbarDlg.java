@@ -938,7 +938,7 @@ public class SelectionToolbarDlg {
 
   /** If enabled, show the saved user-dictionary card for the selected word. */
   private boolean tryShowUserDicCard(String text) {
-    if (!mReaderView.getSettings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, false)) return false;
+    if (!mReaderView.getSettings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)) return false;
     if (StrUtils.isEmptyStr(text)) return false;
     HashMap<String, UserDicEntry> map = mCoolReader.getmUserDic();
     if (map == null) return false;

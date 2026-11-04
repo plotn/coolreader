@@ -118,6 +118,7 @@ import org.coolreader.readerview.ReaderViewLayout;
 import org.coolreader.tts.TTSControlBinder;
 import org.coolreader.tts.TTSControlServiceAccessor;
 import org.coolreader.userdic.UserDicEntry;
+import org.coolreader.userdic.UserDicDlg;
 import org.coolreader.utils.StorageDirectory;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
@@ -240,6 +241,24 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
 
   public HashMap<String, UserDicEntry> getmUserDic() {
     return mUserDic;
+  }
+
+  /** Ensure user dictionary and translation history are loaded, then run the callback. */
+  public void ensureUserDicLoaded(Runnable onLoaded) {
+    waitForCRDBService(
+        () ->
+            getDB()
+                .loadUserDic(
+                    list -> {
+                      mUserDic = list;
+                      getDB()
+                          .loadDicSearchHistory(
+                              hlist -> {
+                                UserDicDlg.mDicSearchHistoryAll.clear();
+                                UserDicDlg.mDicSearchHistoryAll.addAll(hlist);
+                                onLoaded.run();
+                              });
+                    }));
   }
 
   public void updateUserDicWords() {

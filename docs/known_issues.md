@@ -106,3 +106,11 @@ Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected
 FB2-поиск обложки выполнялся для любого формата на потенциально невалидном корне DOM.
 Теперь XPath-поиск `FictionBook/description/title-info/coverpage` выполняется только для
 FB2/FB3; для остальных форматов возвращается пустой результат.
+
+
+## Приоритет личного словаря: история переводов
+
+Настройка `app.dictionary.user.dic.priority` (default **on**). Учитывает не только user_dic,
+но и `dic_search_history` — слова, которые видны на нижней панели благодаря истории переводов.
+Если карта словаря ещё не загружена, `ensureUserDicLoaded` подгружает user_dic и историю,
+затем lookup повторяется. Проверено на Xiaomi для обоих источников.

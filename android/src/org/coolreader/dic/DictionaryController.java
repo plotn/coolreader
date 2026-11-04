@@ -11,6 +11,8 @@ import org.coolreader.crengine.Settings;
 import org.coolreader.dic.Dictionaries.DictionaryException;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.options.OptionsDialog;
+import org.coolreader.crengine.DicSearchHistoryEntry;
+import org.coolreader.userdic.UserDicDlg;
 import org.coolreader.userdic.UserDicEntry;
 import org.coolreader.utils.StrUtils;
 
@@ -64,7 +66,7 @@ public class DictionaryController {
 
   /** Show a saved user-dictionary card instead of searching dictionaries, if enabled. */
   private boolean tryShowUserDicCard(String word) {
-    if (!cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, false)) return false;
+    if (!cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)) return false;
     HashMap<String, UserDicEntry> map = cr.getmUserDic();
     if (map == null || StrUtils.isEmptyStr(word)) return false;
     String w = word.replace("\u200A", "").trim();
@@ -85,13 +87,35 @@ public class DictionaryController {
         if (found != null) break;
       }
     }
-    if (found == null) return false;
-    String transl = StrUtils.getNonEmptyStr(found.getDic_word_translate(), false);
-    if (transl.isEmpty() || transl.startsWith("#~#~") || transl.startsWith("#~!#~")) return false;
+    String transl = null;
+    String dslJson = null;
+    if (found != null) {
+      transl = StrUtils.getNonEmptyStr(found.getDic_word_translate(), false);
+      dslJson = found.getDslStruct();
+    } else {
+      // Words shown on the user-dictionary panel may come from the translation history.
+      for (DicSearchHistoryEntry dshe : UserDicDlg.mDicSearchHistoryAll) {
+        String key = dshe.getSearch_text();
+        if (key == null) continue;
+        boolean matches = false;
+        for (String variant : key.split("~")) {
+          if (variant.replace("|", "").trim().equalsIgnoreCase(w)) {
+            matches = true;
+            break;
+          }
+        }
+        if (!matches) continue;
+        transl = StrUtils.getNonEmptyStr(dshe.getText_translate(), false);
+        dslJson = dshe.getDslStruct();
+        break;
+      }
+    }
+    if (transl == null || transl.isEmpty()
+        || transl.startsWith("#~#~") || transl.startsWith("#~!#~")) return false;
     DicStruct dsl = null;
-    if (!StrUtils.isEmptyStr(found.getDslStruct())) {
+    if (!StrUtils.isEmptyStr(dslJson)) {
       try {
-        dsl = new Gson().fromJson(found.getDslStruct(), DicStruct.class);
+        dsl = new Gson().fromJson(dslJson, DicStruct.class);
       } catch (Exception e) {
         dsl = null;
       }
@@ -101,15 +125,23 @@ public class DictionaryController {
       cr.showDicToastExt(
           w, StrUtils.updateText(transl, true), DicToastView.IS_USERDIC, "", null, dsl, false);
     else cr.showSToast("*" + StrUtils.updateText(transl, true), w);
-    cr.getDB().saveUserDic(found, UserDicEntry.ACTION_UPDATE_CNT);
-    found.setSeen_count(found.getSeen_count() + 1);
-    found.setLast_access_time(System.currentTimeMillis());
+    if (found != null) {
+      cr.getDB().saveUserDic(found, UserDicEntry.ACTION_UPDATE_CNT);
+      found.setSeen_count(found.getSeen_count() + 1);
+      found.setLast_access_time(System.currentTimeMillis());
+    }
     return true;
   }
 
   private void findInDictionaryInternal(
       String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
     log.d("lookup in dictionary: " + s);
+    if (cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)
+        && (cr.getmUserDic() == null || UserDicDlg.mDicSearchHistoryAll.isEmpty())) {
+      cr.ensureUserDicLoaded(
+          () -> findInDictionaryInternal(s, fullScreen, view, dcb));
+      return;
+    }
     if (tryShowUserDicCard(s)) return;
     // hide the "searching" plate as soon as the result is delivered
     final CoolReader.DictionaryCallback callback =
