@@ -5219,7 +5219,12 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             // End at the painted glyph of the last non-space, non-punctuation
                             // character (plus justified letter spacing): this excludes the trailing
                             // space/punctuation that the word token may include.
-                            fillRight = lastGlyphRight;
+                            // Only extend by a small bearing; never jump to the next word when the
+                            // mark ends in the gap before it (hyphenated/justified text).
+                            if (lastGlyphRight > mark.right && lastGlyphRight - mark.right <= 12)
+                                fillRight = lastGlyphRight;
+                            else
+                                fillRight = mark.right;
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
