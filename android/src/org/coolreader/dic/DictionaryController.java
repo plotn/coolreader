@@ -1,13 +1,18 @@
 package org.coolreader.dic;
 
 import android.view.View;
+import com.google.gson.Gson;
+import java.util.HashMap;
 import org.coolreader.CoolReader;
 import org.coolreader.crengine.BackgroundThread;
 import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.Settings;
 import org.coolreader.dic.Dictionaries.DictionaryException;
+import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.options.OptionsDialog;
+import org.coolreader.userdic.UserDicEntry;
+import org.coolreader.utils.StrUtils;
 
 /**
  * Dictionary lookup entry point.
@@ -57,9 +62,55 @@ public class DictionaryController {
     }
   }
 
+  /** Show a saved user-dictionary card instead of searching dictionaries, if enabled. */
+  private boolean tryShowUserDicCard(String word) {
+    if (!cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, false)) return false;
+    HashMap<String, UserDicEntry> map = cr.getmUserDic();
+    if (map == null || StrUtils.isEmptyStr(word)) return false;
+    String w = word.replace("\u200A", "").trim();
+    if (w.isEmpty()) return false;
+    UserDicEntry found = null;
+    Object direct = map.get("0" + w.toLowerCase());
+    if (direct instanceof UserDicEntry) found = (UserDicEntry) direct;
+    if (found == null) {
+      for (UserDicEntry ude : map.values()) {
+        String key = ude.getDic_word();
+        if (key == null) continue;
+        for (String variant : key.split("~")) {
+          if (variant.replace("|", "").trim().equalsIgnoreCase(w)) {
+            found = ude;
+            break;
+          }
+        }
+        if (found != null) break;
+      }
+    }
+    if (found == null) return false;
+    String transl = StrUtils.getNonEmptyStr(found.getDic_word_translate(), false);
+    if (transl.isEmpty() || transl.startsWith("#~#~") || transl.startsWith("#~!#~")) return false;
+    DicStruct dsl = null;
+    if (!StrUtils.isEmptyStr(found.getDslStruct())) {
+      try {
+        dsl = new Gson().fromJson(found.getDslStruct(), DicStruct.class);
+      } catch (Exception e) {
+        dsl = null;
+      }
+    }
+    cr.hideDicSearchIndicator();
+    if (dsl != null)
+      cr.showDicToastExt(
+          w, StrUtils.updateText(transl, true), DicToastView.IS_USERDIC, "", null, dsl, false);
+    else cr.showSToast("*" + StrUtils.updateText(transl, true), w);
+    cr.getDB().saveUserDic(found, UserDicEntry.ACTION_UPDATE_CNT);
+    found.setSeen_count(found.getSeen_count() + 1);
+    found.setLast_access_time(System.currentTimeMillis());
+    return true;
+  }
+
   private void findInDictionaryInternal(
       String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
     log.d("lookup in dictionary: " + s);
+    if (tryShowUserDicCard(s)) return;
     // hide the "searching" plate as soon as the result is delivered
     final CoolReader.DictionaryCallback callback =
         dcb == null

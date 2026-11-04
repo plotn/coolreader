@@ -98,3 +98,11 @@ Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected
 
 Профилактика: при странном виде одной книги проверять дубли/старые записи в `book`,
 а не только `cr3.ini`.
+
+
+## Защита от падения в getCoverPageImage
+
+Падение `getCoverPageImage()` (SIGSEGV в ldomDataStorageManager::getChunk) при загрузке:
+FB2-поиск обложки выполнялся для любого формата на потенциально невалидном корне DOM.
+Теперь XPath-поиск `FictionBook/description/title-info/coverpage` выполняется только для
+FB2/FB3; для остальных форматов возвращается пустой результат.

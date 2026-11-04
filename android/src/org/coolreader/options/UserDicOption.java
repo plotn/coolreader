@@ -60,6 +60,15 @@ public class UserDicOption extends SubmenuOption {
             .setDefaultValue("0")
             .setIconIdByAttr(R.attr.attr_icons8_user_dic_panel, R.drawable.icons8_user_dic_panel));
     listView.add(
+        new BoolOption(
+                mOwner,
+                mActivity.getString(R.string.options_user_dic_priority),
+                Settings.PROP_APP_USER_DIC_PRIORITY,
+                mActivity.getString(R.string.options_user_dic_priority_add_info),
+                this.lastFilteredValue,
+                true)
+            .noIcon());
+    listView.add(
         new ListOption(
                 mOwner,
                 mActivity.getString(R.string.user_dic_content),

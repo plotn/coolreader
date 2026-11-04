@@ -27,6 +27,7 @@ import android.widget.PopupWindow;
 import android.widget.SeekBar;
 import android.widget.SeekBar.OnSeekBarChangeListener;
 import android.widget.TextView;
+import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.CRC32;
@@ -36,6 +37,7 @@ import org.coolreader.dic.DicToastView;
 import org.coolreader.dic.Dictionaries;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.dic.TranslationDirectionDialog;
+import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.options.OptionsDialog;
 import org.coolreader.options.SelectionModesOption;
 import org.coolreader.readerview.ReaderView;
@@ -746,29 +748,29 @@ public class SelectionToolbarDlg {
       btnSelectionDict.setOnClickListener(v -> {
         // PositionProperties currpos = mReaderView.getDoc().getPositionProps(null);
         // Log.e("CURPOS", currpos.pageText);
-        if (mCoolReader.ismDictLongtapChange()) {
-          DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
-          dlg.show();
-          closeDialog(
-              !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
-        } else {
-          mCoolReader.findInDictionary(selection.text, false, null);
-          closeDialog(
-              !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
+        if (!tryShowUserDicCard(selection.text)) {
+          if (mCoolReader.ismDictLongtapChange()) {
+            DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
+            dlg.show();
+          } else {
+            mCoolReader.findInDictionary(selection.text, false, null);
+          }
         }
+        closeDialog(
+            !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
       });
 
       btnSelectionDict.setOnLongClickListener(v -> {
-        if (!mCoolReader.ismDictLongtapChange()) {
-          DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
-          dlg.show();
-          closeDialog(
-              !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
-        } else {
-          mCoolReader.findInDictionary(selection.text, false, null);
-          closeDialog(
-              !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
+        if (!tryShowUserDicCard(selection.text)) {
+          if (!mCoolReader.ismDictLongtapChange()) {
+            DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
+            dlg.show();
+          } else {
+            mCoolReader.findInDictionary(selection.text, false, null);
+          }
         }
+        closeDialog(
+            !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
         return true;
       });
     }
@@ -931,6 +933,53 @@ public class SelectionToolbarDlg {
         Utils.setBtnBackground(
             llSliderBottom.findViewById(R.id.btn_prev_sent_b), null, mCoolReader.isEInk);
     if (btnSelectionMore != null) btnSelectionMore.setOnClickListener(v -> toggleAddButtons(false));
+  }
+
+
+  /** If enabled, show the saved user-dictionary card for the selected word. */
+  private boolean tryShowUserDicCard(String text) {
+    if (!mReaderView.getSettings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, false)) return false;
+    if (StrUtils.isEmptyStr(text)) return false;
+    HashMap<String, UserDicEntry> map = mCoolReader.getmUserDic();
+    if (map == null) return false;
+    String word = text.replace("\u200A", "").trim();
+    if (word.isEmpty()) return false;
+    UserDicEntry found = null;
+    Object direct = map.get("0" + word.toLowerCase());
+    if (direct instanceof UserDicEntry) found = (UserDicEntry) direct;
+    if (found == null) {
+      for (UserDicEntry ude : map.values()) {
+        String key = ude.getDic_word();
+        if (key == null) continue;
+        for (String variant : key.split("~")) {
+          String v = variant.replace("|", "").trim();
+          if (v.equalsIgnoreCase(word)) {
+            found = ude;
+            break;
+          }
+        }
+        if (found != null) break;
+      }
+    }
+    if (found == null) return false;
+    String transl = StrUtils.getNonEmptyStr(found.getDic_word_translate(), false);
+    if (transl.isEmpty() || transl.startsWith("#~#~") || transl.startsWith("#~!#~")) return false;
+    DicStruct dsl = null;
+    if (!StrUtils.isEmptyStr(found.getDslStruct())) {
+      try {
+        dsl = new Gson().fromJson(found.getDslStruct(), DicStruct.class);
+      } catch (Exception e) {
+        dsl = null;
+      }
+    }
+    if (dsl != null)
+      mCoolReader.showDicToastExt(
+          word, StrUtils.updateText(transl, true), DicToastView.IS_USERDIC, "", null, dsl, false);
+    else mCoolReader.showSToast("*" + StrUtils.updateText(transl, true), word);
+    mCoolReader.getDB().saveUserDic(found, UserDicEntry.ACTION_UPDATE_CNT);
+    found.setSeen_count(found.getSeen_count() + 1);
+    found.setLast_access_time(System.currentTimeMillis());
+    return true;
   }
 
   private void initRecentDics() {

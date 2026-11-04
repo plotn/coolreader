@@ -1063,6 +1063,11 @@ LVStreamRef LVDocView::getCoverPageImageStream() {
         return stream;
     }
 
+    // FB2/FB3 coverpage element exists only in FictionBook DOM. Looking it up in other
+    // formats is pointless and has crashed on a half-initialized root node during load.
+    int fmt = m_doc_props->getIntDef(DOC_PROP_FILE_FORMAT_ID, doc_format_none);
+    if (fmt != doc_format_fb2 && fmt != doc_format_fb3)
+        return LVStreamRef();
     // FB2 coverpage
 	//CRLog::trace("LVDocView::getCoverPageImage()");
 	//m_doc->dumpStatistics();
@@ -1095,6 +1100,9 @@ LVImageSourceRef LVDocView::getCoverPageImage() {
 	//        CRLog::trace("Image stream size is %d", (int)stream->GetSize() );
 	//CRLog::trace("LVDocView::getCoverPageImage()");
 	//m_doc->dumpStatistics();
+	int fmt = m_doc_props->getIntDef(DOC_PROP_FILE_FORMAT_ID, doc_format_none);
+	if (fmt != doc_format_fb2 && fmt != doc_format_fb3)
+		return LVImageSourceRef();
 	lUInt16 path[] = { el_FictionBook, el_description, el_title_info, el_coverpage, 0 };
 	//lUInt16 path[] = { el_FictionBook, el_description, el_title_info, el_coverpage, el_image, 0 };
 	ldomNode * cover_el = 0;

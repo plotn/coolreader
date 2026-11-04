@@ -229,6 +229,7 @@ public interface Settings {
   String PROP_INSPECTOR_MODE_NO_DIC_HISTORY = "app.inspector.mode.no.dic.history";
   String PROP_APP_SHOW_USER_DIC_PANEL = "app.dictionary.show.user.dic.panel";
   String PROP_APP_SHOW_USER_DIC_CONTENT = "app.dictionary.user.dic.content";
+  String PROP_APP_USER_DIC_PRIORITY = "app.dictionary.user.dic.priority";
   String PROP_APP_QUICK_TRANSLATION_DIRS = "app.quick.translation.dirs";
   String PROP_APP_ONLINE_OFFLINE_DICS = "app.quick.translation.online.offline.dics";
   String PROP_APP_OFFLINE_DICS = "app.offline.dics";
@@ -641,6 +642,7 @@ public interface Settings {
     PROP_APP_DICTIONARY_10,
     PROP_APP_SHOW_USER_DIC_PANEL,
     PROP_APP_SHOW_USER_DIC_CONTENT,
+    PROP_APP_USER_DIC_PRIORITY,
     PROP_APP_DICT_WORD_CORRECTION,
     PROP_APP_DICT_DONT_SAVE_IF_MORE,
     PROP_APP_DICT_AUTO_SPEAK,

@@ -1056,6 +1056,8 @@
     <string name="win_title_confirm_ude_delete">Delete this dictionary entry?</string>
     <string name="options_app_show_user_dic_panel">User dictionary panel</string>
     <string name="options_app_show_user_dic_panel_add_info">User dictionary is a small panel under book page that shows up to 10 words (that were saved before with its translations), containing on the current page</string>
+    <string name="options_user_dic_priority">User dictionary priority</string>
+    <string name="options_user_dic_priority_add_info">When the selected word is already saved in the user dictionary, show its saved card instead of searching dictionaries again</string>
     <string name="dlg_bookmark_info">Use | for unnessary ending, ~ for split variants of the word</string>
     <string name="options_reader_toolbar_buttons">Reader toolbar, menu and group\'s buttons</string>
     <string name="lbl_find">Find: </string>
