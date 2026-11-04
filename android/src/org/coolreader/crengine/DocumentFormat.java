@@ -116,7 +116,7 @@ public enum DocumentFormat {
       false,
       true,
       2,
-      new String[] {".pdb", ".prc", ".mobi", ".azw"},
+      new String[] {".pdb", ".prc", ".mobi", ".azw", ".azw3", ".kf8"},
       new String[] {}), // doc_format_txt/html/...,
   ODT(
       "docx.css",
@@ -291,6 +291,7 @@ public enum DocumentFormat {
     if (stype.equals("application/x-pdb-peanutpress-ebook")) sExt = "mobi";
     if (stype.equals("application/x-pdb-ztxt-ebook")) sExt = "mobi";
     if (stype.equals("application/vnd.palm")) sExt = "mobi";
+    if (stype.equals("application/vnd.amazon.ebook")) sExt = "azw3";
     if (stype.equals("application/x-pdb-plucker-ebook")) sExt = "mobi";
     if (stype.equals("image/jpeg")) sExt = "jpg";
     if (stype.equals("image/png")) sExt = "png";
