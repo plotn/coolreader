@@ -59,7 +59,7 @@ are highlighted. Also fixed ranges ending at a line break (toPoint wrapped to x=
 Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected.
 
 
-## Открыто: стр. 325 — «it was» / «he was» вместо «was»
+## Закрыто: стр. 325 — «it was» / «he was» вместо «was»
 
 Пользователь: на стр. 325 при словаре с `was` подсвечиваются `it was`, `he was`.
 
@@ -70,3 +70,9 @@ Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected
 Как чинить: для словарных диапазонов использовать точные границы (флаг 0x20 уже есть) либо
 не расширять влево в слово, чей глифовый конец <= mark.left. Проверить на 325-й: `was` без
 предыдущего слова; заодно `himself`/`every` не должны пострадать.
+
+
+Исправлено: левый край расширяется до начала слова только если mark начинается внутри букв
+этого слова, а не в хвостовом пробеле предыдущего токена. Проверено на Xiaomi: `he was` ->
+только `was`, `he passed` -> только `passed`; `unwashed` -> только `was` (частичное, как и
+задумано). Страницы 305/319 не затронуты.

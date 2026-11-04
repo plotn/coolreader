@@ -5195,7 +5195,12 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 len--;
                             if ( len <= 0 )
                                 continue;
-                            if ( wx0 < fillLeft )
+                            // Extend the left edge to a word start only if the mark actually
+                            // starts within that word's letters. Otherwise the mark starts in the
+                            // trailing space of a previous word token ("it was" -> "was").
+                            LVFont * lf = (LVFont *) msrc->t.font;
+                            int lettersRight = lf ? wx0 + lf->getTextWidth(wt, len, msrc->lang_cfg) : wx1;
+                            if ( mark.left < lettersRight && wx0 < fillLeft )
                                 fillLeft = wx0;
                             LVFont * lfont = (LVFont *) msrc->t.font;
                             int firstCharW = lfont ? lfont->getTextWidth(wt, 1, msrc->lang_cfg) : 0;
