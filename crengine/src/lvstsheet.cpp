@@ -3349,6 +3349,15 @@ bool LVCssDeclaration::parse( const char * &decl, bool higher_importance, lxmlDo
                                 list.erase( i, 1 );
                             }
                         }
+                        // Font family names may be quoted ('Lobster' / "Lobster"); the document
+                        // font table stores them unquoted, so strip the quotes before lookup.
+                        for ( int i=0; i<list.length(); i++ ) {
+                            lString8 & item = list[i];
+                            int len = item.length();
+                            if ( len >= 2 && ((item[0] == '"' && item[len-1] == '"')
+                                    || (item[0] == '\'' && item[len-1] == '\'')) )
+                                item = item.substr(1, len - 2);
+                        }
                         strValue = joinPropertyValueList( list );
                     }
                     // printf("  n=%d imp=%x strValue=%s\n", n, parsed_important, strValue.c_str());

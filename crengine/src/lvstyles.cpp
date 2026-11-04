@@ -313,7 +313,7 @@ lString8 joinPropertyValueList( const lString8Collection & list )
     {
         if (i>0)
             res << ", ";
-        res << "\"" << list[i] << "\"";
+        res << list[i];
     }
     
     res.pack();

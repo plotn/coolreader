@@ -19626,6 +19626,7 @@ void ldomDocument::registerEmbeddedFonts()
         }
         else {
             if (!fontMan->RegisterDocumentFont(getDocIndex(), _container, item->getUrl(), item->getFace(), item->getBold(), item->getItalic())) {
+                CRLog::debug("embedded font: register failed for %s", LCSTR(url));
                 //CRLog::error("Failed to register document font face: %s file: %s", item->getFace().c_str(), LCSTR(item->getUrl()));
                 lString32 fontface = lString32("");
                 for (int j = 0; j < cnt; j = j + 1) {
