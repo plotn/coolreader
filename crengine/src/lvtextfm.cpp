@@ -5197,7 +5197,10 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 continue;
                             if ( wx0 < fillLeft )
                                 fillLeft = wx0;
-                            if ( wx0 >= lastWordX0 ) {
+                            LVFont * lfont = (LVFont *) msrc->t.font;
+                            int firstCharW = lfont ? lfont->getTextWidth(wt, 1, msrc->lang_cfg) : 0;
+                            if ( wx0 >= lastWordX0
+                                    && (wx0 == frmline->x || mark.right - wx0 >= firstCharW) ) {
                                 lastWordX0 = wx0;
                                 lastWordEnd = wx1;
                                 lastHadTrailing = (len < (int)mword->t.len);
@@ -5221,10 +5224,8 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             // space/punctuation that the word token may include.
                             // Only extend by a small bearing; never jump to the next word when the
                             // mark ends in the gap before it (hyphenated/justified text).
-                            if (lastGlyphRight > mark.right && lastGlyphRight - mark.right <= 12)
+                            if (lastGlyphRight > 0)
                                 fillRight = lastGlyphRight;
-                            else
-                                fillRight = mark.right;
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
