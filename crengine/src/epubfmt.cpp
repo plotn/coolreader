@@ -1,4 +1,5 @@
 #include "../include/epubfmt.h"
+#include <string>
 #include "../include/crlog.h"
 #include "../include/streamproxy.h"
 #include "../include/lvstreamutils.h"
@@ -9,6 +10,23 @@
 #if (USE_ZLIB==1)
 #include <zlib.h>
 #endif
+
+
+static bool hasManifestProperty(const lString32 & props, const char * name) {
+    lString32 needle(name);
+    int pos = 0;
+    int len = props.length();
+    while (pos < len) {
+        while (pos < len && (props[pos] == ' ' || props[pos] == '\t'))
+            pos++;
+        int start = pos;
+        while (pos < len && props[pos] != ' ' && props[pos] != '\t')
+            pos++;
+        if (pos > start && props.substr(start, pos - start) == needle)
+            return true;
+    }
+    return false;
+}
 
 class EpubItem {
 public:
@@ -425,10 +443,62 @@ lString32 EpubGetRootFilePath(LVContainerRef m_arc)
 }
 
 /// encrypted font demangling proxy: XORs first 1024 bytes of source stream with key
+
+// ---------- minimal SHA-1 (for IDPF font obfuscation) ----------
+static void sha1_transform(lUInt32 state[5], const lUInt8 block[64]) {
+    lUInt32 w[80];
+    for (int i = 0; i < 16; i++)
+        w[i] = ((lUInt32)block[i*4] << 24) | ((lUInt32)block[i*4+1] << 16)
+             | ((lUInt32)block[i*4+2] << 8) | (lUInt32)block[i*4+3];
+    for (int i = 16; i < 80; i++) {
+        lUInt32 x = w[i-3] ^ w[i-8] ^ w[i-14] ^ w[i-16];
+        w[i] = (x << 1) | (x >> 31);
+    }
+    lUInt32 a = state[0], b = state[1], c = state[2], d = state[3], e = state[4];
+    for (int i = 0; i < 80; i++) {
+        lUInt32 f, k;
+        if (i < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+        else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+        else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+        else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+        lUInt32 t = ((a << 5) | (a >> 27)) + f + e + k + w[i];
+        e = d; d = c; c = (b << 30) | (b >> 2); b = a; a = t;
+    }
+    state[0] += a; state[1] += b; state[2] += c; state[3] += d; state[4] += e;
+}
+
+static void sha1(const lUInt8 * data, int len, lUInt8 out[20]) {
+    lUInt32 state[5] = {0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0};
+    int i = 0;
+    for (; i + 64 <= len; i += 64)
+        sha1_transform(state, data + i);
+    lUInt8 block[64];
+    int rem = len - i;
+    memcpy(block, data + i, rem);
+    block[rem++] = 0x80;
+    if (rem > 56) {
+        memset(block + rem, 0, 64 - rem);
+        sha1_transform(state, block);
+        rem = 0;
+    }
+    memset(block + rem, 0, 56 - rem);
+    lUInt64 bits = (lUInt64)len * 8;
+    for (int j = 0; j < 8; j++)
+        block[56 + j] = (lUInt8)(bits >> (56 - 8 * j));
+    sha1_transform(state, block);
+    for (int j = 0; j < 5; j++) {
+        out[j*4] = (lUInt8)(state[j] >> 24);
+        out[j*4+1] = (lUInt8)(state[j] >> 16);
+        out[j*4+2] = (lUInt8)(state[j] >> 8);
+        out[j*4+3] = (lUInt8)state[j];
+    }
+}
+// --------------------------------------------------------------
+
 class FontDemanglingStream : public StreamProxy {
-    LVArray<lUInt8> & _key;
 public:
-    FontDemanglingStream(LVStreamRef baseStream, LVArray<lUInt8> & key) : StreamProxy(baseStream), _key(key) {
+    FontDemanglingStream(LVStreamRef baseStream, LVArray<lUInt8> key, int obfuscated_size)
+        : StreamProxy(baseStream), _key(key), _size(obfuscated_size) {
     }
 
     virtual lverror_t Read( void * buf, lvsize_t count, lvsize_t * nBytesRead ) {
@@ -436,18 +506,21 @@ public:
         lverror_t res = _base->Read(buf, count, nBytesRead);
         if (res != LVERR_OK)
             return res;
-        if (_key.length() != 16)
+        int keyLen = _key.length();
+        if (keyLen <= 0)
             return LVERR_OK;
-        int obfuscated_size = 1024 - pos;
+        int obfuscated_size = _size - pos;
         if (obfuscated_size <= 0)
             return LVERR_OK;
         if (obfuscated_size > count)
             obfuscated_size = count;
         for (unsigned i = 0; i < obfuscated_size; ++i)
-            ((lUInt8*)buf)[i] ^= _key[(i + pos) % 16];
+            ((lUInt8*)buf)[i] ^= _key[(i + pos) % keyLen];
         return LVERR_OK;
     }
-
+private:
+    LVArray<lUInt8> _key;
+    int _size;
 };
 
 class EncryptedItem {
@@ -497,6 +570,8 @@ public:
             if (!algorithm.empty() && !uri.empty()) {
                 _container->addEncryptedItem(new EncryptedItem(uri, algorithm));
             }
+            algorithm.clear();
+            uri.clear();
             insideEncryptedData = false;
         } else if (!lStr_cmp(tagname, "EncryptionMethod"))
             insideEncryptionMethod = false;
@@ -507,11 +582,11 @@ public:
     }
     /// called on element attribute
     virtual void OnAttribute( const lChar32 * nsname, const lChar32 * attrname, const lChar32 * attrvalue ) {
-        CR_UNUSED2(nsname, attrvalue);
-        if (!lStr_cmp(attrname, "URI") && insideCipherReference)
-            insideEncryption = false;
-        else if (!lStr_cmp(attrname, "Algorithm") && insideEncryptionMethod)
-            insideEncryptedData = false;
+        CR_UNUSED(nsname);
+        if (!lStr_cmp(attrname, "Algorithm") && insideEncryptionMethod)
+            algorithm = attrvalue;
+        else if (!lStr_cmp(attrname, "URI") && insideCipherReference)
+            uri = attrvalue;
     }
     /// called on text
     virtual void OnText( const lChar32 * text, int len, lUInt32 flags ) {
@@ -563,8 +638,15 @@ public:
         LVStreamRef res = _container->OpenStream(fname, mode);
         if (res.isNull())
             return res;
-        if (isEncryptedItem(fname))
-            return LVStreamRef(new FontDemanglingStream(res, _fontManglingKey));
+        EncryptedItem * item = findEncryptedItem(fname);
+        if (item) {
+            if (item->_method == "http://www.idpf.org/2008/embedding") {
+                CRLog::debug("EPUB: IDPF-obfuscated font %s", LCSTR(lString32(fname)));
+                return LVStreamRef(new FontDemanglingStream(res, _idpfKey, 1040));
+            }
+            if (item->_method == "http://ns.adobe.com/pdf/enc#RC")
+                return LVStreamRef(new FontDemanglingStream(res, _adobeKey, 1024));
+        }
         return res;
     }
 
@@ -581,19 +663,21 @@ public:
 
 
     virtual void addEncryptedItem(EncryptedItem * item) {
+        CRLog::debug("EPUB: encrypted item %s method=%s", LCSTR(item->_uri), LCSTR(item->_method));
         _list.add(item);
     }
 
     EncryptedItem * findEncryptedItem(const lChar32 * name) {
-        lString32 n;
-        if (name[0] != '/' && name[0] != '\\')
-            n << "/";
-        n << name;
+        lString32 n(name);
+        if (n.empty())
+            return NULL;
+        if (n[0] != '/' && n[0] != '\\')
+            n = lString32("/") + n;
         for (int i=0; i<_list.length(); i++) {
-            lString32 s = _list[i]->_uri;
-            if (s[0]!='/' && s[i]!='\\')
-                s = "/" + s;
-            if (_list[i]->_uri == s)
+            lString32 u = _list[i]->_uri;
+            if (!u.empty() && u[0] != '/' && u[0] != '\\')
+                u = lString32("/") + u;
+            if (u == n)
                 return _list[i];
         }
         return NULL;
@@ -603,37 +687,51 @@ public:
         return findEncryptedItem(name) != NULL;
     }
 
-    LVArray<lUInt8> _fontManglingKey;
+    LVArray<lUInt8> _adobeKey;
+    LVArray<lUInt8> _idpfKey;
 
     bool setManglingKey(lString32 key) {
-        if (key.startsWith("urn:uuid:"))
-            key = key.substr(9);
-        _fontManglingKey.clear();
-        _fontManglingKey.reserve(16);
+        key = key.trim();
+        // Adobe: the UUID (dashes/prefix removed) is the 16-byte XOR key.
+        lString32 uuid = key;
+        if (uuid.startsWith(lString32("urn:uuid:")))
+            uuid = uuid.substr(9);
+        _adobeKey.clear();
         lUInt8 b = 0;
         int n = 0;
-        for (int i=0; i<key.length(); i++) {
-            int d = hexDigit(key[i]);
+        for (int i=0; i<uuid.length(); i++) {
+            int d = hexDigit(uuid[i]);
             if (d>=0) {
                 b = (b << 4) | d;
                 if (++n > 1) {
-                    _fontManglingKey.add(b);
+                    _adobeKey.add(b);
                     n = 0;
                     b = 0;
                 }
             }
         }
-        return _fontManglingKey.length() == 16;
+        if (_adobeKey.length() != 16)
+            _adobeKey.clear();
+        return !_adobeKey.empty();
+    }
+
+    void setIdpfKey(lString32 identifier) {
+        lString8 u = UnicodeToUtf8(identifier.trim());
+        lUInt8 digest[20];
+        sha1((const lUInt8 *)u.c_str(), (int)u.length(), digest);
+        _idpfKey.clear();
+        for (int i = 0; i < 20; i++)
+            _idpfKey.add(digest[i]);
     }
 
     bool hasUnsupportedEncryption() {
         for (int i=0; i<_list.length(); i++) {
             lString32 method = _list[i]->_method;
-            if (method != "http://ns.adobe.com/pdf/enc#RC") {
+            if (method != "http://ns.adobe.com/pdf/enc#RC"
+                    && method != "http://www.idpf.org/2008/embedding")
                 CRLog::debug("unsupported encryption method: %s", LCSTR(method));
-                return true;
-            }
         }
+        // Never replace the whole book with a warning: unsupported items are simply read as-is.
         return false;
     }
 
@@ -1143,10 +1241,8 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
             if (!item)
                 break;
             lString32 key = item->getText().trim();
-            if (decryptor->setManglingKey(key)) {
-                CRLog::debug("Using font mangling key %s", LCSTR(key));
-                break;
-            }
+            decryptor->setManglingKey(key);
+            decryptor->setIdpfKey(key);
         }
 
 #if BUILD_LITE!=1
@@ -1250,7 +1346,7 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
 
                 // NOTE: Yes, plural, not a typo... -_-"
                 lString32 props = item->getAttributeValue("properties");
-                if (!props.empty() && props == "cover-image") {
+                if (hasManifestProperty(props, "cover-image")) {
                     lString32 id = item->getAttributeValue("id");
                     coverId = id;
                     // Can only be one (or none), we're done!
@@ -1382,8 +1478,7 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
                 if ( isEpub3 && navHref.empty() ) {
                     lString32 properties = item->getAttributeValue("properties");
                     // We met properties="nav scripted"...
-                    if ( properties == U"nav" || properties.startsWith(U"nav ")
-                            || properties.endsWith(U" nav") || properties.pos(U" nav ") >= 0 ) {
+                    if (hasManifestProperty(properties, "nav")) {
                         navHref = href;
                     }
                 }
