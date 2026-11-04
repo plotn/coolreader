@@ -3255,6 +3255,23 @@ void renderFinalBlock( ldomNode * enode, LFormattedText * txform, RenderRectAcce
                        int indent, int line_h, TextLangCfg * lang_cfg, lUInt32 bgcolor, int valign_dy,
                        bool * is_link_start, lString32 running_bidi_ctrlchars )
 {
+    {
+        css_style_ref_t st = enode->getStyle();
+        if (!st.isNull() && (st->position == css_pos_absolute || st->position == css_pos_fixed)) {
+            lvRect prc(0, 0, 0, 0);
+            ldomNode * parent = enode->getParentNode();
+            if (parent)
+                parent->getAbsRect(prc, true);
+            int left = st->position_offset[3].type != css_val_unspecified
+                       ? lengthToPx(enode, st->position_offset[3], prc.width()) : -1;
+            int top = st->position_offset[0].type != css_val_unspecified
+                       ? lengthToPx(enode, st->position_offset[0], prc.height()) : -1;
+            CRLog::debug("FXL final: absolute node %s parent=%d,%d %dx%d left=%d top=%d",
+                        LCSTR(ldomXPointer(enode, 0).toString()), prc.left, prc.top,
+                        prc.width(), prc.height(), left, top);
+        }
+    }
+
     bool legacy_rendering = !BLOCK_RENDERING_N(enode, ENHANCED);
     if ( enode->isElement() ) {
         lvdom_element_render_method rm = enode->getRendMethod();
@@ -7109,6 +7126,26 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
 
     css_style_ref_t style = enode->getStyle();
     lUInt16 nodeElementId = enode->getNodeId();
+
+    if (style->position == css_pos_absolute || style->position == css_pos_fixed) {
+        // Debug helper for fixed-layout EPUB: report the computed containing block and offsets.
+        // Rendering is intentionally unchanged for now.
+        lvRect prc(0, 0, 0, 0);
+        ldomNode * parent = enode->getParentNode();
+        if (parent)
+            parent->getAbsRect(prc, true);
+        int left = style->position_offset[3].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[3], prc.width()) : -1;
+        int top = style->position_offset[0].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[0], prc.height()) : -1;
+        int right = style->position_offset[1].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[1], prc.width()) : -1;
+        int bottom = style->position_offset[2].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[2], prc.height()) : -1;
+        CRLog::debug("FXL: absolute node %s parent=%d,%d %dx%d left=%d top=%d right=%d bottom=%d",
+                    LCSTR(ldomXPointer(enode, 0).toString()), prc.left, prc.top, prc.width(), prc.height(),
+                    left, top, right, bottom);
+    }
 
     // <DocFragment NonLinear> in EPUBs are set "-cr-hint: non-linear", and so are 2nd++ <body> in FB2,
     // so they can start a new non-linear sequence/flow, that can be hidden from the normal paging flow.
