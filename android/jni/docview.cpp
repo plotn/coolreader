@@ -2321,9 +2321,31 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 		//lString32 start = r.getStart().toString();
         bool singleTap = (abs(startpt.x - endpt.x) <= 20 && abs(startpt.y - endpt.y) <= 20);
         if (singleTap) {
-            // A tap in the gap between words must select one word (the one before the gap), not
-            // this word plus the next one.
-            r.getEnd() = r.getStart();
+            // Select exactly one word. Scanning the text (instead of using nextVisibleWordEnd)
+            // also keeps hyphenated words whole when the hyphen is only a visual line-break hyphen.
+            ldomNode * wnode = r.getStart().getNode();
+            bool scanned = false;
+            if (wnode && wnode->isText()) {
+                lString32 text = wnode->getText();
+                int off = r.getStart().getOffset();
+                int len = text.length();
+                auto isWordChar = [](lChar32 ch) {
+                    return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')
+                        || (ch >= '0' && ch <= '9') || ch == '\'' || ch == 0x2019
+                        || ch == 0x00AD || ch >= 0x80;
+                };
+                int ws = off;
+                while (ws > 0 && isWordChar(text[ws - 1])) ws--;
+                int we = off;
+                while (we < len && isWordChar(text[we])) we++;
+                if (we > ws) {
+                    r.getStart().setOffset(ws);
+                    r.getEnd().setOffset(we);
+                    scanned = true;
+                }
+            }
+            if (!scanned)
+                r.getEnd() = r.getStart();
         }
 		if (!r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
 			if (!r.getEnd().isVisibleWordEnd())
