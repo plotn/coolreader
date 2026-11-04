@@ -37,8 +37,11 @@ public:
     bool is_xhtml;
     bool nonlinear;
     int fixedLayout; // -1 unset, 0 reflowable, 1 pre-paginated
+    int viewportWidth;
+    int viewportHeight;
     EpubItem()
-        : is_xhtml(false), nonlinear(false), fixedLayout(-1)
+        : is_xhtml(false), nonlinear(false), fixedLayout(-1),
+          viewportWidth(-1), viewportHeight(-1)
     { }
     EpubItem( const EpubItem & v )
             : href(v.href), mediaType(v.mediaType), id(v.id), is_xhtml(v.is_xhtml),
@@ -1111,6 +1114,32 @@ public:
     }
 };
 
+
+static bool parseViewport(const lString8 & html, int & w, int & h) {
+    int p = html.pos(lString8("viewport"));
+    if (p < 0) return false;
+    int end = html.pos(lString8(">"), p);
+    if (end < 0) end = html.length();
+    lString8 tag = html.substr(p, end - p);
+    int wp = tag.pos(lString8("width"));
+    int hp = tag.pos(lString8("height"));
+    if (wp < 0 || hp < 0) return false;
+    int wstart = wp + 5;
+    while (wstart < tag.length() && (tag[wstart] == ' ' || tag[wstart] == '=' || tag[wstart] == '"' || tag[wstart] == '\''))
+        wstart++;
+    int wend = wstart;
+    while (wend < tag.length() && tag[wend] >= '0' && tag[wend] <= '9') wend++;
+    int hstart = hp + 6;
+    while (hstart < tag.length() && (tag[hstart] == ' ' || tag[hstart] == '=' || tag[hstart] == '"' || tag[hstart] == '\''))
+        hstart++;
+    int hend = hstart;
+    while (hend < tag.length() && tag[hend] >= '0' && tag[hend] <= '9') hend++;
+    if (wend == wstart || hend == hstart) return false;
+    w = atoi(tag.substr(wstart, wend - wstart).c_str());
+    h = atoi(tag.substr(hstart, hend - hstart).c_str());
+    return w > 0 && h > 0;
+}
+
 bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCallback * progressCallback, CacheLoadingCallback * formatCallback, bool metadataOnly )
 {
     LVContainerRef arc = LVOpenArchieve( stream );
@@ -1634,6 +1663,22 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
                 CRLog::debug("Checking fragment: %s", LCSTR(name));
                 LVStreamRef stream = m_arc->OpenStream(name.c_str(), LVOM_READ);
                 if ( !stream.isNull() ) {
+                    if (spineItems[i]->fixedLayout == 1 && stream->GetSize() > 0
+                            && stream->GetSize() < 200000) {
+                        lvsize_t sz = stream->GetSize();
+                        LVByteArrayRef vb(new LVByteArray((int)sz + 1, 0));
+                        lvsize_t bytesRead = 0;
+                        stream->Read(vb->get(), sz, &bytesRead);
+                        vb->get()[bytesRead] = 0;
+                        int vw = -1, vh = -1;
+                        if (parseViewport(lString8((const char *)vb->get(), (int)bytesRead), vw, vh)) {
+                            spineItems[i]->viewportWidth = vw;
+                            spineItems[i]->viewportHeight = vh;
+                            CRLog::info("EPUB: fixed-layout viewport %dx%d for %s",
+                                        vw, vh, LCSTR(name));
+                        }
+                        stream->SetPos(0);
+                    }
                     appender.setCodeBase( name );
                     lString32 base = name;
                     LVExtractLastPathElement(base);
