@@ -43,4 +43,13 @@ set(FREETYPE_SRC_FILES
 #   ${FREETYPE_SRC_DIR}/src/gxvalid/gxvalid.c
 #   ${FREETYPE_SRC_DIR}/src/otvalid/otvalid.c
 
+# Brotli decoder for WOFF2 support in FreeType
+set(BROTLI_SRC_DIR ${PROJECT_SOURCE_DIR}/../../../../thirdparty/brotli-1.1.0)
+file(GLOB BROTLI_SRC_FILES
+    ${BROTLI_SRC_DIR}/c/common/*.c
+    ${BROTLI_SRC_DIR}/c/dec/*.c
+)
+list(APPEND FREETYPE_SRC_FILES ${BROTLI_SRC_FILES})
+include_directories(${BROTLI_SRC_DIR}/c/include)
+
 add_library(local_freetype STATIC ${FREETYPE_SRC_FILES})

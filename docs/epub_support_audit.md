@@ -115,3 +115,9 @@ P2:
 Все 31 теста открылись без ошибок открытия и без FATAL (`open_err=0`, `fatal=0`).
 Критерии прохождения (порядок spine, RTL progression, duplicate spine и т.п.) требуют
 визуальной/полуавтоматической проверки — она ещё не автоматизирована.
+
+### Обновление: WOFF/WOFF2
+
+- В FreeType включён Brotli (вендор `thirdparty/brotli-1.1.0`, только decoder), добавлен
+  `FT_CONFIG_OPTION_USE_BROTLI`.
+- `cnt-css-fonts_woff` — **PASS**, `cnt-css-fonts_woff2` — **PASS** (Macondo применяется).
