@@ -219,8 +219,8 @@ FB3 P0:
   annotation, genres, lang, src-lang, date, translators.
 - `DOC_PROP_TITLE`/`DOC_PROP_AUTHORS`/`DOC_PROP_DESCRIPTION` заполняются из `fb3-description`,
   поэтому в шапке читалки отображается «Иван Автор. FB3 Test Book», а не имя файла.
-- Сгенерированный description скрыт (`description { display: none }`), чтобы аннотация
-  не занимала отдельную страницу: тело начинается с 1/1.
+- Description не скрывается: FB3 ведёт себя как FB2 — титульная страница с аннотацией,
+  затем текст.
 - Расширение `.fb3` работает; обязателен OPC `[Content_Types].xml` (как в реальных FB3).
 
 Осталось:

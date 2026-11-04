@@ -121,9 +121,6 @@ bool ImportFb3Document( LVStreamRef stream, ldomDocument * doc, LVDocViewCallbac
     }
 #endif
 
-    // The generated FB2-like description is metadata only; don't render it as a page.
-    doc->getStyleSheet()->parse("description { display: none }", false);
-
     LVStreamRef bookStream = context.openBook();
     if ( bookStream.isNull() ) {
         CRLog::error("Couldn't read a book");
