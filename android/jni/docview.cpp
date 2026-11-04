@@ -2319,7 +2319,7 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 		if ( !r.getStart().isVisibleWordStart() )
 			r.getStart().prevVisibleWordStart();
 		//lString32 start = r.getStart().toString();
-        bool singleTap = (abs(startpt.x - endpt.x) <= 4 && abs(startpt.y - endpt.y) <= 4);
+        bool singleTap = (abs(startpt.x - endpt.x) <= 20 && abs(startpt.y - endpt.y) <= 20);
         if (singleTap) {
             // A tap in the gap between words must select one word (the one before the gap), not
             // this word plus the next one.
