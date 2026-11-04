@@ -57,3 +57,16 @@ the highlight was snapped to the whole word (`every`, `washing`). Fixed: such ra
 exact (flag 0x20) and drawn without word snapping, so only the letters present in the dictionary
 are highlighted. Also fixed ranges ending at a line break (toPoint wrapped to x=0 of the next line).
 Verified: `every` -> only `very`, `washing` -> only `was`; full words unaffected.
+
+
+## Открыто: стр. 325 — «it was» / «he was» вместо «was»
+
+Пользователь: на стр. 325 при словаре с `was` подсвечиваются `it was`, `he was`.
+
+Вероятная причина: диапазон слова `was` начинается в пробеле/на границе слова, а левый clamp
+расширяет заливку до начала первого слова под mark. Слово-токен `it`/`he` включает хвостовой
+пробел, поэтому mark.left < wx1 и заливка стартует с `it`.
+
+Как чинить: для словарных диапазонов использовать точные границы (флаг 0x20 уже есть) либо
+не расширять влево в слово, чей глифовый конец <= mark.left. Проверить на 325-й: `was` без
+предыдущего слова; заодно `himself`/`every` не должны пострадать.
