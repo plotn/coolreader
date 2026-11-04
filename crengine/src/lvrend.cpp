@@ -4930,6 +4930,13 @@ int renderBlockElementLegacy( LVRendPageContext & context, ldomNode * enode, int
             }
 
             int m = enode->getRendMethod();
+            if (m == erm_inline) {
+                // Bad render-method setup in some KF8/AZW3 books: an inline node inside a
+                // block container. Promote it to final so the block dispatcher can render it.
+                CRLog::warn("inline node %s promoted to final", LCSTR(enode->getNodeName()));
+                enode->setRendMethod(erm_final);
+                m = erm_final;
+            }
             switch( m )
             {
             case erm_killed:
@@ -5195,7 +5202,12 @@ int renderBlockElementLegacy( LVRendPageContext & context, ldomNode * enode, int
                 // don't render invisible blocks
                 return 0;
             default:
-                CRLog::error("Unsupported render method %d", m);
+                {
+                    ldomNode * pn = enode->getParentNode();
+                    CRLog::error("Unsupported render method %d node=%s display=%d parent=%s pm=%d",
+                        m, LCSTR(enode->getNodeName()), (int)enode->getStyle()->display,
+                        pn ? LCSTR(pn->getNodeName()) : "null", pn ? (int)pn->getRendMethod() : -1);
+                }
                 crFatalError(141, "Unsupported render method"); // error
                 break;
             }
@@ -7130,6 +7142,12 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
     int m = enode->getRendMethod();
     if (m == erm_invisible) // don't render invisible blocks
         return;
+    if (m == erm_inline) {
+        // Same KF8/AZW3 issue in the enhanced renderer: inline node in a block container.
+        CRLog::warn("inline node %s promoted to final", LCSTR(enode->getNodeName()));
+        enode->setRendMethod(erm_final);
+        m = erm_final;
+    }
 
     css_style_ref_t style = enode->getStyle();
     lUInt16 nodeElementId = enode->getNodeId();

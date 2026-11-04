@@ -15355,7 +15355,9 @@ void ldomDocumentWriterFilter::OnTagClose( const lChar32 * /*nsname*/, const lCh
                            _currNode->_element->getParentNode()->getNodeId() == el_head ) {
         lString32 s = _currNode->_element->getText();
         s.trim();
-        if ( !s.empty() ) {
+        // Don't override metadata title (EXTH/OPF) with an HTML <title>: KF8 books may have
+        // a chapter title like "Table of Contents" there.
+        if ( !s.empty() && _document->getProps()->getStringDef(DOC_PROP_TITLE, "").empty() ) {
             // TODO: split authors, title & series
             _document->getProps()->setString( DOC_PROP_TITLE, s );
         }
