@@ -10407,6 +10407,18 @@ void setNodeStyle( ldomNode * enode, css_style_ref_t parent_style, LVFontRef par
     // apply style sheet
     //////////////////////////////////////////////////////
     doc->applyStyle( enode, pstyle );
+    // FB2.1: <style name="..."> uses named inline styles; map the common names.
+    if ( nodeElementId == el_style ) {
+        lString32 styleName = enode->getAttributeValue( U"name" );
+        if ( styleName == U"italic" || styleName == U"emphasis" )
+            pstyle->font_style = css_fs_italic;
+        else if ( styleName == U"bold" || styleName == U"strong" )
+            pstyle->font_weight = css_fw_bold;
+        else if ( styleName == U"underline" )
+            pstyle->text_decoration = (css_text_decoration_t)(pstyle->text_decoration | css_td_underline);
+        else if ( styleName == U"strikethrough" || styleName == U"strike" )
+            pstyle->text_decoration = (css_text_decoration_t)(pstyle->text_decoration | css_td_line_through);
+    }
 
     //////////////////////////////////////////////////////
     // apply node style= attribute
