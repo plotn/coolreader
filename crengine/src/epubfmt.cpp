@@ -1674,6 +1674,12 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
                         if (parseViewport(lString8((const char *)vb->get(), (int)bytesRead), vw, vh)) {
                             spineItems[i]->viewportWidth = vw;
                             spineItems[i]->viewportHeight = vh;
+                            lString32 vwProp;
+                            if (!m_doc->getProps()->getString("crengine.epub.viewport.width", vwProp)
+                                    || vwProp.empty()) {
+                                m_doc->getProps()->setString("crengine.epub.viewport.width", lString32::itoa(vw));
+                                m_doc->getProps()->setString("crengine.epub.viewport.height", lString32::itoa(vh));
+                            }
                             CRLog::info("EPUB: fixed-layout viewport %dx%d for %s",
                                         vw, vh, LCSTR(name));
                         }

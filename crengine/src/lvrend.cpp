@@ -7112,6 +7112,13 @@ int BlockFloatFootprint::getTopShiftX(int final_width, bool get_right_shift)
 }
 
 // Enhanced block rendering
+struct FlowYRestore {
+    FlowState * flow;
+    int y;
+    FlowYRestore(FlowState * f) : flow(f), y(f->getCurrentAbsoluteY()) {}
+    ~FlowYRestore() { flow->moveDown(y - flow->getCurrentAbsoluteY()); }
+};
+
 void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int container_width, lUInt32 flags )
 {
     if (!enode)
@@ -7126,6 +7133,40 @@ void renderBlockElementEnhanced( FlowState * flow, ldomNode * enode, int x, int 
 
     css_style_ref_t style = enode->getStyle();
     lUInt16 nodeElementId = enode->getNodeId();
+
+    bool fixedLayoutDoc = false;
+    {
+        ldomDocument * doc = enode->getDocument();
+        if (doc) {
+            lString32 layout;
+            if (doc->getProps()->getString("crengine.epub.rendition.layout", layout))
+                fixedLayoutDoc = layout == "pre-paginated";
+        }
+    }
+    FlowYRestore * absoluteRestore = NULL;
+    if (fixedLayoutDoc && (style->position == css_pos_absolute || style->position == css_pos_fixed)) {
+        // Fixed-layout page: position the node relative to the viewport instead of the text flow.
+        ldomDocument * doc = enode->getDocument();
+        int vw = 0, vh = 0;
+        doc->getProps()->getInt("crengine.epub.viewport.width", vw);
+        doc->getProps()->getInt("crengine.epub.viewport.height", vh);
+        int left = style->position_offset[3].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[3], container_width) : -1;
+        int top = style->position_offset[0].type != css_val_unspecified
+                   ? lengthToPx(enode, style->position_offset[0], container_width) : -1;
+        int targetX = x;
+        int targetY = -1;
+        if (vw > 0) {
+            targetX = left >= 0 ? (int)((lInt64)left * container_width / vw) : x;
+            if (top >= 0)
+                targetY = (int)((lInt64)top * container_width / vw);
+        }
+        if (targetY >= 0 && targetY != flow->getCurrentAbsoluteY()) {
+            absoluteRestore = new FlowYRestore(flow);
+            flow->moveDown(targetY - flow->getCurrentAbsoluteY());
+        }
+        x = targetX;
+    }
 
     if (style->position == css_pos_absolute || style->position == css_pos_fixed) {
         // Debug helper for fixed-layout EPUB: report the computed containing block and offsets.
