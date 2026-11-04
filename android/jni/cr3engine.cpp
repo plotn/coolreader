@@ -642,6 +642,39 @@ static bool GetBookProperties(const char *name,  BookProperties * pBookProps)
     lString32 series = extractDocSeries( &doc, &pBookProps->seriesNumber );
 	lString32 genre = extractDocGenre( &doc, lString32("|") );
 	lString32 annotation = extractDocAnnotation( &doc );
+    {
+        // Show FB2 custom-info and document history in the book annotation (Book Info).
+        lString32 extraInfo;
+        ldomXPointer history = doc.createXPointer( U"/FictionBook/description/document-info/history" );
+        if ( !history.isNull() ) {
+            lString32 h = history.getText().trim();
+            if ( !h.empty() )
+                extraInfo << "History: " << h;
+        }
+        for ( int ci = 0; ci < 16; ci++ ) {
+            ldomXPointer custom = doc.createXPointer( lString32(U"/FictionBook/description/custom-info[")
+                    << fmt::decimal(ci + 1) << "]" );
+            if ( custom.isNull() )
+                break;
+            lString32 text = custom.getText().trim();
+            if ( text.empty() )
+                continue;
+            lString32 type;
+            ldomNode * node = custom.getNode();
+            if ( node ) {
+                type = node->getAttributeValue( U"info-type" );
+                type.trim();
+            }
+            if ( !extraInfo.empty() )
+                extraInfo << "\n";
+            extraInfo << (type.empty() ? lString32(U"Info: ") : type + ": ") << text;
+        }
+        if ( !extraInfo.empty() ) {
+            if ( !annotation.empty() )
+                annotation << "\n\n";
+            annotation << extraInfo;
+        }
+    }
 	lString32 srclang = extractDocSrcLang( &doc );
 	lString32 bookdate = extractDocBookDate( &doc );
 	lString32 translator = extractDocTranslators( &doc, U" | " );

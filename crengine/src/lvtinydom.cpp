@@ -10980,6 +10980,28 @@ lString32 extractDocDescription( ldomDocument * doc )
             res << "Document:\n" << docInfo;
         }
     }
+    // FB2 custom-info entries
+    for ( int i = 0; i < 32; i++ ) {
+        ldomXPointer custom = doc->createXPointer( lString32(U"/FictionBook/description/custom-info[")
+                << fmt::decimal(i + 1) << "]" );
+        if ( custom.isNull() )
+            break;
+        lString32 text = custom.getText().trim();
+        if ( text.empty() )
+            continue;
+        lString32 infoType;
+        ldomNode * node = custom.getNode();
+        if ( node ) {
+            infoType = node->getAttributeValue( U"info-type" );
+            infoType.trim();
+        }
+        if ( !res.empty() )
+            res << "\n\n";
+        if ( infoType.empty() )
+            res << "Info: " << text;
+        else
+            res << infoType << ": " << text;
+    }
     return res;
 }
 

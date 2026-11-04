@@ -49,9 +49,9 @@
 Критерий готовности: FB3-книга показывает полные метаданные, стили, сноски и TOC.
 
 Статус 2026-11-05: метаданные/DOM-description, CSS пакета (элементы и классы), FB2.1 style name,
-внешние картинки/namespace/colspan/strikethrough проверены. Осталось: TOC на реальной FB3
-(меню не открылось в тесте), FB2 custom-info/history (нужны извлечение+UI), реальный корпус.
-Cover/relationships проверены: обложка на первой странице и миниатюра в Book Info.
+внешние картинки/namespace/colspan/strikethrough проверены. Закрыто: cover/relationships (обложка на первой странице и миниатюра в Book Info), TOC FB3
+(две главы), FB2 custom-info/history (добавляются в annotation — видны в Book Info).
+Осталось: реальный корпус FB2/FB3; лишний пустой пункт в TOC FB3 (косметика).
 
 ## 3. EPUB
 
