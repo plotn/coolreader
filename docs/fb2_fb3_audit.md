@@ -211,3 +211,20 @@ FB3 P0:
 3. Подключать CSS пакета.
 4. Добавить расширение `.fb3` в детекцию/список форматов.
 5. Проверить обложку/relationships и реальные FB3-книги.
+
+
+## FB3: исправлено после ревизии
+
+- `fb3-description` теперь целиком попадает в DOM-description: title, authors (relations),
+  annotation, genres, lang, src-lang, date, translators.
+- `DOC_PROP_TITLE`/`DOC_PROP_AUTHORS`/`DOC_PROP_DESCRIPTION` заполняются из `fb3-description`,
+  поэтому в шапке читалки отображается «Иван Автор. FB3 Test Book», а не имя файла.
+- Сгенерированный description скрыт (`description { display: none }`), чтобы аннотация
+  не занимала отдельную страницу: тело начинается с 1/1.
+- Расширение `.fb3` работает; обязателен OPC `[Content_Types].xml` (как в реальных FB3).
+
+Осталось:
+- notes/notebody всё ещё рендерятся inline после ссылки, а не как отдельное тело сносок;
+- CSS пакета FB3 не загружается;
+- обложка/relationships не проверены;
+- нужен реальный FB3-корпус.

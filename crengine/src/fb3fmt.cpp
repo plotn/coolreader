@@ -84,6 +84,30 @@ bool ImportFb3Document( LVStreamRef stream, ldomDocument * doc, LVDocViewCallbac
     if ( descDoc ) {
         lString32 language = descDoc->textFromXPath( cs32("fb3-description/lang") );
         doc->getProps()->setString(DOC_PROP_LANGUAGE, language);
+        lString32 title = descDoc->textFromXPath( cs32("fb3-description/title/main") );
+        if ( !title.empty() )
+            doc->getProps()->setString(DOC_PROP_TITLE, title);
+        lString32 annotation = descDoc->textFromXPath( cs32("fb3-description/annotation") );
+        if ( !annotation.empty() )
+            doc->getProps()->setString(DOC_PROP_DESCRIPTION, annotation);
+        lString32 authors;
+        for ( int i = 1; i < 30; i++ ) {
+            ldomNode * item = descDoc->nodeFromXPath( lString32("fb3-description/fb3-relations/subject[")
+                    << fmt::decimal(i) << "]" );
+            if ( !item )
+                break;
+            if ( item->getAttributeValue( U"link" ) == U"author" ) {
+                lString32 name = descDoc->textFromXPath( lString32("fb3-description/fb3-relations/subject[")
+                        << fmt::decimal(i) << "]/title/main" );
+                if ( !name.empty() ) {
+                    if ( !authors.empty() )
+                        authors << " | ";
+                    authors << name;
+                }
+            }
+        }
+        if ( !authors.empty() )
+            doc->getProps()->setString(DOC_PROP_AUTHORS, authors);
     } else {
         CRLog::error("Couldn't parse description doc");
     }
@@ -96,6 +120,9 @@ bool ImportFb3Document( LVStreamRef stream, ldomDocument * doc, LVDocViewCallbac
         return true;
     }
 #endif
+
+    // The generated FB2-like description is metadata only; don't render it as a page.
+    doc->getStyleSheet()->parse("description { display: none }", false);
 
     LVStreamRef bookStream = context.openBook();
     if ( bookStream.isNull() ) {
@@ -166,11 +193,72 @@ LVStreamRef GetFb3Coverpage(LVContainerRef arc)
 
 void fb3DomWriter::writeDescription()
 {
-    //TODO extended FB3 description
+    ldomDocument * desc = m_context->getDescription();
+    auto writeTextTag = [this](const lChar32 * tag, const lString32 & text) {
+        if ( text.empty() )
+            return;
+        m_parent->OnTagOpenNoAttr( NULL, tag );
+        m_parent->OnText( text.c_str(), text.length(), 0 );
+        m_parent->OnTagClose( NULL, tag );
+    };
+    auto writeAuthor = [this, &writeTextTag](const lString32 & name) {
+        if ( name.empty() )
+            return;
+        m_parent->OnTagOpenNoAttr( NULL, U"author" );
+        writeTextTag( U"nickname", name );
+        m_parent->OnTagClose( NULL, U"author" );
+    };
+
     m_parent->OnTagOpenNoAttr( NULL, U"description" );
     m_parent->OnTagOpenNoAttr( NULL, U"title-info" );
-    m_parent->OnTagOpenNoAttr( NULL, U"book-title" );
-    m_parent->OnTagClose( NULL, U"book-title" );
+
+    lString32 title, annotation, lang, srcLang, bookDate;
+    if ( desc ) {
+        title = desc->textFromXPath( cs32("fb3-description/title/main") );
+        annotation = desc->textFromXPath( cs32("fb3-description/annotation") );
+        lang = desc->textFromXPath( cs32("fb3-description/lang") );
+        srcLang = desc->textFromXPath( cs32("fb3-description/src-lang") );
+        bookDate = desc->textFromXPath( cs32("fb3-description/written/date") );
+    }
+
+    // Genres from fb3-classification/subject.
+    if ( desc ) {
+        for ( int i = 1; i < 30; i++ ) {
+            lString32 genre = desc->textFromXPath( lString32("fb3-description/fb3-classification/subject[")
+                    << fmt::decimal(i) << "]" );
+            if ( genre.empty() )
+                break;
+            writeTextTag( U"genre", genre );
+        }
+        // Authors/translators from fb3-relations/subject.
+        for ( int i = 1; i < 30; i++ ) {
+            ldomNode * item = desc->nodeFromXPath( lString32("fb3-description/fb3-relations/subject[")
+                    << fmt::decimal(i) << "]" );
+            if ( !item )
+                break;
+            lString32 role = item->getAttributeValue( U"link" );
+            lString32 name = desc->textFromXPath( lString32("fb3-description/fb3-relations/subject[")
+                    << fmt::decimal(i) << "]/title/main" );
+            if ( role == U"author" )
+                writeAuthor( name );
+            else if ( role == U"translator" ) {
+                m_parent->OnTagOpenNoAttr( NULL, U"translator" );
+                writeTextTag( U"nickname", name );
+                m_parent->OnTagClose( NULL, U"translator" );
+            }
+        }
+    }
+
+    writeTextTag( U"book-title", title );
+    if ( !annotation.empty() ) {
+        m_parent->OnTagOpenNoAttr( NULL, U"annotation" );
+        writeTextTag( U"p", annotation );
+        m_parent->OnTagClose( NULL, U"annotation" );
+    }
+    writeTextTag( U"lang", lang );
+    writeTextTag( U"src-lang", srcLang );
+    writeTextTag( U"date", bookDate );
+
     if ( !m_context->m_coverImage.empty() ) {
         m_parent->OnTagOpenNoAttr( NULL, U"coverpage" );
         m_parent->OnTagOpen(NULL, U"image");
