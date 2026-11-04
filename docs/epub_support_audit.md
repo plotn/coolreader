@@ -121,3 +121,13 @@ P2:
 - В FreeType включён Brotli (вендор `thirdparty/brotli-1.1.0`, только decoder), добавлен
   `FT_CONFIG_OPTION_USE_BROTLI`.
 - `cnt-css-fonts_woff` — **PASS**, `cnt-css-fonts_woff2` — **PASS** (Macondo применяется).
+
+### Fixed Layout: этап 1 (детекция)
+
+- Разбирается `rendition:layout` (global) и per-item `rendition:layout-pre-paginated` /
+  `rendition:layout-reflowable`; результат сохраняется в свойствах документа
+  (`crengine.epub.rendition.layout`, `crengine.epub.fixed.layout.spine`).
+- Проверено на `fxl-page-spread-center.epub`: 4 из 4 spine-элементов помечены как fixed-layout;
+  обычная книга — 0.
+- Рендеринг fixed-layout (viewport, абсолютное позиционирование, масштабирование,
+  spread) пока не реализован — это следующий этап.

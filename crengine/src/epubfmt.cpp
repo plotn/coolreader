@@ -36,10 +36,13 @@ public:
     lString32 title;
     bool is_xhtml;
     bool nonlinear;
+    int fixedLayout; // -1 unset, 0 reflowable, 1 pre-paginated
     EpubItem()
+        : is_xhtml(false), nonlinear(false), fixedLayout(-1)
     { }
     EpubItem( const EpubItem & v )
-            : href(v.href), mediaType(v.mediaType), id(v.id), is_xhtml(v.is_xhtml)
+            : href(v.href), mediaType(v.mediaType), id(v.id), is_xhtml(v.is_xhtml),
+              nonlinear(v.nonlinear), fixedLayout(v.fixedLayout)
     { }
     EpubItem & operator = ( const EpubItem & v )
     {
@@ -1156,6 +1159,7 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
 
 
     bool isEpub3 = false;
+    int epubGlobalLayout = -1; // -1 unset, 0 reflowable, 1 pre-paginated
     lString32 epubVersion;
     lString32 navHref; // epub3 TOC
     lString32 ncxHref; // epub2 TOC
@@ -1310,6 +1314,17 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
                 break;
 
             lString32 name = item->getAttributeValue("name");
+            lString32 property = item->getAttributeValue("property");
+            if (property == "rendition:layout") {
+                lString32 layout = item->getText().trim();
+                if (layout == "pre-paginated") {
+                    epubGlobalLayout = 1;
+                    m_doc_props->setString("crengine.epub.rendition.layout", "pre-paginated");
+                } else if (layout == "reflowable") {
+                    epubGlobalLayout = 0;
+                    m_doc_props->setString("crengine.epub.rendition.layout", "reflowable");
+                }
+            }
             // Might come before or after the series stuff
             // (e.g., while you might think it'd come early, Calibre appends it during the Send To Device process).
             // Fun fact: this isn't part of *either* version of the ePub specs.
@@ -1449,6 +1464,7 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
             lString32 href = item->getAttributeValue("href");
             lString32 mediaType = item->getAttributeValue("media-type");
             lString32 id = item->getAttributeValue("id");
+            lString32 itemProps = item->getAttributeValue("properties");
             if ( !href.empty() && !id.empty() ) {
                 href = DecodeHTMLUrlString(href);
                 if ( id==coverId ) {
@@ -1473,6 +1489,11 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
                 epubItem->href = href;
                 epubItem->id = id;
                 epubItem->mediaType = mediaType;
+                epubItem->fixedLayout =
+                    hasManifestProperty(item->getAttributeValue("properties"),
+                                        "rendition:layout-pre-paginated") ? 1
+                    : (hasManifestProperty(item->getAttributeValue("properties"),
+                                           "rendition:layout-reflowable") ? 0 : -1);
                 epubItems.add( epubItem );
 
                 if ( isEpub3 && navHref.empty() ) {
@@ -1540,8 +1561,21 @@ bool ImportEpubDocument( LVStreamRef stream, ldomDocument * m_doc, LVDocViewCall
             }
             CRLog::debug("opf: reading spine done");
         }
+        if (epubGlobalLayout >= 0) {
+            for (int i = 0; i < spineItems.length(); i++)
+                if (spineItems[i]->fixedLayout < 0)
+                    spineItems[i]->fixedLayout = epubGlobalLayout;
+        }
         delete doc;
         CRLog::debug("opf: closed");
+    }
+
+    {
+        int fixedCount = 0;
+        for (int i = 0; i < spineItems.length(); i++)
+            if (spineItems[i]->fixedLayout == 1) fixedCount++;
+        m_doc->getProps()->setString("crengine.epub.fixed.layout.spine", lString32::itoa(fixedCount));
+        CRLog::info("EPUB: fixed-layout spine items: %d of %d", fixedCount, spineItems.length());
     }
 
     if ( spineItems.length()==0 )
