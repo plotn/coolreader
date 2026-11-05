@@ -128,6 +128,23 @@ space, и показывает сохранённую карточку (DicToast
    `dictWordCorrection`.
 3. Проверить приоритет при скрытой панели пользовательского словаря.
 
+## 9. MDict (MDX) — P0
+
+Сделано:
+- зависимость `tokyo.northside:mdict4j:0.5.4` (GPL-3.0; приложение GPL-3-совместимо), с исключением
+  конфликтующих `findbugs:annotations`, `bcprov-jdk18on`, старого `trie4j`;
+- `OfflineDicInfo`: `.mdx`, ленивое открытие, метаданные (title/description), `MDict` в формате;
+- скан `.mdx` в `OfflineDicsDlg` и `dic_conf.json`;
+- lookup в `MainDB.readArticles`, `@LINK`-редиректы (глубина 8, защита от циклов),
+  HTML в `transTextHTML`, plain в `transText`;
+- `entry://` ссылки в WebView.
+
+Проверено на хосте сгенерированными MDX (writemdict): обычный и с шифрованным индексом —
+`dog`/`house`/`was` находятся, `@@@LINK` резолвится. На устройстве интеграция собрана,
+но UI-проверка не сделана (экран/логин в тот момент были заблокированы).
+Осталось: MDD-ресурсы (картинки/звук), LZO-словари, реальный большой MDX, отображение
+таблиц и MDD CSS.
+
 ## 8. SLOB (Aard2) — первая версия
 
 Сделано:

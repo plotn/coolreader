@@ -823,7 +823,7 @@ public class OfflineDicsDlg extends BaseDialog {
       ArrayList<File> files =
           FileUtils.searchFiles(
               new File(dir),
-              ".*\\.dict|.*\\.db|.*\\.dict.dz|.*\\.dsl|.*\\.dsl.dz|.*\\.slob");
+              ".*\\.dict|.*\\.db|.*\\.dict.dz|.*\\.dsl|.*\\.dsl.dz|.*\\.slob|.*\\.mdx");
       for (File f : files) {
         String dicNameWOExt = Utils.getFileNameWOExtension(f);
         String fileExt = Utils.getFileExtension(f);
@@ -907,6 +907,17 @@ public class OfflineDicsDlg extends BaseDialog {
           }
           dics.add(sdi);
         }
+        // MDict (MDX): single file, random-access index.
+        if (fileExt.equals("mdx")) {
+          OfflineDicInfo sdi = new OfflineDicInfo();
+          sdi.dicNameWOExt = dicNameWOExt;
+          sdi.dicName = dicNameWOExt;
+          sdi.dicPath = dicPath;
+          sdi.fillMarks();
+          sdi.dicEnabled = sdi.mdxExists;
+          if (sdi.mdxExists) sdi.openMdx();
+          dics.add(sdi);
+        }
         // SLOB (Aard2) dictionary: single file, metadata comes from slob tags.
         if (fileExt.equals("slob")) {
           OfflineDicInfo sdi = new OfflineDicInfo();
@@ -958,7 +969,8 @@ public class OfflineDicsDlg extends BaseDialog {
             && (!odi.dictDzExists)
             && (!odi.dslExists)
             && (!odi.dslDzExists)
-            && (!odi.slobExists)) {
+            && (!odi.slobExists)
+            && (!odi.mdxExists)) {
           resDics.remove(odi);
           doScan = true;
           break;

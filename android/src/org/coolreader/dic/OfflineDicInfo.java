@@ -3,6 +3,7 @@ package org.coolreader.dic;
 import android.database.sqlite.SQLiteDatabase;
 import com.google.gson.annotations.Expose;
 import tokyo.northside.dsl4j.DslDictionary;
+import io.github.eb4j.mdict.MDictDictionary;
 import itkach.slob.Slob;
 import java.io.BufferedReader;
 import java.io.File;
@@ -39,18 +40,52 @@ public class OfflineDicInfo {
   @Expose public String displayFormat = "text";
 
   public boolean slobExists;
+  public boolean mdxExists;
   public transient Slob slobDic = null;
   public transient FileChannel slobFile = null;
   public transient String slobError = null;
+  public transient MDictDictionary mdxDic = null;
+  public transient String mdxError = null;
 
   public SQLiteDatabase db = null;
 
   /** Human-readable dictionary format for the offline dictionaries list. */
   public String getFormatName() {
+    if (mdxExists) return "MDict";
     if (slobExists) return "SLOB";
     if (dictExists || dictDzExists || dbExists) return "StarDict";
     if (dslExists || dslDzExists) return "Lingvo DSL";
     return "?";
+  }
+
+  public String getMdxFullPath() {
+    return dicPath + "/" + dicNameWOExt + ".mdx";
+  }
+
+  /** Opens an MDX dictionary and fills metadata. Returns null on failure. */
+  public MDictDictionary openMdx() {
+    if (mdxDic != null) return mdxDic;
+    File f = new File(getMdxFullPath());
+    if (!f.isFile()) {
+      mdxError = "not found";
+      return null;
+    }
+    try {
+      mdxDic = MDictDictionary.loadDictionary(f.getAbsolutePath());
+      mdxError = null;
+      if (!StrUtils.isEmptyStr(mdxDic.getTitle())) dicName = mdxDic.getTitle();
+      if (StrUtils.isEmptyStr(dicDescription) && !StrUtils.isEmptyStr(mdxDic.getDescription()))
+        dicDescription = mdxDic.getDescription();
+      return mdxDic;
+    } catch (Exception e) {
+      mdxError = e.getMessage();
+      mdxDic = null;
+      return null;
+    }
+  }
+
+  public void closeMdx() {
+    mdxDic = null;
   }
 
   public String getSlobFullPath() {
@@ -131,6 +166,7 @@ public class OfflineDicInfo {
         new File(dicPath + "/" + dicNameWOExt + "_abrv.dsl").exists()
             || new File(dicPath + "/" + dicNameWOExt + "_abrv.dsl.dz").exists();
     slobExists = new File(getSlobFullPath()).isFile();
+    mdxExists = new File(getMdxFullPath()).isFile();
     autodetectLanguages();
   }
 

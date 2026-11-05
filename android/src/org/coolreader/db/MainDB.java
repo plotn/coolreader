@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteStatement;
 import android.os.Build;
 import android.util.Log;
 import tokyo.northside.dsl4j.DslDictionary;
+import io.github.eb4j.mdict.MDictDictionary;
 import itkach.slob.Slob;
 import tokyo.northside.dsl4j.DslResult;
 import java.io.File;
@@ -6167,6 +6168,7 @@ public class MainDB extends BaseDB {
       for (OfflineDicInfo dic : offlineDictInfoList) {
         if (dic.dbExists) if (dic.db != null) if (dic.db.isOpen()) dic.db.close();
         dic.closeSlob();
+        dic.closeMdx();
       }
     }
     offlineDictInfoList = null;
@@ -6388,9 +6390,72 @@ public class MainDB extends BaseDB {
           if (sdil.slobExists) {
             findInOfflineDict1Slob(existingLemmas, dsl, sdil, searchStr, extended);
           }
+          if (sdil.mdxExists) {
+            findInOfflineDict1Mdx(existingLemmas, dsl, sdil, searchStr, extended);
+          }
         }
       }
     return dsl;
+  }
+
+  /** MDict (MDX) lookup, including @@@LINK redirects. */
+  private void findInOfflineDict1Mdx(
+      HashMap<String, Lemma> existingLemmas,
+      DicStruct dsl,
+      OfflineDicInfo sdil,
+      String searchStr,
+      boolean extended) {
+    MDictDictionary dic = sdil.openMdx();
+    if (dic == null) {
+      log.w("MDX open failed: " + sdil.getMdxFullPath() + " err=" + sdil.mdxError);
+      return;
+    }
+    try {
+      List<Map.Entry<String, String>> articles = dic.readArticles(searchStr);
+      if ((articles == null || articles.isEmpty()) && extended)
+        articles = dic.readArticlesPredictive(searchStr);
+      if (articles == null) return;
+      int added = 0;
+      for (Map.Entry<String, String> article : articles) {
+        if (article == null || StrUtils.isEmptyStr(article.getValue())) continue;
+        String key = StrUtils.getNonEmptyStr(article.getKey(), true);
+        if (StrUtils.isEmptyStr(key)) key = searchStr;
+        String html = article.getValue();
+        // Resolve MDX redirects (@@@LINK=target), max depth to avoid loops.
+        for (int depth = 0; depth < 8 && html != null; depth++) {
+          String trimmed = html.trim();
+          if (!trimmed.startsWith("@@@LINK=")) break;
+          String target = trimmed.substring("@@@LINK=".length()).trim();
+          if (StrUtils.isEmptyStr(target)) break;
+          List<Map.Entry<String, String>> next = dic.readArticles(target);
+          if (next == null || next.isEmpty()) break;
+          html = next.get(0).getValue();
+          key = target;
+        }
+        String plain = Utils.cleanupHtmlTags(html);
+        Lemma exLemma = existingLemmas.get(key);
+        TranslLine tl = new TranslLine();
+        tl.transGroup = sdil.dicName;
+        tl.transText = plain;
+        tl.transTextHTML = html;
+        if (exLemma == null) {
+          Lemma le = new Lemma();
+          le.lemmaText = key;
+          DictEntry de = new DictEntry();
+          de.dictLinkText = key;
+          le.dictEntries.add(de);
+          le.translLines.add(tl);
+          existingLemmas.put(key, le);
+          dsl.lemmas.add(le);
+        } else {
+          exLemma.translLines.add(tl);
+        }
+        added++;
+        if (added >= 30) break;
+      }
+    } catch (Exception e) {
+      log.w("MDX lookup failed: " + sdil.getMdxFullPath() + "\n" + e.getMessage());
+    }
   }
 
   /** SLOB (Aard2) lookup: exact key first, then prefix suggestions. */

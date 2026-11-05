@@ -167,8 +167,9 @@ public class DicArticleDlg extends BaseDialog {
             new WebViewClient() {
               @Override
               public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url != null && url.startsWith("bword://")) {
-                  String key = url.substring("bword://".length());
+                if (url != null && (url.startsWith("bword://") || url.startsWith("entry://"))) {
+                  String key =
+                      url.substring(url.startsWith("bword://") ? "bword://".length() : "entry://".length());
                   int cut = key.indexOf('#');
                   if (cut >= 0) key = key.substring(0, cut);
                   cut = key.indexOf('?');
