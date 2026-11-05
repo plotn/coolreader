@@ -34,9 +34,11 @@ public class OnyxLibrary {
 		book.setProgress(perc);
 		book.setAuthors(fi.getAuthors().split("\\|"));
 		//book.setCoverUrl("");
-		book.setReadingStatus(BookBean.ReadingStatus.NEW);
-		if (fi.getReadingState() == FileInfo.STATE_READING) book.setReadingStatus(BookBean.ReadingStatus.READING);
-		if (fi.getReadingState() == FileInfo.STATE_FINISHED) book.setReadingStatus(BookBean.ReadingStatus.FINISHED);
+		if (fi.getReadingState() == FileInfo.STATE_FINISHED || perc >= 0.999f)
+			book.setReadingStatus(BookBean.ReadingStatus.FINISHED);
+		else if (fi.getReadingState() == FileInfo.STATE_READING || perc > 0.0f)
+			book.setReadingStatus(BookBean.ReadingStatus.READING);
+		else book.setReadingStatus(BookBean.ReadingStatus.NEW);
 		book.setSize(fi.size);
 		//book.setCustomExtra("customExtra");
 		//Update when open book
