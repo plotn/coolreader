@@ -131,7 +131,8 @@ space, и показывает сохранённую карточку (DicToast
 ## 9. MDict (MDX) — P0
 
 Сделано:
-- свой минимальный парсер `MdxDictionary` (MDX 2.0, zlib/no compression, random access);
+- свой минимальный парсер `MdxDictionary` (MDX 2.0, zlib/no compression, random access,
+  RIPEMD-128 + деобфускация keyword index);
   без `mdict4j`/StAX/Jackson — они падали на Android из-за `javax.xml.stream`;
 - `OfflineDicInfo`: `.mdx`, ленивое открытие, метаданные (title/description), `MDict` в формате;
 - скан `.mdx` в `OfflineDicsDlg` и `dic_conf.json`;
@@ -142,8 +143,8 @@ space, и показывает сохранённую карточку (DicToast
 Проверено на хосте: синтетический MDX — `dog`/`house`/`was`, `@@@LINK` резолвится;
 реальный **GCIDE 0.53** (7.2 МБ, 108 182 статьи) — `dog`, `house`, `was`, `colour`, `abattoir`.
 На Xiaomi GCIDE установлен и открывается в списке `[MDict]`; падение при открытии офлайн-словарей
-устранено (был конфликт `mdict4j`/StAX). Осталось: MDD-ресурсы (картинки/звук), LZO,
-шифрованный keyword index (Salsa20/bit1), таблицы и MDD CSS.
+устранено (был конфликт `mdict4j`/StAX). Осталось: MDD-ресурсы (картинки/звук), LZO, Salsa20/bit0 (нужен RegCode),
+таблицы и MDD CSS.
 
 ## 8. SLOB (Aard2) — первая версия
 
