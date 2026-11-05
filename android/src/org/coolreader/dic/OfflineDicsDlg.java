@@ -222,6 +222,9 @@ public class OfflineDicsDlg extends BaseDialog {
         tvDesc.setVisibility(View.VISIBLE);
         tvDesc.setText(desc);
       }
+      boolean canConvert =
+          sdi.dbExists || sdi.dictExists || sdi.dictDzExists || sdi.dslExists || sdi.dslDzExists;
+      btnConvert.setVisibility(canConvert ? View.VISIBLE : View.GONE);
       btnConvert.setText(R.string.convert_dic);
       btnConvert.setBackgroundColor(
           Color.argb(150, Color.red(colorGray), Color.green(colorGray), Color.blue(colorGray)));
