@@ -163,6 +163,34 @@ space, и показывает сохранённую карточку (DicToast
 Не проверено до конца: добавление через UI-скан (тестировал с ручным `dic_conf.json`),
 WebView-статья/`bword` вживую, очень большие словари.
 
+## 10. Интеграция с библиотекой Onyx/Boox
+
+Идея: Onyx умеет принимать от читалки прогресс чтения и статус книги, чтобы книга в системной
+библиотеке показывала процент, «прочитано», недавние и т.п. Нужно изучить и реализовать то,
+что реально поддерживается SDK.
+
+Что уже найдено в текущих зависимостях:
+- `onyxsdk-readerutils:0.0.14`:
+  - `StatisticsHelper`: `onDocumentOpenedEvent`, `onDocumentClosedEvent`,
+    `onDocumentFinishedEvent`, `onReaderResumeEvent`, `onReaderPauseEvent`,
+    `onPageChangedEvent`, `isEnableStatistics`;
+  - `OnyxLibraryManager`: `findBookByPath`, `updateBook`, `insertBook`, `deleteBookByPath`;
+  - `BookBean`: `getProgress/setProgress` (float), `getReadingStatus/setReadingStatus`,
+    `lastAccess`, `favorite`, `rating`, `customExtra` и др.
+- Текущие версии: `onyxsdk-device:1.2.26`, `onyxsdk-readerutils:0.0.14`,
+  `onyxsdk-base:1.6.51`; в `_bk` лежит старый `onyxsdk-device-1.2.5`.
+- Репозиторий `http://repo.boox.com/repository/maven-public/` сейчас **не отвечает**
+  (ни metadata, ни листинг), поэтому проверить наличие более свежих версий не удалось.
+  Надо повторить позже (возможно, нужен VPN/доступ) и сравнить с текущими.
+
+План:
+1. Изучить контракт `StatisticsHelper` (какие события обязательны, какие permissions/провайдеры).
+2. В Onyx-флейворе на открытии/закрытии/смене страницы вызывать соответствующие события.
+3. Обновлять `BookBean.progress`/`ReadingStatus` через `OnyxLibraryManager` (процент, прочитано).
+4. Проверить, что видно в системной библиотеке Boox: прогресс, статус, недавние.
+5. Проверить свежие версии SDK в repo.boox.com и обновить, если совместимо.
+6. Всё — только в onyx-флейворе, остальные сборки не трогать.
+
 ## 7. Остаточные баги выделения слов (ещё присутствуют)
 
 Несмотря на серию фиксов, пользователь сообщает, что баги выделения слов всё ещё есть.
