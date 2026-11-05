@@ -45,6 +45,14 @@ public class OfflineDicInfo {
 
   public SQLiteDatabase db = null;
 
+  /** Human-readable dictionary format for the offline dictionaries list. */
+  public String getFormatName() {
+    if (slobExists) return "SLOB";
+    if (dictExists || dictDzExists || dbExists) return "StarDict";
+    if (dslExists || dslDzExists) return "Lingvo DSL";
+    return "?";
+  }
+
   public String getSlobFullPath() {
     return dicPath + "/" + dicNameWOExt + ".slob";
   }

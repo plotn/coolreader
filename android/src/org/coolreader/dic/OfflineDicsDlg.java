@@ -210,7 +210,7 @@ public class OfflineDicsDlg extends BaseDialog {
         }
       });
       tvTitle.setText(sdi.dicName);
-      tvFilepath.setText(sdi.dicNameWOExt);
+      tvFilepath.setText("[" + sdi.getFormatName() + "] " + sdi.dicNameWOExt);
       String wcnt = mActivity.getString(R.string.word_count) + ": " + sdi.wordCount;
       if (sdi.wordCount == 0) wcnt = "";
       if (StrUtils.isEmptyStr(sdi.dicVersion)) tvVersion.setText(wcnt);
