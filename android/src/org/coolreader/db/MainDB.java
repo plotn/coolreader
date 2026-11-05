@@ -8,7 +8,6 @@ import android.database.sqlite.SQLiteStatement;
 import android.os.Build;
 import android.util.Log;
 import tokyo.northside.dsl4j.DslDictionary;
-import io.github.eb4j.mdict.MDictDictionary;
 import itkach.slob.Slob;
 import tokyo.northside.dsl4j.DslResult;
 import java.io.File;
@@ -40,6 +39,7 @@ import org.coolreader.crengine.MountPathCorrector;
 import org.coolreader.crengine.OPDSConst;
 import org.coolreader.crengine.Scanner;
 import org.coolreader.db.StarDict.StartDictDB;
+import org.coolreader.dic.MdxDictionary;
 import org.coolreader.dic.OfflineDicInfo;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.dic.struct.DictEntry;
@@ -6405,31 +6405,31 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended) {
-    MDictDictionary dic = sdil.openMdx();
+    MdxDictionary dic = sdil.openMdx();
     if (dic == null) {
       log.w("MDX open failed: " + sdil.getMdxFullPath() + " err=" + sdil.mdxError);
       return;
     }
     try {
-      List<Map.Entry<String, String>> articles = dic.readArticles(searchStr);
+      List<MdxDictionary.Article> articles = dic.readArticles(searchStr);
       if ((articles == null || articles.isEmpty()) && extended)
         articles = dic.readArticlesPredictive(searchStr);
       if (articles == null) return;
       int added = 0;
-      for (Map.Entry<String, String> article : articles) {
-        if (article == null || StrUtils.isEmptyStr(article.getValue())) continue;
-        String key = StrUtils.getNonEmptyStr(article.getKey(), true);
+      for (MdxDictionary.Article article : articles) {
+        if (article == null || StrUtils.isEmptyStr(article.html)) continue;
+        String key = StrUtils.getNonEmptyStr(article.key, true);
         if (StrUtils.isEmptyStr(key)) key = searchStr;
-        String html = article.getValue();
+        String html = article.html;
         // Resolve MDX redirects (@@@LINK=target), max depth to avoid loops.
         for (int depth = 0; depth < 8 && html != null; depth++) {
           String trimmed = html.trim();
           if (!trimmed.startsWith("@@@LINK=")) break;
           String target = trimmed.substring("@@@LINK=".length()).trim();
           if (StrUtils.isEmptyStr(target)) break;
-          List<Map.Entry<String, String>> next = dic.readArticles(target);
+          List<MdxDictionary.Article> next = dic.readArticles(target);
           if (next == null || next.isEmpty()) break;
-          html = next.get(0).getValue();
+          html = next.get(0).html;
           key = target;
         }
         String plain = Utils.cleanupHtmlTags(html);

@@ -131,19 +131,19 @@ space, и показывает сохранённую карточку (DicToast
 ## 9. MDict (MDX) — P0
 
 Сделано:
-- зависимость `tokyo.northside:mdict4j:0.5.4` (GPL-3.0; приложение GPL-3-совместимо), с исключением
-  конфликтующих `findbugs:annotations`, `bcprov-jdk18on`, старого `trie4j`;
+- свой минимальный парсер `MdxDictionary` (MDX 2.0, zlib/no compression, random access);
+  без `mdict4j`/StAX/Jackson — они падали на Android из-за `javax.xml.stream`;
 - `OfflineDicInfo`: `.mdx`, ленивое открытие, метаданные (title/description), `MDict` в формате;
 - скан `.mdx` в `OfflineDicsDlg` и `dic_conf.json`;
-- lookup в `MainDB.readArticles`, `@LINK`-редиректы (глубина 8, защита от циклов),
+- lookup через `MdxDictionary.readArticles`, `@LINK`-редиректы (глубина 8, защита от циклов),
   HTML в `transTextHTML`, plain в `transText`;
 - `entry://` ссылки в WebView.
 
-Проверено на хосте: синтетические MDX (обычный и с шифрованным индексом) — `dog`/`house`/`was`,
-`@@@LINK` резолвится; реальный **GCIDE 0.53** (7.2 МБ, 108 182 статьи) — `dog`, `house`,
-`was`, `colour` находятся. На Xiaomi файл `gcide.mdx` установлен в офлайн-словари и оставлен.
-UI-проверка на устройстве не сделана: экран уходил в блокировку, скриншоты отдавали пустой буфер.
-Осталось: MDD-ресурсы (картинки/звук), LZO-словари, отображение таблиц и MDD CSS.
+Проверено на хосте: синтетический MDX — `dog`/`house`/`was`, `@@@LINK` резолвится;
+реальный **GCIDE 0.53** (7.2 МБ, 108 182 статьи) — `dog`, `house`, `was`, `colour`, `abattoir`.
+На Xiaomi GCIDE установлен и открывается в списке `[MDict]`; падение при открытии офлайн-словарей
+устранено (был конфликт `mdict4j`/StAX). Осталось: MDD-ресурсы (картинки/звук), LZO,
+шифрованный keyword index (Salsa20/bit1), таблицы и MDD CSS.
 
 ## 8. SLOB (Aard2) — первая версия
 

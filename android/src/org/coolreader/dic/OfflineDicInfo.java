@@ -3,7 +3,6 @@ package org.coolreader.dic;
 import android.database.sqlite.SQLiteDatabase;
 import com.google.gson.annotations.Expose;
 import tokyo.northside.dsl4j.DslDictionary;
-import io.github.eb4j.mdict.MDictDictionary;
 import itkach.slob.Slob;
 import java.io.BufferedReader;
 import java.io.File;
@@ -44,7 +43,7 @@ public class OfflineDicInfo {
   public transient Slob slobDic = null;
   public transient FileChannel slobFile = null;
   public transient String slobError = null;
-  public transient MDictDictionary mdxDic = null;
+  public transient MdxDictionary mdxDic = null;
   public transient String mdxError = null;
 
   public SQLiteDatabase db = null;
@@ -63,7 +62,7 @@ public class OfflineDicInfo {
   }
 
   /** Opens an MDX dictionary and fills metadata. Returns null on failure. */
-  public MDictDictionary openMdx() {
+  public MdxDictionary openMdx() {
     if (mdxDic != null) return mdxDic;
     File f = new File(getMdxFullPath());
     if (!f.isFile()) {
@@ -71,11 +70,11 @@ public class OfflineDicInfo {
       return null;
     }
     try {
-      mdxDic = MDictDictionary.loadDictionary(f.getAbsolutePath());
+      mdxDic = new MdxDictionary(f.getAbsolutePath());
       mdxError = null;
-      if (!StrUtils.isEmptyStr(mdxDic.getTitle())) dicName = mdxDic.getTitle();
-      if (StrUtils.isEmptyStr(dicDescription) && !StrUtils.isEmptyStr(mdxDic.getDescription()))
-        dicDescription = mdxDic.getDescription();
+      if (!StrUtils.isEmptyStr(mdxDic.title)) dicName = mdxDic.title;
+      if (StrUtils.isEmptyStr(dicDescription) && !StrUtils.isEmptyStr(mdxDic.description))
+        dicDescription = mdxDic.description;
       return mdxDic;
     } catch (Exception e) {
       mdxError = e.getMessage();
@@ -85,6 +84,7 @@ public class OfflineDicInfo {
   }
 
   public void closeMdx() {
+    if (mdxDic != null) mdxDic.close();
     mdxDic = null;
   }
 
