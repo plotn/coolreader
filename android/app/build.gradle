@@ -379,6 +379,7 @@ dependencies {
     // for dsl4j
     implementation 'tokyo.northside:dsl4j:1.1.2'
     implementation 'com.ibm.icu:icu4j:79.1'
+    implementation 'org.tukaani:xz:1.9'
 //    implementation 'commons-io:commons-io:2.11.0'
 //    implementation 'io.github.eb4j:dsl4j:0.4.5-31-78c49a1bb9-SNAPSHOT'
 //    implementation 'com.google.protobuf:protobuf-java:3.19.4'

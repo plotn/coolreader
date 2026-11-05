@@ -817,7 +817,8 @@ public class OfflineDicsDlg extends BaseDialog {
     for (String dir : tDirs) {
       ArrayList<File> files =
           FileUtils.searchFiles(
-              new File(dir), ".*\\.dict|.*\\.db|.*\\.dict.dz|.*\\.dsl|.*\\.dsl.dz");
+              new File(dir),
+              ".*\\.dict|.*\\.db|.*\\.dict.dz|.*\\.dsl|.*\\.dsl.dz|.*\\.slob");
       for (File f : files) {
         String dicNameWOExt = Utils.getFileNameWOExtension(f);
         String fileExt = Utils.getFileExtension(f);
@@ -901,15 +902,26 @@ public class OfflineDicsDlg extends BaseDialog {
           }
           dics.add(sdi);
         }
+        // SLOB (Aard2) dictionary: single file, metadata comes from slob tags.
+        if (fileExt.equals("slob")) {
+          OfflineDicInfo sdi = new OfflineDicInfo();
+          sdi.dicNameWOExt = dicNameWOExt;
+          sdi.dicName = dicNameWOExt;
+          sdi.dicPath = dicPath;
+          sdi.fillMarks();
+          sdi.dicEnabled = sdi.slobExists;
+          if (sdi.slobExists) sdi.openSlob();
+          dics.add(sdi);
+        }
       }
     }
     ArrayList<OfflineDicInfo> resDics = new ArrayList<>();
     for (OfflineDicInfo odi : dicsConf) {
       for (OfflineDicInfo odi2 : dics) {
-        if (odi.dicPath.equals(odi2.dicPath)) {
+        if ((odi.dicPath + "/" + odi.dicNameWOExt).equals(odi2.dicPath + "/" + odi2.dicNameWOExt)) {
           odi2.dicEnabled = odi.dicEnabled;
           if ((!odi2.dslDzExists) && (!odi2.dslExists)) {
-            if (!odi2.dbExists) odi2.dicEnabled = false;
+            if ((!odi2.dbExists) && (!odi2.slobExists)) odi2.dicEnabled = false;
           } else {
             if (!odi2.idxExists) odi2.dicEnabled = false;
           }
@@ -924,7 +936,7 @@ public class OfflineDicsDlg extends BaseDialog {
     for (OfflineDicInfo odi : dics) {
       boolean found = false;
       for (OfflineDicInfo odi2 : resDics) {
-        if (odi.dicPath.equals(odi2.dicPath)) {
+        if ((odi.dicPath + "/" + odi.dicNameWOExt).equals(odi2.dicPath + "/" + odi2.dicNameWOExt)) {
           found = true;
           break;
         }
@@ -940,7 +952,8 @@ public class OfflineDicsDlg extends BaseDialog {
             && (!odi.dictExists)
             && (!odi.dictDzExists)
             && (!odi.dslExists)
-            && (!odi.dslDzExists)) {
+            && (!odi.dslDzExists)
+            && (!odi.slobExists)) {
           resDics.remove(odi);
           doScan = true;
           break;

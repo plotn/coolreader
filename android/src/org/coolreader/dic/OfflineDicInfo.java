@@ -3,11 +3,13 @@ package org.coolreader.dic;
 import android.database.sqlite.SQLiteDatabase;
 import com.google.gson.annotations.Expose;
 import tokyo.northside.dsl4j.DslDictionary;
+import itkach.slob.Slob;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.zip.GZIPInputStream;
 import java.io.InputStreamReader;
+import java.nio.channels.FileChannel;
 import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,7 +38,71 @@ public class OfflineDicInfo {
   @Expose public String langTo = "";
   @Expose public String displayFormat = "text";
 
+  public boolean slobExists;
+  public transient Slob slobDic = null;
+  public transient FileChannel slobFile = null;
+  public transient String slobError = null;
+
   public SQLiteDatabase db = null;
+
+  public String getSlobFullPath() {
+    return dicPath + "/" + dicNameWOExt + ".slob";
+  }
+
+  /** Opens the slob file and fills metadata from its tags. Returns null on failure. */
+  public Slob openSlob() {
+    if (slobDic != null) return slobDic;
+    File f = new File(getSlobFullPath());
+    if (!f.isFile()) {
+      slobError = "not found";
+      return null;
+    }
+    try {
+      slobFile = new java.io.FileInputStream(f).getChannel();
+      slobDic = new Slob(slobFile, f.getAbsolutePath());
+      slobError = null;
+      readSlobMeta();
+      return slobDic;
+    } catch (Exception e) {
+      slobError = e.getMessage();
+      closeSlob();
+      return null;
+    }
+  }
+
+  public void closeSlob() {
+    slobDic = null;
+    if (slobFile != null) {
+      try {
+        slobFile.close();
+      } catch (Exception ignored) {
+      }
+      slobFile = null;
+    }
+  }
+
+  private void readSlobMeta() {
+    if (slobDic == null) return;
+    try {
+      java.util.Map<String, String> tags = slobDic.getTags();
+      String label = tags.get("label");
+      if (!StrUtils.isEmptyStr(label)) dicName = label;
+      String desc = tags.get("description");
+      if (!StrUtils.isEmptyStr(desc) && StrUtils.isEmptyStr(dicDescription)) dicDescription = desc;
+      int count = (int) slobDic.getBlobCount();
+      if (count > 0) wordCount = count;
+      String langs = tags.get("lang");
+      if (StrUtils.isEmptyStr(langs)) langs = tags.get("languages");
+      if (!StrUtils.isEmptyStr(langs)) {
+        String[] parts = langs.split("[-_,;\s]+");
+        if (parts.length > 0 && StrUtils.isEmptyStr(langFrom))
+          langFrom = normalizeLang(parts[0]) != null ? normalizeLang(parts[0]) : "";
+        if (parts.length > 1 && StrUtils.isEmptyStr(langTo))
+          langTo = normalizeLang(parts[1]) != null ? normalizeLang(parts[1]) : "";
+      }
+    } catch (Exception ignored) {
+    }
+  }
 
   public DslDictionary dslDic = null;
 
@@ -56,6 +122,7 @@ public class OfflineDicInfo {
     abrvExists =
         new File(dicPath + "/" + dicNameWOExt + "_abrv.dsl").exists()
             || new File(dicPath + "/" + dicNameWOExt + "_abrv.dsl.dz").exists();
+    slobExists = new File(getSlobFullPath()).isFile();
     autodetectLanguages();
   }
 

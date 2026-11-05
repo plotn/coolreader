@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BaseDialog;
@@ -162,6 +163,26 @@ public class DicArticleDlg extends BaseDialog {
       } else {
         View v = mInflater.inflate(R.layout.dic_article_webview, null);
         WebView wv = v.findViewById(R.id.dic_article_wview);
+        wv.setWebViewClient(
+            new WebViewClient() {
+              @Override
+              public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && url.startsWith("bword://")) {
+                  String key = url.substring("bword://".length());
+                  int cut = key.indexOf('#');
+                  if (cut >= 0) key = key.substring(0, cut);
+                  cut = key.indexOf('?');
+                  if (cut >= 0) key = key.substring(0, cut);
+                  try {
+                    key = java.net.URLDecoder.decode(key, "UTF-8");
+                  } catch (Exception ignored) {
+                  }
+                  if (key.length() > 0) mCoolReader.findInDictionary(key, true, null);
+                  return true;
+                }
+                return false;
+              }
+            });
         wv.loadData(tl.transTextHTML, "text/html", "utf8");
         mBody.addView(v);
       }

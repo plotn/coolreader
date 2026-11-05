@@ -8,8 +8,11 @@ import android.database.sqlite.SQLiteStatement;
 import android.os.Build;
 import android.util.Log;
 import tokyo.northside.dsl4j.DslDictionary;
+import itkach.slob.Slob;
 import tokyo.northside.dsl4j.DslResult;
 import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -6161,8 +6164,10 @@ public class MainDB extends BaseDB {
 
   public void closeAllDics() {
     if (offlineDictInfoList != null) {
-      for (OfflineDicInfo dic : offlineDictInfoList)
+      for (OfflineDicInfo dic : offlineDictInfoList) {
         if (dic.dbExists) if (dic.db != null) if (dic.db.isOpen()) dic.db.close();
+        dic.closeSlob();
+      }
     }
     offlineDictInfoList = null;
   }
@@ -6380,8 +6385,72 @@ public class MainDB extends BaseDB {
             if (sdil.dslDic != null)
               findInOfflineDict1Dic(existingLemmas, dsl, sdil, searchStr, extended);
           }
+          if (sdil.slobExists) {
+            findInOfflineDict1Slob(existingLemmas, dsl, sdil, searchStr, extended);
+          }
         }
       }
     return dsl;
+  }
+
+  /** SLOB (Aard2) lookup: exact key first, then prefix suggestions. */
+  private void findInOfflineDict1Slob(
+      HashMap<String, Lemma> existingLemmas,
+      DicStruct dsl,
+      OfflineDicInfo sdil,
+      String searchStr,
+      boolean extended) {
+    Slob slob = sdil.openSlob();
+    if (slob == null) {
+      log.w("SLOB open failed: " + sdil.getSlobFullPath() + " err=" + sdil.slobError);
+      return;
+    }
+    try {
+      Iterator<Slob.Blob> it = slob.find(searchStr, Slob.Strength.TERTIARY);
+      ArrayList<Slob.Blob> blobs = new ArrayList<>();
+      while (it.hasNext() && blobs.size() < 50) blobs.add(it.next());
+      if (blobs.isEmpty()) {
+        it = slob.find(searchStr, Slob.Strength.PRIMARY_PREFIX);
+        while (it.hasNext() && blobs.size() < 20) blobs.add(it.next());
+      }
+
+      for (Slob.Blob blob : blobs) {
+        String key = blob.key;
+        if (StrUtils.isEmptyStr(key)) continue;
+        String contentType = blob.getContentType();
+        String content = "";
+        try {
+          Slob.Content c = blob.getContent();
+          ByteBuffer data = c.data;
+          byte[] buf = new byte[data.remaining()];
+          data.get(buf);
+          content = new String(buf, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+          continue;
+        }
+        boolean html = contentType != null && contentType.toLowerCase().contains("html");
+        String plain = html ? Utils.cleanupHtmlTags(content) : content;
+
+        Lemma exLemma = existingLemmas.get(key);
+        TranslLine tl = new TranslLine();
+        tl.transGroup = sdil.dicName;
+        tl.transText = plain;
+        if (html) tl.transTextHTML = content;
+        if (exLemma == null) {
+          Lemma le = new Lemma();
+          le.lemmaText = key;
+          DictEntry de = new DictEntry();
+          de.dictLinkText = key;
+          le.dictEntries.add(de);
+          le.translLines.add(tl);
+          existingLemmas.put(key, le);
+          dsl.lemmas.add(le);
+        } else {
+          exLemma.translLines.add(tl);
+        }
+      }
+    } catch (Exception e) {
+      log.w("SLOB lookup failed: " + sdil.getSlobFullPath() + "\n" + e.getMessage());
+    }
   }
 }
