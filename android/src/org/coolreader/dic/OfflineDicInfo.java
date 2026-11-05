@@ -40,10 +40,12 @@ public class OfflineDicInfo {
 
   public boolean slobExists;
   public boolean mdxExists;
+  public boolean mddExists;
   public transient Slob slobDic = null;
   public transient FileChannel slobFile = null;
   public transient String slobError = null;
   public transient MdxDictionary mdxDic = null;
+  public transient MdxDictionary mddDic = null;
   public transient String mdxError = null;
 
   public SQLiteDatabase db = null;
@@ -55,6 +57,28 @@ public class OfflineDicInfo {
     if (dictExists || dictDzExists || dbExists) return "StarDict";
     if (dslExists || dslDzExists) return "Lingvo DSL";
     return "?";
+  }
+
+  public String getMddFullPath() {
+    return dicPath + "/" + dicNameWOExt + ".mdd";
+  }
+
+  public MdxDictionary openMdd() {
+    if (mddDic != null) return mddDic;
+    File f = new File(getMddFullPath());
+    if (!f.isFile()) return null;
+    try {
+      mddDic = new MdxDictionary(f.getAbsolutePath(), true);
+      return mddDic;
+    } catch (Exception e) {
+      mddDic = null;
+      return null;
+    }
+  }
+
+  public void closeMdd() {
+    if (mddDic != null) mddDic.close();
+    mddDic = null;
   }
 
   public String getMdxFullPath() {
@@ -86,6 +110,7 @@ public class OfflineDicInfo {
   public void closeMdx() {
     if (mdxDic != null) mdxDic.close();
     mdxDic = null;
+    closeMdd();
   }
 
   public String getSlobFullPath() {
@@ -167,6 +192,7 @@ public class OfflineDicInfo {
             || new File(dicPath + "/" + dicNameWOExt + "_abrv.dsl.dz").exists();
     slobExists = new File(getSlobFullPath()).isFile();
     mdxExists = new File(getMdxFullPath()).isFile();
+    mddExists = new File(getMddFullPath()).isFile();
     autodetectLanguages();
   }
 

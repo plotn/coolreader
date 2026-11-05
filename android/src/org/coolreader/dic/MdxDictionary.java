@@ -7,6 +7,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.zip.Adler32;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
@@ -39,8 +40,15 @@ public class MdxDictionary {
   public String encodingName = "UTF-8";
   public int encrypted = 0;
   public String error = null;
+  private final boolean isMdd;
+  private TreeSet<Long> allOffsets = null;
 
   public MdxDictionary(String path) throws Exception {
+    this(path, false);
+  }
+
+  public MdxDictionary(String path, boolean mdd) throws Exception {
+    isMdd = mdd;
     file = new RandomAccessFile(new File(path), "r");
     try {
       parseHeader();
@@ -88,7 +96,8 @@ public class MdxDictionary {
     String ver = attr(xml, "GeneratedByEngineVersion");
     if (ver.startsWith("1.")) throw new Exception("MDX 1.x is not supported");
     String cs = encodingName.toUpperCase();
-    if (cs.contains("UTF-16") || cs.contains("UTF16")) charset = StandardCharsets.UTF_16LE;
+    if (isMdd) charset = StandardCharsets.UTF_16LE;
+    else if (cs.contains("UTF-16") || cs.contains("UTF16")) charset = StandardCharsets.UTF_16LE;
     else if (cs.contains("GBK")) charset = Charset.forName("GBK");
     else if (cs.contains("BIG5")) charset = Charset.forName("Big5");
     else charset = StandardCharsets.UTF_8;
@@ -128,10 +137,11 @@ public class MdxDictionary {
     for (int i = 0; i < numBlocks; i++) {
       if (p + 8 > index.length) break;
       long entries = u64(index, p); p += 8;
+      int unit = charset == StandardCharsets.UTF_16LE ? 2 : 1;
       int fl = u16(index, p); p += 2;
-      String first = new String(index, p, fl, charset); p += fl + 1; // trailing NUL
+      String first = new String(index, p, fl * unit, charset); p += fl * unit + unit; // trailing NUL
       int ll = u16(index, p); p += 2;
-      String last = new String(index, p, ll, charset); p += ll + 1; // trailing NUL
+      String last = new String(index, p, ll * unit, charset); p += ll * unit + unit; // trailing NUL
       long comp = u64(index, p); p += 8;
       long decomp = u64(index, p); p += 8;
       KeyBlock kb = new KeyBlock();
@@ -418,6 +428,72 @@ public class MdxDictionary {
         String html = recordAt(offset);
         if (html != null) return new Article(key, html);
       }
+    }
+    return null;
+  }
+
+  private int keyEnd(byte[] data, int p) {
+    int end = p;
+    if (charset == StandardCharsets.UTF_16LE) {
+      while (end + 1 < data.length && !(data[end] == 0 && data[end + 1] == 0)) end += 2;
+      return end;
+    }
+    while (end < data.length && data[end] != 0) end++;
+    return end;
+  }
+
+  private void buildOffsets() throws Exception {
+    if (allOffsets != null) return;
+    allOffsets = new TreeSet<>();
+    for (KeyBlock kb : keyBlocks) {
+      byte[] data = readKeyBlock(kb);
+      int p = 0;
+      while (p + 8 <= data.length) {
+        long offset = u64(data, p); p += 8;
+        allOffsets.add(offset);
+        int end = keyEnd(data, p);
+        p = end + (charset == StandardCharsets.UTF_16LE ? 2 : 1);
+      }
+    }
+  }
+
+  /** Reads a binary MDD resource by key (MDD keys are usually backslash paths). */
+  public byte[] readBinary(String key) {
+    if (!isMdd || key == null) return null;
+    try {
+      for (KeyBlock kb : keyBlocks) {
+        byte[] data = readKeyBlock(kb);
+        int p = 0;
+        while (p + 8 <= data.length) {
+          long offset = u64(data, p); p += 8;
+          int end = keyEnd(data, p);
+          String k = new String(data, p, end - p, charset);
+          p = end + (charset == StandardCharsets.UTF_16LE ? 2 : 1);
+          if (!k.equals(key)) continue;
+          buildOffsets();
+          Long next = allOffsets.higher(offset);
+          RecBlock target = null;
+          for (RecBlock rb : recordBlocks) {
+            if (offset >= rb.decompStart && offset < rb.decompStart + rb.decompSize) {
+              target = rb;
+              break;
+            }
+          }
+          if (target == null) return null;
+          byte[] block = readRecordBlock(target);
+          int start = (int) (offset - target.decompStart);
+          int endPos = next != null
+              ? (int) (next - target.decompStart)
+              : block.length;
+          if (endPos > block.length) endPos = block.length;
+          if (endPos <= start) return null;
+          byte[] out = new byte[endPos - start];
+          System.arraycopy(block, start, out, 0, out.length);
+          return out;
+        }
+      }
+    } catch (Exception e) {
+      error = e.getMessage();
     }
     return null;
   }

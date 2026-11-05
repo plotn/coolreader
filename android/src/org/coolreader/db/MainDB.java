@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteStatement;
 import android.os.Build;
+import android.util.Base64;
 import android.util.Log;
 import tokyo.northside.dsl4j.DslDictionary;
 import itkach.slob.Slob;
@@ -6433,11 +6434,12 @@ public class MainDB extends BaseDB {
           key = target;
         }
         String plain = Utils.cleanupHtmlTags(html);
+        String htmlForView = resolveMddResources(html, sdil);
         Lemma exLemma = existingLemmas.get(key);
         TranslLine tl = new TranslLine();
         tl.transGroup = sdil.dicName;
         tl.transText = plain;
-        tl.transTextHTML = html;
+        tl.transTextHTML = htmlForView;
         if (exLemma == null) {
           Lemma le = new Lemma();
           le.lemmaText = key;
@@ -6456,6 +6458,60 @@ public class MainDB extends BaseDB {
     } catch (Exception e) {
       log.w("MDX lookup failed: " + sdil.getMdxFullPath() + "\n" + e.getMessage());
     }
+  }
+
+  /** Embeds images referenced by an MDX article as data: URIs from the companion MDD. */
+  private String resolveMddResources(String html, OfflineDicInfo sdil) {
+    if (html == null || StrUtils.isEmptyStr(html) || !sdil.mddExists) return html;
+    MdxDictionary mdd = sdil.openMdd();
+    if (mdd == null) return html;
+    try {
+      java.util.regex.Pattern p = java.util.regex.Pattern.compile(
+          "(<img\\b[^>]*?\\bsrc\\s*=\\s*[\"'])([^\"']+)([\"'])",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher m = p.matcher(html);
+      StringBuffer sb = new StringBuffer();
+      while (m.find()) {
+        String url = m.group(2).trim();
+        String data = mddDataUri(mdd, url);
+        if (data != null) m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(m.group(1) + data + m.group(3)));
+        else m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(m.group(0)));
+      }
+      m.appendTail(sb);
+      return sb.toString();
+    } catch (Exception e) {
+      return html;
+    }
+  }
+
+  private String mddDataUri(MdxDictionary mdd, String url) {
+    if (StrUtils.isEmptyStr(url) || url.startsWith("data:")) return null;
+    String path = url;
+    int q = path.indexOf('?');
+    if (q >= 0) path = path.substring(0, q);
+    int h = path.indexOf('#');
+    if (h >= 0) path = path.substring(0, h);
+    path = path.replace('\\', '/');
+    if (path.startsWith("file://")) path = path.substring(7);
+    while (path.startsWith("/")) path = path.substring(1);
+    if (path.isEmpty()) return null;
+    String[] variants = {path, "/" + path, "\\" + path.replace('/', '\\')};
+    byte[] bytes = null;
+    for (String v : variants) {
+      bytes = mdd.readBinary(v);
+      if (bytes != null) break;
+    }
+    if (bytes == null) return null;
+    String lower = path.toLowerCase();
+    String mime = lower.endsWith(".png") ? "image/png"
+        : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg"
+        : lower.endsWith(".gif") ? "image/gif"
+        : lower.endsWith(".webp") ? "image/webp"
+        : lower.endsWith(".svg") ? "image/svg+xml"
+        : lower.endsWith(".bmp") ? "image/bmp"
+        : null;
+    if (mime == null) return null;
+    return "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
   }
 
   /** SLOB (Aard2) lookup: exact key first, then prefix suggestions. */
