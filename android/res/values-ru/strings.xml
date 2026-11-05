@@ -1073,8 +1073,8 @@
     <string name="win_title_confirm_ude_delete">Удалить значение из словаря?</string>
     <string name="options_app_show_user_dic_panel">Панель личного словаря</string>
     <string name="options_app_show_user_dic_panel_add_info">Личный словарь - небольшая панель под книгой, на которой выводятся встречающиеся на текущей странице слова с переводом (до 10 слов)</string>
-    <string name="options_user_dic_priority">Приоритет личного словаря</string>
-    <string name="options_user_dic_priority_add_info">Если выбранное слово уже есть в личном словаре, показывать сохранённую карточку вместо повторного поиска по словарям</string>
+    <string name="options_user_dic_priority">Приоритет пользовательского словаря / истории</string>
+    <string name="options_user_dic_priority_add_info">Если выбранное слово уже есть в пользовательском словаре или истории переводов, показывать сохранённую карточку вместо повторного поиска по словарям</string>
     <string name="dlg_bookmark_info">Подстановка: | необязательное окончание, ~ разделитель вариантов слова</string>
     <string name="options_reader_toolbar_buttons">Кнопки панели инструментов, меню чтения и групп</string>
     <string name="lbl_find">Поиск: </string>
