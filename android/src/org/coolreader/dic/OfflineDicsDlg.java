@@ -168,6 +168,8 @@ public class OfflineDicsDlg extends BaseDialog {
       View view;
       int res = R.layout.offline_dict_item;
       view = mInflater.inflate(res, null);
+      int evenRowColor = Color.argb(26, 255, 255, 255);
+      view.setBackgroundColor(position % 2 == 0 ? evenRowColor : Color.TRANSPARENT);
       ImageView valueView = view.findViewById(R.id.option_value_cb);
       TextView tvTitle = view.findViewById(R.id.dict_item_title);
       TextView tvFilepath = view.findViewById(R.id.dict_item_filepath);
