@@ -92,12 +92,6 @@
             android:maxLines="3"
             android:text="description"/>
 
-        <View
-            android:layout_width="fill_parent"
-            android:layout_height="1dip"
-            android:layout_marginTop="8dip"
-            android:background="?attr/colorThemeGray2Contrast"/>
-
         <LinearLayout
             android:orientation="horizontal"
             android:layout_width="fill_parent"
