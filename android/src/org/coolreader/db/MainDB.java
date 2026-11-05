@@ -6505,13 +6505,30 @@ public class MainDB extends BaseDB {
         result = body >= 0 ? result.substring(0, body) + script + result.substring(body)
             : result + script;
       }
-      return result;
+      // Inline CSS files from MDD.
+      java.util.regex.Pattern cssPattern = java.util.regex.Pattern.compile(
+          "<link\\b[^>]*?\\bhref\\s*=\\s*[\"']([^\"']+\\.css)[^>]*>",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher cm = cssPattern.matcher(result);
+      StringBuffer sb3 = new StringBuffer();
+      while (cm.find()) {
+        byte[] cssBytes = mddBytes(mdd, cm.group(1));
+        if (cssBytes == null) {
+          cm.appendReplacement(sb3, java.util.regex.Matcher.quoteReplacement(cm.group(0)));
+        } else {
+          String css = new String(cssBytes, StandardCharsets.UTF_8);
+          cm.appendReplacement(sb3, java.util.regex.Matcher.quoteReplacement(
+              "<style>" + css + "</style>"));
+        }
+      }
+      cm.appendTail(sb3);
+      return sb3.toString();
     } catch (Exception e) {
       return html;
     }
   }
 
-  private String mddDataUri(MdxDictionary mdd, String url) {
+  private byte[] mddBytes(MdxDictionary mdd, String url) {
     if (StrUtils.isEmptyStr(url) || url.startsWith("data:")) return null;
     String path = url;
     if (path.startsWith("sound://")) path = path.substring("sound://".length());
@@ -6524,12 +6541,22 @@ public class MainDB extends BaseDB {
     while (path.startsWith("/")) path = path.substring(1);
     if (path.isEmpty()) return null;
     String[] variants = {path, "/" + path, "\\" + path.replace('/', '\\')};
-    byte[] bytes = null;
     for (String v : variants) {
-      bytes = mdd.readBinary(v);
-      if (bytes != null) break;
+      byte[] bytes = mdd.readBinary(v);
+      if (bytes != null) return bytes;
     }
+    return null;
+  }
+
+  private String mddDataUri(MdxDictionary mdd, String url) {
+    byte[] bytes = mddBytes(mdd, url);
     if (bytes == null) return null;
+    String path = url;
+    if (path.startsWith("sound://")) path = path.substring("sound://".length());
+    int q = path.indexOf('?');
+    if (q >= 0) path = path.substring(0, q);
+    path = path.replace('\\', '/');
+    while (path.startsWith("/")) path = path.substring(1);
     String lower = path.toLowerCase();
     String mime = lower.endsWith(".png") ? "image/png"
         : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg"

@@ -11,6 +11,8 @@ import java.util.TreeSet;
 import java.util.zip.Adler32;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
+import org.anarres.lzo.LzoDecompressor1x;
+import org.anarres.lzo.lzo_uintp;
 
 /** Minimal MDX 2.0 reader: random-access blocks, zlib/no compression, no LZO/encryption. */
 public class MdxDictionary {
@@ -128,8 +130,8 @@ public class MdxDictionary {
     long indexOffset = keywordStart + 44;
     byte[] index =
         (encrypted & 2) != 0
-            ? readEncryptedKeyIndex(indexOffset, (int) keyIndexCompLen)
-            : readCompressed(indexOffset, (int) keyIndexCompLen);
+            ? readEncryptedKeyIndex(indexOffset, (int) keyIndexCompLen, keyIndexDecompLen)
+            : readCompressed(indexOffset, (int) keyIndexCompLen, keyIndexDecompLen);
     if (index.length != keyIndexDecompLen && keyIndexDecompLen > 0)
       throw new Exception("MDX key index size mismatch");
     int p = 0;
@@ -238,7 +240,7 @@ public class MdxDictionary {
     return out;
   }
 
-  private byte[] readEncryptedKeyIndex(long offset, int totalSize) throws Exception {
+  private byte[] readEncryptedKeyIndex(long offset, int totalSize, long expected) throws Exception {
     if (totalSize < 8) throw new Exception("bad MDX key index size");
     byte[] buf = new byte[totalSize];
     file.seek(offset);
@@ -262,47 +264,14 @@ public class MdxDictionary {
     }
     byte[] payload = new byte[totalSize - 8];
     System.arraycopy(buf, 8, payload, 0, payload.length);
-    return decompress(type, payload, u32(checksumBytes, 0));
+    return decompress(type, payload, u32(checksumBytes, 0), expected);
   }
 
-  private byte[] decompress(long type, byte[] payload, long adler) throws Exception {
+  private byte[] decompress(long type, byte[] payload, long adler, long expected) throws Exception {
     byte[] out;
-    if (type == 0) out = payload;
-    else if (type == 2) {
-      Inflater inf = new Inflater();
-      inf.setInput(payload);
-      ByteArrayOutputStream bos = new ByteArrayOutputStream();
-      byte[] tmp = new byte[8192];
-      try {
-        while (!inf.finished()) {
-          int n = inf.inflate(tmp);
-          if (n == 0) break;
-          bos.write(tmp, 0, n);
-        }
-      } catch (DataFormatException e) {
-        throw new Exception("bad zlib block", e);
-      } finally { inf.end(); }
-      out = bos.toByteArray();
-    } else if (type == 1) throw new Exception("LZO compression is not supported");
-    else throw new Exception("unknown MDX compression " + type);
-    Adler32 a = new Adler32();
-    a.update(out);
-    if ((a.getValue() & 0xffffffffL) != adler) throw new Exception("MDX checksum mismatch");
-    return out;
-  }
-
-  private byte[] readCompressed(long offset, int totalSize) throws Exception {
-    if (totalSize < 8) throw new Exception("bad MDX block size");
-    byte[] buf = new byte[totalSize];
-    file.seek(offset);
-    file.readFully(buf);
-    long type = u32le(buf, 0);
-    long adler = u32(buf, 4);
-    byte[] payload = new byte[totalSize - 8];
-    System.arraycopy(buf, 8, payload, 0, payload.length);
-    byte[] out;
-    if (type == 0) out = payload;
-    else if (type == 2) {
+    if (type == 0) {
+      out = payload;
+    } else if (type == 2) {
       Inflater inf = new Inflater();
       inf.setInput(payload);
       ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -318,20 +287,50 @@ public class MdxDictionary {
       } finally { inf.end(); }
       out = bos.toByteArray();
     } else if (type == 1) {
-      throw new Exception("LZO compression is not supported");
-    } else throw new Exception("unknown MDX compression " + type);
+      if (expected <= 0 || expected > 256 * 1024 * 1024)
+        throw new Exception("bad LZO output size");
+      byte[] dst = new byte[(int) expected];
+      lzo_uintp outSize = new lzo_uintp(dst.length);
+      int rc = new LzoDecompressor1x().decompress(payload, 0, payload.length, dst, 0, outSize);
+      if (rc != 0) throw new Exception("LZO decompression failed: " + rc);
+      if ((int) outSize.value <= 0 || (int) outSize.value > dst.length)
+        throw new Exception("bad LZO output");
+      if ((int) outSize.value < dst.length) {
+        byte[] trimmed = new byte[(int) outSize.value];
+        System.arraycopy(dst, 0, trimmed, 0, trimmed.length);
+        out = trimmed;
+      } else out = dst;
+    } else {
+      throw new Exception("unknown MDX compression " + type);
+    }
+    return verify(out, adler);
+  }
+
+  private byte[] verify(byte[] out, long adler) throws Exception {
     Adler32 a = new Adler32();
     a.update(out);
     if ((a.getValue() & 0xffffffffL) != adler) throw new Exception("MDX checksum mismatch");
     return out;
   }
 
+  private byte[] readCompressed(long offset, int totalSize, long expected) throws Exception {
+    if (totalSize < 8) throw new Exception("bad MDX block size");
+    byte[] buf = new byte[totalSize];
+    file.seek(offset);
+    file.readFully(buf);
+    long type = u32le(buf, 0);
+    long adler = u32(buf, 4);
+    byte[] payload = new byte[totalSize - 8];
+    System.arraycopy(buf, 8, payload, 0, payload.length);
+    return decompress(type, payload, adler, expected);
+  }
+
   private byte[] readKeyBlock(KeyBlock kb) throws Exception {
-    return readCompressed(kb.firstKeyOffset, (int) kb.compSize);
+    return readCompressed(kb.firstKeyOffset, (int) kb.compSize, kb.decompSize);
   }
 
   private byte[] readRecordBlock(RecBlock rb) throws Exception {
-    if (rb.data == null) rb.data = readCompressed(rb.dataOffset, (int) rb.compSize);
+    if (rb.data == null) rb.data = readCompressed(rb.dataOffset, (int) rb.compSize, rb.decompSize);
     return rb.data;
   }
 
