@@ -786,6 +786,17 @@ public:
     }
 };
 
+class LVPDBFlowContainerItem : public LVPDBContainerItem {
+    LVStreamRef _data;
+public:
+    virtual lverror_t GetSize( lvsize_t * pSize ) { *pSize = _data.isNull() ? 0 : _data->GetSize(); return LVERR_OK; }
+    virtual lvsize_t GetSize() const { return _data.isNull() ? 0 : _data->GetSize(); }
+    virtual LVStreamRef openStream() { return _data; }
+    LVPDBFlowContainerItem( LVStreamRef stream, PDBFile * file, lString32 name, LVStreamRef data )
+        : LVPDBContainerItem(stream, file, name, 0, data.isNull() ? 0 : (int)data->GetSize()), _data(data) {
+    }
+};
+
 class LVPDBContainer : public LVContainer
 {
     LVPtrVector<LVPDBContainerItem> _list;
@@ -1658,6 +1669,79 @@ public:
                             CRLog::trace("MOBI COVER: %s", LCSTR(name));
                         }
                     }
+                }
+            }
+            // KF8 flow resources (FDST): SVG/CSS fragments referenced as kindle:flow:N.
+            if ( container ) {
+                LVArray<lUInt8> rawText;
+                for ( int k = 0; k < _recordCount; k++ ) {
+                    LVArray<lUInt8> rec;
+                    if ( readRecord( k + 1, &rec ) && rec.length() > 0 )
+                        rawText.add( rec.get(), rec.length() );
+                }
+                for ( int ri = 1; ri < _records.length(); ri++ ) {
+                    LVArray<lUInt8> fdst;
+                    if ( !readRecordNoUnpack( ri, &fdst ) || fdst.length() < 12 )
+                        continue;
+                    if ( memcmp( fdst.get(), "FDST", 4 ) != 0 )
+                        continue;
+                    lUInt32 count = ((lUInt32)fdst[8] << 24) | ((lUInt32)fdst[9] << 16)
+                            | ((lUInt32)fdst[10] << 8) | fdst[11];
+                    for ( lUInt32 fi = 1; fi < count; fi++ ) {
+                        int off = 12 + (int)fi * 8;
+                        if ( off + 8 > fdst.length() )
+                            break;
+                        lUInt32 start = ((lUInt32)fdst[off] << 24) | ((lUInt32)fdst[off+1] << 16)
+                                | ((lUInt32)fdst[off+2] << 8) | fdst[off+3];
+                        lUInt32 end = ((lUInt32)fdst[off+4] << 24) | ((lUInt32)fdst[off+5] << 16)
+                                | ((lUInt32)fdst[off+6] << 8) | fdst[off+7];
+                        if ( start >= end || end > (lUInt32)rawText.length() )
+                            continue;
+                        const lUInt8 * data = rawText.get() + start;
+                        lUInt32 len = end - start;
+                        bool isSvg = false;
+                        for ( lUInt32 q = 0; q + 4 <= len; q++ ) {
+                            if ( data[q] == '<' && (data[q+1] == 's' || data[q+1] == 'S')
+                                    && (data[q+2] == 'v' || data[q+2] == 'V')
+                                    && (data[q+3] == 'g' || data[q+3] == 'G') ) {
+                                isSvg = true;
+                                break;
+                            }
+                        }
+                        if ( !isSvg )
+                            continue;
+                        lString32 name = lString32(MOBI_IMAGE_NAME_PREFIX) + U"flow_"
+                                + fmt::decimal((int)fi) + U".svg";
+                        // KF8 cover often wraps a raster image: <image xlink:href="kindle:embed:XXXX"/>.
+                        // Use that raster directly; the SVG decoder ignores embedded images.
+                        int embedRecord = -1;
+                        for ( lUInt32 q = 0; q + 13 < len; q++ ) {
+                            if ( memcmp( data + q, "kindle:embed:", 13 ) == 0 ) {
+                                lUInt32 n = 0;
+                                for ( lUInt32 r = q + 13; r < len; r++ ) {
+                                    lChar32 ch = data[r];
+                                    int d = -1;
+                                    if ( ch >= '0' && ch <= '9' ) d = ch - '0';
+                                    else if ( ch >= 'A' && ch <= 'V' ) d = ch - 'A' + 10;
+                                    else if ( ch >= 'a' && ch <= 'v' ) d = ch - 'a' + 10;
+                                    if ( d < 0 ) break;
+                                    n = n * 32 + d;
+                                }
+                                if ( n > 0 )
+                                    embedRecord = preamble.firstImageIndex + (int)n - 1;
+                                break;
+                            }
+                        }
+                        if ( embedRecord >= 0 && embedRecord < _records.length() ) {
+                            container->addItem( new LVPDBRegionContainerItem( stream, this, name,
+                                    _records[embedRecord].offset, _records[embedRecord].size ) );
+                        } else {
+                            LVStreamRef dataStream = LVCreateMemoryStream( (void *)data, (int)len, true, LVOM_READ );
+                            if ( !dataStream.isNull() )
+                                container->addItem( new LVPDBFlowContainerItem( stream, this, name, dataStream ) );
+                        }
+                    }
+                    break;
                 }
             }
         } else if (_format==PALMDOC ) {

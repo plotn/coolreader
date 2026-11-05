@@ -19616,6 +19616,24 @@ lString32 ldomNode::getObjectImageRefName(bool percentDecode)
         }
         if ( n > 0 )
             refName = lString32(MOBI_IMAGE_NAME_PREFIX) + fmt::decimal((int)n);
+    } else if ( !refName.empty() && refName.startsWith( U"kindle:flow:" ) ) {
+        lString32 code = refName.substr( 12 );
+        int q = code.pos( U"?" );
+        if ( q >= 0 )
+            code = code.substr( 0, q );
+        lUInt32 n = 0;
+        for ( int i = 0; i < code.length(); i++ ) {
+            lChar32 ch = code[i];
+            int d = -1;
+            if ( ch >= '0' && ch <= '9' ) d = ch - '0';
+            else if ( ch >= 'A' && ch <= 'V' ) d = ch - 'A' + 10;
+            else if ( ch >= 'a' && ch <= 'v' ) d = ch - 'a' + 10;
+            if ( d < 0 )
+                break;
+            n = n * 32 + d;
+        }
+        if ( n > 0 )
+            refName = lString32(MOBI_IMAGE_NAME_PREFIX) + U"flow_" + fmt::decimal((int)n) + U".svg";
     }
     if (refName.empty()) {
         lString32 recindex = getAttributeValue( LXML_NS_ANY, recIndexId );
