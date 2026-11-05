@@ -6478,7 +6478,34 @@ public class MainDB extends BaseDB {
         else m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(m.group(0)));
       }
       m.appendTail(sb);
-      return sb.toString();
+      String result = sb.toString();
+      // Sound links from MDD: play via a tiny JS Audio() helper in the article WebView.
+      java.util.regex.Pattern soundPattern = java.util.regex.Pattern.compile(
+          "(<a\\b[^>]*?\\bhref\\s*=\\s*[\"'])(sound://[^\"']+)([\"'])",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher sm = soundPattern.matcher(result);
+      StringBuffer sb2 = new StringBuffer();
+      boolean hasSound = false;
+      while (sm.find()) {
+        String data = mddDataUri(mdd, sm.group(2));
+        if (data != null) {
+          hasSound = true;
+          sm.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement(
+              sm.group(1) + "javascript:playSound('" + data + "')" + sm.group(3)));
+        } else {
+          sm.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement(sm.group(0)));
+        }
+      }
+      sm.appendTail(sb2);
+      result = sb2.toString();
+      if (hasSound) {
+        String script =
+            "<script>function playSound(u){try{var a=new Audio(u);a.play();}catch(e){}}</script>";
+        int body = result.toLowerCase().lastIndexOf("</body>");
+        result = body >= 0 ? result.substring(0, body) + script + result.substring(body)
+            : result + script;
+      }
+      return result;
     } catch (Exception e) {
       return html;
     }
@@ -6487,6 +6514,7 @@ public class MainDB extends BaseDB {
   private String mddDataUri(MdxDictionary mdd, String url) {
     if (StrUtils.isEmptyStr(url) || url.startsWith("data:")) return null;
     String path = url;
+    if (path.startsWith("sound://")) path = path.substring("sound://".length());
     int q = path.indexOf('?');
     if (q >= 0) path = path.substring(0, q);
     int h = path.indexOf('#');
@@ -6509,6 +6537,11 @@ public class MainDB extends BaseDB {
         : lower.endsWith(".webp") ? "image/webp"
         : lower.endsWith(".svg") ? "image/svg+xml"
         : lower.endsWith(".bmp") ? "image/bmp"
+        : lower.endsWith(".mp3") ? "audio/mpeg"
+        : lower.endsWith(".wav") ? "audio/wav"
+        : lower.endsWith(".ogg") ? "audio/ogg"
+        : lower.endsWith(".m4a") ? "audio/mp4"
+        : lower.endsWith(".aac") ? "audio/aac"
         : null;
     if (mime == null) return null;
     return "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);

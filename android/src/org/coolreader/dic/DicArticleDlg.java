@@ -184,6 +184,8 @@ public class DicArticleDlg extends BaseDialog {
                 return false;
               }
             });
+        if (tl.transTextHTML != null && tl.transTextHTML.contains("playSound("))
+          wv.getSettings().setJavaScriptEnabled(true);
         wv.loadData(tl.transTextHTML, "text/html", "utf8");
         mBody.addView(v);
       }
