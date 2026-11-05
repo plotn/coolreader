@@ -748,26 +748,22 @@ public class SelectionToolbarDlg {
       btnSelectionDict.setOnClickListener(v -> {
         // PositionProperties currpos = mReaderView.getDoc().getPositionProps(null);
         // Log.e("CURPOS", currpos.pageText);
-        if (!tryShowUserDicCard(selection.text)) {
-          if (mCoolReader.ismDictLongtapChange()) {
-            DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
-            dlg.show();
-          } else {
-            mCoolReader.findInDictionary(selection.text, false, null);
-          }
+        if (mCoolReader.ismDictLongtapChange()) {
+          DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
+          dlg.show();
+        } else if (!tryShowUserDicCard(selection.text)) {
+          mCoolReader.findInDictionary(selection.text, false, null);
         }
         closeDialog(
             !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
       });
 
       btnSelectionDict.setOnLongClickListener(v -> {
-        if (!tryShowUserDicCard(selection.text)) {
-          if (!mCoolReader.ismDictLongtapChange()) {
-            DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
-            dlg.show();
-          } else {
-            mCoolReader.findInDictionary(selection.text, false, null);
-          }
+        if (!mCoolReader.ismDictLongtapChange()) {
+          DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
+          dlg.show();
+        } else if (!tryShowUserDicCard(selection.text)) {
+          mCoolReader.findInDictionary(selection.text, false, null);
         }
         closeDialog(
             !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));

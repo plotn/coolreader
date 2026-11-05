@@ -36,11 +36,21 @@ public class DictionaryController {
   }
 
   public void findInDictionary(String s, boolean fullScreen, View view) {
-    findInDictionary(s, fullScreen, view, null);
+    findInDictionary(s, fullScreen, view, null, true);
   }
 
   public void findInDictionary(
       String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
+    findInDictionary(s, fullScreen, view, dcb, true);
+  }
+
+  /** useUserDicPriority=false is used after an explicit dictionary choice in DictsDlg. */
+  public void findInDictionary(
+      String s,
+      boolean fullScreen,
+      View view,
+      CoolReader.DictionaryCallback dcb,
+      boolean useUserDicPriority) {
     if (s != null && s.length() != 0) {
       int start, end;
 
@@ -59,7 +69,11 @@ public class DictionaryController {
         BackgroundThread.instance()
             .postBackground(() ->
                 BackgroundThread.instance()
-                    .postGUI(() -> findInDictionaryInternal(pattern, fullScreen, view, dcb), 100));
+                    .postGUI(
+                        () ->
+                            findInDictionaryInternal(
+                                pattern, fullScreen, view, dcb, useUserDicPriority),
+                        100));
       }
     }
   }
@@ -143,15 +157,20 @@ public class DictionaryController {
   }
 
   private void findInDictionaryInternal(
-      String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
+      String s,
+      boolean fullScreen,
+      View view,
+      CoolReader.DictionaryCallback dcb,
+      boolean useUserDicPriority) {
     log.d("lookup in dictionary: " + s);
-    if (cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)
+    if (useUserDicPriority
+        && cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)
         && (cr.getmUserDic() == null || !cr.isDicHistoryLoaded())) {
       cr.ensureUserDicLoaded(
-          () -> findInDictionaryInternal(s, fullScreen, view, dcb));
+          () -> findInDictionaryInternal(s, fullScreen, view, dcb, useUserDicPriority));
       return;
     }
-    if (tryShowUserDicCard(s)) return;
+    if (useUserDicPriority && tryShowUserDicCard(s)) return;
     // hide the "searching" plate as soon as the result is delivered
     final CoolReader.DictionaryCallback callback =
         dcb == null
@@ -197,7 +216,7 @@ public class DictionaryController {
   }
 
   public void showDictionary(boolean fullScreen) {
-    findInDictionaryInternal(null, fullScreen, null, null);
+    findInDictionaryInternal(null, fullScreen, null, null, true);
   }
 
   public void setDict(String id) {

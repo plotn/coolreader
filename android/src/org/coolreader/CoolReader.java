@@ -2042,6 +2042,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     dictionaryController().findInDictionary(s, fullScreen, view, dcb);
   }
 
+  /** Lookup after an explicit dictionary choice: do not replace it with a user-dic card. */
+  public void findInDictionaryNoUserDic(String s, boolean fullScreen, View view) {
+    dictionaryController().findInDictionary(s, fullScreen, view, null, false);
+  }
+
   public Dictionaries.DictInfo getCurOrFirstOnlineDic() {
     return dictionaryController().getCurOrFirstOnlineDic();
   }

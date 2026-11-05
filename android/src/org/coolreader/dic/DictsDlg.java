@@ -214,7 +214,7 @@ public class DictsDlg extends BaseDialog {
           edtLangFrom.getText().toString(), edtLangTo.getText().toString());
       String sSText = mSearchText.trim();
       if (selEdit != null) sSText = selEdit.getText().toString().trim();
-      mCoolReader.findInDictionary(sSText, bDontClose, mCallerView);
+      mCoolReader.findInDictionaryNoUserDic(sSText, bDontClose, mCallerView);
       if (mReaderView != null)
         if (!mReaderView.getSettings().getBool(mReaderView.PROP_APP_SELECTION_PERSIST, false))
           mReaderView.clearSelection();
