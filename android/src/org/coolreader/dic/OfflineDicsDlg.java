@@ -342,8 +342,8 @@ public class OfflineDicsDlg extends BaseDialog {
         if (isEInk) Utils.setSolidButtonEink(btnAsHtml);
         mCoolReader.tintViewIcons(btnAsText, PorterDuff.Mode.CLEAR, true);
       });
-      btnAsText.setVisibility(View.INVISIBLE);
-      btnAsHtml.setVisibility(View.INVISIBLE);
+      btnAsText.setVisibility(View.GONE);
+      btnAsHtml.setVisibility(View.GONE);
       return view;
     }
 

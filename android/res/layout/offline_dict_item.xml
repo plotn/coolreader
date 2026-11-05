@@ -61,6 +61,7 @@
 
         <TextView
             android:id="@+id/dict_item_filepath"
+            android:layout_marginLeft="28dip"
             style="@style/TextAppearance.Small"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
@@ -71,6 +72,7 @@
 
         <TextView
             android:id="@+id/dict_item_version"
+            android:layout_marginLeft="28dip"
             style="@style/TextAppearance.Small"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
@@ -81,6 +83,7 @@
 
         <TextView
             android:id="@+id/dict_item_desc"
+            android:layout_marginLeft="28dip"
             style="@style/TextAppearance.Small"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
