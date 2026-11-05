@@ -245,20 +245,31 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
 
   /** Ensure user dictionary and translation history are loaded, then run the callback. */
   public void ensureUserDicLoaded(Runnable onLoaded) {
+    if (mUserDicLoaded && mDicHistoryLoaded) {
+      onLoaded.run();
+      return;
+    }
     waitForCRDBService(
-        () ->
-            getDB()
-                .loadUserDic(
-                    list -> {
-                      mUserDic = list;
-                      getDB()
-                          .loadDicSearchHistory(
-                              hlist -> {
-                                UserDicDlg.mDicSearchHistoryAll.clear();
-                                UserDicDlg.mDicSearchHistoryAll.addAll(hlist);
-                                onLoaded.run();
-                              });
-                    }));
+        () -> {
+          if (mUserDicLoaded && mDicHistoryLoaded) {
+            onLoaded.run();
+            return;
+          }
+          getDB()
+              .loadUserDic(
+                  list -> {
+                    mUserDic = list;
+                    mUserDicLoaded = true;
+                    getDB()
+                        .loadDicSearchHistory(
+                            hlist -> {
+                              UserDicDlg.mDicSearchHistoryAll.clear();
+                              UserDicDlg.mDicSearchHistoryAll.addAll(hlist);
+                              mDicHistoryLoaded = true;
+                              onLoaded.run();
+                            });
+                  });
+        });
   }
 
   public void updateUserDicWords() {
@@ -268,6 +279,16 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   }
 
   private HashMap<String, UserDicEntry> mUserDic;
+  private boolean mUserDicLoaded = false;
+  private boolean mDicHistoryLoaded = false;
+
+  public boolean isUserDicLoaded() {
+    return mUserDicLoaded;
+  }
+
+  public boolean isDicHistoryLoaded() {
+    return mDicHistoryLoaded;
+  }
 
   public HashMap<String, BaseDialog> getmBaseDialog() {
     return mBaseDialog;

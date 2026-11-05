@@ -89,6 +89,7 @@ public class DictionaryController {
     }
     String transl = null;
     String dslJson = null;
+    DicSearchHistoryEntry historyEntry = null;
     if (found != null) {
       transl = StrUtils.getNonEmptyStr(found.getDic_word_translate(), false);
       dslJson = found.getDslStruct();
@@ -107,6 +108,7 @@ public class DictionaryController {
         if (!matches) continue;
         transl = StrUtils.getNonEmptyStr(dshe.getText_translate(), false);
         dslJson = dshe.getDslStruct();
+        historyEntry = dshe;
         break;
       }
     }
@@ -129,6 +131,11 @@ public class DictionaryController {
       cr.getDB().saveUserDic(found, UserDicEntry.ACTION_UPDATE_CNT);
       found.setSeen_count(found.getSeen_count() + 1);
       found.setLast_access_time(System.currentTimeMillis());
+    } else if (historyEntry != null) {
+      historyEntry.setLast_access_time(System.currentTimeMillis());
+      historyEntry.setSeen_count(
+          historyEntry.getSeen_count() == null ? 1 : historyEntry.getSeen_count() + 1);
+      cr.getDB().updateDicSearchHistory(historyEntry, DicSearchHistoryEntry.ACTION_SAVE, cr);
     }
     // The live selection replaces the page word highlighting; restore the panel highlights.
     BackgroundThread.instance().postGUI(() -> cr.updateUserDicWords(), 300);
@@ -139,7 +146,7 @@ public class DictionaryController {
       String s, boolean fullScreen, View view, CoolReader.DictionaryCallback dcb) {
     log.d("lookup in dictionary: " + s);
     if (cr.settings().getBool(Settings.PROP_APP_USER_DIC_PRIORITY, true)
-        && (cr.getmUserDic() == null || UserDicDlg.mDicSearchHistoryAll.isEmpty())) {
+        && (cr.getmUserDic() == null || !cr.isDicHistoryLoaded())) {
       cr.ensureUserDicLoaded(
           () -> findInDictionaryInternal(s, fullScreen, view, dcb));
       return;
