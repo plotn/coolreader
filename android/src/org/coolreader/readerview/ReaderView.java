@@ -103,6 +103,7 @@ import org.coolreader.dic.DicToastView;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.eink.EinkScreen;
 import org.coolreader.onyx.OnyxLibrary;
+import org.coolreader.onyx.OnyxStatistics;
 import org.coolreader.options.BacklightOption;
 import org.coolreader.options.BoolOption;
 import org.coolreader.options.OptionsDialog;
@@ -456,6 +457,7 @@ public class ReaderView
       log.i("onAppPause bookmark exception: " + e.getMessage());
     }
     bookView.onPause();
+    OnyxStatistics.onPause(mActivity);
     appPaused = true;
   }
 
@@ -465,6 +467,7 @@ public class ReaderView
     lastAppResumeTs = System.currentTimeMillis();
     log.i("calling bookView.onResume()");
     bookView.onResume();
+    OnyxStatistics.onResume(mActivity);
     appPaused = false;
   }
 
@@ -2493,6 +2496,12 @@ public class ReaderView
   // update book and position info in status bar
   void updateCurrentPositionStatus() {
     if (mBookInfo == null) return;
+    try {
+      int total = doc.getPageCount();
+      OnyxStatistics.onPage(
+          mActivity, OnyxStatistics.pageFromBookmark(getCurrentPositionBookmark(), total), total);
+    } catch (Exception ignored) {
+    }
     // in background thread
     final FileInfo fileInfo = mBookInfo.getFileInfo();
     if (fileInfo == null) return;
@@ -5044,6 +5053,13 @@ public class ReaderView
   }
 
   public void close() {
+    if (isBookLoaded()) {
+      try {
+        int total = doc.getPageCount();
+        OnyxStatistics.close(mActivity, OnyxStatistics.pageFromBookmark(getCurrentPositionBookmark(), total), total);
+      } catch (Exception ignored) {
+      }
+    }
     docLoad().close();
   }
 

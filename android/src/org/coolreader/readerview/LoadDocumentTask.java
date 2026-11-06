@@ -171,6 +171,16 @@ public class LoadDocumentTask extends Task {
     if (success) {
       log.v("loadDocumentInternal completed successfully");
 
+      try {
+        int total = mReaderView.doc.getPageCount();
+        org.coolreader.onyx.OnyxStatistics.onOpen(
+            mActivity,
+            mReaderView.mBookInfo.getFileInfo(),
+            org.coolreader.onyx.OnyxStatistics.pageFromBookmark(
+                mReaderView.getCurrentPositionBookmark(), total),
+            total);
+      } catch (Exception ignored) {
+      }
       mReaderView.doc.requestRender();
 
       mReaderView.findCoverPage();
