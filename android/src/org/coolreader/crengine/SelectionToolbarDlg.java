@@ -369,13 +369,9 @@ public class SelectionToolbarDlg {
       if (llButtonsRow2 != null) llButtonsRow2.removeAllViews();
       if (llButtonsRow2 != null) llButtonsRow2.addView(llAddButtons);
       applyAddButtonsBackground();
-      ColorDrawable c = new ColorDrawable(colorGrayC);
-      String sTranspButtons =
-          mCoolReader
-              .settings()
-              .getProperty(Settings.PROP_APP_OPTIONS_SELECTION_TOOLBAR_TRANSP_BUTTONS, "0");
-      if (!sTranspButtons.equals("0")) c.setAlpha(130);
-      else c.setAlpha(255);
+      // Match the transparent first-row buttons; the themed ImageButton
+      // background made this row look light grey when it appeared later.
+      ColorDrawable c = new ColorDrawable(Color.TRANSPARENT);
       llAddButtons.findViewById(R.id.selection_bookmark).setBackground(c);
       if (mCoolReader.isEInk)
         Utils.setBtnBackground(
@@ -594,7 +590,9 @@ public class SelectionToolbarDlg {
     if (llButtonsRow != null && llButtonsRow.getBackground() instanceof ColorDrawable)
       bg = ((ColorDrawable) llButtonsRow.getBackground()).getColor();
     if (llButtonsRow2 != null) llButtonsRow2.setBackgroundColor(bg);
-    if (llAddButtons != null) llAddButtons.setBackgroundColor(bg);
+    // The child must stay transparent: painting both layers changes the alpha
+    // and makes the expanded row visibly darker than the first one.
+    if (llAddButtons != null) llAddButtons.setBackgroundColor(Color.TRANSPARENT);
   }
 
   private void setVisibile() {
