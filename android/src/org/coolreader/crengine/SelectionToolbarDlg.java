@@ -817,14 +817,7 @@ public class SelectionToolbarDlg {
     box.setOrientation(LinearLayout.VERTICAL);
     box.setGravity(Gravity.CENTER_HORIZONTAL);
     box.setTag("sel_labels");
-    if (button.getParent() == llAddButtons && lp instanceof LinearLayout.LayoutParams) {
-      LinearLayout.LayoutParams spaced = new LinearLayout.LayoutParams((LinearLayout.LayoutParams) lp);
-      spaced.leftMargin = Math.max(spaced.leftMargin, Dips.dpToPx(3));
-      spaced.rightMargin = Math.max(spaced.rightMargin, Dips.dpToPx(3));
-      box.setLayoutParams(spaced);
-    } else {
-      box.setLayoutParams(lp);
-    }
+    box.setLayoutParams(lp);
     box.setPadding(0, 0, 0, 0);
     // One continuous button block: the label rows use the same background as the icon
     // instead of floating separately above/below it.
