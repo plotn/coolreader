@@ -1,84 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
 	android:id="@+id/page_item_body"
 	android:orientation="horizontal"
 	android:layout_width="fill_parent"
 	android:layout_height="wrap_content"
+	android:gravity="center_vertical"
 	android:baselineAligned="false"
 	android:layout_marginTop="3dip"
 	android:layout_marginBottom="3dip"
 	android:layout_marginLeft="2dip"
-	android:layout_marginRight="2dip"
-	>
+	android:layout_marginRight="2dip">
 
-	<LinearLayout android:id="@+id/ll_ext_dic_entry"
-		android:orientation="vertical"
-		android:layout_width="fill_parent"
-		android:layout_height="wrap_content"
-		android:layout_gravity="center_vertical|fill_horizontal"
-		android:baselineAligned="false">
+	<TextView android:id="@+id/ext_dic_entry"
+			style="@style/TextAppearance.Small"
+			android:layout_width="0dip"
+			android:layout_weight="1"
+			android:layout_height="wrap_content"
+			android:singleLine="false"
+			android:ellipsize="end"
+			android:textColor="?attr/colorIcon"
+			android:textAppearance="?android:attr/textAppearanceMedium"
+			android:textStyle="bold"
+			android:maxLines="5" />
 
-		<RelativeLayout
+	<ImageView
+			android:id="@+id/btn_speak"
+			style="@style/TextAppearance.Small"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:minWidth="?android:attr/listPreferredItemHeightSmall"
+			android:src="?attr/attr_icons8_speaker_small"
+			android:background="@null"
+			android:tag="tint"
+			android:focusable="true"
+			android:focusableInTouchMode="true"
+			android:layout_marginRight="6dip"
+			android:layout_marginLeft="4dip" />
+
+	<FrameLayout
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:minWidth="64dip"
+			android:minHeight="34dip">
+
+		<Button
+				android:id="@+id/dic_more"
+				style="@style/TextAppearance.Small"
+				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:layout_width="match_parent">
-			<TextView android:id="@+id/ext_dic_entry"
-					style="@style/TextAppearance.Small"
-					android:layout_weight="3"
-					android:text=""
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:layout_alignParentLeft="true"
-					android:layout_centerVertical="true"
-					android:layout_toLeftOf="@+id/btn_speak"
-					android:singleLine="false"
-					android:ellipsize="end"
-					android:textColor="?attr/colorIcon"
-					android:textAppearance="?android:attr/textAppearanceMedium"
-					android:textStyle="bold"
-					android:maxLines="5"
-					android:layout_gravity="left" />
-			<Button
-					android:id="@+id/dic_more"
-					style="@style/TextAppearance.Small"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:layout_margin="2dip"
-					android:singleLine="true"
-					android:layout_alignParentRight="true"
-					android:layout_centerVertical="true"
-					android:textColor="?attr/colorIcon"
-					android:text="@string/open"
-					android:background="@null"
-					/>
-			<View
-					android:id="@+id/open_touch"
-					android:layout_width="72dip"
-					android:layout_height="48dip"
-					android:layout_alignParentRight="true"
-					android:layout_centerVertical="true"
-					android:clickable="true"
-					android:focusable="true"
-					android:background="@android:color/transparent"
-					android:contentDescription="@string/open" />
-			<ImageView
-					android:id="@+id/btn_speak"
-					style="@style/TextAppearance.Small"
-					android:singleLine="true"
-					android:layout_width="wrap_content"
-					android:minWidth="?android:attr/listPreferredItemHeightSmall"
-					android:layout_height="wrap_content"
-					android:textColor="?attr/colorIcon"
-					android:background="@null"
-					android:src="?attr/attr_icons8_speaker_small"
-					android:tag="tint"
-					android:focusable="true"
-					android:focusableInTouchMode="true"
-					android:layout_gravity="center_vertical"
-					android:layout_toLeftOf="@id/dic_more"
-					android:layout_centerVertical="true"
-					android:layout_marginRight="6dip"
-					/>
-		</RelativeLayout>
-	</LinearLayout>
+				android:paddingLeft="10dip"
+				android:paddingRight="10dip"
+				android:paddingTop="3dip"
+				android:paddingBottom="3dip"
+				android:singleLine="true"
+				android:textColor="?attr/colorIcon"
+				android:text="@string/open"
+				android:background="@null" />
+
+		<View
+				android:id="@+id/open_touch"
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:clickable="true"
+				android:focusable="true"
+				android:background="@android:color/transparent"
+				android:contentDescription="@string/open" />
+	</FrameLayout>
 </LinearLayout>
