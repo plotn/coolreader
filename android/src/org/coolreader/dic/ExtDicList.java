@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.AbsListView;
 import android.widget.ListView;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -159,10 +160,16 @@ public class ExtDicList extends BaseListView {
         int res = R.layout.ext_dic_entry;
         view = mInflater.inflate(res, null);
         TextView labelView = view.findViewById(R.id.ext_dic_entry);
-        String text = StrUtils.getNonEmptyStr(de.dictLinkText, true);
+        String text = compactLines(StrUtils.getNonEmptyStr(de.dictLinkText, true));
         if (!StrUtils.isEmptyStr(de.tagType)) text = text + "; " + de.tagType.trim();
         if (!StrUtils.isEmptyStr(de.tagWordType)) text = text + "; " + de.tagWordType.trim();
         labelView.setText(text);
+        if (text.trim().isEmpty()) {
+          // Some dictionary backends emit an empty DictEntry; do not let it take a whole row.
+          view.setVisibility(View.GONE);
+          view.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+          return view;
+        }
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
         int padH = (int) (10 * mCoolReader.getResources().getDisplayMetrics().density);
