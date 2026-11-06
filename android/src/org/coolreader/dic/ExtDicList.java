@@ -128,7 +128,16 @@ public class ExtDicList extends BaseListView {
           mlp.rightMargin = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
           btnOpen.setLayoutParams(mlp);
         }
-        final int articlePosition = position;
+        int lemmaNumber = -1;
+        for (int li = 0; li < dicStruct.lemmas.size(); li++) {
+          if (dicStruct.lemmas.get(li).dictEntries.contains(de)) {
+            lemmaNumber = li;
+            break;
+          }
+        }
+        // ExtDicList position is a flat list position, while DicArticleDlg expects a
+        // lemma number. Passing the flat position opened the wrong (often empty) article.
+        final int articlePosition = lemmaNumber >= 0 ? lemmaNumber : position;
         Runnable openArticle = () -> {
           DicArticleDlg dad =
               new DicArticleDlg(
