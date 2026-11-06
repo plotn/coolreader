@@ -5229,8 +5229,12 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             // space/punctuation that the word token may include.
                             // Only extend by a small bearing; never jump to the next word when the
                             // mark ends in the gap before it (hyphenated/justified text).
-                            if (lastGlyphRight > 0)
-                                fillRight = lastGlyphRight;
+                            if (lastGlyphRight > 0) {
+                                // Never extend a mark beyond its own right edge: a mark
+                                // that ends inside a word (partial selection) must not paint
+                                // the rest of that word or the next word.
+                                fillRight = lastGlyphRight < mark.right ? lastGlyphRight : mark.right;
+                            }
                             if ( lastWordEnd > 0 && fillRight > lastWordEnd )
                                 fillRight = lastWordEnd;
                         }
@@ -5298,6 +5302,9 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                     snappedLeft = wx0 + leftAcc;
                                 snappedRight = wx0 + rightAcc;
                                 haveLeft = true;
+                                // A partial match is always inside one word; do not let
+                                // a neighbouring word on the same line extend its edges.
+                                break;
                             }
                             if ( snappedRight > snappedLeft ) {
                                 fillLeft = snappedLeft;
