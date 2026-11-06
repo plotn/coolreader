@@ -76,9 +76,8 @@ public class DicArticleDlg extends BaseDialog {
   protected void onNegativeButtonClick() {
     if (closingArticle) return;
     closingArticle = true;
-    // Back closes only the current article layer. OK is the action that closes
-    // the detailed article together with the compact card behind it.
-    DicToastView.hideToast(mCoolReader);
+    // Back closes only the current article layer and must keep the compact
+    // dictionary list visible. OK is the action that closes both layers.
     dismiss();
     negativeClicked = true;
   }
