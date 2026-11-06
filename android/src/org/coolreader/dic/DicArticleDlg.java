@@ -42,6 +42,7 @@ public class DicArticleDlg extends BaseDialog {
   private TranslLine mTranslLine;
   public boolean positiveClicked = false;
   public boolean negativeClicked = false;
+  private boolean closingArticle = false;
 
   public static ProgressDialog progressDlg;
 
@@ -49,44 +50,29 @@ public class DicArticleDlg extends BaseDialog {
 
   @Override
   protected void onPositiveButtonClick() {
+    if (closingArticle) return;
+    closingArticle = true;
     positiveClicked = true;
     DicArticleDlg dad = null;
     boolean dadExists = mActivity.getmBaseDialog().get("DicArticleDlg") != null;
     if (dadExists) dad = (DicArticleDlg) mActivity.getmBaseDialog().get("DicArticleDlg");
-    boolean isDetailed = (dlgName.equals("DicArticleDlgDetailed"));
-    // when we show detailed article from toast - allow close both toast and dialog
-    if ((isDetailed) && (!dadExists)) {
-      DicToastView.hideToast(mCoolReader);
-      cancel();
-    }
-    // when we show detailed article from arcticle view - simple close dialog
-    if ((isDetailed) && (dadExists)) {
-      DicToastView.hideToast(mCoolReader);
+    boolean isDetailed = dlgName.equals("DicArticleDlgDetailed");
+    DicToastView.hideToast(mCoolReader);
+    if (isDetailed && dadExists && dad != null) {
       dad.positiveClicked = true;
-      dad.cancel();
-      cancel();
+      dad.closingArticle = true;
+      dad.dismiss();
     }
-    // when we show article list - allow close both toast and dialog
-    if (!isDetailed) {
-      DicToastView.hideToast(mCoolReader);
-      cancel();
-    }
+    dismiss();
   }
 
   @Override
   protected void onNegativeButtonClick() {
-    if (!positiveClicked) {
-      boolean dadExists = mActivity.getmBaseDialog().get("DicArticleDlg") != null;
-      boolean isDetailed = (dlgName.equals("DicArticleDlgDetailed"));
-      if (isDetailed) {
-        cancel();
-      }
-      // when we show article list - allow close both toast and dialog
-      if (!isDetailed) {
-        if (!negativeClicked) DicToastView.hideToast(mCoolReader);
-        cancel();
-      }
-    } else cancel();
+    if (closingArticle) return;
+    closingArticle = true;
+    boolean isDetailed = dlgName.equals("DicArticleDlgDetailed");
+    DicToastView.hideToast(mCoolReader);
+    dismiss();
     negativeClicked = true;
   }
 
