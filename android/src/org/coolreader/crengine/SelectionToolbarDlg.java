@@ -775,9 +775,9 @@ public class SelectionToolbarDlg {
   }
 
   private void decorateArrayButton(int id, int topRes, int bottomRes) {
-    // Keep the expanded row as plain icons, like the first row. Wrapping it in
-    // label boxes gives the row a different tinted background.
     if (llAddButtons == null) return;
+    View button = llAddButtons.findViewById(id);
+    if (button != null) decorateActionButton(button, topRes, bottomRes);
   }
 
   private TextView makeActionLabel(int res) {
@@ -811,9 +811,9 @@ public class SelectionToolbarDlg {
     // One continuous button block: the label rows use the same background as the icon
     // instead of floating separately above/below it.
     android.graphics.drawable.Drawable bg = button.getBackground();
-    // The expandable row must not get a separate tile behind its icons; keep
-    // the first row's decoration unchanged.
-    if (bg != null) {
+    boolean isAddRowButton =
+        llAddButtons != null && llAddButtons.findViewById(button.getId()) == button;
+    if (bg != null && !isAddRowButton) {
       box.setBackground(bg);
     }
     button.setBackground(null);
