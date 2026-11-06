@@ -6763,21 +6763,57 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended) {
-    for (String volume : sdil.getSlobPaths())
-      findInOfflineDict1SlobSingle(existingLemmas, dsl, sdil, searchStr, extended, volume);
+    ArrayList<String> paths = sdil.getSlobPaths();
+    if (paths.size() <= 1) {
+      DicStruct local = findInOfflineDict1SlobVolume(sdil, searchStr, extended, paths.get(0));
+      mergeSlobResult(existingLemmas, dsl, local);
+      return;
+    }
+    // Volumes are independent SLOB files. Search them in parallel: a 7-volume
+    // encyclopedia otherwise spends most of the time waiting on index reads.
+    int threads = Math.min(4, paths.size());
+    java.util.concurrent.ExecutorService pool =
+        java.util.concurrent.Executors.newFixedThreadPool(threads);
+    ArrayList<java.util.concurrent.Future<DicStruct>> futures = new ArrayList<>();
+    for (String path : paths) {
+      futures.add(pool.submit(() -> findInOfflineDict1SlobVolume(sdil, searchStr, extended, path)));
+    }
+    for (java.util.concurrent.Future<DicStruct> f : futures) {
+      try {
+        mergeSlobResult(existingLemmas, dsl, f.get());
+      } catch (Exception e) {
+        log.w("SLOB parallel lookup failed: " + e.getMessage());
+      }
+    }
+    pool.shutdown();
   }
 
-  private void findInOfflineDict1SlobSingle(
-      HashMap<String, Lemma> existingLemmas,
-      DicStruct dsl,
+  private void mergeSlobResult(
+      HashMap<String, Lemma> existingLemmas, DicStruct dsl, DicStruct local) {
+    if (local == null) return;
+    for (Lemma le : local.lemmas) {
+      String key = le.lemmaText;
+      Lemma ex = existingLemmas.get(key);
+      if (ex == null) {
+        existingLemmas.put(key, le);
+        dsl.lemmas.add(le);
+      } else {
+        ex.translLines.addAll(le.translLines);
+      }
+    }
+  }
+
+  private DicStruct findInOfflineDict1SlobVolume(
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended,
       String slobPath) {
+    DicStruct local = new DicStruct();
+    HashMap<String, Lemma> existingLemmas = new HashMap<>();
     Slob slob = sdil.openSlob(slobPath);
     if (slob == null) {
-      log.w("SLOB open failed: " + sdil.getSlobFullPath() + " err=" + sdil.slobError);
-      return;
+      log.w("SLOB open failed: " + slobPath + " err=" + sdil.slobError);
+      return local;
     }
     try {
       Iterator<Slob.Blob> it = slob.find(searchStr, Slob.Strength.TERTIARY);
@@ -6818,13 +6854,14 @@ public class MainDB extends BaseDB {
           le.dictEntries.add(de);
           le.translLines.add(tl);
           existingLemmas.put(key, le);
-          dsl.lemmas.add(le);
+          local.lemmas.add(le);
         } else {
           exLemma.translLines.add(tl);
         }
       }
     } catch (Exception e) {
-      log.w("SLOB lookup failed: " + sdil.getSlobFullPath() + "\n" + e.getMessage());
+      log.w("SLOB lookup failed: " + slobPath + "\n" + e.getMessage());
     }
+    return local;
   }
 }

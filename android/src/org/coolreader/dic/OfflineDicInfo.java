@@ -173,7 +173,7 @@ public class OfflineDicInfo {
     return getSlobPaths().size();
   }
 
-  public Slob openSlob(String path) {
+  public synchronized Slob openSlob(String path) {
     if (path == null || path.isEmpty()) return null;
     if (slobVolumeDics == null) slobVolumeDics = new HashMap<>();
     if (slobVolumeFiles == null) slobVolumeFiles = new HashMap<>();
@@ -198,7 +198,7 @@ public class OfflineDicInfo {
     }
   }
 
-  public Slob openSlob() {
+  public synchronized Slob openSlob() {
     if (slobDic != null) return slobDic;
     File f = new File(getSlobFullPath());
     if (!f.isFile()) {

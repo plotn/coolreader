@@ -216,6 +216,9 @@ public class ExtDicList extends BaseListView {
         final int articlePosition = position;
         Runnable openArticle = () -> showArticleWithProgress(articlePosition);
         btnOpen.setClickable(true);
+        btnOpen.setFocusable(false);
+        btnOpen.setFocusableInTouchMode(false);
+        view.setFocusable(false);
         btnOpen.setOnClickListener(v -> openArticle.run());
         btnOpen.setOnTouchListener((v, event) -> {
           if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
