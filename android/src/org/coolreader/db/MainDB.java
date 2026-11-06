@@ -6763,13 +6763,10 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended) {
-    long slobStart = System.currentTimeMillis();
     ArrayList<String> paths = sdil.getSlobPaths();
     if (paths.size() <= 1) {
       DicStruct local = findInOfflineDict1SlobVolume(sdil, searchStr, extended, paths.get(0));
       mergeSlobResult(existingLemmas, dsl, local);
-      log.i("SLOBTIME " + sdil.dicName + " volumes=1 lookup="
-          + (System.currentTimeMillis() - slobStart) + "ms");
       return;
     }
     // Volumes are independent SLOB files. Search them in parallel: a 7-volume
@@ -6789,8 +6786,6 @@ public class MainDB extends BaseDB {
       }
     }
     pool.shutdown();
-    log.i("SLOBTIME " + sdil.dicName + " volumes=" + paths.size()
-        + " lookup=" + (System.currentTimeMillis() - slobStart) + "ms");
   }
 
   private void mergeSlobResult(

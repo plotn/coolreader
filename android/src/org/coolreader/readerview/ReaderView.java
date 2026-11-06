@@ -5613,6 +5613,15 @@ public class ReaderView
 
   private boolean handleBackKeyDown(int keyCode) {
     if (keyCode != KeyEvent.KEYCODE_BACK) return false;
+    // An open dictionary article owns Back; do not consume the press by hiding the
+    // compact card behind it (that caused the "second press" behavior).
+    org.coolreader.crengine.BaseDialog article =
+        mActivity.getmBaseDialog().get("DicArticleDlgDetailed");
+    if (article == null) article = mActivity.getmBaseDialog().get("DicArticleDlg");
+    if (article != null) {
+      article.handleBackKey();
+      return true;
+    }
     // hide dictionary popup
     if (DicToastView.toastWindow != null)
       if (DicToastView.toastWindow instanceof PopupWindow) {
