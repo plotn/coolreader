@@ -1433,6 +1433,10 @@ bool LVDocView::isPageHeader2lines() {
 		return false;
 	if (!getInfoFont())
 		return false;
+	// Without an author the upper line would be empty and the header would
+	// alternate between the title and a blank line. Use the single-line layout.
+	if (getAuthorsShort().empty())
+		return false;
 	int h = getInfoFont()->getHeight();
 	int h2 = h;
 	int bh = m_batteryIcons.length()>0 ? m_batteryIcons[0]->GetHeight() * 11/10 + HEADER_MARGIN / 2 : 0;
