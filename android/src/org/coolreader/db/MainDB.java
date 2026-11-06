@@ -6170,6 +6170,7 @@ public class MainDB extends BaseDB {
         if (dic.dbExists) if (dic.db != null) if (dic.db.isOpen()) dic.db.close();
         dic.closeSlob();
         dic.closeMdx();
+        dic.closeStarDict();
       }
     }
     offlineDictInfoList = null;
@@ -6324,14 +6325,26 @@ public class MainDB extends BaseDB {
               // do nothing
             }
           }
-        String sdicsConf = Utils.readFileToStringOrEmpty(tDirs1.get(0) + "/dic_conf.json");
-        if (!StrUtils.isEmptyStr(sdicsConf))
+        offlineDictInfoList = new ArrayList<>();
+        for (String confDir : tDirs1) {
+          String sdicsConf = Utils.readFileToStringOrEmpty(confDir + "/dic_conf.json");
+          if (StrUtils.isEmptyStr(sdicsConf)) continue;
           try {
-            offlineDictInfoList =
-                new ArrayList<>(StrUtils.stringToArray(sdicsConf, OfflineDicInfo[].class));
-            for (OfflineDicInfo odi : offlineDictInfoList) odi.fillMarks();
-          } catch (Exception e) {
+            for (OfflineDicInfo odi :
+                StrUtils.stringToArray(sdicsConf, OfflineDicInfo[].class)) {
+              boolean found = false;
+              for (OfflineDicInfo ex : offlineDictInfoList)
+                if (ex.dicPath.equals(odi.dicPath)
+                    && ex.dicNameWOExt.equals(odi.dicNameWOExt)) {
+                  found = true;
+                  break;
+                }
+              if (!found) offlineDictInfoList.add(odi);
+            }
+          } catch (Exception ignored) {
           }
+        }
+        for (OfflineDicInfo odi : offlineDictInfoList) odi.fillMarks();
         lastMod = newLastMod;
       }
     }
@@ -6365,6 +6378,8 @@ public class MainDB extends BaseDB {
               sdil.db = SQLiteDatabase.openOrCreateDatabase(sdil.getDBFullPath(), null);
             if (sdil.db.isOpen())
               findInOfflineDict1Dic(existingLemmas, dsl, sdil, searchStr, extended);
+          } else if ((sdil.dictExists || sdil.dictDzExists) && sdil.idxExists) {
+            findInOfflineDict1DicDirect(existingLemmas, dsl, sdil, searchStr, extended);
           }
           if (((sdil.dslExists) || (sdil.dslDzExists)) && (sdil.idxExists)) {
             if (sdil.dslDic == null) {
@@ -6400,6 +6415,47 @@ public class MainDB extends BaseDB {
   }
 
   /** MDict (MDX) lookup, including @@@LINK redirects. */
+  /** StarDict lookup directly from .idx + .dict/.dict.dz, without a converted .db. */
+  private void findInOfflineDict1DicDirect(
+      HashMap<String, Lemma> existingLemmas,
+      DicStruct dsl,
+      OfflineDicInfo sdil,
+      String searchStr,
+      boolean extended) {
+    org.coolreader.db.StarDict.StarDictDirect sd = sdil.openStarDict();
+    if (sd == null) {
+      log.w("StarDict open failed: " + sdil.dicPath + "/" + sdil.dicNameWOExt
+          + " err=" + sdil.starDictError);
+      return;
+    }
+    List<org.coolreader.db.StarDict.StarDictDirect.Entry> entries =
+        sd.find(searchStr, true, 50);
+    for (org.coolreader.db.StarDict.StarDictDirect.Entry e : entries) {
+      String key = e.word;
+      Lemma exLemma = existingLemmas.get(key);
+      if (exLemma == null) {
+        Lemma le = new Lemma();
+        le.lemmaText = key;
+        DictEntry de = new DictEntry();
+        de.dictLinkText = key;
+        le.dictEntries.add(de);
+        TranslLine tl = new TranslLine();
+        tl.transGroup = sdil.dicName;
+        tl.transText = Utils.cleanupHtmlTags(e.content);
+        if (e.content != null && e.content.indexOf('<') >= 0) tl.transTextHTML = e.content;
+        le.translLines.add(tl);
+        existingLemmas.put(key, le);
+        dsl.lemmas.add(le);
+      } else {
+        TranslLine tl = new TranslLine();
+        tl.transGroup = sdil.dicName;
+        tl.transText = Utils.cleanupHtmlTags(e.content);
+        if (e.content != null && e.content.indexOf('<') >= 0) tl.transTextHTML = e.content;
+        exLemma.translLines.add(tl);
+      }
+    }
+  }
+
   private void findInOfflineDict1Mdx(
       HashMap<String, Lemma> existingLemmas,
       DicStruct dsl,

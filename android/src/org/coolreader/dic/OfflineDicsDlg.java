@@ -809,13 +809,23 @@ public class OfflineDicsDlg extends BaseDialog {
   public static ArrayList<OfflineDicInfo> fillOfflineDics() {
     ArrayList<OfflineDicInfo> dicsConf = new ArrayList<>();
     ArrayList<String> tDirs1 = Engine.getDataDirsExt(Engine.DataDirType.OfflineDicsDirs, true);
-    if (tDirs1.size() > 0) {
-      String sdicsConf = Utils.readFileToStringOrEmpty(tDirs1.get(0) + "/dic_conf.json");
-      if (!StrUtils.isEmptyStr(sdicsConf))
-        try {
-          dicsConf = new ArrayList<>(StrUtils.stringToArray(sdicsConf, OfflineDicInfo[].class));
-        } catch (Exception e) {
+    for (String confDir : tDirs1) {
+      String sdicsConf = Utils.readFileToStringOrEmpty(confDir + "/dic_conf.json");
+      if (StrUtils.isEmptyStr(sdicsConf)) continue;
+      try {
+        for (OfflineDicInfo odi :
+            StrUtils.stringToArray(sdicsConf, OfflineDicInfo[].class)) {
+          boolean found = false;
+          for (OfflineDicInfo ex : dicsConf)
+            if (ex.dicPath.equals(odi.dicPath)
+                && ex.dicNameWOExt.equals(odi.dicNameWOExt)) {
+              found = true;
+              break;
+            }
+          if (!found) dicsConf.add(odi);
         }
+      } catch (Exception ignored) {
+      }
     }
     ArrayList<OfflineDicInfo> dics = new ArrayList<>();
     ArrayList<String> tDirs = Engine.getDataDirsExt(Engine.DataDirType.OfflineDicsDirs, true);
@@ -858,7 +868,9 @@ public class OfflineDicsDlg extends BaseDialog {
           sdi.dicPath = dicPath;
           sdi.fillMarks();
           File ifo = new File(sdi.dicPath + "/" + sdi.dicNameWOExt + ".ifo");
-          sdi.dicEnabled = sdi.dbExists;
+          // Direct StarDict reader works without converting to .db (Onyx dictionaries).
+          sdi.dicEnabled =
+              sdi.dbExists || ((sdi.dictExists || sdi.dictDzExists) && sdi.idxExists);
           if (sdi.ifoExists) {
             List<String> allLines =
                 Arrays.asList(
@@ -936,6 +948,10 @@ public class OfflineDicsDlg extends BaseDialog {
       for (OfflineDicInfo odi2 : dics) {
         if ((odi.dicPath + "/" + odi.dicNameWOExt).equals(odi2.dicPath + "/" + odi2.dicNameWOExt)) {
           odi2.dicEnabled = odi.dicEnabled;
+          // Migration from the pre-direct-reader config: StarDict entries used to be
+          // disabled because only .db was supported.
+          if ((!odi2.dbExists) && (odi2.dictExists || odi2.dictDzExists) && odi2.idxExists)
+            odi2.dicEnabled = true;
           if ((!odi2.dslDzExists) && (!odi2.dslExists)) {
             if ((!odi2.dbExists) && (!odi2.slobExists)) odi2.dicEnabled = false;
           } else {

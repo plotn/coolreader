@@ -13,6 +13,7 @@ import java.nio.channels.FileChannel;
 import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.coolreader.db.StarDict.StarDictDirect;
 import org.coolreader.utils.StrUtils;
 
 public class OfflineDicInfo {
@@ -47,6 +48,8 @@ public class OfflineDicInfo {
   public transient MdxDictionary mdxDic = null;
   public transient MdxDictionary mddDic = null;
   public transient String mdxError = null;
+  public transient StarDictDirect starDictDirect = null;
+  public transient String starDictError = null;
 
   public SQLiteDatabase db = null;
 
@@ -118,6 +121,26 @@ public class OfflineDicInfo {
   }
 
   /** Opens the slob file and fills metadata from its tags. Returns null on failure. */
+  public StarDictDirect openStarDict() {
+    if (starDictDirect != null) return starDictDirect;
+    try {
+      starDictDirect = new StarDictDirect(dicPath, dicNameWOExt);
+      starDictError = null;
+      return starDictDirect;
+    } catch (Exception e) {
+      starDictError = e.getMessage();
+      closeStarDict();
+      return null;
+    }
+  }
+
+  public void closeStarDict() {
+    if (starDictDirect != null) {
+      starDictDirect.close();
+      starDictDirect = null;
+    }
+  }
+
   public Slob openSlob() {
     if (slobDic != null) return slobDic;
     File f = new File(getSlobFullPath());
