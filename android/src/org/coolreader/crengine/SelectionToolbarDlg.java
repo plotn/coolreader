@@ -75,6 +75,7 @@ public class SelectionToolbarDlg {
   ColorDrawable colorButtons;
   String sTranspButtons;
   int alphaVal;
+  private int panelFillColor = Color.TRANSPARENT;
   int[] location = new int[2];
   int popupY;
   boolean isInvisible;
@@ -365,6 +366,8 @@ public class SelectionToolbarDlg {
       }
     }
     if (addButtonEnabled || mIsHorz) {
+      if (llButtonsRow2 != null) llButtonsRow2.setBackgroundColor(panelFillColor);
+      if (llAddButtons != null) llAddButtons.setBackgroundColor(panelFillColor);
       if (llButtonsRow2 != null) llButtonsRow2.removeAllViews();
       if (llButtonsRow2 != null) llButtonsRow2.addView(llAddButtons);
       ColorDrawable c = new ColorDrawable(colorGrayC);
@@ -656,10 +659,10 @@ public class SelectionToolbarDlg {
       svRecentDics.setBackgroundColor(
           Color.argb(
               alphaVal, Color.red(colorFill), Color.green(colorFill), Color.blue(colorFill)));
-    if (!mIsShort)
-      llButtonsRow.setBackgroundColor(
-          Color.argb(
-              alphaVal, Color.red(colorFill), Color.green(colorFill), Color.blue(colorFill)));
+    panelFillColor =
+        Color.argb(
+            alphaVal, Color.red(colorFill), Color.green(colorFill), Color.blue(colorFill));
+    if (!mIsShort) llButtonsRow.setBackgroundColor(panelFillColor);
 
     String sExt =
         mCoolReader.settings().getProperty(Settings.PROP_APP_OPTIONS_EXT_SELECTION_TOOLBAR, "0");
