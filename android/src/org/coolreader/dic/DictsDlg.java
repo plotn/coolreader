@@ -522,9 +522,18 @@ public class DictsDlg extends BaseDialog {
   @Override
   public void onClose() {
     super.onClose();
-    // The chooser is a full-screen dialog; after Back the page can remain with the
-    // pre-selection image. Repaint it, keeping the native selection alive.
-    if (mReaderView != null) mReaderView.redrawPage();
+    if (mReaderView != null) {
+      // Cancel/close must drop the temporary word selection, then restore the
+      // user-dictionary highlights that were visible before the chooser opened.
+      mReaderView.clearSelection(false, false);
+      BackgroundThread.instance()
+          .postGUI(
+              () -> {
+                if (mCoolReader != null) mCoolReader.updateUserDicWords();
+                mReaderView.redrawPage();
+              },
+              150);
+    }
   }
 
   @Override
