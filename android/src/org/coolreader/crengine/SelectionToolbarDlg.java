@@ -438,8 +438,9 @@ public class SelectionToolbarDlg {
           .setOnClickListener(v -> {
             DictsDlg dlg = new DictsDlg(mCoolReader, mReaderView, selection.text, null, false);
             dlg.show();
-            closeDialog(
-                !mReaderView.getSettings().getBool(ReaderView.PROP_APP_SELECTION_PERSIST, false));
+            // Keep the highlight alive while the dictionary chooser is open. If the
+            // user presses Back, the selection must still be visible afterwards.
+            closeDialog(false);
           });
       llAddButtons.findViewById(R.id.btn_combo).setBackground(c);
       if (mCoolReader.isEInk)
