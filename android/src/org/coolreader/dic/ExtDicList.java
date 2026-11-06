@@ -194,9 +194,11 @@ public class ExtDicList extends BaseListView {
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
         if (!mArticleMode) {
-          int padH = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
-          int padV = (int) (2 * mCoolReader.getResources().getDisplayMetrics().density);
+          int padH = (int) (10 * mCoolReader.getResources().getDisplayMetrics().density);
+          int padV = (int) (4 * mCoolReader.getResources().getDisplayMetrics().density);
           btnOpen.setPadding(padH, padV, padH, padV);
+          btnOpen.setMinWidth((int) (64 * mCoolReader.getResources().getDisplayMetrics().density));
+          btnOpen.setMinHeight((int) (36 * mCoolReader.getResources().getDisplayMetrics().density));
         }
         // DicArticleDlg.getLemmaByNum expects the same flat position that
         // DicStruct.getByNum uses for adapter rows. Do not convert it to a lemma index.
