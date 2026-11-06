@@ -5620,6 +5620,9 @@ public class ReaderView
     if (article == null) article = mActivity.getmBaseDialog().get("DicArticleDlg");
     if (article != null) {
       article.handleBackKey();
+      // Some dialogs keep the guard set from an earlier close attempt; make the
+      // first Back deterministic.
+      if (article.isShowing()) article.dismiss();
       return true;
     }
     // hide dictionary popup

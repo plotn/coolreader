@@ -921,6 +921,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
       if (article == null) article = getmBaseDialog().get("DicArticleDlg");
       if (article != null) {
         article.handleBackKey();
+        if (article.isShowing()) article.dismiss();
         return true;
       }
     }
@@ -935,6 +936,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     if (article == null) article = getmBaseDialog().get("DicArticleDlg");
     if (article != null) {
       article.handleBackKey();
+      if (article.isShowing()) article.dismiss();
       return;
     }
     super.onBackPressed();
