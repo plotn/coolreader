@@ -39,7 +39,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.db.LongTaskService;
@@ -75,6 +80,7 @@ public class OfflineDicsDlg extends BaseDialog {
   protected void onPositiveButtonClick() {
     log.d("Starting save dic_conf.json");
     try {
+      mDics = groupSlobVolumes(mDics);
       final Gson gson =
           new GsonBuilder().excludeFieldsWithoutExposeAnnotation().setPrettyPrinting().create();
       final String prettyJson = gson.toJson(mDics);
@@ -212,7 +218,10 @@ public class OfflineDicsDlg extends BaseDialog {
         }
       });
       tvTitle.setText(sdi.dicName);
-      tvFilepath.setText("[" + sdi.getFormatName() + "] " + sdi.dicNameWOExt);
+      int volumes = sdi.getVolumeCount();
+      tvFilepath.setText(
+          "[" + sdi.getFormatName() + "] " + sdi.dicNameWOExt
+              + (volumes > 1 ? " (" + volumes + " volumes)" : ""));
       String wcnt = mActivity.getString(R.string.word_count) + ": " + sdi.wordCount;
       if (sdi.wordCount == 0) wcnt = "";
       if (StrUtils.isEmptyStr(sdi.dicVersion)) tvVersion.setText(wcnt);
@@ -224,8 +233,15 @@ public class OfflineDicsDlg extends BaseDialog {
         tvDesc.setVisibility(View.VISIBLE);
         tvDesc.setText(desc);
       }
+      boolean directStarDict =
+          (!sdi.dbExists) && (sdi.dictExists || sdi.dictDzExists) && sdi.idxExists;
       boolean canConvert =
-          sdi.dbExists || sdi.dictExists || sdi.dictDzExists || sdi.dslExists || sdi.dslDzExists;
+          !directStarDict
+              && (sdi.dbExists
+                  || sdi.dictExists
+                  || sdi.dictDzExists
+                  || sdi.dslExists
+                  || sdi.dslDzExists);
       btnConvert.setVisibility(canConvert ? View.VISIBLE : View.GONE);
       btnConvert.setText(R.string.convert_dic);
       btnConvert.setBackgroundColor(
@@ -806,6 +822,87 @@ public class OfflineDicsDlg extends BaseDialog {
     return "";
   }
 
+  private static String slobVolumePrefix(String name) {
+    if (StrUtils.isEmptyStr(name)) return "";
+    String base = name.toLowerCase(Locale.ROOT);
+    Matcher m =
+        Pattern.compile(
+                "^(.*?)(?:[._\\- ]?(?:vol|volume|part|tom|tome|disk|book)[._\\- ]?0*(\\d+))$")
+            .matcher(base);
+    if (!m.matches()) return "";
+    String prefix = m.group(1).trim();
+    return prefix.isEmpty() ? "" : prefix;
+  }
+
+  private static int slobVolumeNumber(String name) {
+    Matcher m = Pattern.compile("(?:vol|volume|part|tom|tome|disk|book)[._\\- ]?0*(\\d+)$")
+        .matcher(StrUtils.getNonEmptyStr(name, true).toLowerCase(Locale.ROOT));
+    if (m.find()) {
+      try {
+        return Integer.parseInt(m.group(1));
+      } catch (Exception ignored) {
+      }
+    }
+    return 0;
+  }
+
+  /**
+   * Group SLOB volumes only when identity is unambiguous: same SLOB uri, same label/source and
+   * the same release prefix in the file name (foo-vol-01, foo-vol-02). Anything uncertain stays
+   * a separate dictionary.
+   */
+  private static ArrayList<OfflineDicInfo> groupSlobVolumes(ArrayList<OfflineDicInfo> dics) {
+    LinkedHashMap<String, ArrayList<OfflineDicInfo>> groups = new LinkedHashMap<>();
+    ArrayList<OfflineDicInfo> singles = new ArrayList<>();
+    for (OfflineDicInfo odi : dics) {
+      if (!odi.slobExists) {
+        singles.add(odi);
+        continue;
+      }
+      String prefix = slobVolumePrefix(odi.dicNameWOExt);
+      String uri = StrUtils.getNonEmptyStr(odi.slobUri, true);
+      String label = StrUtils.getNonEmptyStr(odi.slobLabel, true);
+      if (prefix.isEmpty() || uri.isEmpty() || label.isEmpty()) {
+        singles.add(odi);
+        continue;
+      }
+      String key = uri + "\u0000" + prefix + "\u0000" + label + "\u0000"
+          + StrUtils.getNonEmptyStr(odi.slobSource, true);
+      ArrayList<OfflineDicInfo> list = groups.get(key);
+      if (list == null) {
+        list = new ArrayList<>();
+        groups.put(key, list);
+      }
+      list.add(odi);
+    }
+    ArrayList<OfflineDicInfo> out = new ArrayList<>(singles);
+    for (Map.Entry<String, ArrayList<OfflineDicInfo>> e : groups.entrySet()) {
+      ArrayList<OfflineDicInfo> volumes = e.getValue();
+      if (volumes.size() < 2) {
+        out.addAll(volumes);
+        continue;
+      }
+      volumes.sort((a, b) -> {
+        int na = slobVolumeNumber(a.dicNameWOExt);
+        int nb = slobVolumeNumber(b.dicNameWOExt);
+        if (na != nb) return Integer.compare(na, nb);
+        return a.dicNameWOExt.compareTo(b.dicNameWOExt);
+      });
+      OfflineDicInfo primary = volumes.get(0);
+      ArrayList<String> paths = new ArrayList<>();
+      int totalWords = 0;
+      for (OfflineDicInfo v : volumes) {
+        String p = v.getSlobFullPath();
+        if (!paths.contains(p)) paths.add(p);
+        totalWords += v.wordCount;
+      }
+      primary.volumePaths = paths;
+      if (totalWords > 0) primary.wordCount = totalWords;
+      out.add(primary);
+    }
+    return out;
+  }
+
   public static ArrayList<OfflineDicInfo> fillOfflineDics() {
     ArrayList<OfflineDicInfo> dicsConf = new ArrayList<>();
     ArrayList<String> tDirs1 = Engine.getDataDirsExt(Engine.DataDirType.OfflineDicsDirs, true);
@@ -943,6 +1040,7 @@ public class OfflineDicsDlg extends BaseDialog {
         }
       }
     }
+    dics = groupSlobVolumes(dics);
     ArrayList<OfflineDicInfo> resDics = new ArrayList<>();
     for (OfflineDicInfo odi : dicsConf) {
       for (OfflineDicInfo odi2 : dics) {

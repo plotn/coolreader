@@ -10,7 +10,9 @@ import java.io.FileInputStream;
 import java.util.zip.GZIPInputStream;
 import java.io.InputStreamReader;
 import java.nio.channels.FileChannel;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.coolreader.db.StarDict.StarDictDirect;
@@ -45,6 +47,12 @@ public class OfflineDicInfo {
   public transient Slob slobDic = null;
   public transient FileChannel slobFile = null;
   public transient String slobError = null;
+  public transient String slobUri = "";
+  public transient String slobSource = "";
+  public transient String slobLabel = "";
+  public transient HashMap<String, Slob> slobVolumeDics = null;
+  public transient HashMap<String, FileChannel> slobVolumeFiles = null;
+  @Expose public ArrayList<String> volumePaths = null;
   public transient MdxDictionary mdxDic = null;
   public transient MdxDictionary mddDic = null;
   public transient String mdxError = null;
@@ -141,6 +149,44 @@ public class OfflineDicInfo {
     }
   }
 
+  public ArrayList<String> getSlobPaths() {
+    ArrayList<String> res = new ArrayList<>();
+    if (volumePaths != null)
+      for (String p : volumePaths) if (p != null && !p.isEmpty() && !res.contains(p)) res.add(p);
+    String primary = getSlobFullPath();
+    if (!res.contains(primary)) res.add(0, primary);
+    return res;
+  }
+
+  public int getVolumeCount() {
+    return getSlobPaths().size();
+  }
+
+  public Slob openSlob(String path) {
+    if (path == null || path.isEmpty()) return null;
+    if (slobVolumeDics == null) slobVolumeDics = new HashMap<>();
+    if (slobVolumeFiles == null) slobVolumeFiles = new HashMap<>();
+    Slob cached = slobVolumeDics.get(path);
+    if (cached != null) return cached;
+    File f = new File(path);
+    if (!f.isFile()) return null;
+    try {
+      java.nio.channels.FileChannel ch = new java.io.FileInputStream(f).getChannel();
+      Slob slob = new Slob(ch, f.getAbsolutePath());
+      slobVolumeDics.put(path, slob);
+      slobVolumeFiles.put(path, ch);
+      if (path.equals(getSlobFullPath())) {
+        slobFile = ch;
+        slobDic = slob;
+        readSlobMeta();
+      }
+      return slob;
+    } catch (Exception e) {
+      slobError = e.getMessage();
+      return null;
+    }
+  }
+
   public Slob openSlob() {
     if (slobDic != null) return slobDic;
     File f = new File(getSlobFullPath());
@@ -162,6 +208,20 @@ public class OfflineDicInfo {
   }
 
   public void closeSlob() {
+    if (slobVolumeFiles != null) {
+      for (FileChannel ch : slobVolumeFiles.values()) {
+        try {
+          ch.close();
+        } catch (Exception ignored) {
+        }
+      }
+      slobVolumeFiles.clear();
+      slobVolumeFiles = null;
+    }
+    if (slobVolumeDics != null) {
+      slobVolumeDics.clear();
+      slobVolumeDics = null;
+    }
     slobDic = null;
     if (slobFile != null) {
       try {
@@ -178,6 +238,9 @@ public class OfflineDicInfo {
       java.util.Map<String, String> tags = slobDic.getTags();
       String label = tags.get("label");
       if (!StrUtils.isEmptyStr(label)) dicName = label;
+      slobLabel = StrUtils.getNonEmptyStr(label, true);
+      slobUri = StrUtils.getNonEmptyStr(tags.get("uri"), true);
+      slobSource = StrUtils.getNonEmptyStr(tags.get("source"), true);
       String desc = tags.get("description");
       if (!StrUtils.isEmptyStr(desc) && StrUtils.isEmptyStr(dicDescription)) dicDescription = desc;
       int count = (int) slobDic.getBlobCount();

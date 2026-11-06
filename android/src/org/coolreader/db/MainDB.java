@@ -6749,7 +6749,18 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended) {
-    Slob slob = sdil.openSlob();
+    for (String volume : sdil.getSlobPaths())
+      findInOfflineDict1SlobSingle(existingLemmas, dsl, sdil, searchStr, extended, volume);
+  }
+
+  private void findInOfflineDict1SlobSingle(
+      HashMap<String, Lemma> existingLemmas,
+      DicStruct dsl,
+      OfflineDicInfo sdil,
+      String searchStr,
+      boolean extended,
+      String slobPath) {
+    Slob slob = sdil.openSlob(slobPath);
     if (slob == null) {
       log.w("SLOB open failed: " + sdil.getSlobFullPath() + " err=" + sdil.slobError);
       return;
