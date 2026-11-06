@@ -121,12 +121,15 @@ public class GoogleTranslate {
                                 JSONArray jsa = new JSONArray(sBody);
                                 if (jsa.length() > 0) {
                                   JSONArray jsa2 = jsa.getJSONArray(0);
-                                  if (jsa2.length() > 0) {
-                                    JSONArray jsa3 = jsa2.getJSONArray(0);
-                                    if (jsa3.length() > 0) {
-                                      sTrans = jsa3.getString(0);
-                                    }
+                                  // Google returns one segment per sentence/clause. The old code
+                                  // read only segment 0, so anything after the first dot was lost.
+                                  StringBuilder transBuilder = new StringBuilder();
+                                  for (int i = 0; i < jsa2.length(); i++) {
+                                    JSONArray segment = jsa2.getJSONArray(i);
+                                    if (segment.length() > 0)
+                                      transBuilder.append(segment.getString(0));
                                   }
+                                  sTrans = transBuilder.toString().trim();
                                 }
                                 String sTransAdd = "";
                                 if (extended) {
