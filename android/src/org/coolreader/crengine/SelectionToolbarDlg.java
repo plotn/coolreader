@@ -742,7 +742,6 @@ public class SelectionToolbarDlg {
     decorateActionButton(
         btnSelectionFind, R.string.dlg_button_find, R.string.mi_search_web);
     decorateActionButton(btnSelectionEmail, R.string.options_selection_action_mail, 0);
-    decorateActionButton(btnSelectionMore, R.string.btn_toolbar_more, 0);
     if (llAddButtons != null) {
       decorateArrayButton(R.id.btn_correction, R.string.dlg_bookmark_type_correction, 0);
       decorateArrayButton(
