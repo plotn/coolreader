@@ -195,6 +195,11 @@ WebView-статья/`bword` вживую, очень большие слова�
   (ни metadata, ни листинг), поэтому проверить наличие более свежих версий не удалось.
   Надо повторить позже (возможно, нужен VPN/доступ) и сравнить с текущими.
 
+Сделано (2026-11-06): `OnyxStatistics` отправляет в `StatisticsHelper` open/page/pause/resume/close.
+На Nova проверено: в `content://com.onyx.kreader.statistics.provider/OnyxStatisticsModel`
+появилась запись `type=0` с путём `/sdcard/Download/crime.epub`, title/author.
+Осталось проверить page/pause/close и отображение прогресса в библиотеке Boox.
+
 Сделано (2026-11-05): `OnyxLibrary` теперь выставляет `ReadingStatus` по прогрессу:
 `FINISHED` при 100%, `READING` при прогрессе > 0, иначе `NEW` (раньше всегда `NEW`, если
 `FileInfo` не был помечен как читаемый). Прогресс и `lastAccess` сохраняются как раньше,
