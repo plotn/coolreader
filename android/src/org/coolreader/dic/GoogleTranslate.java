@@ -126,8 +126,14 @@ public class GoogleTranslate {
                                   StringBuilder transBuilder = new StringBuilder();
                                   for (int i = 0; i < jsa2.length(); i++) {
                                     JSONArray segment = jsa2.getJSONArray(i);
-                                    if (segment.length() > 0)
-                                      transBuilder.append(segment.getString(0));
+                                    // Google may add a transliteration segment like
+                                    // [null, null, "Doroti"]; JSONArray.getString(0)
+                                    // would append the literal "null".
+                                    if (segment.length() > 0 && !segment.isNull(0)) {
+                                      String part = segment.getString(0);
+                                      if (part != null && !"null".equals(part))
+                                        transBuilder.append(part);
+                                    }
                                   }
                                   sTrans = transBuilder.toString().trim();
                                 }
