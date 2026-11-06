@@ -35,6 +35,15 @@ public class ExtDicList extends BaseListView {
   private String findText;
   private CoolReader mCoolReader;
   private Handler mHandler;
+
+  /** Remove blank lines from list snippets: they only waste vertical space. */
+  private static String compactLines(String text) {
+    if (text == null) return "";
+    return text.replace('\r', '\n')
+        .replaceAll("(?m)^[ \\t]*\\n+", "")
+        .replaceAll("\\n{2,}", "\n")
+        .trim();
+  }
   private Runnable mHandleDismiss;
   public static int mColorIconL = Color.GRAY;
   private boolean mFullMode;
@@ -116,11 +125,11 @@ public class ExtDicList extends BaseListView {
         labelView.setText(text);
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
-        int padH = (int) (12 * mCoolReader.getResources().getDisplayMetrics().density);
-        int padV = (int) (5 * mCoolReader.getResources().getDisplayMetrics().density);
+        int padH = (int) (10 * mCoolReader.getResources().getDisplayMetrics().density);
+        int padV = (int) (3 * mCoolReader.getResources().getDisplayMetrics().density);
         btnOpen.setPadding(padH, padV, padH, padV);
         btnOpen.setMinWidth((int) (64 * mCoolReader.getResources().getDisplayMetrics().density));
-        btnOpen.setMinHeight((int) (40 * mCoolReader.getResources().getDisplayMetrics().density));
+        btnOpen.setMinHeight((int) (34 * mCoolReader.getResources().getDisplayMetrics().density));
         ViewGroup.LayoutParams openLp = btnOpen.getLayoutParams();
         if (openLp instanceof ViewGroup.MarginLayoutParams) {
           ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) openLp;
@@ -128,23 +137,23 @@ public class ExtDicList extends BaseListView {
           mlp.rightMargin = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
           btnOpen.setLayoutParams(mlp);
         }
-        int lemmaNumber = -1;
-        for (int li = 0; li < dicStruct.lemmas.size(); li++) {
-          if (dicStruct.lemmas.get(li).dictEntries.contains(de)) {
-            lemmaNumber = li;
-            break;
-          }
-        }
-        // ExtDicList position is a flat list position, while DicArticleDlg expects a
-        // lemma number. Passing the flat position opened the wrong (often empty) article.
-        final int articlePosition = lemmaNumber >= 0 ? lemmaNumber : position;
+        // DicArticleDlg.getLemmaByNum expects the same flat position that
+        // DicStruct.getByNum uses for adapter rows. Do not convert it to a lemma index.
+        final int articlePosition = position;
         Runnable openArticle = () -> {
           DicArticleDlg dad =
               new DicArticleDlg(
                   "DicArticleDlgDetailed", DicToastView.mActivity, curToast, articlePosition);
           dad.show();
         };
+        btnOpen.setClickable(true);
         btnOpen.setOnClickListener(v -> openArticle.run());
+        btnOpen.setOnTouchListener((v, event) -> {
+          if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+            v.performClick();
+          }
+          return false;
+        });
         Utils.setSolidButton(btnOpen);
         if (DicToastView.isEInk) Utils.setSolidButtonEink(btnOpen);
         if (!StrUtils.isEmptyStr(curToast.sFindText))
@@ -179,7 +188,7 @@ public class ExtDicList extends BaseListView {
         else res = R.layout.ext_dic_transl_line;
         view = mInflater.inflate(res, null);
         TextView labelView = view.findViewById(R.id.ext_dic_transl_line);
-        String text = StrUtils.getNonEmptyStr(tl.transText, true);
+        String text = compactLines(StrUtils.getNonEmptyStr(tl.transText, true));
         if (!StrUtils.isEmptyStr(tl.transType)) text = text + "; " + tl.transType.trim();
         labelView.setText(text);
         if (tl.canSwitchTo) {
@@ -227,7 +236,7 @@ public class ExtDicList extends BaseListView {
         TextView labelView = view.findViewById(R.id.ext_dic_example_line);
         ImageView ivSpeak = view.findViewById(R.id.btn_speak);
         mCoolReader.tintViewIconsForce(ivSpeak);
-        String text = StrUtils.getNonEmptyStr(el.line, true);
+        String text = compactLines(StrUtils.getNonEmptyStr(el.line, true));
         ivSpeak.setOnClickListener(view1 -> DicToastView.sayTTS(mCoolReader, text, null));
         labelView.setText(text);
         if (mArticleMode) labelView.setMaxLines(999);
@@ -274,7 +283,7 @@ public class ExtDicList extends BaseListView {
         TextView labelView = view.findViewById(R.id.ext_dic_res_pair1);
         ImageView ivSpeak1 = view.findViewById(R.id.btn_speak1);
         mCoolReader.tintViewIconsForce(ivSpeak1);
-        String text = StrUtils.getNonEmptyStr(lp.leftPart, true);
+        String text = compactLines(StrUtils.getNonEmptyStr(lp.leftPart, true));
         ivSpeak1.setOnClickListener(view1 -> DicToastView.sayTTS(mCoolReader, text, null));
         labelView.setText(text);
         if (mArticleMode) labelView.setMaxLines(999);
@@ -283,7 +292,7 @@ public class ExtDicList extends BaseListView {
         TextView labelView2 = view.findViewById(R.id.ext_dic_res_pair2);
         ImageView ivSpeak2 = view.findViewById(R.id.btn_speak2);
         mCoolReader.tintViewIconsForce(ivSpeak2);
-        String text2 = StrUtils.getNonEmptyStr(lp.rightPart, true);
+        String text2 = compactLines(StrUtils.getNonEmptyStr(lp.rightPart, true));
         labelView2.setText(text2);
         ivSpeak2.setOnClickListener(view1 -> DicToastView.sayTTS(mCoolReader, text2, null));
         if (mArticleMode) labelView.setMaxLines(999);
