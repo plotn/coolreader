@@ -523,14 +523,11 @@ public class DictsDlg extends BaseDialog {
   public void onClose() {
     super.onClose();
     if (mReaderView != null) {
-      // updateUserDicWords() itself replaces the temporary selection with the
-      // user-dictionary highlight ranges, so do not clearSelection() here.
+      // Restore bookmark highlights (the coloured words) and drop the temporary
+      // dictionary selection.
       BackgroundThread.instance()
           .postGUI(
-              () -> {
-                if (mCoolReader != null) mCoolReader.updateUserDicWords();
-                mReaderView.redrawPage();
-              },
+              () -> mReaderView.highlightBookmarks(true),
               150);
     }
   }
