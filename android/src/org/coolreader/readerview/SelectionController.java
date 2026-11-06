@@ -213,8 +213,8 @@ public class SelectionController {
       case Settings.SELECTION_ACTION_DICTIONARY_LIST:
         DictsDlg dlg = new DictsDlg(mActivity, rv, sel.text, null, false);
         dlg.show();
-        if (!rv.getSettings().getBool(Settings.PROP_APP_SELECTION_PERSIST, false))
-          rv.clearSelection();
+        // Keep the highlight while the chooser is open; DictsDlg clears it only
+        // after an actual dictionary selection.
         break;
       case Settings.SELECTION_ACTION_COMBO:
         if (!FlavourConstants.PREMIUM_FEATURES) {
