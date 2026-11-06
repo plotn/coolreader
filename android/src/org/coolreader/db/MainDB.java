@@ -1389,11 +1389,8 @@ public class MainDB extends BaseDB {
     if (ude == null) return false;
     String sWord = ude.getDic_word();
     String sWordTranslate = ude.getDic_word_translate();
-    String sDslStruct = ude.getDslStruct();
-    // A full SLOB article in one row can exceed CursorWindow and make loadUserDic()
-    // return only the first few citations after restart.
-    if (sDslStruct != null && sDslStruct.length() > 65536)
-      sDslStruct = sDslStruct.substring(0, 65535) + " ...";
+    // Keep it valid JSON: trim bulky fields structurally, do not cut the JSON text.
+    String sDslStruct = org.coolreader.dic.Dictionaries.trimDslStruct(ude.getDslStruct());
     int is_cit = ude.getIs_citation();
     if (!isOpened()) return false;
     if (sWord == null) return false;
@@ -1771,7 +1768,7 @@ public class MainDB extends BaseDB {
           ude.setCustomColor(rs.getString(10));
           ude.setShortContext(rs.getString(11));
           ude.setFullContext(rs.getString(12));
-          ude.setDslStruct(rs.getString(13));
+          ude.setDslStruct(org.coolreader.dic.Dictionaries.trimDslStruct(rs.getString(13)));
           hshDic.put(ude.getIs_citation() + ude.getDic_word(), ude);
         } while (rs.moveToNext());
       }
@@ -1812,7 +1809,7 @@ public class MainDB extends BaseDB {
           dshe.setLanguage_from(rs.getString(7));
           dshe.setLanguage_to(rs.getString(8));
           dshe.setSeen_count(rs.getLong(9));
-          dshe.setDslStruct(rs.getString(10));
+          dshe.setDslStruct(org.coolreader.dic.Dictionaries.trimDslStruct(rs.getString(10)));
           arrlDshe.add(dshe);
         } while (rs.moveToNext());
       }

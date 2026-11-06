@@ -43,6 +43,8 @@ import org.coolreader.crengine.SelectionToolbarDlg;
 import org.coolreader.crengine.Services;
 import org.coolreader.crengine.Settings;
 import org.coolreader.dic.struct.DicStruct;
+import org.coolreader.dic.struct.Lemma;
+import org.coolreader.dic.struct.TranslLine;
 import org.coolreader.dic.wiki.WikiSearch;
 import org.coolreader.onyx.OnyxTranslate;
 import org.coolreader.options.OptionsDialog;
@@ -129,6 +131,56 @@ public class Dictionaries {
           build();
 
   public static ArrayList<String> langCodes = new ArrayList<>();
+
+  private static String capString(String s, int max) {
+    if (s == null) return "";
+    return s.length() <= max ? s : s.substring(0, max) + " ...";
+  }
+
+  /**
+   * Keep dsl_struct valid JSON while limiting huge article HTML. This is used before
+   * storing citations/history: truncating the JSON string itself would corrupt it.
+   */
+  public static String trimDslStruct(String json) {
+    if (StrUtils.isEmptyStr(json)) return "";
+    try {
+      DicStruct dsl = new Gson().fromJson(json, DicStruct.class);
+      if (dsl == null) return "";
+      dsl.srcText = capString(dsl.srcText, 4096);
+      if (dsl.elementsL != null)
+        for (int i = 0; i < dsl.elementsL.size(); i++)
+          dsl.elementsL.set(i, capString(dsl.elementsL.get(i), 4096));
+      if (dsl.elementsR != null)
+        for (int i = 0; i < dsl.elementsR.size(); i++)
+          dsl.elementsR.set(i, capString(dsl.elementsR.get(i), 4096));
+      if (dsl.lemmas != null)
+        for (Lemma lemma : dsl.lemmas) {
+          if (lemma == null) continue;
+          lemma.lemmaText = capString(lemma.lemmaText, 4096);
+          if (lemma.translLines != null)
+            for (TranslLine tl : lemma.translLines) {
+              if (tl == null) continue;
+              tl.transText = capString(tl.transText, 8192);
+              tl.transTextHTML = capString(tl.transTextHTML, 16384);
+            }
+        }
+      String out = new Gson().toJson(dsl);
+      if (out.length() > 65536) {
+        // Second, more aggressive pass: plain text only, no huge HTML.
+        if (dsl.lemmas != null)
+          for (Lemma lemma : dsl.lemmas)
+            if (lemma != null && lemma.translLines != null)
+              for (TranslLine tl : lemma.translLines)
+                if (tl != null) tl.transTextHTML = "";
+        out = new Gson().toJson(dsl);
+      }
+      return out;
+    } catch (Exception e) {
+      // Old truncated rows are not valid JSON: drop the structured copy rather than
+      // letting a broken structure break the whole list.
+      return "";
+    }
+  }
 
   public static String dslStructToString(DicStruct dsl) {
     try {
@@ -1066,6 +1118,7 @@ public class Dictionaries {
 
   public static void saveToDicSearchHistory(
       CoolReader cr, String searchText, String translateT, DictInfo curDict, String dslStruct) {
+    dslStruct = trimDslStruct(dslStruct);
     if (cr.mCurrentFrame != cr.mReaderFrame) return; // since we have dic on main screen too
     int iDont = cr.settings().getInt(Settings.PROP_APP_DICT_DONT_SAVE_IF_MORE, 0);
     boolean bDont2 = cr.settings().getBool(Settings.PROP_INSPECTOR_MODE_NO_DIC_HISTORY, false);
