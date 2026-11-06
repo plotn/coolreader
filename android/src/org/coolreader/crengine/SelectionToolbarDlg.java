@@ -711,8 +711,65 @@ public class SelectionToolbarDlg {
     btnSelectionMore = llButtonsRow.findViewById(R.id.selection_more);
     if (btnSelectionMore != null) btnSelectionMore.setBackground(null);
     if (mCoolReader.isEInk) Utils.setBtnBackground(btnSelectionMore, null, mCoolReader.isEInk);
+    decorateActionButtons();
     // set up events
     setupEvents();
+  }
+
+  /** Experimental: put the short-tap action above and the long-tap action below each icon. */
+  private void decorateActionButtons() {
+    if (!mCoolReader.settings().getBool(Settings.PROP_APP_SELECTION_TOOLBAR_LABELS, true)) return;
+    decorateActionButton(btnSelectionCopy, R.string.options_selection_action_copy, 0);
+    decorateActionButton(
+        btnSelectionDict,
+        R.string.options_selection_action_dictionary,
+        R.string.options_selection_action_dictionary_list);
+    decorateActionButton(
+        btnSelectionBookmark,
+        R.string.options_selection_action_bookmark_quick,
+        R.string.options_selection_action_bookmark);
+    decorateActionButton(btnSelectionCite, R.string.mi_citation, 0);
+    decorateActionButton(
+        btnSelectionFind, R.string.dlg_button_find, R.string.mi_search_web);
+    decorateActionButton(btnSelectionEmail, R.string.options_selection_action_mail, 0);
+    decorateActionButton(btnSelectionMore, R.string.btn_toolbar_more, 0);
+  }
+
+  private TextView makeActionLabel(int res) {
+    TextView tv = new TextView(mCoolReader);
+    tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+    tv.setGravity(Gravity.CENTER_HORIZONTAL);
+    tv.setSingleLine(true);
+    tv.setEllipsize(TextUtils.TruncateAt.END);
+    tv.setTextColor(colorIcon);
+    tv.setPadding(1, 0, 1, 0);
+    if (res != 0) tv.setText(res);
+    else tv.setVisibility(View.GONE);
+    return tv;
+  }
+
+  private void decorateActionButton(View button, int topRes, int bottomRes) {
+    if (button == null) return;
+    android.view.ViewParent parent = button.getParent();
+    if (!(parent instanceof LinearLayout)) return;
+    LinearLayout row = (LinearLayout) parent;
+    int index = row.indexOfChild(button);
+    ViewGroup.LayoutParams lp = button.getLayoutParams();
+    row.removeViewAt(index);
+    LinearLayout box = new LinearLayout(mCoolReader);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(Gravity.CENTER_HORIZONTAL);
+    box.setLayoutParams(lp);
+    TextView top = makeActionLabel(topRes);
+    box.addView(top, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    button.setLayoutParams(new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    box.addView(button);
+    TextView bottom = makeActionLabel(bottomRes);
+    box.addView(bottom, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    row.addView(box, index);
   }
 
   private void setupEvents() {

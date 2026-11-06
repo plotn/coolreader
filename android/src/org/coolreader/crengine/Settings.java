@@ -281,6 +281,7 @@ public interface Settings {
   String PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE = "app.rootview.opds_section.type";
   String PROP_APP_OPTIONS_PAGE_SELECTED = "app.options.page.selected";
   String PROP_APP_OPTIONS_EXT_SELECTION_TOOLBAR = "app.options.ext.selection.toolbar";
+  String PROP_APP_SELECTION_TOOLBAR_LABELS = "app.selection.toolbar.labels";
   String PROP_APP_OPTIONS_SELECTION_TOOLBAR_BACKGROUND = "app.options.selection.toolbar.background";
   String PROP_APP_OPTIONS_SELECTION_TOOLBAR_TRANSP_BUTTONS =
       "app.options.ext.selection.toolbar.transp.buttons";
@@ -656,6 +657,7 @@ public interface Settings {
     PROP_SAVE_POS_TO_CLOUD_TIMEOUT,
     PROP_APP_SELECTION_ACTION,
     PROP_APP_SELECTION_ACTION_LONG,
+    PROP_APP_SELECTION_TOOLBAR_LABELS,
     PROP_APP_MULTI_SELECTION_ACTION,
     PROP_APP_BOOKMARK_ACTION_SEND_TO,
     PROP_APP_BOOKMARK_ACTION_SEND_TO_MOD,

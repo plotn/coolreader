@@ -318,6 +318,8 @@
     <string name="options_style_document_embedded_styles">Document embedded styles</string>
     <string name="options_selection_action_same_as_common">Same as \"common\" setting</string>
     <string name="options_selection_action_toolbar">Show selection toolbar</string>
+    <string name="options_selection_toolbar_labels">Show action labels on selection toolbar</string>
+    <string name="options_selection_toolbar_labels_add_info">Show the short-tap action above and the long-tap action below each toolbar icon</string>
     <string name="options_selection_action">Single word</string>
     <string name="options_selection_action_long">Single word (longtap)</string>
     <string name="options_selection_action_long_add_info">Long double tap is an action, that fires when you doubletapping the word but hold a finger on the second tap more than 400ms.</string>

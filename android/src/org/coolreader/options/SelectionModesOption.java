@@ -221,6 +221,16 @@ public class SelectionModesOption extends SubmenuOption {
     BaseDialog dlg = new BaseDialog("SelectionModesOption", mActivity, label, false, false);
     OptionsListView listView = new OptionsListView(mContext, this);
     listView.add(
+        new BoolOption(
+                mOwner,
+                mActivity.getString(R.string.options_selection_toolbar_labels),
+                Settings.PROP_APP_SELECTION_TOOLBAR_LABELS,
+                mActivity.getString(R.string.options_selection_toolbar_labels_add_info),
+                this.lastFilteredValue,
+                false)
+            .setDefaultValue("1")
+            .noIcon());
+    listView.add(
         new ListOptionAction(
                 mOwner,
                 mActivity.getString(R.string.options_selection_action),

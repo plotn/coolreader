@@ -300,6 +300,8 @@
     <string name="action_toggle_document_styles_short">Вкл/выкл стили</string>
     <string name="options_selection_action_same_as_common">Совпадает с \"общей\" настройкой</string>
     <string name="options_selection_action_toolbar">Панель инструментов</string>
+    <string name="options_selection_toolbar_labels">Показывать подписи действий на панели выделения</string>
+    <string name="options_selection_toolbar_labels_add_info">Сверху — действие короткого тапа, снизу — длинного</string>
     <string name="options_selection_action">Одно слово</string>
     <string name="options_selection_action_long">Одно слово (длинный тап)</string>
     <string name="options_selection_action_long_add_info">Длинный двойной тап - это действие, которое запускается в момент выделения слова по двойному тапу, в случае если во время второго тапа вы задерживаете и не отпускаете палец более 400мс.</string>
