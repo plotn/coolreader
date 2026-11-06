@@ -366,10 +366,9 @@ public class SelectionToolbarDlg {
       }
     }
     if (addButtonEnabled || mIsHorz) {
-      if (llButtonsRow2 != null) llButtonsRow2.setBackgroundColor(panelFillColor);
-      if (llAddButtons != null) llAddButtons.setBackgroundColor(panelFillColor);
       if (llButtonsRow2 != null) llButtonsRow2.removeAllViews();
       if (llButtonsRow2 != null) llButtonsRow2.addView(llAddButtons);
+      applyAddButtonsBackground();
       ColorDrawable c = new ColorDrawable(colorGrayC);
       String sTranspButtons =
           mCoolReader
@@ -588,6 +587,14 @@ public class SelectionToolbarDlg {
     if ((selectionTop > (mReaderView.getSurface().getHeight() / 2))
           && (selectionBottom > (mReaderView.getSurface().getHeight() / 2))) return true;
     return false;
+  }
+
+  private void applyAddButtonsBackground() {
+    int bg = panelFillColor;
+    if (llButtonsRow != null && llButtonsRow.getBackground() instanceof ColorDrawable)
+      bg = ((ColorDrawable) llButtonsRow.getBackground()).getColor();
+    if (llButtonsRow2 != null) llButtonsRow2.setBackgroundColor(bg);
+    if (llAddButtons != null) llAddButtons.setBackgroundColor(bg);
   }
 
   private void setVisibile() {
