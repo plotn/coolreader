@@ -2389,11 +2389,11 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 			r.getStart().prevVisibleWordStart();
 		//lString32 start = r.getStart().toString();
         bool singleTap = (abs(startpt.x - endpt.x) <= 20 && abs(startpt.y - endpt.y) <= 20);
+        bool scanned = false;
         if (singleTap) {
             // Select exactly one word. Scanning the text (instead of using nextVisibleWordEnd)
             // also keeps hyphenated words whole when the hyphen is only a visual line-break hyphen.
             ldomNode * wnode = r.getStart().getNode();
-            bool scanned = false;
             if (wnode && wnode->isText()) {
                 lString32 text = wnode->getText();
                 int off = r.getStart().getOffset();
@@ -2416,7 +2416,10 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
             if (!scanned)
                 r.getEnd() = r.getStart();
         }
-		if (!r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
+		// If the text scanner above already found the exact word, do not expand the
+		// end again: inside a larger word this used to append the following letter
+		// (e.g. "and" became "andi" in "misunderstanding").
+		if (!scanned && !r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
 			if (!r.getEnd().isVisibleWordEnd())
 				r.getEnd().nextVisibleWordEnd();
 		}
