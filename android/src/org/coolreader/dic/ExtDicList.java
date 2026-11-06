@@ -41,7 +41,7 @@ public class ExtDicList extends BaseListView {
   /** Remove blank lines from list snippets: they only waste vertical space. */
   private static String compactLines(String text) {
     if (text == null) return "";
-    return text.replace('\r', '\n')
+    return text.replace('\u00A0', ' ').replace('\r', '\n')
         .replaceAll("(?m)^[ \\t]*\\n+", "")
         .replaceAll("\\n{2,}", "\n")
         .trim();
@@ -164,11 +164,11 @@ public class ExtDicList extends BaseListView {
         if (!StrUtils.isEmptyStr(de.tagType)) text = text + "; " + de.tagType.trim();
         if (!StrUtils.isEmptyStr(de.tagWordType)) text = text + "; " + de.tagWordType.trim();
         labelView.setText(text);
-        if (text.trim().isEmpty()) {
+        if (text.replaceAll("[\\s\\u00A0]+", "").isEmpty()) {
           // Some dictionary backends emit an empty DictEntry; do not let it take a whole row.
-          view.setVisibility(View.GONE);
-          view.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
-          return view;
+          View zero = new View(mInflater.getContext());
+          zero.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+          return zero;
         }
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
