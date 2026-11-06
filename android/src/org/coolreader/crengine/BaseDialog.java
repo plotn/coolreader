@@ -190,6 +190,12 @@ public class BaseDialog extends Dialog {
 
   protected void whenShow() {
     // when dialog is shown
+    if (dlgName != null && dlgName.startsWith("DicArticleDlg") && getWindow() != null) {
+      // Make sure the article window owns key focus immediately: otherwise the
+      // first Back can be consumed by the activity/focus change.
+      getWindow().getDecorView().setFocusableInTouchMode(true);
+      getWindow().getDecorView().requestFocus();
+    }
     if (mActivity instanceof CoolReader) {
       CoolReader cr = (CoolReader) mActivity;
       cr.getmBaseDialog().put(this.dlgName, this);
