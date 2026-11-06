@@ -753,6 +753,10 @@ public class SelectionToolbarDlg {
     if (mCoolReader.isEInk) Utils.setBtnBackground(btnSelectionMore, null, mCoolReader.isEInk);
     decorateActionButtons();
     clearAddButtonBackgrounds(llAddButtons);
+    if (mIsHorz && llButtonsRow != null) {
+      llButtonsRow.setBackgroundColor(panelFillColor);
+      applyWideRowBackgrounds(llButtonsRow);
+    }
     // set up events
     setupEvents();
   }
