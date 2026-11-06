@@ -5675,6 +5675,8 @@ static bool isBlockNode( ldomNode * node )
     if ( !node->isElement() )
         return false;
 #if BUILD_LITE!=1
+    if ( node->getStyle().isNull() )
+        return false;
     if ( node->getStyle()->display <= css_d_inline || node->getStyle()->display == css_d_none ) {
         return false;
     }
