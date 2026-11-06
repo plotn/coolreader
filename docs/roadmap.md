@@ -190,6 +190,25 @@ Oxford проверен в офлайн-поиске (`when`, `every`). MDict-с
 После запуска Onyx-сборки с этими SLOB появился ANR „Приложение не отвечает“ на старте/пробуждении
 (5 с); нужно проверить, не блокирует ли UI-поток скан/открытие больших SLOB.
 
+## 9a. Словари Onyx/Boox
+
+На Nova словари лежат в `/storage/emulated/0/dicts`:
+- StarDict: `*.dict`/`*.dict.dz` + `*.idx` + `*.ifo` (dahl, Ozhegov, eng_rus_full, rus_eng_full,
+  stardict-*);
+- Lingvo DSL: `*.dsl` + `*.idx` (mueller, smirnitsky);
+- XDXF/StarDict: `korolew/*.xdxf.dict`;
+- готовый `.db` только у `rus_eng_full`;
+- служебные `.onyxdict/*.html/css/js`, `.bgl.headword.index`, `.yaidx`.
+
+Сделано: `Engine.getDataDirsExt(OfflineDicsDirs)` теперь добавляет `<storage>/dicts`,
+поэтому Onyx-словари видны в списке без копирования (проверено на Xiaomi с копией
+`stardict-idioms_eng_rus`: `[StarDict]`, 9739 слов, кнопка Convert).
+
+Ограничение: StarDict у нас работает через `.db`; без конвертации запись выключена.
+DSL требует совместимого `.idx`; Onyx-индексы ещё не проверены.
+Нужно: авто-конвертация StarDict/DSL при первом использовании или прямой lookup
+по `.dict.dz`/`.idx`, чтобы словари работали «из коробки».
+
 ## 10. Интеграция с библиотекой Onyx/Boox
 
 Идея: Onyx умеет принимать от читалки прогресс чтения и статус книги, чтобы книга в системной
