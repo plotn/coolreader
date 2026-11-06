@@ -193,17 +193,10 @@ public class ExtDicList extends BaseListView {
         }
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
-        int padH = (int) (10 * mCoolReader.getResources().getDisplayMetrics().density);
-        int padV = (int) (3 * mCoolReader.getResources().getDisplayMetrics().density);
-        btnOpen.setPadding(padH, padV, padH, padV);
-        btnOpen.setMinWidth((int) (64 * mCoolReader.getResources().getDisplayMetrics().density));
-        btnOpen.setMinHeight((int) (34 * mCoolReader.getResources().getDisplayMetrics().density));
-        ViewGroup.LayoutParams openLp = btnOpen.getLayoutParams();
-        if (openLp instanceof ViewGroup.MarginLayoutParams) {
-          ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) openLp;
-          mlp.leftMargin = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
-          mlp.rightMargin = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
-          btnOpen.setLayoutParams(mlp);
+        if (!mArticleMode) {
+          int padH = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density);
+          int padV = (int) (2 * mCoolReader.getResources().getDisplayMetrics().density);
+          btnOpen.setPadding(padH, padV, padH, padV);
         }
         // DicArticleDlg.getLemmaByNum expects the same flat position that
         // DicStruct.getByNum uses for adapter rows. Do not convert it to a lemma index.
