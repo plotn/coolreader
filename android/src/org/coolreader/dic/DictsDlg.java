@@ -523,9 +523,8 @@ public class DictsDlg extends BaseDialog {
   public void onClose() {
     super.onClose();
     if (mReaderView != null) {
-      // Cancel/close must drop the temporary word selection, then restore the
-      // user-dictionary highlights that were visible before the chooser opened.
-      mReaderView.clearSelection(false, false);
+      // updateUserDicWords() itself replaces the temporary selection with the
+      // user-dictionary highlight ranges, so do not clearSelection() here.
       BackgroundThread.instance()
           .postGUI(
               () -> {
