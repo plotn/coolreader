@@ -1757,6 +1757,11 @@ public class Engine {
           break;
         case OfflineDicsDirs:
           addDataSubdir(res, base, "dics", doCreate);
+          // Onyx/Boox ships its dictionary app with StarDict/DSL dictionaries in
+          // <storage>/dicts. Read that folder too, without copying or modifying it.
+          File onyxDics = new File(d, "dicts");
+          if (onyxDics.isDirectory() && !res.contains(onyxDics.getAbsolutePath()))
+            res.add(onyxDics.getAbsolutePath());
           break;
         case BookmarksDirs:
           addDataSubdir(res, base, "bookmarks", doCreate);
