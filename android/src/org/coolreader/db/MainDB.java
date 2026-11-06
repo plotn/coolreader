@@ -1389,6 +1389,11 @@ public class MainDB extends BaseDB {
     if (ude == null) return false;
     String sWord = ude.getDic_word();
     String sWordTranslate = ude.getDic_word_translate();
+    String sDslStruct = ude.getDslStruct();
+    // A full SLOB article in one row can exceed CursorWindow and make loadUserDic()
+    // return only the first few citations after restart.
+    if (sDslStruct != null && sDslStruct.length() > 65536)
+      sDslStruct = sDslStruct.substring(0, 65535) + " ...";
     int is_cit = ude.getIs_citation();
     if (!isOpened()) return false;
     if (sWord == null) return false;
@@ -1459,7 +1464,7 @@ public class MainDB extends BaseDB {
                   + ", "
                   + is_cit
                   + ", "
-                  + quoteSqlString(ude.getDslStruct())
+                  + quoteSqlString(sDslStruct)
                   + ")");
         }
       }
@@ -1746,7 +1751,8 @@ public class MainDB extends BaseDB {
     String sql =
         "SELECT id, dic_word, dic_word_translate, dic_from_book, "
             + " create_time, last_access_time, language, seen_count, coalesce(is_citation,0) as is_cit, "
-            + "is_custom_color, custom_color, short_context, full_context, dsl_struct "
+            + "is_custom_color, custom_color, short_context, full_context, "
+            + "substr(dsl_struct,1,65536) as dsl_struct "
             + " FROM user_dic";
     try (Cursor rs = mDB.rawQuery(sql, null)) {
       if (rs.moveToFirst()) {
@@ -1781,12 +1787,12 @@ public class MainDB extends BaseDB {
     String sql =
         "SELECT h.id, h.search_text, h.text_translate, h.search_from_book, h.dictionary_used, "
             + "  h.create_time, h.last_access_time, h.language_from, h.language_to, h.seen_count, "
-            + "  h.dsl_struct "
+            + "  substr(h.dsl_struct,1,65536) as dsl_struct "
             + "  FROM dic_search_history h where COALESCE(text_translate,'') != '' "
             + " union all "
             + "SELECT h.id, h.search_text, ud.dic_word_translate, ud.dic_from_book, h.dictionary_used, "
             + "  h.create_time, h.last_access_time, h.language_from, h.language_to, h.seen_count, "
-            + "  ud.dsl_struct "
+            + "  substr(ud.dsl_struct,1,65536) as dsl_struct "
             + "  FROM dic_search_history h"
             + "  left join user_dic ud on trim(ud.dic_word) = trim(h.search_text) "
             + "  where COALESCE(text_translate,'') = '' "
