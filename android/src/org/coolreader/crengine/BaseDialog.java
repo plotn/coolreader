@@ -449,12 +449,12 @@ public class BaseDialog extends Dialog {
   @Override
   public boolean dispatchKeyEvent(KeyEvent event) {
     if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-      if (event.getAction() == KeyEvent.ACTION_UP) {
+      if (event.getAction() == KeyEvent.ACTION_DOWN) {
         if (needCancelButton) onNegativeButtonClick();
         else onPositiveButtonClick();
       }
-      // Consume both DOWN and UP: otherwise the first Back may only move focus
-      // to the dialog and the dialog closes on the second press.
+      // Close on DOWN and consume UP as well: on some devices the first UP is
+      // swallowed while the dialog window is gaining focus.
       return true;
     }
     return super.dispatchKeyEvent(event);

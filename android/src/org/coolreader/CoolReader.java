@@ -916,7 +916,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   @Override
   public boolean dispatchKeyEvent(android.view.KeyEvent event) {
     if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK
-        && event.getAction() == android.view.KeyEvent.ACTION_UP) {
+        && event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
       BaseDialog article = getmBaseDialog().get("DicArticleDlgDetailed");
       if (article == null) article = getmBaseDialog().get("DicArticleDlg");
       if (article != null) {
