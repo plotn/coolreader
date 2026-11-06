@@ -6411,6 +6411,7 @@ public class MainDB extends BaseDB {
       log.w("MDX open failed: " + sdil.getMdxFullPath() + " err=" + sdil.mdxError);
       return;
     }
+    HashMap<String, Lemma> mdxLemmas = new HashMap<>();
     try {
       List<MdxDictionary.Article> articles = dic.readArticles(searchStr);
       if ((articles == null || articles.isEmpty()) && extended)
@@ -6435,23 +6436,26 @@ public class MainDB extends BaseDB {
         }
         String plain = Utils.cleanupHtmlTags(html);
         String htmlForView = resolveLocalMdxResources(resolveMddResources(html, sdil), sdil);
-        Lemma exLemma = existingLemmas.get(key);
-        TranslLine tl = new TranslLine();
-        tl.transGroup = sdil.dicName;
-        tl.transText = plain;
-        tl.transTextHTML = htmlForView;
-        if (exLemma == null) {
-          Lemma le = new Lemma();
+        // Keep MDict articles as their own lemma, even when another offline
+        // dictionary already returned the same headword: otherwise the result
+        // is merged into that dictionary's lemma and the WebView "Open" button
+        // (which belongs to DictEntry rows) is lost.
+        String lemmaKey = sdil.dicName + "\u0000" + key;
+        Lemma le = mdxLemmas.get(lemmaKey);
+        if (le == null) {
+          le = new Lemma();
           le.lemmaText = key;
           DictEntry de = new DictEntry();
           de.dictLinkText = key;
           le.dictEntries.add(de);
-          le.translLines.add(tl);
-          existingLemmas.put(key, le);
+          mdxLemmas.put(lemmaKey, le);
           dsl.lemmas.add(le);
-        } else {
-          exLemma.translLines.add(tl);
         }
+        TranslLine tl = new TranslLine();
+        tl.transGroup = sdil.dicName;
+        tl.transText = plain;
+        tl.transTextHTML = htmlForView;
+        le.translLines.add(tl);
         added++;
         if (added >= 30) break;
       }
