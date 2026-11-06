@@ -214,7 +214,14 @@ public class ExtDicList extends BaseListView {
         // DicArticleDlg.getLemmaByNum expects the same flat position that
         // DicStruct.getByNum uses for adapter rows. Do not convert it to a lemma index.
         final int articlePosition = position;
-        Runnable openArticle = () -> showArticleWithProgress(articlePosition);
+        final long[] lastOpenTime = {0};
+        Runnable openArticle =
+            () -> {
+              long now = android.os.SystemClock.uptimeMillis();
+              if (now - lastOpenTime[0] < 600) return;
+              lastOpenTime[0] = now;
+              showArticleWithProgress(articlePosition);
+            };
         btnOpen.setClickable(true);
         btnOpen.setFocusable(false);
         btnOpen.setFocusableInTouchMode(false);
