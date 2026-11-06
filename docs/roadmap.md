@@ -201,8 +201,9 @@ WebView-статья/`bword` вживую, очень большие слова�
 и `type=1` (page) с `lastPage/currPage` после перелистывания.
 `onAppPause()` на Nova вызывается (проверено логом): `StatisticsHelper.onReaderPauseEvent`
 не создаёт отдельную строку, а дописывает duration к страничной записи — это нормально.
-`close` ещё не пойман: Back не завершает activity, а force-stop не вызывает onDestroy.
-Осталось: выйти из читалки штатно (меню Exit) и проверить close + прогресс в библиотеке Boox.
+`close` подтверждён: выход через меню Onyx «Выход» вызывает `onDestroy` → `ReaderView.close()`;
+в провайдере появилась строка `type=5` (CLOSE) с `readingProgress≈0.0037` и `durationTime`.
+Осталось: визуально проверить прогресс/статус в библиотеке Boox.
 
 Сделано (2026-11-05): `OnyxLibrary` теперь выставляет `ReadingStatus` по прогрессу:
 `FINISHED` при 100%, `READING` при прогрессе > 0, иначе `NEW` (раньше всегда `NEW`, если
