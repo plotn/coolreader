@@ -523,11 +523,13 @@ public class DictsDlg extends BaseDialog {
   public void onClose() {
     super.onClose();
     if (mReaderView != null) {
-      // Restore bookmark highlights (the coloured words) and drop the temporary
-      // dictionary selection.
+      // Restore the user-dictionary / translation-history word highlighting.
       BackgroundThread.instance()
           .postGUI(
-              () -> mReaderView.highlightBookmarks(true),
+              () -> {
+                if (mCoolReader != null) mCoolReader.updateUserDicWords();
+                mReaderView.redrawPage();
+              },
               150);
     }
   }
