@@ -3302,6 +3302,26 @@ public class ReaderView
   //		}
   //	}
 
+  /** Clear the old aspect-ratio page immediately when the screen is rotated. */
+  private void prepareForRotation() {
+    BackgroundThread.ensureGUI();
+    nowFormatting = true;
+    if (mCurrentPageInfo != null) {
+      mCurrentPageInfo.recycle();
+      mCurrentPageInfo = null;
+    }
+    if (mNextPageInfo != null) {
+      mNextPageInfo.recycle();
+      mNextPageInfo = null;
+    }
+    lastCachedBitmap = null;
+    invalidImages = true;
+    pageImageStale = true;
+    showProgress(1000, R.string.progress_formatting);
+    if (surface != null) surface.invalidate();
+    bookView.draw(true);
+  }
+
   void requestResize(int width, int height) {
     log.v("requestResize(" + width + ", " + height + ")");
     boolean bNeed = (width != lastsetWidth) || (height != lastsetHeight);
@@ -3311,6 +3331,7 @@ public class ReaderView
             || ((width < height) && (lastsetWidth > lastsetHeight)))
         && (width != lastsetWidth)
         && (height != lastsetHeight)) bSwitched = true;
+    if (bSwitched) prepareForRotation();
     Iterator it = mActivity.getmBaseDialog().entrySet().iterator();
     while (it.hasNext()) {
       Map.Entry pair = (Map.Entry) it.next();
@@ -3525,6 +3546,8 @@ public class ReaderView
                 }
 
                 public void done() {
+                  nowFormatting = false;
+                  hideProgress();
                   clearImageCache();
                   drawPage(null, false);
                 }
