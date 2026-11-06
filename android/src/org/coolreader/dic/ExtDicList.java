@@ -211,11 +211,6 @@ public class ExtDicList extends BaseListView {
         Runnable openArticle = () -> showArticleWithProgress(articlePosition);
         btnOpen.setClickable(true);
         btnOpen.setOnClickListener(v -> openArticle.run());
-        View openTouch = view.findViewById(R.id.open_touch);
-        if (openTouch != null) {
-          openTouch.setOnClickListener(v -> openArticle.run());
-          if (mArticleMode) Utils.removeView(openTouch);
-        }
         btnOpen.setOnTouchListener((v, event) -> {
           if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
             v.performClick();
