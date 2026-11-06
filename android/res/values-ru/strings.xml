@@ -155,6 +155,8 @@
     <string name="color_picker_black_text">[Чёрный текст]</string>
     <string name="color_picker_white_text">[Белый текст]</string>
     <string name="dlg_button_ok">Ok</string>
+    <string name="opening_article">Открытие статьи…</string>
+    <string name="opening_article_wait">Загружается статья из словаря</string>
     <string name="dlg_button_cancel">Отмена</string>
     <string name="dlg_button_yes">Да</string>
     <string name="dlg_button_no">Нет</string>

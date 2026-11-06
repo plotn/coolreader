@@ -173,6 +173,8 @@
     <string name="color_picker_black_text">[Black text]</string>
     <string name="color_picker_white_text">[White text]</string>
     <string name="dlg_button_ok">OK</string>
+    <string name="opening_article">Opening article…</string>
+    <string name="opening_article_wait">Loading the dictionary article</string>
     <string name="dlg_button_cancel">Cancel</string>
     <string name="dlg_button_yes">Yes</string>
     <string name="dlg_button_no">No</string>

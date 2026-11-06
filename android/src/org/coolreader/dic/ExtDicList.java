@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BackgroundThread;
+import org.coolreader.crengine.ProgressDialog;
 import org.coolreader.crengine.BaseListView;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.dic.struct.DictEntry;
@@ -106,6 +107,45 @@ public class ExtDicList extends BaseListView {
       return ITEM_POSITION;
     }
 
+    private void showArticleWithProgress(int articlePosition) {
+      final boolean[] cancelled = {false};
+      final ProgressDialog progress =
+          ProgressDialog.show(
+              mCoolReader,
+              mCoolReader.getString(R.string.opening_article),
+              mCoolReader.getString(R.string.opening_article_wait),
+              true,
+              true,
+              dialog -> cancelled[0] = true);
+      progress.setButton(
+          android.content.DialogInterface.BUTTON_NEGATIVE,
+          mCoolReader.getString(R.string.dlg_button_cancel),
+          (dialog, which) -> {
+            cancelled[0] = true;
+            dialog.dismiss();
+          });
+      BackgroundThread.instance()
+          .postGUI(
+              () -> {
+                if (cancelled[0]) {
+                  progress.dismiss();
+                  return;
+                }
+                try {
+                  DicArticleDlg dad =
+                      new DicArticleDlg(
+                          "DicArticleDlgDetailed",
+                          DicToastView.mActivity,
+                          curToast,
+                          articlePosition);
+                  dad.show();
+                } finally {
+                  progress.dismiss();
+                }
+              },
+              200);
+    }
+
     public View getView(int position, View convertView, ViewGroup parent) {
       View view;
       Object o = getItem(position);
@@ -140,12 +180,7 @@ public class ExtDicList extends BaseListView {
         // DicArticleDlg.getLemmaByNum expects the same flat position that
         // DicStruct.getByNum uses for adapter rows. Do not convert it to a lemma index.
         final int articlePosition = position;
-        Runnable openArticle = () -> {
-          DicArticleDlg dad =
-              new DicArticleDlg(
-                  "DicArticleDlgDetailed", DicToastView.mActivity, curToast, articlePosition);
-          dad.show();
-        };
+        Runnable openArticle = () -> showArticleWithProgress(articlePosition);
         btnOpen.setClickable(true);
         btnOpen.setOnClickListener(v -> openArticle.run());
         btnOpen.setOnTouchListener((v, event) -> {
