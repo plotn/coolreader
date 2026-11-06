@@ -233,6 +233,13 @@ public class ExtDicList extends BaseListView {
         }
         ImageView ivSpeak = view.findViewById(R.id.btn_speak);
         mCoolReader.tintViewIconsForce(ivSpeak);
+        if (mArticleMode && ivSpeak.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams) {
+          android.widget.RelativeLayout.LayoutParams slp =
+              (android.widget.RelativeLayout.LayoutParams) ivSpeak.getLayoutParams();
+          slp.removeRule(android.widget.RelativeLayout.LEFT_OF);
+          slp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_RIGHT);
+          ivSpeak.setLayoutParams(slp);
+        }
         String finalText = text;
         ivSpeak.setOnClickListener(view1 -> DicToastView.sayTTS(mCoolReader, finalText, null));
         return view;
