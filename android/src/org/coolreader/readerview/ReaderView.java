@@ -4167,6 +4167,11 @@ public class ReaderView
     drawPage(null, false);
   }
 
+  /** Redraw the current page without touching the native selection. */
+  public void redrawPage() {
+    drawPage(null, false);
+  }
+
   private void drawPage(boolean isPartially) {
     drawPage(null, isPartially);
   }

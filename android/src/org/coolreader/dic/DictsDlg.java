@@ -520,6 +520,14 @@ public class DictsDlg extends BaseDialog {
   }
 
   @Override
+  public void onClose() {
+    super.onClose();
+    // The chooser is a full-screen dialog; after Back the page can remain with the
+    // pre-selection image. Repaint it, keeping the native selection alive.
+    if (mReaderView != null) mReaderView.redrawPage();
+  }
+
+  @Override
   protected void onCreate(Bundle savedInstanceState) {
     Log.v("cr3", "creating DictsDlg");
     // setTitle(mCoolReader.getResources().getString(R.string.win_title_Dicts));
