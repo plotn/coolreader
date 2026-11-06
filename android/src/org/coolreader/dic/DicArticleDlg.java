@@ -14,6 +14,7 @@ import org.coolreader.crengine.L;
 import org.coolreader.crengine.Logger;
 import org.coolreader.crengine.ProgressDialog;
 import org.coolreader.dic.struct.DicStruct;
+import org.coolreader.dic.struct.DictEntry;
 import org.coolreader.dic.struct.Lemma;
 import org.coolreader.dic.struct.TranslLine;
 
@@ -127,6 +128,34 @@ public class DicArticleDlg extends BaseDialog {
         onPositiveButtonClick();
       };
 
+  private static boolean hasVisibleText(String text) {
+    if (text == null) return false;
+    for (int i = 0; i < text.length(); ) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      int type = Character.getType(cp);
+      if (cp == 0xFEFF || (cp >= 0xFE00 && cp <= 0xFE0F)) continue;
+      if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) continue;
+      if (type == Character.CONTROL || type == Character.FORMAT) continue;
+      return true;
+    }
+    return false;
+  }
+
+  private static void sanitizeLemma(Lemma lemma) {
+    if (lemma == null) return;
+    java.util.Iterator<DictEntry> de = lemma.dictEntries.iterator();
+    while (de.hasNext()) if (!hasVisibleText(de.next().dictLinkText)) de.remove();
+    java.util.Iterator<TranslLine> tl = lemma.translLines.iterator();
+    while (tl.hasNext()) {
+      TranslLine line = tl.next();
+      boolean group = !org.coolreader.utils.StrUtils.isEmptyStr(line.transGroup);
+      boolean text = hasVisibleText(line.transText);
+      boolean html = hasVisibleText(line.transTextHTML);
+      if (!group && !text && !html) tl.remove();
+    }
+  }
+
   private void whenCreate(
       String dlgName,
       CoolReader coolReader,
@@ -146,7 +175,10 @@ public class DicArticleDlg extends BaseDialog {
       mDicStruct = new DicStruct();
       mToast = toast;
       Lemma l = toast.dicStruct.getLemmaByNum(position);
-      if (l != null) mDicStruct.lemmas.add(l);
+      if (l != null) {
+        sanitizeLemma(l);
+        mDicStruct.lemmas.add(l);
+      }
       mDicStruct.elementsL = toast.dicStruct.elementsL;
       mDicStruct.elementsR = toast.dicStruct.elementsR;
       mDicStruct.suggs = toast.dicStruct.suggs;
