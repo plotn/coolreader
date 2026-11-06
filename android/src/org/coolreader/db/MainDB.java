@@ -6471,6 +6471,8 @@ public class MainDB extends BaseDB {
       StringBuffer sb = new StringBuffer();
       while (lm.find()) {
         String css = readLocalResource(sdil, lm.group(1));
+        if (css != null)
+          css = resolveCssUrls(css, sdil.openMdd(), sdil, lm.group(1));
         lm.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(
             css == null ? lm.group(0) : "<style>" + css + "</style>"));
       }
@@ -6567,6 +6569,7 @@ public class MainDB extends BaseDB {
           cm.appendReplacement(sb3, java.util.regex.Matcher.quoteReplacement(cm.group(0)));
         } else {
           String css = new String(cssBytes, StandardCharsets.UTF_8);
+          css = resolveCssUrls(css, mdd, sdil, cm.group(1));
           cm.appendReplacement(sb3, java.util.regex.Matcher.quoteReplacement(
               "<style>" + css + "</style>"));
         }
@@ -6576,6 +6579,75 @@ public class MainDB extends BaseDB {
     } catch (Exception e) {
       return html;
     }
+  }
+
+  private String resolveCssUrls(String css, MdxDictionary mdd, OfflineDicInfo sdil, String cssPath) {
+    if (css == null || css.isEmpty()) return css;
+    try {
+      java.util.regex.Pattern p = java.util.regex.Pattern.compile(
+          "url\\(\\s*([\"']?)([^\"')]+)\\1\\s*\\)",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher m = p.matcher(css);
+      StringBuffer sb = new StringBuffer();
+      while (m.find()) {
+        String url = m.group(2).trim();
+        if (url.startsWith("data:") || url.startsWith("http:") || url.startsWith("https:")
+            || url.startsWith("#") || url.isEmpty()) {
+          m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(m.group(0)));
+          continue;
+        }
+        byte[] bytes = mdd != null ? mddBytes(mdd, url) : null;
+        if (bytes == null) {
+          String dir = "";
+          int slash = cssPath.lastIndexOf('/');
+          if (slash >= 0) dir = cssPath.substring(0, slash + 1);
+          bytes = readLocalBytes(sdil, dir + url);
+        }
+        String data = bytes == null ? null : dataUriFor(url, bytes);
+        m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(
+            data == null ? m.group(0) : "url('" + data + "')"));
+      }
+      m.appendTail(sb);
+      return sb.toString();
+    } catch (Exception e) {
+      return css;
+    }
+  }
+
+  private byte[] readLocalBytes(OfflineDicInfo sdil, String name) {
+    if (StrUtils.isEmptyStr(name)) return null;
+    String n = name.replace('\\', '/');
+    while (n.startsWith("/")) n = n.substring(1);
+    File f = new File(sdil.dicPath, n);
+    if (!f.isFile()) f = new File(sdil.dicPath, new File(n).getName());
+    if (!f.isFile()) return null;
+    try {
+      return java.nio.file.Files.readAllBytes(f.toPath());
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  private String dataUriFor(String path, byte[] bytes) {
+    String lower = path.toLowerCase();
+    String mime = lower.endsWith(".png") ? "image/png"
+        : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg"
+        : lower.endsWith(".gif") ? "image/gif"
+        : lower.endsWith(".webp") ? "image/webp"
+        : lower.endsWith(".svg") ? "image/svg+xml"
+        : lower.endsWith(".bmp") ? "image/bmp"
+        : lower.endsWith(".mp3") ? "audio/mpeg"
+        : lower.endsWith(".wav") ? "audio/wav"
+        : lower.endsWith(".ogg") ? "audio/ogg"
+        : lower.endsWith(".m4a") ? "audio/mp4"
+        : lower.endsWith(".aac") ? "audio/aac"
+        : lower.endsWith(".woff2") ? "font/woff2"
+        : lower.endsWith(".woff") ? "font/woff"
+        : lower.endsWith(".ttf") ? "font/ttf"
+        : lower.endsWith(".otf") ? "font/otf"
+        : null;
+    if (mime == null) return null;
+    return "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
   }
 
   private byte[] mddBytes(MdxDictionary mdd, String url) {
@@ -6607,21 +6679,7 @@ public class MainDB extends BaseDB {
     if (q >= 0) path = path.substring(0, q);
     path = path.replace('\\', '/');
     while (path.startsWith("/")) path = path.substring(1);
-    String lower = path.toLowerCase();
-    String mime = lower.endsWith(".png") ? "image/png"
-        : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg"
-        : lower.endsWith(".gif") ? "image/gif"
-        : lower.endsWith(".webp") ? "image/webp"
-        : lower.endsWith(".svg") ? "image/svg+xml"
-        : lower.endsWith(".bmp") ? "image/bmp"
-        : lower.endsWith(".mp3") ? "audio/mpeg"
-        : lower.endsWith(".wav") ? "audio/wav"
-        : lower.endsWith(".ogg") ? "audio/ogg"
-        : lower.endsWith(".m4a") ? "audio/mp4"
-        : lower.endsWith(".aac") ? "audio/aac"
-        : null;
-    if (mime == null) return null;
-    return "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
+    return dataUriFor(path, bytes);
   }
 
   /** SLOB (Aard2) lookup: exact key first, then prefix suggestions. */
