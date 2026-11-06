@@ -5235,9 +5235,74 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 fillRight = lastWordEnd;
                         }
                         if (range->flags & 0x20) {
-                            // Exact (partial) dictionary match: do not snap edges to word bounds.
-                            fillLeft = mark.left;
-                            fillRight = mark.right;
+                            // Partial dictionary match (e.g. "and" inside "land"): the
+                            // segment rects are glyph ink boxes and include side bearings.
+                            // Snap them to character advance boundaries so the highlight
+                            // covers exactly the matched letters, not half of a neighbour.
+                            int snappedLeft = mark.left;
+                            int snappedRight = mark.right;
+                            bool haveLeft = false;
+                            for ( int k=0; k<frmline->word_count; k++ ) {
+                                formatted_word_t * mword = &frmline->words[k];
+                                src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                                if ( mword->flags & LTEXT_WORD_IS_IMAGE )
+                                    continue;
+                                int wx0 = frmline->x + mword->x;
+                                int wx1 = wx0 + mword->width;
+                                if ( mark.left >= wx1 || mark.right <= wx0 )
+                                    continue;
+                                LVFont * f = (LVFont *) msrc->t.font;
+                                if ( !f )
+                                    continue;
+                                const lChar32 * wt = msrc->t.text + mword->t.start;
+                                int n = mword->t.len;
+                                // A partial dictionary match may sit in a word token that
+                                // also carries trailing punctuation ("hole."); never let
+                                // that punctuation extend the highlighted letters.
+                                while ( n > 1 ) {
+                                    lChar32 c = wt[n-1];
+                                    if ( c == ' ' || c == '\t' || c == 0x00A0 || c == '.'
+                                            || c == ',' || c == ';' || c == ':' || c == '!'
+                                            || c == '?' || c == 0x2026 || c == 0x2019
+                                            || c == 0x201D || c == '"' || c == ')'
+                                            || c == 0x00BB )
+                                        n--;
+                                    else
+                                        break;
+                                }
+                                if ( n <= 0 )
+                                    continue;
+                                int relL = mark.left - wx0;
+                                int relR = mark.right - wx0;
+                                int leftAcc = 0, rightAcc = 0;
+                                int li = 0, ri = 0;
+                                while ( li < n ) {
+                                    int w = f->getTextWidth(wt, li + 1, msrc->lang_cfg);
+                                    if ( mword->added_letter_spacing > 0 && li > 0 )
+                                        w += li * mword->added_letter_spacing;
+                                    if ( w > relL )
+                                        break;
+                                    leftAcc = w;
+                                    li++;
+                                }
+                                while ( ri < n ) {
+                                    int w = f->getTextWidth(wt, ri + 1, msrc->lang_cfg);
+                                    if ( mword->added_letter_spacing > 0 && ri > 0 )
+                                        w += ri * mword->added_letter_spacing;
+                                    rightAcc = w;
+                                    ri++;
+                                    if ( w >= relR )
+                                        break;
+                                }
+                                if ( !haveLeft )
+                                    snappedLeft = wx0 + leftAcc;
+                                snappedRight = wx0 + rightAcc;
+                                haveLeft = true;
+                            }
+                            if ( snappedRight > snappedLeft ) {
+                                fillLeft = snappedLeft;
+                                fillRight = snappedRight;
+                            }
                         }
                         buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
