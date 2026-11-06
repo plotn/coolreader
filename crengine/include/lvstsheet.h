@@ -1,44 +1,14 @@
-/** \file lvstsheet.h
-    \brief style sheet
-
-    Implements CSS compiler for CoolReader Engine.
-
-    Supports only subset of CSS.
-
-    Selectors supported:
-
-    - * { } - universal selector
-    - element-name { } - selector by element name
-    - element1, element2 { } - several selectors delimited by comma
-
-    Properties supported:
-
-    - display
-    - white-space
-    - text-align
-    - vertical-align
-    - font-family
-    - font-size
-    - font-style
-    - font-weight
-    - text-indent
-    - line-height
-    - width
-    - height
-    - margin-left
-    - margin-right
-    - margin-top
-    - margin-bottom
-    - margin
-
-
-    (c) Vadim Lopatin, 2000-2006
-    This source code is distributed under the terms of
-    GNU General Public License.
-
-    See LICENSE file for details.
-
-*/
+/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 
 #ifndef __LVSTSHEET_H_INCLUDED__

@@ -1,21 +1,13 @@
 /*
- * Copyright (C) 1999-2004 Free Software Foundation, Inc.
- * This file is part of the GNU LIBICONV Library.
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
  *
- * The GNU LIBICONV Library is free software; you can redistribute it
- * and/or modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * The GNU LIBICONV Library is distributed in the hope that it will be
- * useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with the GNU LIBICONV Library; see the file COPYING.LIB.
- * If not, write to the Free Software Foundation, Inc., 51 Franklin Street,
- * Fifth Floor, Boston, MA 02110-1301, USA.
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 /*

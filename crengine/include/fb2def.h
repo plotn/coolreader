@@ -1,23 +1,14 @@
-/** \file fb2def.h
-    \brief FictionBook2 format defitions
-
-    When included w/o XS_IMPLEMENT_SCHEME defined,
-    declares enums for element, attribute and namespace names.
-
-    When included with XS_IMPLEMENT_SCHEME defined,
-    defines fb2_elem_table, fb2_attr_table and fb2_ns_table tables
-    which can be passed to document to define schema.
-    Please include it with XS_IMPLEMENT_SCHEME only into once in project.
-
-    CoolReader Engine
-
-    (c) Vadim Lopatin, 2000-2006
-    This source code is distributed under the terms of
-    GNU General Public License.
-
-    See LICENSE file for details.
-
-*/
+/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #if !defined(__FB2_DEF_H_INCLUDED__) || defined(XS_IMPLEMENT_SCHEME)
 #define __FB2_DEF_H_INCLUDED__

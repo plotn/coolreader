@@ -1,40 +1,14 @@
-/** \file lvfnt.h
-    \brief Grayscale Bitmap Font engine
-
-    CoolReader Engine
-
-    (c) Vadim Lopatin, 2000-2006
-
-    This source code is distributed under the terms of
-    GNU General Public License.
-
-    See LICENSE file for details.
-
-   \section Unicode greyscale bitmap font file structure
-
-   (pointers are byte offsets from file beginning)
-
-   - <font file>::
-      - <file header>      -- lvfont_header_t
-      - <decode table>     -- huffman decode table
-      - <glyph chunk 1>    -- lvfont_glyph_t * [64]
-      - ...
-      - <glyph chunk N>    -- lvfont_glyph_t * [64]
-   - <file header>::
-      - <signature>        -- 4 bytes
-      - <version>          -- 4 bytes
-      - <fontName>         -- 64 bytes
-      - <copyright>        -- 64 bytes
-      - <fileSize>         -- 4 bytes
-      - <fontAttributes>   -- 8 bytes
-      - <font ranges>      -- lvfont_glyph_t * * [1024], 0 if no chunk
-   - <glyph chunk>::
-      - <glyph table>      -- lvfont_glyph_t * [64], 0 if no glyph
-      - <glyph 1>          -- lvfont_glyph_t [arbitrary size]
-      - ...
-      - <glyph M>          -- lvfont_glyph_t [arbitrary size]
-
-*/
+/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #ifndef __LVFNT_H_INCLUDED__
 #define __LVFNT_H_INCLUDED__

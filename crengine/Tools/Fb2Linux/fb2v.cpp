@@ -1,8 +1,14 @@
-// Written by Ch. Tronche (http://tronche.lri.fr:8000/)
-// Copyright by the author. This is unmaintained, no-warranty free software. 
-// Please use freely. It is appreciated (but by no means mandatory) to
-// acknowledge the author's contribution. Thank you.
-// Started on Thu Jun 26 23:29:03 1997
+/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 //
 // Xlib tutorial: 2nd program

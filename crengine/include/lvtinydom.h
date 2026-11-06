@@ -1,25 +1,14 @@
-﻿/** \file lvtinydom.h
-    \brief fast and compact XML DOM tree
-
-    CoolReader Engine
-
-    (c) Vadim Lopatin, 2000-2009
-    This source code is distributed under the terms of
-    GNU General Public License
-    See LICENSE file for details
-
-
-	Goal: make fast DOM implementation with small memory footprint.
-
-    2009/04 : Introducing new storage model, optimized for mmap.
-    All DOM objects are divided by 2 parts.
-    1) Short RAM instance
-    2) Data storage part, which could be placed to mmap buffer.
-
-    Document object storage should handle object table and data buffer.
-    Each object has DataIndex, index of entry in object table.
-    Object table holds pointer to RAM instance and data storage for each object.
-*/
+﻿/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 
 #ifndef __LV_TINYDOM_H_INCLUDED__

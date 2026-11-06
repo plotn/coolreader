@@ -1,44 +1,14 @@
-/** \file tinydict.h
-    \brief .dict dictionary file support interface
-
-    Lightweight implementation of .dict support, written from scratch.
-
-    (c) Vadim Lopatin, 2009
-
-    This source code is distributed under the terms of
-    GNU General Public License.
-
-    See LICENSE file for details.
-
-
-
-	usage: 
-
-		init:
-			// create TinyDictionaryList object
-			TinyDictionaryList dicts;
-			// register dictionaries using 
-			dicts.add( "/dir1/dict1.index", "/dir1/dict1.dict.dz" );
-			dicts.add( "/dir1/dict2.index", "/dir1/dict2.dict.dz" );
-
-	    search:
-			// container for results
-			TinyDictResultList results;
-		    dicts.find(results, "word", 0 ); // find exact match
-
-		process results:
-			// for each source dictionary that matches pattern
-			for ( int d = 0; d<results.length(); d++ ) {
-				TinyDictWordList * words = results.get(d);
-				printf("dict: %s\n", words->getDictionaryName() );
-				// for each found word
-				for ( int i=0; i<words->length(); i++ ) {
-					TinyDictWord * word = words->get(i);
-					printf("word: %s\n", word->getWord() );
-					printf("article: %s\n", words->getArticle( i ) );
-				}
-			}
-*/
+/*
+ * KnownReader - fork of CoolReader.
+ * Copyright (C) 2000-2026 Vadim Lopatin (buggins) and CoolReader contributors.
+ * Copyright (C) 2018-2026 Yuri Plotnikov and KnownReader contributors.
+ *
+ * Licensed under the GNU GPL, version 2 or (at your option) any later version.
+ * License clarification and contributor permissions:
+ * https://github.com/buggins/coolreader/issues/338
+ * Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 
 #ifndef TINYDICT_H_INCLUDED
 #define TINYDICT_H_INCLUDED
