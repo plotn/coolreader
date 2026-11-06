@@ -356,14 +356,10 @@ public class SelectionToolbarDlg {
   public void toggleAddButtons(boolean dontChange) {
     if (llAddButtons == null) return;
     if (!dontChange) {
+      // Only changes the current selection panel. Persisting this through
+      // setSettings() notifies ReaderView and triggers an unnecessary book
+      // re-render just because the user expanded the toolbar.
       addButtonEnabled = !addButtonEnabled;
-      if (props != null) {
-        mCoolReader.getReaderView().skipFallbackWarning = true;
-        props.setProperty(
-            Settings.PROP_APP_OPTIONS_EXT_SELECTION_TOOLBAR, addButtonEnabled ? "1" : "0");
-        mCoolReader.getReaderView().skipFallbackWarning = true;
-        mCoolReader.setSettings(props, -1, true);
-      }
     }
     if (addButtonEnabled || mIsHorz) {
       if (llButtonsRow2 != null) llButtonsRow2.setBackgroundColor(panelFillColor);
