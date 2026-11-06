@@ -70,7 +70,13 @@ public class DicArticleDlg extends BaseDialog {
   protected void onNegativeButtonClick() {
     if (closingArticle) return;
     closingArticle = true;
-    boolean isDetailed = dlgName.equals("DicArticleDlgDetailed");
+    // A detailed article is shown on top of the compact article dialog. Back must
+    // close both, otherwise the first press only removes the top layer.
+    DicArticleDlg under = (DicArticleDlg) mActivity.getmBaseDialog().get("DicArticleDlg");
+    if (under != null && under != this) {
+      under.closingArticle = true;
+      under.dismiss();
+    }
     DicToastView.hideToast(mCoolReader);
     dismiss();
     negativeClicked = true;
