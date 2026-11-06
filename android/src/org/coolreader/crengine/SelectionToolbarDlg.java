@@ -743,6 +743,22 @@ public class SelectionToolbarDlg {
         btnSelectionFind, R.string.dlg_button_find, R.string.mi_search_web);
     decorateActionButton(btnSelectionEmail, R.string.options_selection_action_mail, 0);
     decorateActionButton(btnSelectionMore, R.string.btn_toolbar_more, 0);
+    if (llAddButtons != null) {
+      decorateArrayButton(R.id.btn_correction, R.string.dlg_bookmark_type_correction, 0);
+      decorateArrayButton(
+          R.id.btn_dic_list, R.string.options_selection_action_dictionary_list, 0);
+      decorateArrayButton(
+          R.id.selection_bookmark, R.string.options_selection_action_bookmark, 0);
+      decorateArrayButton(R.id.btn_user_dic, R.string.mi_user_dic, 0);
+      decorateArrayButton(R.id.btn_web_search, R.string.mi_search_web, 0);
+      decorateArrayButton(R.id.btn_combo, R.string.online_combo, R.string.mi_citation);
+      decorateArrayButton(R.id.btn_speak_selection, R.string.speak_selection, 0);
+    }
+  }
+
+  private void decorateArrayButton(int id, int topRes, int bottomRes) {
+    if (llAddButtons == null) return;
+    decorateActionButton(llAddButtons.findViewById(id), topRes, bottomRes);
   }
 
   private TextView makeActionLabel(int res) {
