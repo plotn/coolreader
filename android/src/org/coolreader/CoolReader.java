@@ -914,6 +914,20 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   }
 
   @Override
+  public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+    if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK
+        && event.getAction() == android.view.KeyEvent.ACTION_UP) {
+      BaseDialog article = getmBaseDialog().get("DicArticleDlgDetailed");
+      if (article == null) article = getmBaseDialog().get("DicArticleDlg");
+      if (article != null) {
+        article.handleBackKey();
+        return true;
+      }
+    }
+    return super.dispatchKeyEvent(event);
+  }
+
+  @Override
   public void onBackPressed() {
     // The article dialog may not have window focus on the first Back: handle it here
     // as a fallback so one press always closes one article layer.
