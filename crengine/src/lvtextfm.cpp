@@ -5279,7 +5279,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 int relL = mark.left - wx0;
                                 int relR = mark.right - wx0;
                                 int leftAcc = 0, rightAcc = 0;
-                                int li = 0, ri = 0;
+                                int li = 0;
                                 while ( li < n ) {
                                     int w = f->getTextWidth(wt, li + 1, msrc->lang_cfg);
                                     if ( mword->added_letter_spacing > 0 && li > 0 )
@@ -5289,15 +5289,24 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                     leftAcc = w;
                                     li++;
                                 }
-                                while ( ri < n ) {
-                                    int w = f->getTextWidth(wt, ri + 1, msrc->lang_cfg);
-                                    if ( mword->added_letter_spacing > 0 && ri > 0 )
-                                        w += ri * mword->added_letter_spacing;
-                                    rightAcc = w;
-                                    ri++;
-                                    if ( w >= relR )
-                                        break;
+                                // Pick the character boundary nearest the mark end. The
+                                // segment rects use glyph ink boxes (side bearings), so a
+                                // simple "first boundary > relR" jumps one letter too far
+                                // ("so" inside "south" painted "sou").
+                                int bestRight = -1;
+                                int bestDist = 0x7fffffff;
+                                for ( int ri = 1; ri <= n; ri++ ) {
+                                    int w = f->getTextWidth(wt, ri, msrc->lang_cfg);
+                                    if ( mword->added_letter_spacing > 0 && ri > 1 )
+                                        w += (ri - 1) * mword->added_letter_spacing;
+                                    int dist = w > relR ? w - relR : relR - w;
+                                    if ( dist < bestDist || (dist == bestDist && w < bestRight) ) {
+                                        bestDist = dist;
+                                        bestRight = w;
+                                    }
                                 }
+                                if ( bestRight >= 0 )
+                                    rightAcc = bestRight;
                                 if ( !haveLeft )
                                     snappedLeft = wx0 + leftAcc;
                                 snappedRight = wx0 + rightAcc;
