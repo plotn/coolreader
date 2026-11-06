@@ -758,6 +758,19 @@ public class SelectionToolbarDlg {
   }
 
   /** Experimental: put the short-tap action above and the long-tap action below each icon. */
+  private void applyWideRowBackgrounds(View v) {
+    if (v instanceof ImageButton) {
+      v.setBackground(colorButtons);
+      return;
+    }
+    if (v instanceof ViewGroup) {
+      v.setBackgroundColor(panelFillColor);
+      ViewGroup group = (ViewGroup) v;
+      for (int i = 0; i < group.getChildCount(); i++)
+        applyWideRowBackgrounds(group.getChildAt(i));
+    }
+  }
+
   private void decorateActionButtons() {
     if (!mCoolReader.settings().getBool(Settings.PROP_APP_SELECTION_TOOLBAR_LABELS, true)) return;
     decorateActionButton(btnSelectionCopy, R.string.options_selection_action_copy, 0);
