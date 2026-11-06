@@ -1078,6 +1078,10 @@ public class Dictionaries {
     String translateText = translateT;
     if (StrUtils.getNonEmptyStr(translateText, true).length() > 1000)
       translateText = translateText.substring(0, 999) + " ...";
+    // Huge SLOB/HTML structures made the history cursor exceed CursorWindow and
+    // the whole history query failed (only a stale row remained visible).
+    if (dslStruct != null && dslStruct.length() > 65536)
+      dslStruct = dslStruct.substring(0, 65535) + " ...";
     dshe.setSearch_text(searchText);
     dshe.setText_translate(translateText);
     dshe.setDslStruct(dslStruct);
