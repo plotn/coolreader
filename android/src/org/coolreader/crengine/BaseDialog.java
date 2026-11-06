@@ -358,6 +358,12 @@ public class BaseDialog extends Dialog {
     mActivity.onDialogCreated(this);
   }
 
+  /** Used when Back is delivered to the activity instead of the dialog window. */
+  public void handleBackKey() {
+    if (needCancelButton) onNegativeButtonClick();
+    else onPositiveButtonClick();
+  }
+
   public void onClose() {
     // when dialog is closed
     if (mActivity instanceof CoolReader) {

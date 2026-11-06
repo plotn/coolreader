@@ -914,6 +914,19 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   }
 
   @Override
+  public void onBackPressed() {
+    // The article dialog may not have window focus on the first Back: handle it here
+    // as a fallback so one press always closes one article layer.
+    BaseDialog article = getmBaseDialog().get("DicArticleDlgDetailed");
+    if (article == null) article = getmBaseDialog().get("DicArticleDlg");
+    if (article != null) {
+      article.handleBackKey();
+      return;
+    }
+    super.onBackPressed();
+  }
+
+  @Override
   protected void onPause() {
     activityIsRunning = false;
     mSensorManager.unregisterListener(deviceOrientation.getEventListener());
