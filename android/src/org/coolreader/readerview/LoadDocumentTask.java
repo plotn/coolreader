@@ -182,6 +182,15 @@ public class LoadDocumentTask extends Task {
     if (success) {
       log.v("loadDocumentInternal completed successfully");
 
+      if (mReaderView.surface != null) {
+        int sw = mReaderView.surface.getWidth();
+        int sh = mReaderView.surface.getHeight();
+        if (sw > 300 && sh > 300) {
+          mReaderView.internalDX = sw;
+          mReaderView.internalDY = sh;
+          mReaderView.doc.resize(mReaderView, sw, sh);
+        }
+      }
       try {
         int total = mReaderView.doc.getPageCount();
         org.coolreader.onyx.OnyxStatistics.onOpen(
