@@ -13,7 +13,9 @@ Allows to read books <b>(free, no internet connection needed, no ads)</b> in the
 <sup>8)</sup> Supports OPDS catalogues with searching and bookmarking<br>
 <sup>9)</sup> Reading aloud with TTS engine<br><br>
 
-This application is distributed under GNU GPL 2 license<br>
+This application is distributed under the **GNU GPL, version 2 or (at your option) any later version** (`GPL-2.0-or-later`).<br>
+License clarification and contributor permissions: https://github.com/buggins/coolreader/issues/338<br>
+Related projects: CoolReader, coolreader-ng / crengine-ng, KOReader.<br>
 Want to know more? Visit https://knownreader.com
 
 (c) KnownReader team, 2020
@@ -38,8 +40,11 @@ Sourceforge repository will be used as a mirror
 
 
 
-LICENSE: All source codes (except thirdparty directory) 
-are provided under the terms of GNU GPL license, version 2
+LICENSE: All source codes (except thirdparty directory)
+are provided under the terms of the GNU GPL, version 2 or (at your option)
+any later version (`GPL-2.0-or-later`). See LICENSE and AUTHORS.
+License clarification and contributor permissions:
+https://github.com/buggins/coolreader/issues/338
 
 
 

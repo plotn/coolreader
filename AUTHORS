@@ -1,0 +1,37 @@
+KnownReader
+===========
+
+KnownReader is a fork of CoolReader.
+
+Original CoolReader author
+--------------------------
+Vadim Lopatin (buggins)
+Copyright (C) 2000-2026
+
+KnownReader maintainer
+----------------------
+Yuri Plotnikov (plotn)
+
+KnownReader contributors
+------------------------
+See the project git history and the contributor list in the original
+CoolReader project. This file is not an exhaustive list; every contributor
+retains copyright in their contributions.
+
+License
+-------
+All source code in this repository, except third-party/vendored components,
+is distributed under the GNU General Public License, version 2 or (at your
+option) any later version (GPL-2.0-or-later).
+
+License clarification and contributor permissions:
+https://github.com/buggins/coolreader/issues/338
+
+Related projects
+----------------
+CoolReader, coolreader-ng / crengine-ng, KOReader.
+
+Third-party components
+----------------------
+Third-party libraries keep their own licenses and copyright notices. See
+their source directories and the LICENSES directory.
