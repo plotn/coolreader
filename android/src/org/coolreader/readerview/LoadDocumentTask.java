@@ -194,7 +194,8 @@ public class LoadDocumentTask extends Task {
       }
       mReaderView.doc.requestRender();
 
-      mReaderView.findCoverPage();
+      // Cover extraction can wait until the first page is drawn: it is only needed
+      // for the Nook cover DB and must not delay the initial render.
       log.v("requesting page image, to render");
       if (mReaderView.internalDX == 0 || mReaderView.internalDY == 0) {
         mReaderView.internalDX = mReaderView.surface.getWidth();
@@ -310,25 +311,31 @@ public class LoadDocumentTask extends Task {
     if (!Services.isStopped()) {
       if (null == docBuffer) {
         // Opened from existing file
-        Services.getHistory().updateBookAccess(mReaderView.mBookInfo, mReaderView.getTimeElapsed());
         final BookInfo finalBookInfo = new BookInfo(mReaderView.mBookInfo);
-        mActivity.waitForCRDBService(() -> mActivity.getDB().saveBookInfo(finalBookInfo));
-        if (mReaderView.coverPageBytes != null && mReaderView.mBookInfo.getFileInfo() != null) {
-          // TODO: fix it
-          /*
-          						DocumentFormat format = mReaderView.mBookInfo.getFileInfo().format;
-          						if (null != format) {
-          							if (format.needCoverPageCaching()) {
-          //			        			if (mActivity.getBrowser() != null)
-          //			        				mActivity.getBrowser().setCoverpageData(new FileInfo(mReaderView.mBookInfo.getFileInfo()), coverPageBytes);
-          							}
-          						}
-          						*/
-          if (DeviceInfo.EINK_NOOK)
-            mReaderView.updateNookTouchCoverpage(
-                mReaderView.mBookInfo.getFileInfo().getPathName(), mReaderView.coverPageBytes);
-          // mEngine.setProgressDrawable(coverPageDrawable);
-        }
+        final long accessElapsed = mReaderView.getTimeElapsed();
+        // History and library book info updates do not need the GUI thread.
+        BackgroundThread.instance()
+            .executeBackground(
+                () -> {
+                  Services.getHistory().updateBookAccess(finalBookInfo, accessElapsed);
+                  mActivity.waitForCRDBService(
+                      () -> mActivity.getDB().saveBookInfo(finalBookInfo));
+                });
+        // Cover page extraction is only needed for the Nook cover database and can be
+        // deferred until after the first page has been drawn.
+        BackgroundThread.instance()
+            .postGUI(
+                () -> {
+                  if (Services.isStopped()) return;
+                  mReaderView.findCoverPage();
+                  if (mReaderView.coverPageBytes != null
+                      && mReaderView.mBookInfo.getFileInfo() != null
+                      && DeviceInfo.EINK_NOOK)
+                    mReaderView.updateNookTouchCoverpage(
+                        mReaderView.mBookInfo.getFileInfo().getPathName(),
+                        mReaderView.coverPageBytes);
+                },
+                500);
         if (DeviceInfo.EINK_SONY) {
           SonyBookSelector selector = new SonyBookSelector(mActivity);
           long l = selector.getContentId(path);

@@ -51,6 +51,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
   private ArrayList<TextView> arrLblWords = new ArrayList<>();
 
   public static String wordsJoinedLast = "###";
+  private String lastHighlightPos = "";
 
   public ArrayList<UserDicEntry> getArrUdeWords() {
     return arrUdeWords;
@@ -530,6 +531,13 @@ public class UserDicPanel extends LinearLayout implements Settings {
     boolean bUdesEmpty =
         StrUtils.getNonEmptyStr(wordsJoined, true).equals("")
             && StrUtils.getNonEmptyStr(wordsJoinedLast, true).equals("");
+    String curPos = "";
+    Bookmark curBmk = mCoolReader.getmReaderView() != null
+        ? mCoolReader.getmReaderView().getCurrentPositionBookmark() : null;
+    if (curBmk != null && curBmk.getStartPos() != null)
+      curPos = curBmk.getStartPos().toString();
+    boolean needHighlight = !bEqUdes || !curPos.equals(lastHighlightPos);
+    lastHighlightPos = curPos;
     wordsJoinedLast = StrUtils.getNonEmptyStr(wordsJoined, false);
     updateViews();
     int showUD = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
@@ -539,7 +547,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
         wrds = wrds + (((i == 0) ? "" : "~") + arrUdeWords.get(i).getDic_word());
       }
       if (mCoolReader.getmReaderView() != null) {
-        if (mCoolReader.getmReaderView().flgHighlightUserDic) {
+        if (mCoolReader.getmReaderView().flgHighlightUserDic && needHighlight) {
           try {
             mCoolReader.getmReaderView().selectionStarted = true;
             mCoolReader.getmReaderView().toggleScreenUpdateModeMode(true);
