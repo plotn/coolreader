@@ -2496,12 +2496,6 @@ public class ReaderView
   // update book and position info in status bar
   void updateCurrentPositionStatus() {
     if (mBookInfo == null) return;
-    try {
-      int total = doc.getPageCount();
-      OnyxStatistics.onPage(
-          mActivity, OnyxStatistics.pageFromBookmark(getCurrentPositionBookmark(), total), total);
-    } catch (Exception ignored) {
-    }
     // in background thread
     final FileInfo fileInfo = mBookInfo.getFileInfo();
     if (fileInfo == null) return;
@@ -2511,6 +2505,7 @@ public class ReaderView
     if (props != null)
       BackgroundThread.instance()
           .postGUI(() -> {
+            OnyxStatistics.onPage(mActivity, props.pageNumber, props.pageCount);
             mActivity.updateCurrentPositionStatus(fileInfo, bmk, props);
 
             String fname = mBookInfo.getFileInfo().getBasePath();
