@@ -32,6 +32,7 @@
             android:src="?attr/attr_icons8_dic_list"
             android:tag="tint"/>
     <ImageButton android:id="@+id/selection_bookmark"
+            android:visibility="gone"
             android:layout_width="0dip" android:layout_weight="3"
             android:layout_height="match_parent"
             android:minHeight="?android:attr/listPreferredItemHeightSmall"

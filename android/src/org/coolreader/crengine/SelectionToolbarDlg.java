@@ -371,7 +371,7 @@ public class SelectionToolbarDlg {
       applyAddButtonsBackground();
       // Match the transparent first-row buttons; the themed ImageButton
       // background made this row look light grey when it appeared later.
-      ColorDrawable c = new ColorDrawable(Color.TRANSPARENT);
+      ColorDrawable c = colorButtons;
       llAddButtons.findViewById(R.id.selection_bookmark).setBackground(c);
       if (mCoolReader.isEInk)
         Utils.setBtnBackground(
@@ -558,7 +558,6 @@ public class SelectionToolbarDlg {
     } else {
       if (llButtonsRow2 != null) llButtonsRow2.removeAllViews();
     }
-    clearAddButtonBackgrounds(llAddButtons);
     mCoolReader.tintViewIcons(mPanel);
   }
 
@@ -584,16 +583,6 @@ public class SelectionToolbarDlg {
     if ((selectionTop > (mReaderView.getSurface().getHeight() / 2))
           && (selectionBottom > (mReaderView.getSurface().getHeight() / 2))) return true;
     return false;
-  }
-
-  private void clearAddButtonBackgrounds(View v) {
-    if (v == null) return;
-    v.setBackgroundColor(Color.TRANSPARENT);
-    if (v instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) v;
-      for (int i = 0; i < group.getChildCount(); i++)
-        clearAddButtonBackgrounds(group.getChildAt(i));
-    }
   }
 
   private void applyAddButtonsBackground() {
@@ -752,7 +741,6 @@ public class SelectionToolbarDlg {
     if (btnSelectionMore != null) btnSelectionMore.setBackground(null);
     if (mCoolReader.isEInk) Utils.setBtnBackground(btnSelectionMore, null, mCoolReader.isEInk);
     decorateActionButtons();
-    clearAddButtonBackgrounds(llAddButtons);
     // set up events
     setupEvents();
   }
@@ -787,8 +775,9 @@ public class SelectionToolbarDlg {
   }
 
   private void decorateArrayButton(int id, int topRes, int bottomRes) {
+    // Keep the expanded row as plain icons, like the first row. Wrapping it in
+    // label boxes gives the row a different tinted background.
     if (llAddButtons == null) return;
-    decorateActionButton(llAddButtons.findViewById(id), topRes, bottomRes);
   }
 
   private TextView makeActionLabel(int res) {
@@ -824,7 +813,7 @@ public class SelectionToolbarDlg {
     android.graphics.drawable.Drawable bg = button.getBackground();
     // The expandable row must not get a separate tile behind its icons; keep
     // the first row's decoration unchanged.
-    if (bg != null && button.getParent() != llAddButtons) {
+    if (bg != null) {
       box.setBackground(bg);
     }
     button.setBackground(null);
