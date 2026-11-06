@@ -197,8 +197,9 @@ WebView-статья/`bword` вживую, очень большие слова�
 
 Сделано (2026-11-06): `OnyxStatistics` отправляет в `StatisticsHelper` open/page/pause/resume/close.
 На Nova проверено: в `content://com.onyx.kreader.statistics.provider/OnyxStatisticsModel`
-появилась запись `type=0` с путём `/sdcard/Download/crime.epub`, title/author.
-Осталось проверить page/pause/close и отображение прогресса в библиотеке Boox.
+появились записи `type=0` (open) с путём `/sdcard/Download/crime.epub`, title/author,
+и `type=1` (page) с `lastPage/currPage` после перелистывания.
+Осталось проверить pause/close и отображение прогресса в библиотеке Boox.
 
 Сделано (2026-11-05): `OnyxLibrary` теперь выставляет `ReadingStatus` по прогрессу:
 `FINISHED` при 100%, `READING` при прогрессе > 0, иначе `NEW` (раньше всегда `NEW`, если
