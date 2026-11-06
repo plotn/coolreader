@@ -41,10 +41,17 @@ public class ExtDicList extends BaseListView {
   /** Remove blank lines from list snippets: they only waste vertical space. */
   private static String compactLines(String text) {
     if (text == null) return "";
-    return text.replace('\u00A0', ' ').replace('\r', '\n')
-        .replaceAll("(?m)^[ \\t]*\\n+", "")
-        .replaceAll("\\n{2,}", "\n")
-        .trim();
+    String normalized = text.replace('\u00A0', ' ').replace('\r', '\n');
+    StringBuilder out = new StringBuilder();
+    for (String line : normalized.split("\n", -1)) {
+      // Remove zero-width/control characters before deciding that the line is empty.
+      line = line.replaceAll("[\\u0000-\\u001F\\u007F\\u200B-\\u200F\\uFEFF]", "").trim();
+      if (!line.isEmpty()) {
+        if (out.length() > 0) out.append('\n');
+        out.append(line);
+      }
+    }
+    return out.toString();
   }
   private Runnable mHandleDismiss;
   public static int mColorIconL = Color.GRAY;
