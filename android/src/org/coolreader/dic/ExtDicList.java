@@ -116,8 +116,8 @@ public class ExtDicList extends BaseListView {
         labelView.setText(text);
         if (mArticleMode) labelView.setMaxLines(999);
         Button btnOpen = view.findViewById(R.id.dic_more);
-        int padH = (int) (14 * mCoolReader.getResources().getDisplayMetrics().density);
-        int padV = (int) (8 * mCoolReader.getResources().getDisplayMetrics().density);
+        int padH = (int) (12 * mCoolReader.getResources().getDisplayMetrics().density);
+        int padV = (int) (5 * mCoolReader.getResources().getDisplayMetrics().density);
         btnOpen.setPadding(padH, padV, padH, padV);
         btnOpen.setMinWidth((int) (64 * mCoolReader.getResources().getDisplayMetrics().density));
         btnOpen.setMinHeight((int) (40 * mCoolReader.getResources().getDisplayMetrics().density));
@@ -145,9 +145,6 @@ public class ExtDicList extends BaseListView {
           dad.show();
         };
         btnOpen.setOnClickListener(v -> openArticle.run());
-        // The whole row is also clickable: the small Open button was hard to hit.
-        view.setClickable(true);
-        view.setOnClickListener(v -> openArticle.run());
         Utils.setSolidButton(btnOpen);
         if (DicToastView.isEInk) Utils.setSolidButtonEink(btnOpen);
         if (!StrUtils.isEmptyStr(curToast.sFindText))
