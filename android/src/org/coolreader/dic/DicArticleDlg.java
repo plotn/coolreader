@@ -67,6 +67,12 @@ public class DicArticleDlg extends BaseDialog {
   }
 
   @Override
+  public void onBackPressed() {
+    if (closingArticle) return;
+    onNegativeButtonClick();
+  }
+
+  @Override
   protected void onNegativeButtonClick() {
     if (closingArticle) return;
     closingArticle = true;
@@ -193,6 +199,9 @@ public class DicArticleDlg extends BaseDialog {
       if (tl == null) {
         mExtDicList =
             new ExtDicList(mActivity, toast, mDicStruct, mHandler, handleOk, position >= 0);
+        // Let the dialog receive Back even when the article list is focused.
+        mExtDicList.setFocusable(false);
+        mExtDicList.setFocusableInTouchMode(false);
         mBody.addView(mExtDicList);
       } else {
         View v = mInflater.inflate(R.layout.dic_article_webview, null);
