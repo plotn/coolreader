@@ -371,7 +371,7 @@ public class SelectionToolbarDlg {
       applyAddButtonsBackground();
       // Match the transparent first-row buttons; the themed ImageButton
       // background made this row look light grey when it appeared later.
-      ColorDrawable c = colorButtons;
+      ColorDrawable c = new ColorDrawable(Color.TRANSPARENT);
       llAddButtons.findViewById(R.id.selection_bookmark).setBackground(c);
       if (mCoolReader.isEInk)
         Utils.setBtnBackground(
@@ -776,8 +776,7 @@ public class SelectionToolbarDlg {
 
   private void decorateArrayButton(int id, int topRes, int bottomRes) {
     if (llAddButtons == null) return;
-    View button = llAddButtons.findViewById(id);
-    if (button != null) decorateActionButton(button, topRes, bottomRes);
+    decorateActionButton(llAddButtons.findViewById(id), topRes, bottomRes);
   }
 
   private TextView makeActionLabel(int res) {
@@ -811,12 +810,10 @@ public class SelectionToolbarDlg {
     // One continuous button block: the label rows use the same background as the icon
     // instead of floating separately above/below it.
     android.graphics.drawable.Drawable bg = button.getBackground();
-    boolean isAddRowButton =
-        llAddButtons != null && llAddButtons.findViewById(button.getId()) == button;
-    if (bg != null && !isAddRowButton) {
+    if (bg != null) {
       box.setBackground(bg);
+      button.setBackground(null);
     }
-    button.setBackground(null);
     TextView top = makeActionLabel(topRes);
     top.setPadding(0, 0, 0, 0);
     top.setIncludeFontPadding(false);
