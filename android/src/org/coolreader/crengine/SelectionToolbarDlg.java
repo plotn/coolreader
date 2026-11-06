@@ -56,6 +56,7 @@ public class SelectionToolbarDlg {
   public static Selection stSel;
   Selection selection;
   public static boolean isVisibleNow = false;
+  private static SelectionToolbarDlg sCurrent = null;
   boolean showAtTop;
   int colorGray;
   int colorGrayC;
@@ -86,6 +87,10 @@ public class SelectionToolbarDlg {
         coolReader.getReaderView().clearSelection();
         return;
       }
+    if (sCurrent != null) {
+      sCurrent.mWindow.dismiss();
+      sCurrent = null;
+    }
     SelectionToolbarDlg dlg = new SelectionToolbarDlg(coolReader, readerView, selection, false);
     Log.d("cr3", "popup: " + dlg.mWindow.getWidth() + "x" + dlg.mWindow.getHeight());
   }
@@ -97,6 +102,10 @@ public class SelectionToolbarDlg {
         coolReader.getReaderView().clearSelection();
         return;
       }
+    if (sCurrent != null) {
+      sCurrent.mWindow.dismiss();
+      sCurrent = null;
+    }
     SelectionToolbarDlg dlg = new SelectionToolbarDlg(coolReader, readerView, selection, true);
     Log.d("cr3", "popup: " + dlg.mWindow.getWidth() + "x" + dlg.mWindow.getHeight());
   }
@@ -205,6 +214,7 @@ public class SelectionToolbarDlg {
   }
 
   private void closeDialog(boolean clearSelection) {
+    if (sCurrent == this) sCurrent = null;
     if (clearSelection) mReaderView.clearSelection();
     restoreReaderMode();
     isVisibleNow = false;
@@ -753,12 +763,14 @@ public class SelectionToolbarDlg {
     android.view.ViewParent parent = button.getParent();
     if (!(parent instanceof LinearLayout)) return;
     LinearLayout row = (LinearLayout) parent;
+    if ("sel_labels".equals(row.getTag())) return;
     int index = row.indexOfChild(button);
     ViewGroup.LayoutParams lp = button.getLayoutParams();
     row.removeViewAt(index);
     LinearLayout box = new LinearLayout(mCoolReader);
     box.setOrientation(LinearLayout.VERTICAL);
     box.setGravity(Gravity.CENTER_HORIZONTAL);
+    box.setTag("sel_labels");
     box.setLayoutParams(lp);
     TextView top = makeActionLabel(topRes);
     box.addView(top, new LinearLayout.LayoutParams(
@@ -1304,6 +1316,13 @@ public class SelectionToolbarDlg {
     panel.measure(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 
     mWindow = new PopupWindow(mAnchor.getContext());
+    if (sCurrent != null && sCurrent != this) {
+      try {
+        sCurrent.mWindow.dismiss();
+      } catch (Exception ignored) {
+      }
+    }
+    sCurrent = this;
 
     mWindow.setTouchInterceptor((v, event) -> {
       if (event.getAction() == MotionEvent.ACTION_OUTSIDE) {
@@ -1362,6 +1381,7 @@ public class SelectionToolbarDlg {
     });
 
     mWindow.setOnDismissListener(() -> {
+      if (sCurrent == this) sCurrent = null;
       restoreReaderMode();
       isVisibleNow = false;
       mReaderView.toggleScreenUpdateModeMode(false);
@@ -1387,6 +1407,7 @@ public class SelectionToolbarDlg {
       mWindow.showAtLocation(mAnchor, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
 
     isVisibleNow = true;
+    sCurrent = this;
     mCoolReader.tintViewIcons(mPanel);
     mSvSurface.requestFocus();
   }
