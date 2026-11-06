@@ -859,6 +859,11 @@ public class ReaderView
     clearSelection(true, true);
   }
 
+  /** Invalidate pending selection-update tasks (e.g. after closing a dialog). */
+  public void cancelPendingSelection() {
+    nextUpdateId++;
+  }
+
   public void clearSelection(boolean doToggleScreen, boolean doRedrawPage) {
     BackgroundThread.ensureGUI();
     if (doToggleScreen) toggleScreenUpdateModeMode(false);

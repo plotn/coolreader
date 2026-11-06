@@ -234,6 +234,7 @@ public class SelectionToolbarDlg {
     // Do not call updateUserDicWords() here: it replaces the active selection with
     // user-dictionary highlights and the word selection appears to vanish.
     mWindow.dismiss();
+    mReaderView.cancelPendingSelection();
     mCoolReader.updateUserDicWords();
     mReaderView.redrawPage();
   }
