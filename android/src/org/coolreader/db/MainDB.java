@@ -6434,7 +6434,7 @@ public class MainDB extends BaseDB {
           key = target;
         }
         String plain = Utils.cleanupHtmlTags(html);
-        String htmlForView = resolveMddResources(html, sdil);
+        String htmlForView = resolveLocalMdxResources(resolveMddResources(html, sdil), sdil);
         Lemma exLemma = existingLemmas.get(key);
         TranslLine tl = new TranslLine();
         tl.transGroup = sdil.dicName;
@@ -6457,6 +6457,56 @@ public class MainDB extends BaseDB {
       }
     } catch (Exception e) {
       log.w("MDX lookup failed: " + sdil.getMdxFullPath() + "\n" + e.getMessage());
+    }
+  }
+
+  /** Inlines CSS/JS files that sit next to the .mdx (common for Oxford-style dictionaries). */
+  private String resolveLocalMdxResources(String html, OfflineDicInfo sdil) {
+    if (html == null || StrUtils.isEmptyStr(html)) return html;
+    try {
+      java.util.regex.Pattern link = java.util.regex.Pattern.compile(
+          "<link\\b[^>]*?\\bhref\\s*=\\s*[\"']([^\"']+\\.css)[\"'][^>]*>",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher lm = link.matcher(html);
+      StringBuffer sb = new StringBuffer();
+      while (lm.find()) {
+        String css = readLocalResource(sdil, lm.group(1));
+        lm.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(
+            css == null ? lm.group(0) : "<style>" + css + "</style>"));
+      }
+      lm.appendTail(sb);
+      String result = sb.toString();
+      java.util.regex.Pattern script = java.util.regex.Pattern.compile(
+          "<script\\b[^>]*?\\bsrc\\s*=\\s*[\"']([^\"']+\\.js)[\"'][^>]*>\\s*</script>",
+          java.util.regex.Pattern.CASE_INSENSITIVE);
+      java.util.regex.Matcher sm = script.matcher(result);
+      StringBuffer sb2 = new StringBuffer();
+      while (sm.find()) {
+        String js = readLocalResource(sdil, sm.group(1));
+        sm.appendReplacement(sb2, java.util.regex.Matcher.quoteReplacement(
+            js == null ? sm.group(0) : "<script>" + js + "</script>"));
+      }
+      sm.appendTail(sb2);
+      return sb2.toString();
+    } catch (Exception e) {
+      return html;
+    }
+  }
+
+  private String readLocalResource(OfflineDicInfo sdil, String href) {
+    if (StrUtils.isEmptyStr(href)) return null;
+    String name = href;
+    int q = name.indexOf('?');
+    if (q >= 0) name = name.substring(0, q);
+    name = name.replace('\\', '/');
+    while (name.startsWith("/")) name = name.substring(1);
+    File f = new File(sdil.dicPath, name);
+    if (!f.isFile()) f = new File(sdil.dicPath, new File(name).getName());
+    if (!f.isFile()) return null;
+    try {
+      return new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    } catch (Exception e) {
+      return null;
     }
   }
 
