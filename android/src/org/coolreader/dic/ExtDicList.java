@@ -226,7 +226,11 @@ public class ExtDicList extends BaseListView {
         if (DicToastView.isEInk) Utils.setSolidButtonEink(btnOpen);
         if (!StrUtils.isEmptyStr(curToast.sFindText))
           Utils.setHighLightedText(labelView, curToast.sFindText, mColorIconL);
-        if (mArticleMode) Utils.removeView(btnOpen);
+        if (mArticleMode) {
+          View openContainer = (View) btnOpen.getParent();
+          Utils.removeView(btnOpen);
+          if (openContainer instanceof android.widget.FrameLayout) Utils.removeView(openContainer);
+        }
         ImageView ivSpeak = view.findViewById(R.id.btn_speak);
         mCoolReader.tintViewIconsForce(ivSpeak);
         String finalText = text;

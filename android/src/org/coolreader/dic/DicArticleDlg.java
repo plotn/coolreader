@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import com.google.gson.Gson;
 import org.coolreader.CoolReader;
 import org.coolreader.R;
 import org.coolreader.crengine.BaseDialog;
@@ -176,8 +177,11 @@ public class DicArticleDlg extends BaseDialog {
       mToast = toast;
       Lemma l = toast.dicStruct.getLemmaByNum(position);
       if (l != null) {
-        sanitizeLemma(l);
-        mDicStruct.lemmas.add(l);
+        // Work on a copy: sanitizing the original lemma would remove entries from the
+        // compact dictionary card that is still shown behind the article.
+        Lemma articleLemma = new Gson().fromJson(new Gson().toJson(l), Lemma.class);
+        sanitizeLemma(articleLemma);
+        mDicStruct.lemmas.add(articleLemma);
       }
       mDicStruct.elementsL = toast.dicStruct.elementsL;
       mDicStruct.elementsR = toast.dicStruct.elementsR;
