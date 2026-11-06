@@ -772,15 +772,31 @@ public class SelectionToolbarDlg {
     box.setGravity(Gravity.CENTER_HORIZONTAL);
     box.setTag("sel_labels");
     box.setLayoutParams(lp);
+    box.setPadding(0, 0, 0, 0);
+    // One continuous button block: the label rows use the same background as the icon
+    // instead of floating separately above/below it.
+    android.graphics.drawable.Drawable bg = button.getBackground();
+    if (bg != null) {
+      box.setBackground(bg);
+      button.setBackground(null);
+    }
     TextView top = makeActionLabel(topRes);
+    top.setPadding(0, 0, 0, 0);
+    top.setIncludeFontPadding(false);
     box.addView(top, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     button.setLayoutParams(new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     box.addView(button);
     TextView bottom = makeActionLabel(bottomRes);
+    bottom.setPadding(0, 0, 0, 0);
+    bottom.setIncludeFontPadding(false);
     box.addView(bottom, new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    top.setOnClickListener(v -> button.performClick());
+    bottom.setOnClickListener(v -> button.performClick());
+    top.setOnLongClickListener(v -> button.performLongClick());
+    bottom.setOnLongClickListener(v -> button.performLongClick());
     row.addView(box, index);
   }
 
