@@ -5,6 +5,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="true"
+        android:background="@android:color/transparent"
         >
     <ImageButton android:id="@+id/btn_correction"
             android:layout_width="0dip" android:layout_weight="3"
@@ -16,7 +17,8 @@
             android:layout_marginTop="2dip"
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
-            android:layout_marginRight="1dip"/>
+            android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"/>
     <ImageButton android:id="@+id/btn_dic_list"
             android:layout_width="0dip" android:layout_weight="3"
             android:layout_height="match_parent"
@@ -26,6 +28,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/attr_icons8_dic_list"
             android:tag="tint"/>
     <ImageButton android:id="@+id/selection_bookmark"
@@ -37,6 +40,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/attr_icons8_bookmark_simple_add"
             android:tag="tint"
             android:contentDescription="@string/options_selection_action_bookmark"/>
@@ -49,6 +53,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/attr_icons8_google_translate_user"
             android:tag="tint"
             android:contentDescription="@string/options_selection_action_bookmark"/>
@@ -61,6 +66,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/attr_icons8_web_search"
             android:tag="tint"/>
     <ImageButton android:id="@+id/btn_combo"
@@ -72,6 +78,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/attr_icons8_combo"
             android:tag="tint"/>
     <ImageButton android:id="@+id/btn_speak_selection"
@@ -83,6 +90,7 @@
             android:layout_marginBottom="2dip"
             android:layout_marginLeft="1dip"
             android:layout_marginRight="1dip"
+            android:background="@android:color/transparent"
             android:src="?attr/cr3_button_tts_drawable"
             android:tag="tint"/>
 </LinearLayout>
