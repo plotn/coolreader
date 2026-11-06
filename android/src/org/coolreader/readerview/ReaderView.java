@@ -4169,6 +4169,8 @@ public class ReaderView
 
   /** Redraw the current page without touching the native selection. */
   public void redrawPage() {
+    invalidImages = true;
+    pageImageStale = true;
     drawPage(null, false);
   }
 
