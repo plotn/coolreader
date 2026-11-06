@@ -39,13 +39,27 @@ public class ExtDicList extends BaseListView {
   private Handler mHandler;
 
   /** Remove blank lines from list snippets: they only waste vertical space. */
+  private static boolean hasVisibleText(String text) {
+    if (text == null) return false;
+    for (int i = 0; i < text.length(); ) {
+      int cp = text.codePointAt(i);
+      i += Character.charCount(cp);
+      int type = Character.getType(cp);
+      if (cp == 0xFEFF || (cp >= 0xFE00 && cp <= 0xFE0F)) continue;
+      if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) continue;
+      if (type == Character.CONTROL || type == Character.FORMAT) continue;
+      return true;
+    }
+    return false;
+  }
+
   private static String compactLines(String text) {
     if (text == null) return "";
     String normalized = text.replace('\u00A0', ' ').replace('\r', '\n');
     StringBuilder out = new StringBuilder();
     for (String line : normalized.split("\n", -1)) {
       // Remove zero-width/control characters before deciding that the line is empty.
-      line = line.replaceAll("[\\u0000-\\u001F\\u007F\\u200B-\\u200F\\uFEFF]", "").trim();
+      line = line.replaceAll("[\\p{Cc}\\p{Cf}\\u200B-\\u200F\\uFEFF]", "").trim();
       if (!line.isEmpty()) {
         if (out.length() > 0) out.append('\n');
         out.append(line);
@@ -171,7 +185,7 @@ public class ExtDicList extends BaseListView {
         if (!StrUtils.isEmptyStr(de.tagType)) text = text + "; " + de.tagType.trim();
         if (!StrUtils.isEmptyStr(de.tagWordType)) text = text + "; " + de.tagWordType.trim();
         labelView.setText(text);
-        if (text.replaceAll("[\\s\\u00A0]+", "").isEmpty()) {
+        if (!hasVisibleText(text)) {
           // Some dictionary backends emit an empty DictEntry; do not let it take a whole row.
           View zero = new View(mInflater.getContext());
           zero.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
@@ -197,6 +211,11 @@ public class ExtDicList extends BaseListView {
         Runnable openArticle = () -> showArticleWithProgress(articlePosition);
         btnOpen.setClickable(true);
         btnOpen.setOnClickListener(v -> openArticle.run());
+        View openTouch = view.findViewById(R.id.open_touch);
+        if (openTouch != null) {
+          openTouch.setOnClickListener(v -> openArticle.run());
+          if (mArticleMode) Utils.removeView(openTouch);
+        }
         btnOpen.setOnTouchListener((v, event) -> {
           if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
             v.performClick();
