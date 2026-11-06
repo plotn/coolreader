@@ -170,6 +170,23 @@ public class BookmarkEditDialog extends BaseDialog {
     }
   }
 
+  private int bookmarkTypeTitle(int type) {
+    boolean isNew = mIsNew;
+    if (type == Bookmark.TYPE_CORRECTION)
+      return isNew ? R.string.dlg_bookmark_create_correction : R.string.dlg_bookmark_edit_correction_title;
+    if (type == Bookmark.TYPE_INTERNAL_LINK)
+      return isNew ? R.string.dlg_bookmark_create_internal_link : R.string.dlg_bookmark_edit_internal_link;
+    if (type == Bookmark.TYPE_USER_DIC)
+      return isNew ? R.string.dlg_bookmark_create_user_dic : R.string.dlg_bookmark_edit_user_dic;
+    if (type == Bookmark.TYPE_CITATION)
+      return isNew ? R.string.dlg_bookmark_create_citation : R.string.dlg_bookmark_edit_citation;
+    return isNew ? R.string.dlg_bookmark_create : R.string.dlg_bookmark_edit;
+  }
+
+  private void updateTitle(int type) {
+    setTitle(mCoolReader.getString(bookmarkTypeTitle(type)));
+  }
+
   private void setChecked(ImageButton btn) {
     rb_descr.setText(btn.getContentDescription() + " ");
     if (btn.getContentDescription()
@@ -195,6 +212,7 @@ public class BookmarkEditDialog extends BaseDialog {
       mChosenType = Bookmark.TYPE_CITATION;
       commentLabel.setText(R.string.dlg_bookmark_edit_comment);
     }
+    updateTitle(mChosenType);
     int colorGray;
     int colorGrayC;
     int colorIcon;
@@ -540,8 +558,7 @@ public class BookmarkEditDialog extends BaseDialog {
     boolean isUserDic = bookmark.getType() == Bookmark.TYPE_USER_DIC;
     boolean isInternalLink = bookmark.getType() == Bookmark.TYPE_INTERNAL_LINK;
     boolean isCitation = bookmark.getType() == Bookmark.TYPE_CITATION;
-    setTitle(
-        mCoolReader.getString(mIsNew ? R.string.dlg_bookmark_create : R.string.dlg_bookmark_edit));
+    setTitle(mCoolReader.getString(bookmarkTypeTitle(bookmark.getType())));
     mInflater = LayoutInflater.from(getContext());
     View view = mInflater.inflate(R.layout.bookmark_edit_dialog, null);
     Button btnColor1 = view.findViewById(R.id.btn_color_1);

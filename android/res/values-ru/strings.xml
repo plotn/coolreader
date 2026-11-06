@@ -396,6 +396,14 @@
     <string name="dlg_bookmark_type_correction">Исправление</string>
     <string name="dlg_bookmark_create">Новая закладка</string>
     <string name="dlg_bookmark_edit">Редактирование закладки</string>
+    <string name="dlg_bookmark_create_correction">Новое исправление</string>
+    <string name="dlg_bookmark_edit_correction_title">Редактирование исправления</string>
+    <string name="dlg_bookmark_create_internal_link">Новая внутренняя ссылка</string>
+    <string name="dlg_bookmark_edit_internal_link">Редактирование внутренней ссылки</string>
+    <string name="dlg_bookmark_create_user_dic">Новая словарная статья</string>
+    <string name="dlg_bookmark_edit_user_dic">Редактирование словарной статьи</string>
+    <string name="dlg_bookmark_create_citation">Новая цитата</string>
+    <string name="dlg_bookmark_edit_citation">Редактирование цитаты</string>
     <string name="dlg_bookmark_edit_range_text">Выделенный текст</string>
     <string name="dlg_bookmark_edit_context_text">Текст контекста</string>
     <string name="dlg_bookmark_type_comment">Комментарий</string>

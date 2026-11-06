@@ -414,6 +414,14 @@
     <string name="dlg_bookmark_type_correction">Correction</string>
     <string name="dlg_bookmark_create">New bookmark</string>
     <string name="dlg_bookmark_edit">Edit bookmark</string>
+    <string name="dlg_bookmark_create_correction">New correction</string>
+    <string name="dlg_bookmark_edit_correction_title">Edit correction</string>
+    <string name="dlg_bookmark_create_internal_link">New internal link</string>
+    <string name="dlg_bookmark_edit_internal_link">Edit internal link</string>
+    <string name="dlg_bookmark_create_user_dic">New dictionary entry</string>
+    <string name="dlg_bookmark_edit_user_dic">Edit dictionary entry</string>
+    <string name="dlg_bookmark_create_citation">New citation</string>
+    <string name="dlg_bookmark_edit_citation">Edit citation</string>
     <string name="dlg_bookmark_edit_range_text">Selection text</string>
     <string name="dlg_bookmark_edit_context_text">Context text</string>
     <string name="dlg_bookmark_type_comment">Comment</string>
