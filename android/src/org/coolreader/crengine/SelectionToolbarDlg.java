@@ -231,8 +231,10 @@ public class SelectionToolbarDlg {
     restoreReaderMode();
     isVisibleNow = false;
     mReaderView.toggleScreenUpdateModeMode(false);
-    mCoolReader.updateUserDicWords();
+    // Do not call updateUserDicWords() here: it replaces the active selection with
+    // user-dictionary highlights and the word selection appears to vanish.
     mWindow.dismiss();
+    mReaderView.redrawPage();
   }
 
   LinearLayout llTopLine;
@@ -1474,7 +1476,7 @@ public class SelectionToolbarDlg {
       restoreReaderMode();
       isVisibleNow = false;
       mReaderView.toggleScreenUpdateModeMode(false);
-      if (mCoolReader.getmReaderFrame() != null) mCoolReader.updateUserDicWords();
+      if (mCoolReader.getmReaderFrame() != null) mReaderView.redrawPage();
       else mReaderView.clearSelection();
     });
 
