@@ -2394,7 +2394,8 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
             // hyphenation boundaries. Start from the word start and extend only
             // to its end; using the original tap point as end could jump to the
             // following word.
-            r.getStart().prevVisibleWordStart();
+            // r.getStart() was already moved to the word start above. Calling
+            // prevVisibleWordStart() again selected the previous word.
             r.getEnd() = r.getStart();
             r.getEnd().nextVisibleWordEnd();
         }
