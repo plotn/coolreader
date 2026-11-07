@@ -2389,37 +2389,18 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
 			r.getStart().prevVisibleWordStart();
 		//lString32 start = r.getStart().toString();
         bool singleTap = (abs(startpt.x - endpt.x) <= 20 && abs(startpt.y - endpt.y) <= 20);
-        bool scanned = false;
         if (singleTap) {
-            // Select exactly one word. Scanning the text (instead of using nextVisibleWordEnd)
-            // also keeps hyphenated words whole when the hyphen is only a visual line-break hyphen.
-            ldomNode * wnode = r.getStart().getNode();
-            if (wnode && wnode->isText()) {
-                lString32 text = wnode->getText();
-                int off = r.getStart().getOffset();
-                int len = text.length();
-                auto isWordChar = [](lChar32 ch) {
-                    return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')
-                        || (ch >= '0' && ch <= '9') || ch == '\'' || ch == 0x2019
-                        || ch == 0x00AD || ch >= 0x80;
-                };
-                int ws = off;
-                while (ws > 0 && isWordChar(text[ws - 1])) ws--;
-                int we = off;
-                while (we < len && isWordChar(text[we])) we++;
-                if (we > ws) {
-                    r.getStart().setOffset(ws);
-                    r.getEnd().setOffset(we);
-                    scanned = true;
-                }
-            }
-            if (!scanned)
-                r.getEnd() = r.getStart();
+            // Select the whole word under the finger, crossing text-node and
+            // hyphenation boundaries. Do not scan a substring: the user-dictionary
+            // colouring may split a word into smaller ranges, but selection must
+            // still cover the entire word.
+            r.getStart().prevVisibleWordStart();
+            r.getEnd().nextVisibleWordEnd();
         }
 		// If the text scanner above already found the exact word, do not expand the
 		// end again: inside a larger word this used to append the following letter
 		// (e.g. "and" became "andi" in "misunderstanding").
-		if (!scanned && !r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
+		if (!singleTap && !r.getEnd().isSentenceEnd()) { // plotn: prevent to select additional word in the next indent
 			if (!r.getEnd().isVisibleWordEnd())
 				r.getEnd().nextVisibleWordEnd();
 		}
