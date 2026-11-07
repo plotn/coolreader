@@ -528,7 +528,7 @@ public class DictsDlg extends BaseDialog {
           .postGUI(
               () -> {
                 mReaderView.cancelPendingSelection();
-                if (mCoolReader != null) mCoolReader.updateUserDicWords();
+                if (mCoolReader != null) mCoolReader.forceUpdateUserDicWords();
                 mReaderView.redrawPage();
               },
               150);

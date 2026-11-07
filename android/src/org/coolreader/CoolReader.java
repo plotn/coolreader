@@ -283,6 +283,11 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
         });
   }
 
+  public void forceUpdateUserDicWords() {
+    if (getmReaderFrame() != null)
+      getmReaderFrame().getUserDicPanel().updateUserDicWords(true);
+  }
+
   public void updateUserDicWords() {
     if (getmReaderFrame() != null)
       if (getmReaderFrame().getUserDicPanel() != null)

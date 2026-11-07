@@ -388,6 +388,11 @@ public class UserDicPanel extends LinearLayout implements Settings {
   }
 
   public void updateUserDicWords() {
+    updateUserDicWords(false);
+  }
+
+  /** force=true restores highlights even if words/page did not change (dialog close). */
+  public void updateUserDicWords(boolean force) {
     this.wc = 0;
     this.arrUdeWords.clear();
     // found error in logs, so lets cleanup
@@ -536,7 +541,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
         ? mCoolReader.getmReaderView().getCurrentPositionBookmark() : null;
     if (curBmk != null && curBmk.getStartPos() != null)
       curPos = curBmk.getStartPos().toString();
-    boolean needHighlight = !bEqUdes || !curPos.equals(lastHighlightPos);
+    boolean needHighlight = force || !bEqUdes || !curPos.equals(lastHighlightPos);
     lastHighlightPos = curPos;
     wordsJoinedLast = StrUtils.getNonEmptyStr(wordsJoined, false);
     updateViews();

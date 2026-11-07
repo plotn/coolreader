@@ -235,7 +235,7 @@ public class SelectionToolbarDlg {
     // user-dictionary highlights and the word selection appears to vanish.
     mWindow.dismiss();
     mReaderView.cancelPendingSelection();
-    mCoolReader.updateUserDicWords();
+    mCoolReader.forceUpdateUserDicWords();
     mReaderView.redrawPage();
   }
 
@@ -1479,7 +1479,7 @@ public class SelectionToolbarDlg {
       isVisibleNow = false;
       mReaderView.toggleScreenUpdateModeMode(false);
       if (mCoolReader.getmReaderFrame() != null) {
-        mCoolReader.updateUserDicWords();
+        mCoolReader.forceUpdateUserDicWords();
         mReaderView.redrawPage();
       } else mReaderView.clearSelection();
     });
