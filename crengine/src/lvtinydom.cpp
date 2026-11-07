@@ -11669,9 +11669,6 @@ void ldomXRangeList::getRanges( ldomMarkedRangeList &dst )
         return;
     for ( int i=0; i<length(); i++ ) {
         ldomXRange * range = get(i);
-        if (range) {
-            lString32 rt = range->getRangeText(' ', 128);
-        }
         if (range->getFlags() < 0x10) {
             // Legacy marks drawing: make a single ldomMarkedRange spanning
             // multiple lines, assuming full width LTR paragraphs)
@@ -11836,22 +11833,27 @@ bool ldomXRange::getRectEx( lvRect & rect, bool & isSingleLine )
 //   ......
 void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
 {
-    // Partial dictionary highlights (0x20) can end at a text-node boundary.
-    // Build their rect from the actual first/last glyphs instead of converting
-    // the exclusive end offset to a point, which grabbed the following letter.
-    if ((getFlags() & 0x20) != 0)
-    if ((getFlags() & 0x20) != 0 && getStart().getNode() == getEnd().getNode()
-            && getEnd().getOffset() > getStart().getOffset()) {
-        ldomXPointerEx first = getStart();
-        ldomXPointerEx last = getEnd();
-        last.setOffset(last.getOffset() - 1);
-        lvRect r1, r2;
-        if (first.getRectEx(r1, false) && last.getRectEx(r2, false)) {
-            lvRect r = r1;
-            r.right = r2.right;
-            if (!r.isEmpty()) {
-                rects.add(r);
-                return;
+    // Partial dictionary highlights (0x20): walk exactly text.length() glyphs
+    // from the start instead of trusting the exclusive end offset, which may
+    // point into the next text node at a word boundary.
+    if ((getFlags() & 0x20) != 0) {
+        lString32 text = getRangeText(' ', 256);
+        int len = text.length();
+        if (len > 0) {
+            ldomXPointerEx first = getStart();
+            ldomXPointerEx last = first;
+            bool ok = true;
+            for (int k = 1; k < len; k++) {
+                if (!last.nextVisibleChar()) { ok = false; break; }
+            }
+            lvRect r1, r2;
+            if (ok && first.getRectEx(r1, false) && last.getRectEx(r2, false)) {
+                lvRect r = r1;
+                r.right = r2.right;
+                if (!r.isEmpty()) {
+                    rects.add(r);
+                    return;
+                }
             }
         }
     }

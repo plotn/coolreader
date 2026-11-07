@@ -1018,7 +1018,6 @@ static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & s
                     && isWordChar(nodeTx[w.getEnd()]))
                 embedded = true;
         }
-        if (p >= 0)
         if (p >= 0 && (keyLower.length() < wtLower.length() || embedded)) {
             // Partial match (e.g. "very" inside "everything"): highlight only the letters
             // that are actually in the dictionary, not the whole word.
