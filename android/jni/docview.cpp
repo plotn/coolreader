@@ -1019,9 +1019,16 @@ static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & s
                 embedded = true;
         }
         if (p >= 0 && (keyLower.length() < wtLower.length() || embedded)) {
-            // Do not colour a word fragment: "and" inside "misunderstanding" must
-            // not paint "andi", and "of" inside "softened" must not paint "oft".
-            continue;
+            // Keep partial colouring, but clamp the range to the exact matched
+            // substring instead of extending past the word end.
+            int ps = w.getStart() + p;
+            int pe = ps + keyLower.length();
+            if (pe > w.getEnd()) pe = w.getEnd();
+            if (pe > ps) {
+                ldomWord pw(w.getNode(), ps, pe);
+                dst.add(pw);
+                partials.add(pw);
+            }
         } else {
             dst.add(w);
         }
