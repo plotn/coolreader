@@ -11669,6 +11669,9 @@ void ldomXRangeList::getRanges( ldomMarkedRangeList &dst )
         return;
     for ( int i=0; i<length(); i++ ) {
         ldomXRange * range = get(i);
+        if (range) {
+            lString32 rt = range->getRangeText(' ', 128);
+        }
         if (range->getFlags() < 0x10) {
             // Legacy marks drawing: make a single ldomMarkedRange spanning
             // multiple lines, assuming full width LTR paragraphs)
