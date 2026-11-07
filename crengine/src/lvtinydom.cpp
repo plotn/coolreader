@@ -11833,6 +11833,25 @@ bool ldomXRange::getRectEx( lvRect & rect, bool & isSingleLine )
 //   ......
 void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
 {
+    // Partial dictionary highlights (0x20) can end at a text-node boundary.
+    // Build their rect from the actual first/last glyphs instead of converting
+    // the exclusive end offset to a point, which grabbed the following letter.
+    if ((getFlags() & 0x20) != 0)
+    if ((getFlags() & 0x20) != 0 && getStart().getNode() == getEnd().getNode()
+            && getEnd().getOffset() > getStart().getOffset()) {
+        ldomXPointerEx first = getStart();
+        ldomXPointerEx last = getEnd();
+        last.setOffset(last.getOffset() - 1);
+        lvRect r1, r2;
+        if (first.getRectEx(r1, false) && last.getRectEx(r2, false)) {
+            lvRect r = r1;
+            r.right = r2.right;
+            if (!r.isEmpty()) {
+                rects.add(r);
+                return;
+            }
+        }
+    }
     bool go_on = true;
     lvRect lineStartRect = lvRect();
     lvRect nodeStartRect = lvRect();
