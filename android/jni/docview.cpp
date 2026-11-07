@@ -1116,7 +1116,8 @@ bool DocViewNative::findText( lString32 pattern, int origin, bool reverse, bool 
 						if (r->getStart().getNode() == pw.getNode()
 								&& r->getStart().getOffset() == pw.getStart()
 								&& r->getEnd().getOffset() == pw.getEnd()) {
-							r->setFlags(r->getFlags() | 0x20);
+							int matchLen = pw.getEnd() - pw.getStart();
+							r->setFlags((r->getFlags() & ~0xFF00) | 0x20 | ((matchLen & 0xFF) << 8));
 							break;
 						}
 					}

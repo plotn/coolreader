@@ -5292,6 +5292,11 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 // segment rects use glyph ink boxes (side bearings), so a
                                 // simple "first boundary > relR" jumps one letter too far
                                 // ("so" inside "south" painted "sou").
+                                for ( int dbg = 1; dbg <= n; dbg++ ) {
+                                    int dbgw = f->getTextWidth(wt, dbg, msrc->lang_cfg);
+                                    if ( mword->added_letter_spacing > 0 && dbg > 1 )
+                                        dbgw += (dbg - 1) * mword->added_letter_spacing;
+                                }
                                 int bestRight = -1;
                                 int bestDist = 0x7fffffff;
                                 for ( int ri = 1; ri <= n; ri++ ) {
@@ -5306,6 +5311,13 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 }
                                 if ( bestRight >= 0 )
                                     rightAcc = bestRight;
+                                int matchLen = (range->flags >> 8) & 0xFF;
+                                if (matchLen > 0 && li + matchLen <= n) {
+                                    int w = f->getTextWidth(wt, li + matchLen, msrc->lang_cfg);
+                                    if (mword->added_letter_spacing > 0 && li + matchLen > 1)
+                                        w += (li + matchLen - 1) * mword->added_letter_spacing;
+                                    rightAcc = w;
+                                }
                                 if ( !haveLeft )
                                     snappedLeft = wx0 + leftAcc;
                                 snappedRight = wx0 + rightAcc;
