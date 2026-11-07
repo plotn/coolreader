@@ -11839,6 +11839,9 @@ void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
     if ((getFlags() & 0x20) != 0) {
         lString32 text = getRangeText(' ', 256);
         int len = text.length();
+        while (len > 0 && (text[len - 1] == ' ' || text[len - 1] == '\n'
+                || text[len - 1] == '\r' || text[len - 1] == '\t'))
+            len--;
         if (len > 0) {
             ldomXPointerEx first = getStart();
             ldomXPointerEx last = first;
