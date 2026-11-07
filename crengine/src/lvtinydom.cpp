@@ -11833,33 +11833,6 @@ bool ldomXRange::getRectEx( lvRect & rect, bool & isSingleLine )
 //   ......
 void ldomXRange::getSegmentRects( LVArray<lvRect> & rects )
 {
-    // Partial dictionary highlights (0x20): walk exactly text.length() glyphs
-    // from the start instead of trusting the exclusive end offset, which may
-    // point into the next text node at a word boundary.
-    if ((getFlags() & 0x20) != 0) {
-        lString32 text = getRangeText(' ', 256);
-        int len = text.length();
-        while (len > 0 && (text[len - 1] == ' ' || text[len - 1] == '\n'
-                || text[len - 1] == '\r' || text[len - 1] == '\t'))
-            len--;
-        if (len > 0) {
-            ldomXPointerEx first = getStart();
-            ldomXPointerEx last = first;
-            bool ok = true;
-            for (int k = 1; k < len; k++) {
-                if (!last.nextVisibleChar()) { ok = false; break; }
-            }
-            lvRect r1, r2;
-            if (ok && first.getRectEx(r1, false) && last.getRectEx(r2, false)) {
-                lvRect r = r1;
-                r.right = r2.right;
-                if (!r.isEmpty()) {
-                    rects.add(r);
-                    return;
-                }
-            }
-        }
-    }
     bool go_on = true;
     lvRect lineStartRect = lvRect();
     lvRect nodeStartRect = lvRect();
