@@ -2391,10 +2391,11 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_updateSelectionInter
         bool singleTap = (abs(startpt.x - endpt.x) <= 20 && abs(startpt.y - endpt.y) <= 20);
         if (singleTap) {
             // Select the whole word under the finger, crossing text-node and
-            // hyphenation boundaries. Do not scan a substring: the user-dictionary
-            // colouring may split a word into smaller ranges, but selection must
-            // still cover the entire word.
+            // hyphenation boundaries. Start from the word start and extend only
+            // to its end; using the original tap point as end could jump to the
+            // following word.
             r.getStart().prevVisibleWordStart();
+            r.getEnd() = r.getStart();
             r.getEnd().nextVisibleWordEnd();
         }
 		// If the text scanner above already found the exact word, do not expand the
