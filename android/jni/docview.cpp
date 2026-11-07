@@ -1022,7 +1022,7 @@ static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & s
             // Keep partial colouring, but clamp the range to the exact matched
             // substring instead of extending past the word end.
             int ps = w.getStart() + p;
-            int pe = ps + keyLower.length();
+            int pe = ps + keyLower.length() - 1;
             if (pe > w.getEnd()) pe = w.getEnd();
             if (pe > ps) {
                 ldomWord pw(w.getNode(), ps, pe);
