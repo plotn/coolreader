@@ -1019,11 +1019,9 @@ static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & s
                 embedded = true;
         }
         if (p >= 0 && (keyLower.length() < wtLower.length() || embedded)) {
-            // Partial match (e.g. "very" inside "everything"): highlight only the letters
-            // that are actually in the dictionary, not the whole word.
-            ldomWord pw(w.getNode(), w.getStart() + p, w.getStart() + p + keyLower.length());
-            dst.add(pw);
-            partials.add(pw);
+            // Do not colour a word fragment: "and" inside "misunderstanding" must
+            // not paint "andi", and "of" inside "softened" must not paint "oft".
+            continue;
         } else {
             dst.add(w);
         }
