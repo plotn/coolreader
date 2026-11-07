@@ -5331,6 +5331,8 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                 fillRight = snappedRight;
                             }
                         }
+                        if (range->flags & 0x20) {
+                        }
                         buf->FillRect(fillLeft + x, mark.top + y, fillRight + x, mark.bottom + y, m_pbuffer->highlight_options.selectionColor);
                     }
                 }
