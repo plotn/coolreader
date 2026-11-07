@@ -1019,16 +1019,11 @@ static void addTrimmedWords(LVArray<ldomWord> & dst, const LVArray<ldomWord> & s
                 embedded = true;
         }
         if (p >= 0 && (keyLower.length() < wtLower.length() || embedded)) {
-            // Keep partial colouring, but clamp the range to the exact matched
-            // substring instead of extending past the word end.
-            int ps = w.getStart() + p;
-            int pe = ps + keyLower.length() - 1;
-            if (pe > w.getEnd()) pe = w.getEnd();
-            if (pe > ps) {
-                ldomWord pw(w.getNode(), ps, pe);
-                dst.add(pw);
-                partials.add(pw);
-            }
+            // Partial match (e.g. "very" inside "everything"): highlight only the letters
+            // that are actually in the dictionary, not the whole word.
+            ldomWord pw(w.getNode(), w.getStart() + p, w.getStart() + p + keyLower.length());
+            dst.add(pw);
+            partials.add(pw);
         } else {
             dst.add(w);
         }
