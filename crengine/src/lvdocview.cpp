@@ -3557,7 +3557,54 @@ void LVDocView::setRenderProps(int dx, int dy) {
     m_doc->setHightlightOptions(h);
 }
 
+static void splitLongParagraphsRec(ldomNode * node, int depth) {
+    if (!node || depth > 64) return;
+    if (node->isElement() && node->getChildCount() == 1 && node->getChildNode(0)->isText()) {
+        ldomNode * txt = node->getChildNode(0);
+        lString32 text = txt->getText();
+        if (text.length() > 20000) {
+            ldomNode * parent = node->getParentNode();
+            if (parent) {
+                int idx = node->getNodeIndex();
+                lUInt16 ns = node->getNodeNsId();
+                lUInt16 id = node->getNodeId();
+                int n = 0;
+                int pos = 0;
+                while (pos < (int)text.length()) {
+                    int end = pos + 9000;
+                    if (end >= (int)text.length()) end = text.length();
+                    else {
+                        int cut = -1;
+                        for (int i = end; i > pos + 2000; i--) {
+                            lChar32 c = text[i];
+                            if (c == '.' || c == '!' || c == '?' || c == 0x2026) { cut = i + 1; break; }
+                        }
+                        if (cut > 0) end = cut;
+                    }
+                    ldomNode * np = parent->insertChildElement(idx + n, ns, id);
+                    if (!np) break;
+                    np->insertChildText(0, text.substr(pos, end - pos));
+                    n++;
+                    pos = end;
+                }
+                if (n > 0) parent->removeChild(idx + n);
+                return;
+            }
+        }
+    }
+    for (int i = 0; i < node->getChildCount(); i++)
+        splitLongParagraphsRec(node->getChildNode(i), depth + 1);
+}
+
+static ldomDocument * g_chunkedDoc = NULL;
+static void splitLongParagraphsOnce(ldomDocument * doc) {
+    if (!doc || doc == g_chunkedDoc) return;
+    g_chunkedDoc = doc;
+    splitLongParagraphsRec(doc->getRootNode(), 0);
+}
+
 void LVDocView::Render(int dx, int dy, LVRendPageList * pages) {
+    splitLongParagraphsOnce(m_doc);
 	LVLock lock(getMutex());
 	{
 		if (!m_doc || m_doc->getRootNode() == NULL)
