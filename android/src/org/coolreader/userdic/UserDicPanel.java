@@ -553,23 +553,9 @@ public class UserDicPanel extends LinearLayout implements Settings {
       }
       if (mCoolReader.getmReaderView() != null) {
         if (mCoolReader.getmReaderView().flgHighlightUserDic && needHighlight) {
-          try {
-            mCoolReader.getmReaderView().selectionStarted = true;
-            mCoolReader.getmReaderView().toggleScreenUpdateModeMode(true);
-            mCoolReader.getmReaderView().clearSelection(false, false);
-            mCoolReader
-                .getmReaderView()
-                .findText(
-                    mCoolReader.getmReaderView().getCurrentPositionBookmark(),
-                    "{{curPage}}" + wrds,
-                    false,
-                    true,
-                    true);
-          } finally {
-            mCoolReader.getmReaderView().selectionStarted = false;
-            mCoolReader.getmReaderView().needSwitchMode = true;
-          }
           mCoolReader.getmReaderView().doc.setDictionaryKeys(wrds.split("~"));
+          mCoolReader.getmReaderView().redrawPage();
+
           mCoolReader.getmReaderView().redrawPage();
         }
       }

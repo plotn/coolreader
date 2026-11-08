@@ -2370,9 +2370,11 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_setDictionaryKeysInt
         env->ReleaseStringUTFChars(js, utf);
         env->DeleteLocalRef(js);
         key.lowercase();
-        if (!key.empty()) addDictionaryKey(key);
+        if (!key.empty()) { addDictionaryKey(key); CRLog::info("KEYREG '%s'", LCSTR(key)); }
     }
     p->_docview->clearSelection();
+    p->_docview->updateSelections();
+    p->_docview->clearImageCache();
 }
 
 /*

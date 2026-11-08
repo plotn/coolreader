@@ -5003,6 +5003,13 @@ static LVArray<lvRect> g_pendingFills;
 extern "C" void clearDictionaryKeys() { g_dictKeys.clear(); }
 extern "C" void addDictionaryKey(const lString32 & key) { g_dictKeys.add(key); }
 
+
+struct PendingText {
+    LVFont * font; int x0; int y0; const lChar32 * str; int len; bool hyphen;
+    TextLangCfg * lang; lUInt32 flags; int spacing; int width; int gap; int w; int h;
+};
+static LVArray<PendingText> g_pendingText;
+
 static void getAbsMarksFromMarks(ldomMarkedRangeList * marks, ldomMarkedRangeList * absmarks, ldomNode * node) {
     // Provided ldomMarkedRangeList * marks are ranges made from the words
     // of a selection currently being made (native highlights by crengine).
@@ -5358,6 +5365,40 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     for (int ki = 0; ki < g_dictKeys.length(); ki++) {
                         const lString32 & key = g_dictKeys[ki];
                         int pos = low.pos(key, 0);
+                        if (pos < 0 && wlen < (int)key.length() && key.startsWith(low)) {
+                            int rem = key.length() - wlen;
+                            int kk = k + 1;
+                            int off = wlen;
+                            bool ok = true;
+                            while (rem > 0 && kk < frmline->word_count) {
+                                formatted_word_t * nw = &frmline->words[kk];
+                                src_text_fragment_t * ns = &m_pbuffer->srctext[nw->src_text_index];
+                                if (!ns->t.font) { ok = false; break; }
+                                LVFont * nf = (LVFont *)ns->t.font;
+                                lString32 nt(ns->t.text + nw->t.start, nw->t.len);
+                                nt.lowercase();
+                                int take = rem < (int)nt.length() ? rem : (int)nt.length();
+                                if (nt.substr(0, take) != key.substr(off, take)) { ok = false; break; }
+                                int lx = frmline->x + nw->x;
+                                lvRect r;
+                                r.left = lx + nf->getTextWidth(ns->t.text + nw->t.start, 0, ns->lang_cfg) + x;
+                                r.right = lx + nf->getTextWidth(ns->t.text + nw->t.start, take, ns->lang_cfg) + x;
+                                r.top = frmline->y + y;
+                                r.bottom = r.top + frmline->height;
+                                g_pendingFills.add(r);
+                                off += take; rem -= take; kk++;
+                            }
+                            if (ok) {
+                                lvRect r;
+                                r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
+                                r.right = wx0 + f->getTextWidth(wt, wlen, msrc->lang_cfg) + x;
+                                r.top = frmline->y + y;
+                                r.bottom = r.top + frmline->height;
+                                g_pendingFills.add(r);
+                            }
+                        }
+                        if (low.pos(U"nothing", 0) >= 0 || key == U"nothing")
+                            CRLog::info("NOTHING word='%s' key='%s' pos=%d", LCSTR(low), LCSTR(key), pos);
                         while (pos >= 0) {
                             lvRect r;
                             r.left = wx0 + f->getTextWidth(wt, pos, msrc->lang_cfg) + x;
@@ -5564,6 +5605,12 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                         y0 = line_y + (frmline->baseline - font->getBaseline()) + word->y;
                         w = h = 0; // unused
                     }
+                    PendingText pt;
+                    pt.font = font; pt.x0 = x0; pt.y0 = y0; pt.str = str; pt.len = word->t.len;
+                    pt.hyphen = flgHyphen; pt.lang = srcline->lang_cfg; pt.flags = drawFlags;
+                    pt.spacing = srcline->letter_spacing + word->added_letter_spacing;
+                    pt.width = word->width; pt.gap = text_decoration_back_gap; pt.w = w; pt.h = h;
+                    g_pendingText.add(pt);
                     font->DrawTextString(
                         buf,
                         x0,
@@ -5657,6 +5704,12 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
         cl = (cl & 0x00FFFFFF) | 0x50000000;
         buf->FillRect(r.left, r.top, r.right, r.bottom, cl);
     }
+    for (int ti = 0; ti < g_pendingText.length(); ti++) {
+        PendingText & pt = g_pendingText[ti];
+        pt.font->DrawTextString(buf, pt.x0, pt.y0, pt.str, pt.len, '?', NULL, pt.hyphen,
+            pt.lang, pt.flags, pt.spacing, pt.width, pt.gap, pt.w, pt.h);
+    }
+    g_pendingText.clear();
     g_pendingFills.clear();
     delete absmarks;
 }
