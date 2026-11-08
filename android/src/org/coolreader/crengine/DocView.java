@@ -118,6 +118,9 @@ public class DocView {
    *
    * @return
    */
+  public void setDictionaryKeys(String[] keys) { synchronized (mutex) { setDictionaryKeysInternal(keys); } }
+  private native void setDictionaryKeysInternal(String[] keys);
+
   public int getPageCount() {
     synchronized (mutex) {
       return getPageCountInternal();

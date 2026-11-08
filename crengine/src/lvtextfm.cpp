@@ -4997,6 +4997,12 @@ void DrawBookmarkTextUnderline(LVDrawBuf & drawbuf, int x0, int y0, int x1, int 
     }
 }
 
+
+static LVArray<lString32> g_dictKeys;
+static LVArray<lvRect> g_pendingFills;
+extern "C" void clearDictionaryKeys() { g_dictKeys.clear(); }
+extern "C" void addDictionaryKey(const lString32 & key) { g_dictKeys.add(key); }
+
 static void getAbsMarksFromMarks(ldomMarkedRangeList * marks, ldomMarkedRangeList * absmarks, ldomNode * node) {
     // Provided ldomMarkedRangeList * marks are ranges made from the words
     // of a selection currently being made (native highlights by crengine).
@@ -5337,6 +5343,33 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     }
                 }
             }
+            if (!g_dictKeys.empty()) {
+                for ( int k=0; k<frmline->word_count; k++ ) {
+                    formatted_word_t * mword = &frmline->words[k];
+                    src_text_fragment_t * msrc = &m_pbuffer->srctext[mword->src_text_index];
+                    if (mword->flags & LTEXT_WORD_IS_IMAGE) continue;
+                    LVFont * f = (LVFont *)msrc->t.font;
+                    if (!f) continue;
+                    const lChar32 * wt = msrc->t.text + mword->t.start;
+                    int wlen = mword->t.len;
+                    int wx0 = frmline->x + mword->x;
+                    lString32 low(wt, wlen);
+                    low.lowercase();
+                    for (int ki = 0; ki < g_dictKeys.length(); ki++) {
+                        const lString32 & key = g_dictKeys[ki];
+                        int pos = low.pos(key, 0);
+                        while (pos >= 0) {
+                            lvRect r;
+                            r.left = wx0 + f->getTextWidth(wt, pos, msrc->lang_cfg) + x;
+                            r.right = wx0 + f->getTextWidth(wt, pos + key.length(), msrc->lang_cfg) + x;
+                            r.top = frmline->y + y;
+                            r.bottom = r.top + frmline->height;
+                            g_pendingFills.add(r);
+                            pos = low.pos(key, pos + 1);
+                        }
+                    }
+                }
+            }
             if (bookmarks!=NULL && bookmarks->length()>0) {
                 lvRect lineRect( frmline->x, frmline->y, frmline->x + frmline->width + frmline->width_overflow, frmline->y + frmline->height );
                 for ( int i=0; i<bookmarks->length(); i++ ) {
@@ -5618,6 +5651,13 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             DrawDocument( *buf, node, x0, y0, dx, dy, doc_x, doc_y, page_height, absmarks, bookmarks );
         }
     }
+    for (int pi = 0; pi < g_pendingFills.length(); pi++) {
+        lvRect r = g_pendingFills[pi];
+        lUInt32 cl = m_pbuffer->highlight_options.selectionColor;
+        cl = (cl & 0x00FFFFFF) | 0x50000000;
+        buf->FillRect(r.left, r.top, r.right, r.bottom, cl);
+    }
+    g_pendingFills.clear();
     delete absmarks;
 }
 

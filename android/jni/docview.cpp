@@ -2353,6 +2353,28 @@ JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_setPageBackgroundTex
     p->_docview->setBackgroundImage(img, tileFlags!=0);
 }
 
+
+extern "C" void clearDictionaryKeys();
+extern "C" void addDictionaryKey(const lString32 & key);
+
+JNIEXPORT void JNICALL Java_org_coolreader_crengine_DocView_setDictionaryKeysInternal
+  (JNIEnv * env, jobject thiz, jobjectArray keys)
+{
+    DocViewNative * p = getNative(env, thiz);
+    if (!p || !p->_docview || !keys) return;
+    clearDictionaryKeys();
+    for (jsize ki = 0; ki < env->GetArrayLength(keys); ki++) {
+        jstring js = (jstring)env->GetObjectArrayElement(keys, ki);
+        const char * utf = env->GetStringUTFChars(js, NULL);
+        lString32 key = Utf8ToUnicode(utf ? utf : "");
+        env->ReleaseStringUTFChars(js, utf);
+        env->DeleteLocalRef(js);
+        key.lowercase();
+        if (!key.empty()) addDictionaryKey(key);
+    }
+    p->_docview->clearSelection();
+}
+
 /*
  * Class:     org_coolreader_crengine_DocView
  * Method:    updateSelectionInternal

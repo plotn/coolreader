@@ -553,6 +553,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
       }
       if (mCoolReader.getmReaderView() != null) {
         if (mCoolReader.getmReaderView().flgHighlightUserDic && needHighlight) {
+          mCoolReader.getmReaderView().doc.setDictionaryKeys(wrds.split("~"));
           try {
             mCoolReader.getmReaderView().selectionStarted = true;
             mCoolReader.getmReaderView().toggleScreenUpdateModeMode(true);
@@ -569,6 +570,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
             mCoolReader.getmReaderView().selectionStarted = false;
             mCoolReader.getmReaderView().needSwitchMode = true;
           }
+          mCoolReader.getmReaderView().redrawPage();
         }
       }
     } else if (showUD > 0) {
