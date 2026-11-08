@@ -53,6 +53,7 @@ import org.coolreader.crengine.Scanner;
 import org.coolreader.db.StarDict.StartDictDB;
 import org.coolreader.dic.MdxDictionary;
 import org.coolreader.dic.OfflineDicInfo;
+import org.coolreader.dic.OfflineDicsDlg;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.dic.struct.DictEntry;
 import org.coolreader.dic.struct.Lemma;
@@ -6359,6 +6360,7 @@ public class MainDB extends BaseDB {
           }
         }
         for (OfflineDicInfo odi : offlineDictInfoList) odi.fillMarks();
+        offlineDictInfoList = OfflineDicsDlg.groupSlobVolumes(offlineDictInfoList);
         lastMod = newLastMod;
       }
     }
@@ -6763,6 +6765,7 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended) {
+    long slobT0 = System.currentTimeMillis();
     ArrayList<String> paths = sdil.getSlobPaths();
     if (paths.size() <= 1) {
       DicStruct local = findInOfflineDict1SlobVolume(sdil, searchStr, extended, paths.get(0), true);
@@ -6772,6 +6775,7 @@ public class MainDB extends BaseDB {
     // Volumes are independent SLOB files. Search them in parallel: a 7-volume
     // encyclopedia otherwise spends most of the time waiting on index reads.
     int threads = Math.min(4, paths.size());
+    int beforeExact = dsl.lemmas.size();
     java.util.concurrent.ExecutorService pool =
         java.util.concurrent.Executors.newFixedThreadPool(threads);
     ArrayList<java.util.concurrent.Future<DicStruct>> futures = new ArrayList<>();
@@ -6787,7 +6791,7 @@ public class MainDB extends BaseDB {
     }
     pool.shutdown();
     // Exact/variant hits are enough: do not pay for prefix scans in all volumes.
-    if (!dsl.lemmas.isEmpty()) return;
+    if (dsl.lemmas.size() > beforeExact) return;
     java.util.concurrent.ExecutorService pool2 =
         java.util.concurrent.Executors.newFixedThreadPool(threads);
     ArrayList<java.util.concurrent.Future<DicStruct>> futures2 = new ArrayList<>();
@@ -6825,6 +6829,7 @@ public class MainDB extends BaseDB {
       boolean extended,
       String slobPath,
       boolean allowPrefix) {
+    long volT0 = System.currentTimeMillis();
     DicStruct local = new DicStruct();
     HashMap<String, Lemma> existingLemmas = new HashMap<>();
     Slob slob = sdil.openSlob(slobPath);
