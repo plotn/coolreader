@@ -5365,58 +5365,6 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     for (int ki = 0; ki < g_dictKeys.length(); ki++) {
                         const lString32 & key = g_dictKeys[ki];
                         int pos = low.pos(key, 0);
-                        if (pos < 0) {
-                            lString32 wtrim = low;
-                            while (!wtrim.empty()) {
-                                lChar32 c = wtrim[wtrim.length()-1];
-                                if (c == ' ' || c == '.' || c == ',' || c == ';' || c == ':' ||
-                                    c == '!' || c == '?' || c == 0x2019 || c == 0x201D)
-                                    wtrim = wtrim.substr(0, wtrim.length()-1);
-                                else break;
-                            }
-                            if (k == frmline->word_count - 1 && wtrim.length() >= 2 && key.startsWith(wtrim)) {
-                                lvRect r;
-                                r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
-                                r.right = wx0 + f->getTextWidth(wt, wtrim.length(), msrc->lang_cfg) + x;
-                                r.top = frmline->y + y;
-                                r.bottom = r.top + frmline->height;
-                                g_pendingFills.add(r);
-                            }
-                        }
-                        if (pos < 0 && wlen < (int)key.length() && key.startsWith(low)) {
-                            int rem = key.length() - wlen;
-                            int kk = k + 1;
-                            int off = wlen;
-                            bool ok = true;
-                            while (rem > 0 && kk < frmline->word_count) {
-                                formatted_word_t * nw = &frmline->words[kk];
-                                src_text_fragment_t * ns = &m_pbuffer->srctext[nw->src_text_index];
-                                if (!ns->t.font) { ok = false; break; }
-                                LVFont * nf = (LVFont *)ns->t.font;
-                                lString32 nt(ns->t.text + nw->t.start, nw->t.len);
-                                nt.lowercase();
-                                int take = rem < (int)nt.length() ? rem : (int)nt.length();
-                                if (nt.substr(0, take) != key.substr(off, take)) { ok = false; break; }
-                                int lx = frmline->x + nw->x;
-                                lvRect r;
-                                r.left = lx + nf->getTextWidth(ns->t.text + nw->t.start, 0, ns->lang_cfg) + x;
-                                r.right = lx + nf->getTextWidth(ns->t.text + nw->t.start, take, ns->lang_cfg) + x;
-                                r.top = frmline->y + y;
-                                r.bottom = r.top + frmline->height;
-                                g_pendingFills.add(r);
-                                off += take; rem -= take; kk++;
-                            }
-                            if (ok) {
-                                lvRect r;
-                                r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
-                                r.right = wx0 + f->getTextWidth(wt, wlen, msrc->lang_cfg) + x;
-                                r.top = frmline->y + y;
-                                r.bottom = r.top + frmline->height;
-                                g_pendingFills.add(r);
-                            }
-                        }
-                        if (low.pos(U"nothing", 0) >= 0 || key == U"nothing")
-                            CRLog::info("NOTHING word='%s' key='%s' pos=%d", LCSTR(low), LCSTR(key), pos);
                         while (pos >= 0) {
                             lvRect r;
                             r.left = wx0 + f->getTextWidth(wt, pos, msrc->lang_cfg) + x;
