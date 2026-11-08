@@ -4999,7 +4999,7 @@ void DrawBookmarkTextUnderline(LVDrawBuf & drawbuf, int x0, int y0, int x1, int 
 
 
 static LVArray<lString32> g_dictKeys;
-static LVArray<lvRect> g_pendingFills;
+
 extern "C" void clearDictionaryKeys() { g_dictKeys.clear(); }
 extern "C" void addDictionaryKey(const lString32 & key) { g_dictKeys.add(key); }
 
@@ -5059,6 +5059,7 @@ static void getAbsMarksFromMarks(ldomMarkedRangeList * marks, ldomMarkedRangeLis
 void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * marks, ldomMarkedRangeList *bookmarks )
 {
     int i, j;
+    LVArray<lvRect> dictFills;
     formatted_line_t * frmline;
     src_text_fragment_t * srcline;
     formatted_word_t * word;
@@ -5371,7 +5372,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             r.right = wx0 + f->getTextWidth(wt, pos + key.length(), msrc->lang_cfg) + x;
                             r.top = frmline->y + y;
                             r.bottom = r.top + frmline->height;
-                            g_pendingFills.add(r);
+                            dictFills.add(r);
                             pos = low.pos(key, pos + 1);
                         }
                     }
@@ -5664,8 +5665,8 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             DrawDocument( *buf, node, x0, y0, dx, dy, doc_x, doc_y, page_height, absmarks, bookmarks );
         }
     }
-    for (int pi = 0; pi < g_pendingFills.length(); pi++) {
-        lvRect r = g_pendingFills[pi];
+    for (int pi = 0; pi < dictFills.length(); pi++) {
+        lvRect r = dictFills[pi];
         lUInt32 cl = m_pbuffer->highlight_options.selectionColor;
         cl = (cl & 0x00FFFFFF) | 0x50000000;
         buf->FillRect(r.left, r.top, r.right, r.bottom, cl);
@@ -5676,7 +5677,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             pt.lang, pt.flags, pt.spacing, pt.width, pt.gap, pt.w, pt.h);
     }
     g_pendingText.clear();
-    g_pendingFills.clear();
+    dictFills.clear();
     delete absmarks;
 }
 
