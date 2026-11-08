@@ -5374,7 +5374,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                                     wtrim = wtrim.substr(0, wtrim.length()-1);
                                 else break;
                             }
-                            if (wtrim.length() >= 2 && key.startsWith(wtrim)) {
+                            if (k == frmline->word_count - 1 && wtrim.length() >= 2 && key.startsWith(wtrim)) {
                                 lvRect r;
                                 r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
                                 r.right = wx0 + f->getTextWidth(wt, wtrim.length(), msrc->lang_cfg) + x;
