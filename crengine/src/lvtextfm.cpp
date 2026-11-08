@@ -5060,6 +5060,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
 {
     int i, j;
     LVArray<lvRect> dictFills;
+    static lString32 g_carryRem;
     formatted_line_t * frmline;
     src_text_fragment_t * srcline;
     formatted_word_t * word;
@@ -5363,6 +5364,15 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     int wx0 = frmline->x + mword->x;
                     lString32 low(wt, wlen);
                     low.lowercase();
+                    if (k == 0 && !g_carryRem.empty() && low.startsWith(g_carryRem)) {
+                        lvRect r;
+                        r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
+                        r.right = wx0 + f->getTextWidth(wt, g_carryRem.length(), msrc->lang_cfg) + x;
+                        r.top = frmline->y + y;
+                        r.bottom = r.top + frmline->height;
+                        dictFills.add(r);
+                        g_carryRem.clear();
+                    }
                     for (int ki = 0; ki < g_dictKeys.length(); ki++) {
                         const lString32 & key = g_dictKeys[ki];
                         int pos = low.pos(key, 0);
@@ -5375,6 +5385,22 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                             dictFills.add(r);
                             pos = low.pos(key, pos + 1);
                         }
+                    }
+                }
+            }
+            g_carryRem.clear();
+            if (!g_dictKeys.empty() && frmline->word_count > 0) {
+                formatted_word_t * lw = &frmline->words[frmline->word_count-1];
+                src_text_fragment_t * ls = &m_pbuffer->srctext[lw->src_text_index];
+                lString32 lt(ls->t.text + lw->t.start, lw->t.len);
+                lt.trim();
+                if (!lt.empty() && lt[lt.length()-1] == '-')
+                    lt = lt.substr(0, lt.length()-1);
+                for (int ki = 0; ki < g_dictKeys.length(); ki++) {
+                    const lString32 & key = g_dictKeys[ki];
+                    if (lt.length() >= 2 && key.startsWith(lt) && key.length() > lt.length()) {
+                        g_carryRem = key.substr(lt.length());
+                        break;
                     }
                 }
             }
