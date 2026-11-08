@@ -6765,7 +6765,7 @@ public class MainDB extends BaseDB {
       boolean extended) {
     ArrayList<String> paths = sdil.getSlobPaths();
     if (paths.size() <= 1) {
-      DicStruct local = findInOfflineDict1SlobVolume(sdil, searchStr, extended, paths.get(0));
+      DicStruct local = findInOfflineDict1SlobVolume(sdil, searchStr, extended, paths.get(0), true);
       mergeSlobResult(existingLemmas, dsl, local);
       return;
     }
@@ -6776,7 +6776,7 @@ public class MainDB extends BaseDB {
         java.util.concurrent.Executors.newFixedThreadPool(threads);
     ArrayList<java.util.concurrent.Future<DicStruct>> futures = new ArrayList<>();
     for (String path : paths) {
-      futures.add(pool.submit(() -> findInOfflineDict1SlobVolume(sdil, searchStr, extended, path)));
+      futures.add(pool.submit(() -> findInOfflineDict1SlobVolume(sdil, searchStr, extended, path, false)));
     }
     for (java.util.concurrent.Future<DicStruct> f : futures) {
       try {
@@ -6786,6 +6786,22 @@ public class MainDB extends BaseDB {
       }
     }
     pool.shutdown();
+    // Exact/variant hits are enough: do not pay for prefix scans in all volumes.
+    if (!dsl.lemmas.isEmpty()) return;
+    java.util.concurrent.ExecutorService pool2 =
+        java.util.concurrent.Executors.newFixedThreadPool(threads);
+    ArrayList<java.util.concurrent.Future<DicStruct>> futures2 = new ArrayList<>();
+    for (String path : paths) {
+      futures2.add(pool2.submit(() -> findInOfflineDict1SlobVolume(sdil, searchStr, extended, path, true)));
+    }
+    for (java.util.concurrent.Future<DicStruct> f : futures2) {
+      try {
+        mergeSlobResult(existingLemmas, dsl, f.get());
+      } catch (Exception e) {
+        log.w("SLOB prefix lookup failed: " + e.getMessage());
+      }
+    }
+    pool2.shutdown();
   }
 
   private void mergeSlobResult(
@@ -6807,7 +6823,8 @@ public class MainDB extends BaseDB {
       OfflineDicInfo sdil,
       String searchStr,
       boolean extended,
-      String slobPath) {
+      String slobPath,
+      boolean allowPrefix) {
     DicStruct local = new DicStruct();
     HashMap<String, Lemma> existingLemmas = new HashMap<>();
     Slob slob = sdil.openSlob(slobPath);
@@ -6819,7 +6836,7 @@ public class MainDB extends BaseDB {
       Iterator<Slob.Blob> it = slob.find(searchStr, Slob.Strength.TERTIARY);
       ArrayList<Slob.Blob> blobs = new ArrayList<>();
       while (it.hasNext() && blobs.size() < 50) blobs.add(it.next());
-      if (blobs.isEmpty()) {
+      if (blobs.isEmpty() && allowPrefix) {
         it = slob.find(searchStr, Slob.Strength.PRIMARY_PREFIX);
         while (it.hasNext() && blobs.size() < 20) blobs.add(it.next());
       }
