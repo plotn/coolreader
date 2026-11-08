@@ -5060,6 +5060,8 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
 {
     int i, j;
     LVArray<lvRect> dictFills;
+    LVArray<lvRect> carryFills;
+    LVArray<PendingText> carryText;
     static lString32 g_carryRem;
     formatted_line_t * frmline;
     src_text_fragment_t * srcline;
@@ -5365,12 +5367,20 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     lString32 low(wt, wlen);
                     low.lowercase();
                     if (k == 0 && !g_carryRem.empty() && low.startsWith(g_carryRem)) {
+                        CRLog::info("CARRYFILL i=%d low='%s' rem='%s'", i, LCSTR(low), LCSTR(g_carryRem));
                         lvRect r;
                         r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
                         r.right = wx0 + f->getTextWidth(wt, g_carryRem.length(), msrc->lang_cfg) + x;
                         r.top = frmline->y + y;
                         r.bottom = r.top + frmline->height;
-                        dictFills.add(r);
+                        carryFills.add(r);
+                        PendingText ct;
+                        ct.font = f; ct.x0 = wx0 + x;
+                        ct.y0 = frmline->y + y + frmline->baseline - f->getBaseline();
+                        ct.str = wt; ct.len = wlen; ct.hyphen = false;
+                        ct.lang = msrc->lang_cfg; ct.flags = 0;
+                        ct.spacing = 0; ct.width = mword->width; ct.gap = 0; ct.w = 0; ct.h = 0;
+                        carryText.add(ct);
                         g_carryRem.clear();
                     }
                     for (int ki = 0; ki < g_dictKeys.length(); ki++) {
@@ -5691,6 +5701,7 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             DrawDocument( *buf, node, x0, y0, dx, dy, doc_x, doc_y, page_height, absmarks, bookmarks );
         }
     }
+    CRLog::info("DICTFILLS page n=%d", dictFills.length());
     for (int pi = 0; pi < dictFills.length(); pi++) {
         lvRect r = dictFills[pi];
         lUInt32 cl = m_pbuffer->highlight_options.selectionColor;
@@ -5703,6 +5714,17 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             pt.lang, pt.flags, pt.spacing, pt.width, pt.gap, pt.w, pt.h);
     }
     g_pendingText.clear();
+    for (int pi = 0; pi < carryFills.length(); pi++) {
+        lvRect r = carryFills[pi];
+        buf->FillRect(r.left, r.top, r.right, r.bottom, m_pbuffer->highlight_options.selectionColor);
+    }
+    for (int ti = 0; ti < carryText.length(); ti++) {
+        PendingText & pt = carryText[ti];
+        pt.font->DrawTextString(buf, pt.x0, pt.y0, pt.str, pt.len, '?', NULL, pt.hyphen,
+            pt.lang, pt.flags, pt.spacing, pt.width, pt.gap, pt.w, pt.h);
+    }
+    carryFills.clear();
+    carryText.clear();
     dictFills.clear();
     delete absmarks;
 }
