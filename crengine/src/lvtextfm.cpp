@@ -5367,7 +5367,6 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     lString32 low(wt, wlen);
                     low.lowercase();
                     if (k == 0 && !g_carryRem.empty() && low.startsWith(g_carryRem)) {
-                        CRLog::info("CARRYFILL i=%d low='%s' rem='%s'", i, LCSTR(low), LCSTR(g_carryRem));
                         lvRect r;
                         r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
                         r.right = wx0 + f->getTextWidth(wt, g_carryRem.length(), msrc->lang_cfg) + x;
@@ -5410,6 +5409,23 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     const lString32 & key = g_dictKeys[ki];
                     if (lt.length() >= 2 && key.startsWith(lt) && key.length() > lt.length()) {
                         g_carryRem = key.substr(lt.length());
+                        LVFont * lf = (LVFont *)ls->t.font;
+                        if (lf) {
+                            int lx = frmline->x + lw->x;
+                            lvRect r;
+                            r.left = lx + x;
+                            r.right = lx + lf->getTextWidth(ls->t.text + lw->t.start, lw->t.len, ls->lang_cfg) + x;
+                            r.top = frmline->y + y;
+                            r.bottom = r.top + frmline->height;
+                            carryFills.add(r);
+                            PendingText ct;
+                            ct.font = lf; ct.x0 = lx + x;
+                            ct.y0 = frmline->y + y + frmline->baseline - lf->getBaseline();
+                            ct.str = ls->t.text + lw->t.start; ct.len = lw->t.len; ct.hyphen = false;
+                            ct.lang = ls->lang_cfg; ct.flags = 0; ct.spacing = 0;
+                            ct.width = lw->width; ct.gap = 0; ct.w = 0; ct.h = 0;
+                            carryText.add(ct);
+                        }
                         break;
                     }
                 }
@@ -5701,7 +5717,6 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             DrawDocument( *buf, node, x0, y0, dx, dy, doc_x, doc_y, page_height, absmarks, bookmarks );
         }
     }
-    CRLog::info("DICTFILLS page n=%d", dictFills.length());
     for (int pi = 0; pi < dictFills.length(); pi++) {
         lvRect r = dictFills[pi];
         lUInt32 cl = m_pbuffer->highlight_options.selectionColor;
