@@ -862,7 +862,7 @@ public class OfflineDicsDlg extends BaseDialog {
    * the same release prefix in the file name (foo-vol-01, foo-vol-02). Anything uncertain stays
    * a separate dictionary.
    */
-  private static ArrayList<OfflineDicInfo> groupSlobVolumes(ArrayList<OfflineDicInfo> dics) {
+  public static ArrayList<OfflineDicInfo> groupSlobVolumes(ArrayList<OfflineDicInfo> dics) {
     LinkedHashMap<String, ArrayList<OfflineDicInfo>> groups = new LinkedHashMap<>();
     ArrayList<OfflineDicInfo> singles = new ArrayList<>();
     for (OfflineDicInfo odi : dics) {
@@ -873,11 +873,12 @@ public class OfflineDicsDlg extends BaseDialog {
       String prefix = slobVolumePrefix(odi.dicNameWOExt);
       String uri = StrUtils.getNonEmptyStr(odi.slobUri, true);
       String label = StrUtils.getNonEmptyStr(odi.slobLabel, true);
-      if (prefix.isEmpty() || uri.isEmpty() || label.isEmpty()) {
+      if (prefix.isEmpty()) {
         singles.add(odi);
         continue;
       }
-      String key = uri + "\u0000" + prefix + "\u0000" + label + "\u0000"
+      String key = prefix + "\u0000" + StrUtils.getNonEmptyStr(label, true) + "\u0000"
+          + StrUtils.getNonEmptyStr(uri, true) + "\u0000"
           + StrUtils.getNonEmptyStr(odi.slobSource, true);
       ArrayList<OfflineDicInfo> list = groups.get(key);
       if (list == null) {
