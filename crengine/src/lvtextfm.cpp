@@ -5365,6 +5365,24 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
                     for (int ki = 0; ki < g_dictKeys.length(); ki++) {
                         const lString32 & key = g_dictKeys[ki];
                         int pos = low.pos(key, 0);
+                        if (pos < 0) {
+                            lString32 wtrim = low;
+                            while (!wtrim.empty()) {
+                                lChar32 c = wtrim[wtrim.length()-1];
+                                if (c == ' ' || c == '.' || c == ',' || c == ';' || c == ':' ||
+                                    c == '!' || c == '?' || c == 0x2019 || c == 0x201D)
+                                    wtrim = wtrim.substr(0, wtrim.length()-1);
+                                else break;
+                            }
+                            if (wtrim.length() >= 2 && (key.startsWith(wtrim) || key.endsWith(wtrim))) {
+                                lvRect r;
+                                r.left = wx0 + f->getTextWidth(wt, 0, msrc->lang_cfg) + x;
+                                r.right = wx0 + f->getTextWidth(wt, wtrim.length(), msrc->lang_cfg) + x;
+                                r.top = frmline->y + y;
+                                r.bottom = r.top + frmline->height;
+                                g_pendingFills.add(r);
+                            }
+                        }
                         if (pos < 0 && wlen < (int)key.length() && key.startsWith(low)) {
                             int rem = key.length() - wlen;
                             int kk = k + 1;
