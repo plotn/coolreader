@@ -812,7 +812,7 @@ public class CRRootView extends ViewGroup {
     add.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density), 0, 0, 0);
     add.setBackgroundResource(0);
     add.setCompoundDrawablesWithIntrinsicBounds(
-        ReaderAction.ADD_OPDS_CATALOG.getIconIdWithDef(mActivity), 0, 0, 0);
+        R.drawable.cr3_browser_folder_opds_add, 0, 0, 0);
     add.setCompoundDrawablePadding((int) (8 * mActivity.getResources().getDisplayMetrics().density));
     mActivity.tintViewIcons(add, true);
     add.setOnClickListener(v -> handleAddCatalogMenuAction(ReaderAction.ADD_OPDS_CATALOG));
