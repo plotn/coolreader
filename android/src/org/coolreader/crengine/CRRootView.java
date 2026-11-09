@@ -2127,9 +2127,9 @@ public class CRRootView extends ViewGroup {
     b.setBackgroundResource(0);
     b.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     int padH = (int) (8 * mActivity.getResources().getDisplayMetrics().density);
-    int padV = (int) (6 * mActivity.getResources().getDisplayMetrics().density);
+    int padV = (int) (4 * mActivity.getResources().getDisplayMetrics().density);
     b.setPadding(padH, padV, 0, padV);
-    b.setMinHeight((int) (54 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
+    b.setMinHeight((int) (46 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
     b.setCompoundDrawablePadding((int) (6 * mActivity.getResources().getDisplayMetrics().density));
     return b;
   }
