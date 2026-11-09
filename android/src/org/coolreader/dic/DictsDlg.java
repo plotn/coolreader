@@ -139,6 +139,8 @@ public class DictsDlg extends BaseDialog {
       View view;
       int res = R.layout.dict_item;
       view = mInflater.inflate(res, null);
+      View shortcutLayout = view.findViewById(R.id.shortcut_dict_item_sc_layout);
+      if (shortcutLayout != null) shortcutLayout.setVisibility(View.GONE);
       TextView labelView = view.findViewById(R.id.dict_item_shortcut);
       TextView titleTextView = view.findViewById(R.id.dict_item_title);
       ImageView ivIcon = view.findViewById(R.id.dict_icon);
