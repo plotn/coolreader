@@ -1660,6 +1660,19 @@ public class CRRootView extends ViewGroup {
 
   private void initHeadButtons() {
     btnCalendar = mRecentHead.findViewById(R.id.btn_calendar);
+    android.view.ViewGroup calOldParent = (android.view.ViewGroup) btnCalendar.getParent();
+    calOldParent.removeView(btnCalendar);
+    if (calOldParent instanceof android.widget.TableRow
+        && calOldParent.getChildCount() == 0) mRecentHead.removeView(calOldParent);
+    android.widget.TableRow calRow = new android.widget.TableRow(mActivity);
+    View calLeft = new View(mActivity);
+    View calRight = new View(mActivity);
+    calRow.addView(calLeft, new android.widget.TableRow.LayoutParams(0, 1, 1f));
+    btnCalendar.setLayoutParams(new android.widget.TableRow.LayoutParams(0,
+        android.widget.TableRow.LayoutParams.WRAP_CONTENT, 2f));
+    calRow.addView(btnCalendar);
+    calRow.addView(calRight, new android.widget.TableRow.LayoutParams(0, 1, 1f));
+    mRecentHead.addView(calRow, 0);
     btnCalendar.setOnClickListener(v -> {
       ReadCalendarDlg dlgCalendar = new ReadCalendarDlg(mActivity);
       dlgCalendar.show();
