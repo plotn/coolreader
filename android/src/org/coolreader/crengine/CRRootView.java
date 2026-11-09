@@ -1173,6 +1173,11 @@ public class CRRootView extends ViewGroup {
         maintRow.addView(spacer);
       }
       mLibraryContainer.addView(maintRow);
+      View bottomGap = new View(mActivity);
+      bottomGap.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+      mLibraryContainer.addView(bottomGap);
     }
     mLibraryContainer.invalidate();
     applyLibraryHiddenState(readSetting, libType);
