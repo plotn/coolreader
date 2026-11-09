@@ -448,6 +448,10 @@ public class DictsDlg extends BaseDialog {
       int idx = selRow.indexOfChild(btnMinus2);
       selRow.addView(btnMeSmb, idx);
     }
+    wrapIconWithLabel(btnMinus1, R.string.dicts_icon_word);
+    wrapIconWithLabel(btnMinus2, R.string.dicts_icon_word);
+    wrapIconWithLabel(btnClear, R.string.dicts_icon_clear);
+    wrapIconWithLabel(btnMeSmb, R.string.dicts_icon_smb);
     Drawable img = getContext().getResources().getDrawable(R.drawable.icons8_toc_item_normal);
     Drawable img1 = img.getConstantState().newDrawable().mutate();
     Drawable img2 = img.getConstantState().newDrawable().mutate();
@@ -574,6 +578,28 @@ public class DictsDlg extends BaseDialog {
       qlp.leftMargin = 6 * dp;
       cell.addView(flQuickTransl, qlp);
     }
+  }
+
+  private void wrapIconWithLabel(ImageButton icon, int labelRes) {
+    if (icon == null || !(icon.getParent() instanceof LinearLayout)) return;
+    LinearLayout row = (LinearLayout) icon.getParent();
+    int idx = row.indexOfChild(icon);
+    row.removeView(icon);
+    LinearLayout box = new LinearLayout(mCoolReader);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+    int size = (int) (34 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+    icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+    box.addView(icon);
+    TextView label = new TextView(mCoolReader);
+    label.setText(labelRes);
+    label.setTextSize(9);
+    label.setSingleLine(true);
+    label.setGravity(android.view.Gravity.CENTER);
+    label.setTextColor(mCoolReader.getTextColor(themeColors.get(R.attr.colorIcon)));
+    box.addView(label);
+    row.addView(box, idx, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
   }
 
   private void addDirectionPlate(View frame) {
