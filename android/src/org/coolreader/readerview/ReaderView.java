@@ -2716,6 +2716,11 @@ public class ReaderView
                 () -> {
                   mActivity.mReaderFrame.userDicView.updateSettings(mActivity.settings());
                   mActivity.updateUserDicWords();
+                  mActivity.mReaderFrame.requestLayout();
+                  // Panel height changed: re-measure the page area and reflow the book.
+                  if (surface != null) requestResize(surface.getWidth(), surface.getHeight());
+                  checkSize();
+                  if (surface != null) surface.invalidate();
                 },
                 500);
       } catch (Exception e) {
