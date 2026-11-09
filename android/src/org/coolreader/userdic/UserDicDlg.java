@@ -54,6 +54,7 @@ import org.coolreader.crengine.BookRef;
 import org.coolreader.crengine.DicSearchHistoryEntry;
 import org.coolreader.crengine.Engine;
 import org.coolreader.crengine.SomeButtonsToolbarDlg;
+import org.coolreader.crengine.Settings;
 import org.coolreader.dic.DictsDlg;
 import org.coolreader.utils.Exports;
 import org.coolreader.utils.StrUtils;
@@ -76,6 +77,7 @@ public class UserDicDlg extends BaseDialog {
   final EditText selEdit;
   final Button btnExport;
   final Button btnDeleteRecords;
+  final Button btnPanelLayout;
 
   private ArrayList<UserDicEntry> mUserDic = new ArrayList<>();
   public static ArrayList<DicSearchHistoryEntry> mDicSearchHistoryAll = new ArrayList<>();
@@ -106,6 +108,29 @@ public class UserDicDlg extends BaseDialog {
       mCoolReader.tintViewIcons(btnAll2, true);
       if (isEInk) Utils.setSolidButtonEink(btnAll2);
     } else btnAll2.setBackgroundColor(isEInk ? Color.WHITE : colorGrayCT);
+  }
+
+  private void showPanelLayoutDialog() {
+    final int[] values = {0, 1, 2, 3, 4};
+    final String[] labels = {
+      mCoolReader.getString(R.string.user_dic_panel0),
+      mCoolReader.getString(R.string.user_dic_panel1),
+      mCoolReader.getString(R.string.user_dic_panel2),
+      mCoolReader.getString(R.string.user_dic_panel3),
+      mCoolReader.getString(R.string.user_dic_panel4)
+    };
+    int current = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
+    int checked = -1;
+    for (int i = 0; i < values.length; i++) if (values[i] == current) checked = i;
+    new android.app.AlertDialog.Builder(mCoolReader)
+        .setTitle(R.string.userdic_panel_layout)
+        .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+          mCoolReader.saveSetting(Settings.PROP_APP_SHOW_USER_DIC_PANEL,
+              String.valueOf(values[which]));
+          dialog.dismiss();
+        })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
   }
 
   class UserDicAdapter extends BaseAdapter {
@@ -492,6 +517,7 @@ public class UserDicDlg extends BaseDialog {
     tr_descr = frame.findViewById(R.id.tr_rb_descr);
     btnExport = frame.findViewById(R.id.userdic_export);
     btnDeleteRecords = frame.findViewById(R.id.userdic_delete);
+    btnPanelLayout = frame.findViewById(R.id.userdic_panel_layout);
     if (openPage == 0) setChecked(btnUserDic);
     if (openPage == 1) setChecked(btnCitation);
     if (openPage == 2) setChecked(btnDicSearchHistory);
@@ -504,8 +530,10 @@ public class UserDicDlg extends BaseDialog {
     setFlingHandlers(mList, null, null);
     styleToolButton(btnExport);
     styleToolButton(btnDeleteRecords);
+    styleToolButton(btnPanelLayout);
     btnExport.setOnClickListener(v -> chooseExportFormat());
     btnDeleteRecords.setOnClickListener(v -> confirmDeleteRecords());
+    btnPanelLayout.setOnClickListener(v -> showPanelLayoutDialog());
 
     btnPage2.setOnClickListener(v -> checkedCallback(btnPage2));
     btnBook2.setOnClickListener(v -> checkedCallback(btnBook2));
