@@ -1363,8 +1363,13 @@ public class CRRootView extends ViewGroup {
     nowReading.setGravity(android.view.Gravity.CENTER_VERTICAL);
     nowReading.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density),
         0, (int) (12 * mActivity.getResources().getDisplayMetrics().density), 0);
-    nowReading.setBackgroundColor(nowReadingBg);
-    nowReading.setTextColor(mActivity.getTextColor(colorNow));
+    if (isEInk) {
+      nowReading.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      nowReading.setTextColor(Color.BLACK);
+    } else {
+      nowReading.setBackgroundColor(nowReadingBg);
+      nowReading.setTextColor(mActivity.getTextColor(colorNow));
+    }
     nowReading.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (40 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
@@ -1376,7 +1381,8 @@ public class CRRootView extends ViewGroup {
     header.addView(nowReadingGap);
     if (mCurrentBook != null) header.addView(mCurrentBook);
     View blankPlate = new View(mActivity);
-    blankPlate.setBackgroundColor(nowReadingBg);
+    if (isEInk) blankPlate.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+    else blankPlate.setBackgroundColor(nowReadingBg);
     blankPlate.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (15 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
@@ -1753,8 +1759,13 @@ public class CRRootView extends ViewGroup {
     filterTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
     filterTitle.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density),
         0, 0, 0);
-    filterTitle.setBackgroundColor(filterBg);
-    filterTitle.setTextColor(mActivity.getTextColor(filterBgC));
+    if (isEInk) {
+      filterTitle.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      filterTitle.setTextColor(Color.BLACK);
+    } else {
+      filterTitle.setBackgroundColor(filterBg);
+      filterTitle.setTextColor(mActivity.getTextColor(filterBgC));
+    }
     filterRow.addView(filterTitle, new android.widget.TableRow.LayoutParams(
         0, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f), 1f));
     mRecentHead.addView(filterRow, 1);
