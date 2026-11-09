@@ -428,6 +428,23 @@ public class DictsDlg extends BaseDialog {
       dismiss();
       mCoolReader.showOptionsDialogExt(OptionsDialog.Mode.READER, Settings.PROP_DICTIONARY_TITLE);
     });
+    ImageButton btnMeSmb = new ImageButton(mCoolReader);
+    int meSize = (int) (40 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+    LinearLayout.LayoutParams meLp = new LinearLayout.LayoutParams(meSize, meSize);
+    int meMargin = (int) (5 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+    meLp.setMargins(meMargin, meMargin, meMargin, meMargin);
+    btnMeSmb.setLayoutParams(meLp);
+    btnMeSmb.setBackgroundResource(0);
+    btnMeSmb.setImageResource(Utils.resolveResourceIdByAttr(
+        activity, R.attr.attr_icons8_me_smb, R.drawable.icons8_me_smb));
+    btnMeSmb.setContentDescription(mCoolReader.getString(R.string.dlg_button_pronoun_replace));
+    btnMeSmb.setOnClickListener(v -> onAddButtonClick());
+    mCoolReader.tintViewIcons(btnMeSmb, true);
+    if (btnMinus2.getParent() instanceof LinearLayout) {
+      LinearLayout selRow = (LinearLayout) btnMinus2.getParent();
+      int idx = selRow.indexOfChild(btnMinus2);
+      selRow.addView(btnMeSmb, idx);
+    }
     Drawable img = getContext().getResources().getDrawable(R.drawable.icons8_toc_item_normal);
     Drawable img1 = img.getConstantState().newDrawable().mutate();
     Drawable img2 = img.getConstantState().newDrawable().mutate();
@@ -591,6 +608,8 @@ public class DictsDlg extends BaseDialog {
     if (buttonsLayout != null) {
       View search = buttonsLayout.findViewById(R.id.base_dlg_btn_negative);
       if (search != null) search.setVisibility(View.GONE);
+      View addTop = buttonsLayout.findViewById(R.id.base_dlg_btn_add);
+      if (addTop != null) addTop.setVisibility(View.GONE);
     }
   }
 
