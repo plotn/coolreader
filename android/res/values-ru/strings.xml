@@ -2171,6 +2171,10 @@
     <string name="start_behaviour_2">Показать список \'Читаю\'</string>
     <string name="start_behaviour_3">Показать список \'К прочтению\'</string>
     <string name="start_behaviour_4">Показать список \'последние\'</string>
+    <string name="start_behaviour_7">Главный экран: недавние книги</string>
+    <string name="start_behaviour_8">Главный экран: библиотека</string>
+    <string name="start_behaviour_9">Главный экран: файловая система</string>
+    <string name="start_behaviour_10">Главный экран: онлайн-каталоги</string>
     <string name="start_behaviour_6">Открыть последнюю книгу с диалогом TTS</string>
     <string name="start_behaviour_5">Корневая папка</string>
     <string name="options_hardware_keys">Аппаратные кнопки (дополнительные)</string>

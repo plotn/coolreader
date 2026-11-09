@@ -2211,6 +2211,10 @@
     <string name="start_behaviour_2">Show \'reading\' book list</string>
     <string name="start_behaviour_3">Show \'to read\' book list</string>
     <string name="start_behaviour_4">Show \'recent\' book list</string>
+    <string name="start_behaviour_7">Main screen: recent books</string>
+    <string name="start_behaviour_8">Main screen: library</string>
+    <string name="start_behaviour_9">Main screen: file system</string>
+    <string name="start_behaviour_10">Main screen: online catalogs</string>
     <string name="start_behaviour_6">Open last reading book with TTS dialog</string>
     <string name="start_behaviour_5">Root folder</string>
     <string name="options_hardware_keys">Configure (additional) hardware keys</string>
