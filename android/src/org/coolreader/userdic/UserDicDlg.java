@@ -474,13 +474,20 @@ public class UserDicDlg extends BaseDialog {
       }
     }
     if (bBookC) {
-      final String sBookFName =
-          mCoolReader.getReaderView().getBookInfo().getFileInfo().getFilename();
-      CRC32 crc = new CRC32();
-      crc.update(sBookFName.getBytes());
-      String sCRC = String.valueOf(crc.getValue());
-      if ((openPage == 0) || (openPage == 1)) updUserDic(sCRC);
-      if ((openPage == 2)) updDicSearchHistory(sCRC);
+      if (mCoolReader.getReaderView() == null
+          || mCoolReader.getReaderView().getBookInfo() == null) {
+        // Dictionary window can be opened from the home screen, without a reader.
+        if ((openPage == 0) || (openPage == 1)) updUserDic("");
+        if (openPage == 2) updDicSearchHistory("");
+      } else {
+        final String sBookFName =
+            mCoolReader.getReaderView().getBookInfo().getFileInfo().getFilename();
+        CRC32 crc = new CRC32();
+        crc.update(sBookFName.getBytes());
+        String sCRC = String.valueOf(crc.getValue());
+        if ((openPage == 0) || (openPage == 1)) updUserDic(sCRC);
+        if (openPage == 2) updDicSearchHistory(sCRC);
+      }
     }
     if (bAllC) {
       if ((openPage == 0) || (openPage == 1)) updUserDic("");
