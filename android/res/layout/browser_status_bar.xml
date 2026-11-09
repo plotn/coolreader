@@ -249,11 +249,13 @@
                             />
                 </LinearLayout>
             </TableRow>
-            <TableRow>
+            <TableRow
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp">
                 <Button
                         android:id="@+id/book_state_dir"
                         android:layout_width="0dip"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="8dp"
                         android:layout_height="match_parent"
                         android:layout_marginTop="0dip"
                         android:layout_marginBottom="0dip"
@@ -271,7 +273,7 @@
                 <Button
                         android:id="@+id/book_state_nomark"
                         android:layout_width="0dip"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="8dp"
                         android:layout_height="match_parent"
                         android:layout_marginTop="0dip"
                         android:layout_marginBottom="0dip"
@@ -289,7 +291,7 @@
                 <Button
                         android:id="@+id/book_state_toread"
                         android:layout_width="0dip"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="8dp"
                         android:layout_height="match_parent"
                         android:layout_marginTop="0dip"
                         android:layout_marginBottom="0dip"
@@ -307,7 +309,7 @@
                 <Button
                         android:id="@+id/book_state_reading"
                         android:layout_width="0dip"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="8dp"
                         android:layout_height="match_parent"
                         android:layout_marginTop="0dip"
                         android:layout_marginBottom="0dip"
@@ -325,7 +327,7 @@
                 <Button
                         android:id="@+id/book_state_finished"
                         android:layout_width="0dip"
-                        android:paddingVertical="3dp"
+                        android:paddingVertical="8dp"
                         android:layout_height="match_parent"
                         android:layout_marginTop="0dip"
                         android:layout_marginBottom="0dip"
