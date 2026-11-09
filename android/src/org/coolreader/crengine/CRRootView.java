@@ -1071,6 +1071,7 @@ public class CRRootView extends ViewGroup {
     label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     label.setLayoutParams(new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+    label.setTranslationX(-2 * mActivity.getResources().getDisplayMetrics().density);
     view.setOnClickListener(v -> source.performClick());
     return view;
   }
