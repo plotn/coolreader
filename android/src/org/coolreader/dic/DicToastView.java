@@ -831,6 +831,7 @@ public class DicToastView {
       tvClose = dad.mBody.findViewById(R.id.upper_row_tv_close);
       tvTerm = dad.mBody.findViewById(R.id.lbl_term);
       btnSpeak = dad.mBody.findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = dad.mBody.findViewById(R.id.remove3sym);
       btnRemove2sym = dad.mBody.findViewById(R.id.remove2sym);
       btnRemove1sym = dad.mBody.findViewById(R.id.remove1sym);
@@ -862,6 +863,7 @@ public class DicToastView {
       tvClose = window.getContentView().findViewById(R.id.upper_row_tv_close);
       tvTerm = window.getContentView().findViewById(R.id.lbl_term);
       btnSpeak = window.getContentView().findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = window.getContentView().findViewById(R.id.remove3sym);
       btnRemove2sym = window.getContentView().findViewById(R.id.remove2sym);
       btnRemove1sym = window.getContentView().findViewById(R.id.remove1sym);
@@ -1286,6 +1288,7 @@ public class DicToastView {
       tvLblDic = dad.mBody.findViewById(R.id.lbl_dic);
       tvTerm = dad.mBody.findViewById(R.id.lbl_term);
       btnSpeak = dad.mBody.findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = dad.mBody.findViewById(R.id.remove3sym);
       btnRemove2sym = dad.mBody.findViewById(R.id.remove2sym);
       btnRemove1sym = dad.mBody.findViewById(R.id.remove1sym);
@@ -1307,6 +1310,7 @@ public class DicToastView {
       tvLblDic = window.getContentView().findViewById(R.id.lbl_dic);
       tvTerm = window.getContentView().findViewById(R.id.lbl_term);
       btnSpeak = window.getContentView().findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = window.getContentView().findViewById(R.id.remove3sym);
       btnRemove2sym = window.getContentView().findViewById(R.id.remove2sym);
       btnRemove1sym = window.getContentView().findViewById(R.id.remove1sym);
@@ -1643,6 +1647,7 @@ public class DicToastView {
       tvLblDic = dad.mBody.findViewById(R.id.lbl_dic);
       tvTerm = dad.mBody.findViewById(R.id.lbl_term);
       btnSpeak = dad.mBody.findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = dad.mBody.findViewById(R.id.remove3sym);
       btnRemove2sym = dad.mBody.findViewById(R.id.remove2sym);
       btnRemove1sym = dad.mBody.findViewById(R.id.remove1sym);
@@ -1665,6 +1670,7 @@ public class DicToastView {
       tvLblDic = window.getContentView().findViewById(R.id.lbl_dic);
       tvTerm = window.getContentView().findViewById(R.id.lbl_term);
       btnSpeak = window.getContentView().findViewById(R.id.btn_speak);
+      addAutoSpeakButton(btnSpeak);
       btnRemove3sym = window.getContentView().findViewById(R.id.remove3sym);
       btnRemove2sym = window.getContentView().findViewById(R.id.remove2sym);
       btnRemove1sym = window.getContentView().findViewById(R.id.remove1sym);
@@ -1783,6 +1789,33 @@ public class DicToastView {
       Utils.removeView(body2);
       window.showAtLocation(t.anchor, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
     }
+  }
+
+  private static void addAutoSpeakButton(final ImageView speak) {
+    if (speak == null || !(speak.getParent() instanceof LinearLayout)) return;
+    LinearLayout parent = (LinearLayout) speak.getParent();
+    for (int i = 0; i < parent.getChildCount(); i++)
+      if ("auto_speak".equals(parent.getChildAt(i).getTag())) return;
+    final ImageView auto = new ImageView(mActivity);
+    auto.setTag("auto_speak");
+    auto.setLayoutParams(new LinearLayout.LayoutParams(speak.getLayoutParams()));
+    auto.setPadding(speak.getPaddingLeft(), speak.getPaddingTop(), speak.getPaddingRight(),
+        speak.getPaddingBottom());
+    auto.setBackgroundResource(0);
+    autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
+    auto.setImageResource(autoSpeak
+        ? R.drawable.icons8_speaker_small_on : R.drawable.icons8_speaker_small_off);
+    mActivity.tintViewIcons(auto, true);
+    auto.setOnClickListener(v -> {
+      autoSpeak = !autoSpeak;
+      mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
+      auto.setImageResource(autoSpeak
+          ? R.drawable.icons8_speaker_small_on : R.drawable.icons8_speaker_small_off);
+      mActivity.tintViewIcons(auto, true);
+      mActivity.showToast(autoSpeak ? R.string.dicts_auto_speak_on : R.string.dicts_auto_speak_off);
+    });
+    int idx = parent.indexOfChild(speak);
+    parent.addView(auto, idx + 1);
   }
 
   private static void setupSpeakButton(ImageView btnSpeak, Toast t) {

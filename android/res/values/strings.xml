@@ -90,6 +90,8 @@
     <string name="dir_internal_memory">Internal memory</string>
     <string name="win_title_bookmarks">Bookmarks</string>
     <string name="win_title_bookmarks_choose">Choose bookmark</string>
+    <string name="dicts_auto_speak_on">Auto-speak enabled</string>
+    <string name="dicts_auto_speak_off">Auto-speak disabled</string>
     <string name="dicts_icon_word">word</string>
     <string name="dicts_icon_clear">clear</string>
     <string name="dicts_icon_smb">smb</string>
