@@ -61,6 +61,7 @@ public class CoverpageManager {
 
   boolean isEInk = false;
   private final Paint blackPaint = new Paint();
+  private long blackFlashUntil = 0;
 
   public static class ImageItem {
     public FileInfo file;
@@ -834,6 +835,22 @@ public class CoverpageManager {
     @Override
     public void draw(Canvas canvas) {
       try {
+        private boolean startBlackFlash(Canvas canvas, Rect rc) {
+          if (!isEInk) return false;
+          long now = android.os.SystemClock.uptimeMillis();
+          if (blackFlashUntil == 0) {
+            blackFlashUntil = now + 200;
+            canvas.drawRect(rc, blackPaint);
+            BackgroundThread.instance().postGUI(this::invalidateSelf, 200);
+            return true;
+          }
+          if (now < blackFlashUntil) {
+            canvas.drawRect(rc, blackPaint);
+            return true;
+          }
+          return false;
+        }
+
         Rect fullrc = getBounds();
         if (fullrc.width() < 5 || fullrc.height() < 5) return;
         int w = book.maxWidth;
@@ -872,7 +889,7 @@ public class CoverpageManager {
                 Paint p = new Paint();
                 p.setColor(getDominantColor(bitmap));
                 canvas.drawRect(rc, p);
-                if (isEInk) canvas.drawRect(rc, blackPaint);
+                if (startBlackFlash(canvas, rc)) return;
                 try {
                   canvas.drawBitmap(bitmap, null, dst, defPaint);
                 } catch (Exception ignored) {
@@ -909,7 +926,7 @@ public class CoverpageManager {
             if ((bitmap != null) && (!isDefCover)) {
               log.d("Image for " + book + " is found in cache, drawing...");
               Rect dst = getBestCoverSize(rc, bitmap.getWidth(), bitmap.getHeight());
-              if (isEInk) canvas.drawRect(rc, blackPaint);
+              if (startBlackFlash(canvas, rc)) return;
               try {
                 canvas.drawBitmap(bitmap, null, dst, defPaint);
               } catch (Exception ignored) {
