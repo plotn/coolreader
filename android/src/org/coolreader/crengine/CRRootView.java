@@ -62,7 +62,8 @@ import org.coolreader.utils.Utils;
 public class CRRootView extends ViewGroup {
 
   private final View[] tabPanels = new View[4];
-  private final Button[] tabButtons = new Button[4];
+  private final LinearLayout[] tabButtons = new LinearLayout[4];
+  private final TextView[] tabLabels = new TextView[4];
   private int currentTab = 0;
 
   public static final Logger log = L.create("cr");
@@ -1318,31 +1319,42 @@ public class CRRootView extends ViewGroup {
         Color.argb(30, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
     int colorGrayCT2 =
         Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
+    float density = mActivity.getResources().getDisplayMetrics().density;
     for (int i = 0; i < 4; i++) {
-      Button b = new Button(mActivity);
-      b.setText(labels[i]);
-      b.setTextSize(12);
-      b.setAllCaps(false);
-      b.setSingleLine(false);
-      b.setMaxLines(2);
-      b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-      b.setPadding(3, 6, 3, 6);
-      b.setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL);
-      b.setTextAlignment(android.view.View.TEXT_ALIGNMENT_CENTER);
-      b.setIncludeFontPadding(false);
-      b.setMinHeight((int) (72 * mActivity.getResources().getDisplayMetrics().density));
-      b.setBackgroundResource(i == 0 ? R.drawable.button_bg_transparent_border : 0);
+      LinearLayout tab = new LinearLayout(mActivity);
+      tab.setOrientation(LinearLayout.VERTICAL);
+      tab.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+      tab.setPadding(2, 4, 2, 4);
+      tab.setClickable(true);
+      tab.setBackgroundResource(i == 0 ? R.drawable.button_bg_transparent_border : 0);
+
+      ImageView icon = new ImageView(mActivity);
+      icon.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, (int) (26 * density + 0.5f)));
+      icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+      icon.setImageResource(icons[i]);
+      icon.setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN);
+      tab.addView(icon);
+
+      TextView label = new TextView(mActivity);
+      label.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, (int) (34 * density + 0.5f)));
+      label.setText(labels[i]);
+      label.setTextSize(12);
+      label.setMaxLines(2);
+      label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+      label.setGravity(android.view.Gravity.CENTER);
+      label.setIncludeFontPadding(false);
+      label.setTextAlignment(android.view.View.TEXT_ALIGNMENT_CENTER);
+      tab.addView(label);
+
       final int idx = i;
-      b.setOnClickListener(v -> showTab(idx));
-      b.setLayoutParams(new LinearLayout.LayoutParams(0,
-          LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-      mActivity.tintViewIcons(b, true);
-      Drawable icon = mActivity.getResources().getDrawable(icons[i]).mutate();
-      icon.setTint(Color.WHITE);
-      b.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
-      b.setCompoundDrawablePadding(2);
-      tabButtons[i] = b;
-      tabBar.addView(b);
+      tab.setOnClickListener(v -> showTab(idx));
+      tab.setLayoutParams(new LinearLayout.LayoutParams(0,
+          (int) (72 * density + 0.5f), 1f));
+      tabButtons[i] = tab;
+      tabLabels[i] = label;
+      tabBar.addView(tab);
     }
     header.addView(tabBar);
 
@@ -1403,11 +1415,12 @@ public class CRRootView extends ViewGroup {
         tabPanels[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
       if (tabButtons[i] != null) {
         tabButtons[i].setSelected(i == index);
-        tabButtons[i].setTypeface(null, i == index ? android.graphics.Typeface.BOLD
-            : android.graphics.Typeface.NORMAL);
         tabButtons[i].setBackgroundResource(i == index
             ? R.drawable.button_bg_transparent_border : 0);
       }
+      if (tabLabels[i] != null)
+        tabLabels[i].setTypeface(null, i == index ? android.graphics.Typeface.BOLD
+            : android.graphics.Typeface.NORMAL);
     }
     if (mActivity != null
         && mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0) != index) {
