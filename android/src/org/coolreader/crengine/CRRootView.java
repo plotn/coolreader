@@ -796,9 +796,13 @@ public class CRRootView extends ViewGroup {
     add.setText(R.string.add_opds_catalog_short);
     add.setTextSize(14);
     add.setAllCaps(false);
-    add.setGravity(android.view.Gravity.CENTER);
-    add.setBackgroundResource(isEInk ? R.drawable.button_bg_solid_border_eink
-        : R.drawable.button_bg_solid_border);
+    add.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+    add.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density), 0, 0, 0);
+    add.setBackgroundResource(0);
+    add.setCompoundDrawablesWithIntrinsicBounds(
+        ReaderAction.ADD_OPDS_CATALOG.getIconIdWithDef(mActivity), 0, 0, 0);
+    add.setCompoundDrawablePadding((int) (8 * mActivity.getResources().getDisplayMetrics().density));
+    mActivity.tintViewIcons(add, true);
     add.setOnClickListener(v -> handleAddCatalogMenuAction(ReaderAction.ADD_OPDS_CATALOG));
     add.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1839,6 +1843,7 @@ public class CRRootView extends ViewGroup {
       mFilesystemContainer = mFilesystemScrl.findViewById(R.id.scroll_filesystem);
     }
 
+    addOnlineManagePlate(panels[3]);
     panels[3].addView(mOpdsHead);
     if (opdsType == 1) {
       panels[3].addView(mOpdsFl);
@@ -1847,7 +1852,6 @@ public class CRRootView extends ViewGroup {
       panels[3].addView(mOpdsScrl);
       mOnlineCatalogsContainer = mOpdsScrl.findViewById(R.id.scroll_online_catalogs);
     }
-    addOnlineManagePlate(panels[3]);
     int savedTab = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0);
     if (savedTab < 0 || savedTab > 3) savedTab = 0;
     showTab(savedTab);
