@@ -662,6 +662,11 @@ public class DictsDlg extends BaseDialog {
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (36 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f));
     root.addView(plate, 0, lp);
+    View gap = new View(mCoolReader);
+    gap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (4 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f)));
+    root.addView(gap, 1);
   }
 
   private void addDictionaryListPlate(View frame) {
