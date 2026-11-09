@@ -740,13 +740,23 @@ public class CRRootView extends ViewGroup {
   private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
     // Same column-major fill as Browse library: left column first, then right.
     int half = (items.size() + 1) / 2;
+    int fsIcon = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     for (View v : items) {
       if (v instanceof LinearLayout)
         ((LinearLayout) v).setGravity(android.view.Gravity.CENTER_VERTICAL);
+      int vPad = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+      v.setPadding(v.getPaddingLeft(), vPad, v.getPaddingRight(), vPad);
+      ImageView icon = v.findViewById(R.id.item_icon);
+      if (icon != null) icon.setLayoutParams(new LinearLayout.LayoutParams(fsIcon, fsIcon));
       TextView label = v.findViewById(R.id.item_name);
       if (label != null) {
         label.setIncludeFontPadding(false);
         label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+        label.setSingleLine(true);
+        label.setMinWidth(0);
+        label.setMaxWidth(Integer.MAX_VALUE);
+        label.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
       }
     }
     for (int i = 0; i < half; i++) {
