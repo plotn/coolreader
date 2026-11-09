@@ -112,27 +112,26 @@ public class UserDicDlg extends BaseDialog {
 
   private void showPanelLayoutDialog() {
     final int[] values = {0, 1, 2, 3, 4};
-    final String[] labels = {
-      mCoolReader.getString(R.string.user_dic_panel0),
-      mCoolReader.getString(R.string.user_dic_panel1),
-      mCoolReader.getString(R.string.user_dic_panel2),
-      mCoolReader.getString(R.string.user_dic_panel3),
-      mCoolReader.getString(R.string.user_dic_panel4)
+    final int[] labels = {
+      R.string.user_dic_panel0, R.string.user_dic_panel1, R.string.user_dic_panel2,
+      R.string.user_dic_panel3, R.string.user_dic_panel4
     };
     int current = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
-    int checked = -1;
-    for (int i = 0; i < values.length; i++) if (values[i] == current) checked = i;
-    new android.app.AlertDialog.Builder(mCoolReader,
-            mCoolReader.getCurrentTheme().getDialogThemeId())
-        .setTitle(R.string.userdic_panel_layout)
-        .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-          mCoolReader.saveSetting(Settings.PROP_APP_SHOW_USER_DIC_PANEL,
-              String.valueOf(values[which]));
-          dialog.dismiss();
-          UserDicDlg.this.cancel();
-        })
-        .setNegativeButton(android.R.string.cancel, null)
-        .show();
+    PopupMenu menu = new PopupMenu(mCoolReader, btnPanelLayout);
+    menu.getMenu().setGroupCheckable(0, true, true);
+    for (int i = 0; i < values.length; i++) {
+      android.view.MenuItem item = menu.getMenu().add(Menu.NONE, values[i], i,
+          mCoolReader.getString(labels[i]));
+      item.setCheckable(true);
+      item.setChecked(values[i] == current);
+    }
+    menu.setOnMenuItemClickListener(item -> {
+      mCoolReader.saveSetting(Settings.PROP_APP_SHOW_USER_DIC_PANEL,
+          String.valueOf(item.getItemId()));
+      UserDicDlg.this.cancel();
+      return true;
+    });
+    menu.show();
   }
 
   class UserDicAdapter extends BaseAdapter {
