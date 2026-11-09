@@ -242,6 +242,7 @@ public interface Settings {
   String PROP_APP_SHOW_USER_DIC_CONTENT = "app.dictionary.user.dic.content";
   String PROP_APP_USER_DIC_PRIORITY = "app.dictionary.user.dic.priority";
   String PROP_APP_QUICK_TRANSLATION_DIRS = "app.quick.translation.dirs";
+  String DEFAULT_QUICK_TRANSLATION_DIRS = "en=ru;ru=en;de=ru;fr=ru;it=ru;es=ru;cn=ru";
   String PROP_APP_ONLINE_OFFLINE_DICS = "app.quick.translation.online.offline.dics";
   String PROP_APP_OFFLINE_DICS = "app.offline.dics";
   String PROP_APP_DICT_LONGTAP_CHANGE = "app.dictionary.longtap.change";
