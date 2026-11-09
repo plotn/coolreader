@@ -382,6 +382,7 @@ public class DictsDlg extends BaseDialog {
         StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(sQuickDirs, true).replace(";", ""));
     if (!isEmptyQuick) fillQuickButtons(sQuickDirs);
     else Utils.removeView(flQuickTransl);
+    setupDirectionRow();
     bDictType0 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED0, true);
     bDictType1 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED1, true);
     bDictType2 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED2, false);
@@ -532,6 +533,34 @@ public class DictsDlg extends BaseDialog {
 
   private void listUpdated() {
     mList.updateAdapter();
+  }
+
+  private void setupDirectionRow() {
+    if (edtLangFrom == null || edtLangTo == null) return;
+    if (!(edtLangFrom.getParent() instanceof LinearLayout)) return;
+    LinearLayout cell = (LinearLayout) edtLangFrom.getParent();
+    TextView arrow = (TextView) cell.getChildAt(1);
+    LinearLayout dirBox = new LinearLayout(mCoolReader);
+    dirBox.setOrientation(LinearLayout.HORIZONTAL);
+    dirBox.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    dirBox.setBackgroundResource(R.drawable.button_bg_transparent_border);
+    int dp = (int) mCoolReader.getResources().getDisplayMetrics().density;
+    dirBox.setPadding(4 * dp, 2 * dp, 4 * dp, 2 * dp);
+    cell.removeAllViews();
+    dirBox.addView(edtLangFrom);
+    dirBox.addView(arrow);
+    dirBox.addView(edtLangTo);
+    cell.addView(dirBox, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    if (flQuickTransl != null) {
+      if (flQuickTransl.getParent() instanceof ViewGroup)
+        ((ViewGroup) flQuickTransl.getParent()).removeView(flQuickTransl);
+      LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+      qlp.leftMargin = 6 * dp;
+      qlp.gravity = android.view.Gravity.END;
+      cell.addView(flQuickTransl, qlp);
+    }
   }
 
   private void addDirectionPlate(View frame) {
