@@ -61,6 +61,10 @@ import org.coolreader.utils.Utils;
 
 public class CRRootView extends ViewGroup {
 
+  private final View[] tabPanels = new View[4];
+  private final Button[] tabButtons = new Button[4];
+  private int currentTab = 0;
+
   public static final Logger log = L.create("cr");
 
   boolean isEInk = false;
@@ -1182,7 +1186,7 @@ public class CRRootView extends ViewGroup {
     opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
 
     inflateSectionViews(inflater);
-    addSectionsToRoot(llMain, curBookPos, recentPos, fsPos, libPos, opdsPos);
+    addTabbedSections(llMain);
     mRecentBooksContainer = mView.findViewById(R.id.scroll_recent_books);
 
     initFilesystemHeader();
@@ -1286,6 +1290,87 @@ public class CRRootView extends ViewGroup {
         llMain.addView(mDelimitier5);
         updateDelimiterTheme(mDelimitier5);
       }
+    }
+  }
+
+  private void addTabbedSections(LinearLayout llMain) {
+    if (mCurrentBook != null) llMain.addView(mCurrentBook);
+
+    LinearLayout tabBar = new LinearLayout(mActivity);
+    tabBar.setOrientation(LinearLayout.HORIZONTAL);
+    tabBar.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    int[] labels = {
+      R.string.root_item_recent,
+      R.string.root_item_library,
+      R.string.root_item_filesystem,
+      R.string.root_item_online_catalogs
+    };
+    for (int i = 0; i < 4; i++) {
+      Button b = new Button(mActivity);
+      b.setText(labels[i]);
+      b.setTextSize(12);
+      b.setAllCaps(false);
+      b.setSingleLine(true);
+      b.setPadding(2, 4, 2, 4);
+      final int idx = i;
+      b.setOnClickListener(v -> showTab(idx));
+      b.setLayoutParams(new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+      tabButtons[i] = b;
+      tabBar.addView(b);
+    }
+    llMain.addView(tabBar);
+
+    LinearLayout[] panels = new LinearLayout[4];
+    for (int i = 0; i < 4; i++) {
+      panels[i] = new LinearLayout(mActivity);
+      panels[i].setOrientation(LinearLayout.VERTICAL);
+      panels[i].setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+      tabPanels[i] = panels[i];
+      llMain.addView(panels[i]);
+    }
+
+    panels[0].addView(mRecentHead);
+    panels[0].addView(mRecentScrl);
+
+    panels[1].addView(mLibraryHead);
+    if (libType == 1) {
+      panels[1].addView(mLibraryFl);
+      mLibraryContainer = mLibraryFl;
+    } else {
+      panels[1].addView(mLibraryScrl);
+      mLibraryContainer = mLibraryScrl.findViewById(R.id.scroll_library);
+    }
+    panels[1].addView(mLibraryQSearch);
+
+    panels[2].addView(mFilesystemHead);
+    if (fsType == 1) {
+      panels[2].addView(mFilesystemFl);
+      mFilesystemContainer = mFilesystemFl;
+    } else {
+      panels[2].addView(mFilesystemScrl);
+      mFilesystemContainer = mFilesystemScrl.findViewById(R.id.scroll_filesystem);
+    }
+
+    panels[3].addView(mOpdsHead);
+    if (opdsType == 1) {
+      panels[3].addView(mOpdsFl);
+      mOnlineCatalogsContainer = mOpdsFl;
+    } else {
+      panels[3].addView(mOpdsScrl);
+      mOnlineCatalogsContainer = mOpdsScrl.findViewById(R.id.scroll_online_catalogs);
+    }
+    showTab(0);
+  }
+
+  private void showTab(int index) {
+    currentTab = index;
+    for (int i = 0; i < 4; i++) {
+      if (tabPanels[i] != null)
+        tabPanels[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+      if (tabButtons[i] != null) tabButtons[i].setSelected(i == index);
     }
   }
 
