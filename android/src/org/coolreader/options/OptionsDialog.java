@@ -1931,18 +1931,6 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
               .setIconIdByAttr(
                   R.attr.attr_icons8_change_theme_1, R.drawable.icons8_change_theme_1));
     }
-    RootScreenOption rootso =
-        (RootScreenOption)
-            new RootScreenOption(
-                    this.mActivity,
-                    OptionsDialog.this,
-                    this,
-                    getString(R.string.root_screen_settings),
-                    getString(R.string.option_add_info_empty_text),
-                    filter)
-                .setIconIdByAttr(R.attr.attr_icons8_touchscreen, R.drawable.icons8_touchscreen);
-    rootso.updateFilterEnd();
-    mOptionsApplication.add(rootso);
     mOptionsApplication.add(
         new FlowListOption(
                 this,
