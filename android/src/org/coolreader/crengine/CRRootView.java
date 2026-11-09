@@ -1296,6 +1296,22 @@ public class CRRootView extends ViewGroup {
 
   private void addTabbedSections(LinearLayout llMain) {
     LinearLayout header = mView.findViewById(R.id.ll_root_header);
+    int colorNow = themeColors.get(R.attr.colorThemeGray2Contrast);
+    int nowReadingBg =
+        Color.argb(200, Color.red(colorNow), Color.green(colorNow), Color.blue(colorNow));
+    TextView nowReading = new TextView(mActivity);
+    nowReading.setText(R.string.now_reading);
+    nowReading.setTextSize(14);
+    nowReading.setTypeface(null, android.graphics.Typeface.BOLD);
+    nowReading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    nowReading.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density),
+        0, (int) (12 * mActivity.getResources().getDisplayMetrics().density), 0);
+    nowReading.setBackgroundColor(nowReadingBg);
+    nowReading.setTextColor(mActivity.getTextColor(colorNow));
+    nowReading.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (40 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    header.addView(nowReading);
     if (mCurrentBook != null) header.addView(mCurrentBook);
 
     LinearLayout tabBar = new LinearLayout(mActivity);

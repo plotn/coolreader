@@ -911,6 +911,7 @@
     <string name="note1_reader_menu">WARNING: To support fullscreen mode and dimming of softkeys on Android 3 and 4, target Android version has been changed to Android 4. In this mode legacy Menu soft button is not available anymore. Without reader toolbar, in reading mode you can open menu by tapping at center of screen. Long tap at center of screen shows settings dialog. Turn on toolbar in reading mode now? (You can always change this option in Settings/Page/Toolbar)</string>
     <string name="note1_can_be_migrated">CoolReader settings found. Do you want to copy CoolReader\"s settings into KnownReader?</string>
     <string name="note2_logcat">Added the function of saving the program log. If during the execution of any operation the program terminates abnormally or does not work correctly, you can create a log file. If the program terminated with an error, you need to start it again and select the "Save log" item in the reading menu. A log file will be generated to help resolve the issue.</string>
+    <string name="now_reading">Now reading</string>
     <string name="root_item_recent">Recent books</string>
     <string name="root_item_calendar">Calendar</string>
     <string name="root_item_library">Browse library</string>
