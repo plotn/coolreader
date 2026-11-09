@@ -19,16 +19,13 @@ import org.coolreader.crengine.Settings;
 
 public class UserDicOption extends SubmenuOption {
 
-  int[] mUserDicPanelKind = new int[] {0, 1, 2, 3, 4};
+  int[] mUserDicPanelKind = new int[] {0, 1, 2};
 
   int[] mUserDicPanelKindTitles =
-      new int[] {R.string.user_dic_panel0, R.string.user_dic_panel1, R.string.user_dic_panel2,
-        R.string.user_dic_panel3, R.string.user_dic_panel4};
+      new int[] {R.string.user_dic_panel0, R.string.user_dic_panel1, R.string.user_dic_panel2};
 
   int[] mUserDicPanelKindAddInfos =
       new int[] {
-        R.string.option_add_info_empty_text,
-        R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text
