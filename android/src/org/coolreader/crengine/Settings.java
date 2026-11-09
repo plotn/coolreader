@@ -277,6 +277,7 @@ public interface Settings {
   String PROP_APP_TTS_FORCE_KOEF = "app.tts.force.koef";
   String PROP_APP_CLOUD_POS_DATE_SORT = "app.cloudpos.date.sort";
   String PROP_APP_CLOUD_POS_HIDE_CURRENT_DEV = "app.cloudpos.hide.current.dev";
+  String PROP_APP_ROOT_VIEW_ACTIVE_TAB = "app.rootview.active.tab";
   String PROP_APP_ROOT_VIEW_FS_SECTION_HIDE = "app.rootview.fs_section.hide";
   String PROP_APP_ROOT_VIEW_LIB_SECTION_HIDE = "app.rootview.lib_section.hide";
   String PROP_APP_ROOT_VIEW_OPDS_SECTION_HIDE = "app.rootview.opds_section.hide";

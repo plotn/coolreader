@@ -1294,8 +1294,6 @@ public class CRRootView extends ViewGroup {
   }
 
   private void addTabbedSections(LinearLayout llMain) {
-    if (mCurrentBook != null) llMain.addView(mCurrentBook);
-
     LinearLayout tabBar = new LinearLayout(mActivity);
     tabBar.setOrientation(LinearLayout.HORIZONTAL);
     tabBar.setLayoutParams(new LinearLayout.LayoutParams(
@@ -1306,17 +1304,36 @@ public class CRRootView extends ViewGroup {
       R.string.root_item_filesystem,
       R.string.root_item_online_catalogs
     };
+    int[] icons = {
+      R.drawable.icons8_tear_off_calendar,
+      R.drawable.icons8_library,
+      R.drawable.icons8_folder,
+      R.drawable.icons8_opds
+    };
+    int colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
+    int colorGrayCT =
+        Color.argb(30, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
+    int colorGrayCT2 =
+        Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
     for (int i = 0; i < 4; i++) {
       Button b = new Button(mActivity);
       b.setText(labels[i]);
       b.setTextSize(12);
       b.setAllCaps(false);
-      b.setSingleLine(true);
-      b.setPadding(2, 4, 2, 4);
+      b.setSingleLine(false);
+      b.setMaxLines(2);
+      b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+      b.setPadding(3, 4, 3, 4);
+      b.setGravity(android.view.Gravity.CENTER);
+      b.setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
+      b.setCompoundDrawablePadding(2);
+      b.setMinHeight((int) (56 * mActivity.getResources().getDisplayMetrics().density));
+      b.setBackgroundResource(i == 0 ? R.drawable.button_bg_transparent_border : 0);
       final int idx = i;
       b.setOnClickListener(v -> showTab(idx));
       b.setLayoutParams(new LinearLayout.LayoutParams(0,
           LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+      mActivity.tintViewIcons(b, true);
       tabButtons[i] = b;
       tabBar.addView(b);
     }
@@ -1332,6 +1349,7 @@ public class CRRootView extends ViewGroup {
       llMain.addView(panels[i]);
     }
 
+    if (mCurrentBook != null) panels[0].addView(mCurrentBook);
     panels[0].addView(mRecentHead);
     panels[0].addView(mRecentScrl);
 
@@ -1362,15 +1380,34 @@ public class CRRootView extends ViewGroup {
       panels[3].addView(mOpdsScrl);
       mOnlineCatalogsContainer = mOpdsScrl.findViewById(R.id.scroll_online_catalogs);
     }
-    showTab(0);
+    int savedTab = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0);
+    if (savedTab < 0 || savedTab > 3) savedTab = 0;
+    showTab(savedTab);
   }
 
   private void showTab(int index) {
+    int colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
+    int colorGrayCT =
+        Color.argb(30, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
+    int colorGrayCT2 =
+        Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
     currentTab = index;
     for (int i = 0; i < 4; i++) {
       if (tabPanels[i] != null)
         tabPanels[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
-      if (tabButtons[i] != null) tabButtons[i].setSelected(i == index);
+      if (tabButtons[i] != null) {
+        tabButtons[i].setSelected(i == index);
+        tabButtons[i].setTypeface(null, i == index ? android.graphics.Typeface.BOLD
+            : android.graphics.Typeface.NORMAL);
+        tabButtons[i].setBackgroundResource(i == index
+            ? R.drawable.button_bg_transparent_border : 0);
+      }
+    }
+    if (mActivity != null
+        && mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0) != index) {
+      mActivity.settings().setProperty(
+          Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, String.valueOf(index));
+      mActivity.saveSettings(0, null);
     }
   }
 
