@@ -390,7 +390,8 @@ public class CRRootView extends ViewGroup {
       }
       view.setOnClickListener(v -> mActivity.loadDocument(item, true));
       view.setOnLongClickListener(v -> {
-        mActivity.editBookInfo(Services.getScanner().createRecentRoot(), item);
+        mActivity.editBookInfo(Services.getScanner().createRecentRoot(), item,
+            () -> refreshRecentBooks(true));
         return true;
       });
     }

@@ -67,6 +67,7 @@ public class BookInfoEditDialog extends BaseDialog {
   private LayoutInflater mInflater;
   private int mWindowSize;
   private boolean mIsRecentBooksItem;
+  private Runnable mOnSaved;
   private Button btnStateNone;
   private Button btnStateToRead;
   private Button btnStateReading;
@@ -109,6 +110,10 @@ public class BookInfoEditDialog extends BaseDialog {
         == WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED) {
       getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
     }
+  }
+
+  public void setOnSaved(Runnable onSaved) {
+    mOnSaved = onSaved;
   }
 
   @Override
@@ -653,7 +658,10 @@ public class BookInfoEditDialog extends BaseDialog {
     FileInfo file = mBookInfo.getFileInfo();
     boolean modified = saveTextFields(file);
     modified = saveNumericFields(file) || modified;
-    if (modified) persistChanges(file);
+    if (modified) {
+      persistChanges(file);
+      if (mOnSaved != null) mOnSaved.run();
+    }
   }
 
   @Override
