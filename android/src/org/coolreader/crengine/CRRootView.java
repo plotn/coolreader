@@ -1313,6 +1313,11 @@ public class CRRootView extends ViewGroup {
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (40 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     header.addView(nowReading);
+    View nowReadingGap = new View(mActivity);
+    nowReadingGap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    header.addView(nowReadingGap);
     if (mCurrentBook != null) header.addView(mCurrentBook);
     View blankPlate = new View(mActivity);
     blankPlate.setBackgroundColor(nowReadingBg);
