@@ -1051,6 +1051,11 @@ public class CRRootView extends ViewGroup {
 
   private View createLibraryFilterItem(LayoutInflater inflater, int textRes, Button source) {
     View view = inflater.inflate(R.layout.root_item_library_h, null);
+    if (view instanceof LinearLayout) {
+      LinearLayout ll = (LinearLayout) view;
+      ll.setBaselineAligned(false);
+      ll.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    }
     ImageView icon = view.findViewById(R.id.item_icon);
     TextView label = view.findViewById(R.id.item_name);
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
