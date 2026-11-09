@@ -42,6 +42,7 @@ import org.coolreader.dic.TranslationDirectionDialog;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
+import org.coolreader.layouts.FlowLayout;
 
 public class UserDicPanel extends LinearLayout implements Settings {
   private CoolReader mCoolReader;
@@ -62,6 +63,9 @@ public class UserDicPanel extends LinearLayout implements Settings {
   private int textSize = 14;
   private int color = 0;
   private int wc = 0;
+  private int panelKind = 1;
+  private int panelLines = 1;
+  private FlowLayout flowLayout;
   private boolean fullscreen;
   private boolean nightMode;
 
@@ -73,6 +77,41 @@ public class UserDicPanel extends LinearLayout implements Settings {
     if (this.fullscreen == fullscreen) return;
     this.fullscreen = fullscreen;
     requestLayout();
+  }
+
+
+  private void setupFlowPanel(int showUD) {
+    if (arrLblWords.isEmpty()) return;
+    LinearLayout row = (LinearLayout) arrLblWords.get(0).getParent();
+    for (TextView tv : arrLblWords) row.removeView(tv);
+    arrLblWords.clear();
+    panelLines = showUD == 4 ? 3 : 2;
+    final int maxWords = panelLines == 3 ? 30 : 20;
+    flowLayout = new FlowLayout(mCoolReader);
+    int lineH = Math.max(24, textSize) + 8;
+    LinearLayout.LayoutParams flp =
+        new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, lineH * panelLines);
+    flowLayout.setLayoutParams(flp);
+    flowLayout.setClipChildren(true);
+    flowLayout.setClipToPadding(true);
+    for (int n = 0; n < maxWords; n++) {
+      final TextView tv = new TextView(mCoolReader);
+      tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+      tv.setTextColor(0xFF000000 | color);
+      tv.setSingleLine(true);
+      tv.setPaintFlags(tv.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+      tv.setPadding(3, 0, 3, 0);
+      tv.setOnClickListener(v -> {
+        Object tag = v.getTag();
+        if (tag == null) return;
+        lblWord.setText(tag.toString());
+        lblWord.performClick();
+      });
+      arrLblWords.add(tv);
+      flowLayout.addView(tv, new FlowLayout.LayoutParams(
+          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+    content.addView(flowLayout);
   }
 
   public boolean updateSettings(Properties props) {
@@ -96,6 +135,12 @@ public class UserDicPanel extends LinearLayout implements Settings {
     }
     lblWordFound.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
     lblStar.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+    if (flowLayout != null) {
+      LinearLayout.LayoutParams flp = (LinearLayout.LayoutParams) flowLayout.getLayoutParams();
+      int lineH = Math.max(24, textSize) + 8;
+      flp.height = lineH * panelLines;
+      flowLayout.setLayoutParams(flp);
+    }
     if (needRelayout) {
       CoolReader.log.d("changing user dic layout");
       lblWordFound.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
@@ -119,7 +164,8 @@ public class UserDicPanel extends LinearLayout implements Settings {
 
     LayoutInflater inflater = LayoutInflater.from(mCoolReader);
     int showUD = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
-    if (showUD == 2)
+    panelKind = showUD;
+    if (showUD == 2 || showUD >= 3)
       content = (LinearLayout) inflater.inflate(R.layout.user_dic_panel_scroll, null);
     else content = (LinearLayout) inflater.inflate(R.layout.user_dic_panel, null);
     lblWordFound = content.findViewById(R.id.word_found);
@@ -174,7 +220,9 @@ public class UserDicPanel extends LinearLayout implements Settings {
       tv.setPaintFlags(tv.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
       tv.setOnClickListener(v -> {
         if (v instanceof TextView) {
-          String sWord = StrUtils.getNonEmptyStr(((TextView) v).getText().toString().replace("\u200A", "").trim(), false);
+          Object tag = ((TextView) v).getTag();
+          String sWord = StrUtils.getNonEmptyStr(tag != null ? tag.toString()
+              : ((TextView) v).getText().toString().replace("\u200A", "").trim(), false);
 
           for (UserDicEntry ude : arrUdeWords) {
             String sKey = ude.getDic_word();
@@ -283,6 +331,7 @@ public class UserDicPanel extends LinearLayout implements Settings {
       });
     }
 
+    if (showUD >= 3) setupFlowPanel(showUD);
     addView(content);
     onThemeChanged(context.getCurrentTheme());
     updateSettings(context.settings());
@@ -587,27 +636,27 @@ public class UserDicPanel extends LinearLayout implements Settings {
     for (TextView tv : arrLblWords) {
       tv.setText("");
     }
+    int maxWords = panelLines == 3 ? 30 : (panelLines == 2 ? 20 : 10);
     for (UserDicEntry ude : arrUdeWords) {
       i++;
-      if (i < 10) {
-        arrLblWords.get(i).setText("_");
-        try {
-          String sKey = ude.getDic_word();
-          String[] arrKey = sKey.split("~");
-          sKey = arrKey[0];
-          arrLblWords.get(i).setText(sKey.replace("|", ""));
-          Typeface tf = mCoolReader.getReaderFont();
-          if (ude.getThisIsDSHE()) {
-            arrLblWords.get(i).setTypeface(tf, Typeface.ITALIC);
-            // Italic glyphs lean right; add a hair space so the overhanging tail is inside the
-            // TextView's measured width (it is stripped again when the word is used).
-            arrLblWords.get(i).setText(sKey.replace("|", "") + "\u200A");
-          } else {
-            arrLblWords.get(i).setTypeface(tf);
-          }
-        } catch (Exception e) {
-
+      if (i > maxWords || i > arrLblWords.size()) break;
+      TextView tv = arrLblWords.get(i - 1);
+      try {
+        String sKey = ude.getDic_word();
+        String[] arrKey = sKey.split("~");
+        sKey = arrKey[0].replace("|", "");
+        tv.setTag(sKey);
+        String display = sKey.length() > 40 ? sKey.substring(0, 40) + "›" : sKey;
+        Typeface tf = mCoolReader.getReaderFont();
+        if (ude.getThisIsDSHE()) {
+          tv.setTypeface(tf, Typeface.ITALIC);
+          tv.setText(display + "\u200A");
+        } else {
+          tv.setTypeface(tf);
+          tv.setText(display);
         }
+      } catch (Exception e) {
+        tv.setText("");
       }
     }
     String sAll2 = this.lblWordFound.getText().toString();

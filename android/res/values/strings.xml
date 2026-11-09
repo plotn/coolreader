@@ -1681,6 +1681,8 @@
     <string name="user_dic_panel0">Disabled</string>
     <string name="user_dic_panel1">Without scroll</string>
     <string name="user_dic_panel2">With scroll</string>
+    <string name="user_dic_panel3">2 lines</string>
+    <string name="user_dic_panel4">3 lines</string>
     <string name="dict_dont_save_if_more">Translation history saving word limit</string>
     <string name="dict_dont_save_if_more_add_info">Do not save to dictionary translation history if (selected) more than words (0 = save anyway)</string>
     <string name="litres_empty_login_or_passw">Litres login or password is not specified - set it up in cloud settings</string>

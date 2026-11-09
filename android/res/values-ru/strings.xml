@@ -1641,6 +1641,8 @@
     <string name="user_dic_panel0">Отключена</string>
     <string name="user_dic_panel1">Без прокрутки</string>
     <string name="user_dic_panel2">С прокруткой</string>
+    <string name="user_dic_panel3">В 2 строки</string>
+    <string name="user_dic_panel4">В 3 строки</string>
     <string name="dict_dont_save_if_more">Лимит слов при сохранении в историю переводов</string>
     <string name="dict_dont_save_if_more_add_info">Не сохранять в историю переводов в словаре, если слов больше чем (0 = сохранять всегда)</string>
     <string name="litres_empty_login_or_passw">Логин или пароль для Литрес не заданы - укажите их в облачных настройках</string>
