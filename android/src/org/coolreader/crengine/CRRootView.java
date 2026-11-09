@@ -2386,8 +2386,10 @@ public class CRRootView extends ViewGroup {
     bar.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, height));
     int c = themeColors.get(R.attr.colorThemeGray2Contrast);
-    bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
+    if (isEInk) bar.setBackgroundColor(Color.WHITE);
+    else bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
     for (View v : new View[] {menu, dic}) {
+      v.setBackgroundResource(0);
       v.setLayoutParams(new LinearLayout.LayoutParams(0,
           LinearLayout.LayoutParams.MATCH_PARENT, 1f));
       bar.addView(v);
