@@ -518,6 +518,17 @@ public class DictsDlg extends BaseDialog {
   private void setupBottomPanel(View frame) {
     if (!(frame instanceof LinearLayout)) return;
     LinearLayout root = (LinearLayout) frame;
+    // The dialog content uses fill_parent; give it weight so the bottom bar is visible.
+    if (root.getChildCount() > 0) {
+      View body = root.getChildAt(root.getChildCount() - 1);
+      ViewGroup.LayoutParams lp = body.getLayoutParams();
+      if (lp instanceof LinearLayout.LayoutParams) {
+        LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+        llp.height = 0;
+        llp.weight = 1f;
+        body.setLayoutParams(llp);
+      }
+    }
     LinearLayout bar = new LinearLayout(mCoolReader);
     bar.setOrientation(LinearLayout.HORIZONTAL);
     bar.setWeightSum(2f);
@@ -567,19 +578,6 @@ public class DictsDlg extends BaseDialog {
         LinearLayout.LayoutParams.MATCH_PARENT, 1f));
     root.addView(bar);
     updateKeepButton(keep);
-
-    // The old top controls are replaced by the bottom bar.
-    if (btnDontClose != null) btnDontClose.setVisibility(View.GONE);
-    if (picDontClose != null) picDontClose.setVisibility(View.GONE);
-    if (btnDicOptions != null) btnDicOptions.setVisibility(View.GONE);
-    if (buttonsLayout != null) {
-      View p = buttonsLayout.findViewById(R.id.base_dlg_btn_positive);
-      View n = buttonsLayout.findViewById(R.id.base_dlg_btn_negative);
-      View a = buttonsLayout.findViewById(R.id.base_dlg_btn_add);
-      if (p != null) p.setVisibility(View.GONE);
-      if (n != null) n.setVisibility(View.GONE);
-      if (a != null) a.setVisibility(View.GONE);
-    }
   }
 
   private void updateKeepButton(Button keep) {
