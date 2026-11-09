@@ -1608,6 +1608,17 @@ public class CRRootView extends ViewGroup {
     panels[0].addView(mRecentScrl);
 
     panels[1].addView(mLibraryQSearch);
+    View libBlankPlate = new View(mActivity);
+    if (isEInk) libBlankPlate.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+    else {
+      int libPlateColor = themeColors.get(R.attr.colorThemeGray2Contrast);
+      libBlankPlate.setBackgroundColor(Color.argb(200, Color.red(libPlateColor),
+          Color.green(libPlateColor), Color.blue(libPlateColor)));
+    }
+    libBlankPlate.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (15 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    panels[1].addView(libBlankPlate);
     panels[1].addView(mLibraryHead);
     if (libType == 1) {
       panels[1].addView(mLibraryFl);
