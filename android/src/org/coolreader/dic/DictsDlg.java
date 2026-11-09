@@ -537,13 +537,17 @@ public class DictsDlg extends BaseDialog {
     bar.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, h));
     int c = themeColors.get(R.attr.colorThemeGray2Contrast);
-    bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
+    if (isEInk) bar.setBackgroundColor(Color.WHITE);
+    else bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
+    int panelTextColor = isEInk ? Color.BLACK
+        : mCoolReader.getTextColor(themeColors.get(R.attr.colorIcon));
 
     Button go = new Button(mCoolReader);
     go.setText(R.string.dicts_go_to);
     go.setTextSize(14);
     go.setAllCaps(false);
     go.setBackgroundResource(0);
+    go.setTextColor(panelTextColor);
     go.setOnClickListener(v -> {
       PopupMenu menu = new PopupMenu(mCoolReader, v);
       menu.getMenu().add(0, 1, 0, R.string.dicts_user_dic_hist);
@@ -569,6 +573,7 @@ public class DictsDlg extends BaseDialog {
     keep.setTextSize(14);
     keep.setAllCaps(false);
     keep.setBackgroundResource(0);
+    keep.setTextColor(panelTextColor);
     keep.setOnClickListener(v -> {
       bDontClose = !bDontClose;
       paintDictTypeButtons();
