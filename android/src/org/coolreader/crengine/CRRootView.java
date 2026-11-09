@@ -1324,7 +1324,7 @@ public class CRRootView extends ViewGroup {
       LinearLayout tab = new LinearLayout(mActivity);
       tab.setOrientation(LinearLayout.VERTICAL);
       tab.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-      tab.setPadding(2, 4, 2, 4);
+      tab.setPadding(6, 6, 6, 6);
       tab.setClickable(true);
       tab.setBackgroundResource(i == 0 ? R.drawable.button_bg_transparent_border : 0);
 
