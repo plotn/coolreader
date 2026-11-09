@@ -64,6 +64,7 @@ public class CRRootView extends ViewGroup {
   private final View[] tabPanels = new View[4];
   private final LinearLayout[] tabButtons = new LinearLayout[4];
   private final TextView[] tabLabels = new TextView[4];
+  private final ImageView[] tabIcons = new ImageView[4];
   private int currentTab = 0;
 
   public static final Logger log = L.create("cr");
@@ -1379,6 +1380,7 @@ public class CRRootView extends ViewGroup {
           (int) (72 * density + 0.5f), 1f));
       tabButtons[i] = tab;
       tabLabels[i] = label;
+      tabIcons[i] = icon;
       tabBar.addView(tab);
     }
     header.addView(tabBar);
@@ -1443,9 +1445,12 @@ public class CRRootView extends ViewGroup {
         tabButtons[i].setBackgroundResource(i == index
             ? R.drawable.button_bg_transparent_border : 0);
       }
-      if (tabLabels[i] != null)
+      if (tabLabels[i] != null) {
         tabLabels[i].setTypeface(null, i == index ? android.graphics.Typeface.BOLD
             : android.graphics.Typeface.NORMAL);
+        tabLabels[i].setAlpha(i == index ? 1f : 0.5f);
+      }
+      if (tabIcons[i] != null) tabIcons[i].setAlpha(i == index ? 1f : 0.5f);
     }
     if (mActivity != null
         && mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0) != index) {
