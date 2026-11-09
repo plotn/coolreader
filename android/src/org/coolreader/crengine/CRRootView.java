@@ -1323,17 +1323,19 @@ public class CRRootView extends ViewGroup {
       b.setSingleLine(false);
       b.setMaxLines(2);
       b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-      b.setPadding(3, 4, 3, 4);
-      b.setGravity(android.view.Gravity.CENTER);
-      b.setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
-      b.setCompoundDrawablePadding(2);
-      b.setMinHeight((int) (56 * mActivity.getResources().getDisplayMetrics().density));
+      b.setPadding(3, 6, 3, 6);
+      b.setGravity(android.view.Gravity.CENTER_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL);
+      b.setTextAlignment(android.view.View.TEXT_ALIGNMENT_CENTER);
+      b.setIncludeFontPadding(false);
+      b.setMinHeight((int) (72 * mActivity.getResources().getDisplayMetrics().density));
       b.setBackgroundResource(i == 0 ? R.drawable.button_bg_transparent_border : 0);
       final int idx = i;
       b.setOnClickListener(v -> showTab(idx));
       b.setLayoutParams(new LinearLayout.LayoutParams(0,
           LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
       mActivity.tintViewIcons(b, true);
+      b.setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
+      b.setCompoundDrawablePadding(2);
       tabButtons[i] = b;
       tabBar.addView(b);
     }
