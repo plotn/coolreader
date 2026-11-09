@@ -1684,6 +1684,7 @@
     <string name="scan_internal_storage">Внутреннее хранилище</string>
     <string name="scan_external_sd">Внешняя SD</string>
     <string name="scan_books_folder">Основная папка книг (Books)</string>
+    <string name="favorite_folders_empty">Здесь будут появляться избранные папки (отмеченные звёздочкой).</string>
     <string name="scan_favorite_folder">Избранные папки</string>
     <string name="scan_downloads_folder">Загрузки</string>
     <string name="do_scan">Сканировать выбранное!</string>
