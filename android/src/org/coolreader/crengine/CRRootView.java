@@ -141,14 +141,16 @@ public class CRRootView extends ViewGroup {
     //			onCoverpagesReady(files);
     //		};
     //		this.mCoverpageManager.addCoverpageReadyListener(coverpageListener);
-    int screenHeight = mActivity.getWindowManager().getDefaultDisplay().getHeight();
-    int screenWidth = mActivity.getWindowManager().getDefaultDisplay().getWidth();
-    int h = screenHeight / 4;
-    int w = screenWidth / 4;
-    if (h > w) {
-      h = w;
-    }
-    w = h * 3 / 4;
+    android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+    mActivity.getWindowManager().getDefaultDisplay().getMetrics(dm);
+    float density = dm.density > 0 ? dm.density : 1f;
+    int minScreen = Math.min(dm.widthPixels, dm.heightPixels);
+    int h = minScreen / 4;
+    // E-ink screens have a much larger physical pixel pitch here: give them 15% smaller
+    // covers, and cap the size in dp so high-density phones keep their current size.
+    if (isEInk) h = h * 85 / 100;
+    h = Math.min(h, (int) (180 * density));
+    int w = h * 3 / 4;
     coverWidth = w;
     coverHeight = h;
     setFocusable(true);
