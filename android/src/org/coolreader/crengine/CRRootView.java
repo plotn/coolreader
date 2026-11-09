@@ -2418,12 +2418,7 @@ public class CRRootView extends ViewGroup {
   }
 
   public void showAddCatalogMenu(View anchor, View parentAnchor) {
-    ReaderAction[] actions = {
-      ReaderAction.ADD_OPDS_CATALOG,
-      ReaderAction.ADD_REMOVE_LITRES_CATALOG,
-      ReaderAction.ADD_CALIBRE_CATALOG_LOCAL,
-      ReaderAction.ADD_CALIBRE_CATALOG_YD
-    };
+    ReaderAction[] actions = {ReaderAction.ADD_OPDS_CATALOG};
     mActivity.showActionsToolbarMenu(
         actions, anchor, parentAnchor, item -> handleAddCatalogMenuAction(item));
   }
