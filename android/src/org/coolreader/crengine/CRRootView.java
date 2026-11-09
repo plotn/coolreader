@@ -1062,6 +1062,7 @@ public class CRRootView extends ViewGroup {
     label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
+    label.setIncludeFontPadding(false);
     label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     label.setLayoutParams(new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1257,6 +1258,8 @@ public class CRRootView extends ViewGroup {
   private View createLibraryItem(
       LayoutInflater inflater, final FileInfo item, int itemLayout, int libType, int colorIcon) {
     final View view = inflater.inflate(itemLayout, null);
+    if (view instanceof LinearLayout)
+      ((LinearLayout) view).setGravity(android.view.Gravity.CENTER_VERTICAL);
     ImageView image = view.findViewById(R.id.item_icon);
     TextView label = view.findViewById(R.id.item_name);
     int libIconSize = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
@@ -1275,6 +1278,7 @@ public class CRRootView extends ViewGroup {
       label.setText(item.getFilename());
       label.setTextColor(mActivity.getTextColor(colorIcon));
       label.setSingleLine(true);
+      label.setIncludeFontPadding(false);
       label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
       label.setMinWidth(0);
       label.setMaxWidth(Integer.MAX_VALUE);
