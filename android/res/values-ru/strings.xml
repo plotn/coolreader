@@ -1061,6 +1061,7 @@
     <string name="win_title_user_dic">Личный словарь / цитаты / история поиска</string>
 
     <string name="userdic_delete">Удалить записи</string>
+    <string name="userdic_panel_layout">Внешний вид панели</string>
     <string name="userdic_export">Экспорт</string>
     <string name="export_done">Экспортировано в %1$s</string>
     <string name="export_failed">Не удалось выполнить экспорт</string>

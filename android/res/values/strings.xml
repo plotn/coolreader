@@ -1046,6 +1046,7 @@
     <string name="win_title_user_dic">User dic / cites / search history</string>
 
     <string name="userdic_delete">Delete records</string>
+    <string name="userdic_panel_layout">Panel layout</string>
     <string name="userdic_export">Export</string>
     <string name="export_done">Exported to %1$s</string>
     <string name="export_failed">Export failed</string>
