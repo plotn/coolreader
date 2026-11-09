@@ -54,11 +54,13 @@ public class CoverpageManager {
   public void setmCoolReader(CoolReader mCoolReader) {
     this.mCoolReader = mCoolReader;
     isEInk = DeviceInfo.isEinkScreen(BaseActivity.getScreenForceEink());
+    blackPaint.setColor(Color.BLACK);
   }
 
   private CoolReader mCoolReader;
 
   boolean isEInk = false;
+  private final Paint blackPaint = new Paint();
 
   public static class ImageItem {
     public FileInfo file;
@@ -870,6 +872,7 @@ public class CoverpageManager {
                 Paint p = new Paint();
                 p.setColor(getDominantColor(bitmap));
                 canvas.drawRect(rc, p);
+                if (isEInk) canvas.drawRect(rc, blackPaint);
                 try {
                   canvas.drawBitmap(bitmap, null, dst, defPaint);
                 } catch (Exception ignored) {
@@ -906,6 +909,7 @@ public class CoverpageManager {
             if ((bitmap != null) && (!isDefCover)) {
               log.d("Image for " + book + " is found in cache, drawing...");
               Rect dst = getBestCoverSize(rc, bitmap.getWidth(), bitmap.getHeight());
+              if (isEInk) canvas.drawRect(rc, blackPaint);
               try {
                 canvas.drawBitmap(bitmap, null, dst, defPaint);
               } catch (Exception ignored) {
@@ -1289,8 +1293,7 @@ public class CoverpageManager {
     Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
     Canvas c = new Canvas(bitmap);
     c.save();
-    if (isEInk) c.drawColor(Color.BLACK);
-    else c.drawColor(randomColor((title + author).hashCode()));
+    if (!isEInk) c.drawColor(randomColor((title + author).hashCode()));
     int margin = Dips.dpToPx(10);
     int wd = c.getWidth() - margin * 2;
     if (wd < 0) wd = c.getWidth();
