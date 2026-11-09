@@ -1054,7 +1054,7 @@ public class CRRootView extends ViewGroup {
     item.setOrientation(LinearLayout.HORIZONTAL);
     item.setGravity(android.view.Gravity.CENTER_VERTICAL);
     item.setPadding(6, 6, 6, 6);
-    item.setBackgroundResource(R.drawable.button_bg_transparent_border);
+    item.setBackgroundResource(0);
     ImageView icon = new ImageView(mActivity);
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
@@ -1065,6 +1065,7 @@ public class CRRootView extends ViewGroup {
     TextView label = new TextView(mActivity);
     label.setText(textRes);
     label.setTextSize(12);
+    label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
     label.setPadding(8, 0, 0, 0);
     item.addView(label, new LinearLayout.LayoutParams(0,
