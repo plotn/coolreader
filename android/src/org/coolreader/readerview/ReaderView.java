@@ -433,6 +433,12 @@ public class ReaderView
   public void onAppPause() {
     stopTracking();
     if (isAutoScrollActive()) stopAutoScroll();
+    // If the session had no page turn, curReadingTime is 0 and savePositionBookmark would
+    // not record anything. Count the active session instead.
+    if (lastAppResumeTs > 0 && curReadingTime == 0) {
+      long sessionSec = (System.currentTimeMillis() - lastAppResumeTs) / 1000;
+      if (sessionSec >= 5) updateCalendarEntry(sessionSec);
+    }
     Bookmark bmk = getCurrentPositionBookmark();
     if (bmk != null) savePositionBookmark(bmk);
     if (!mAvgDrawAnimationStats.isEmpty()) {
