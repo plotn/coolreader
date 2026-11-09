@@ -81,7 +81,7 @@ public class CRRootView extends ViewGroup {
   public FlowLayout mFilesystemFl;
   public HorizontalScrollView mFilesystemScrl;
   public TableLayout mLibraryHead;
-  public FlowLayout mLibraryFl;
+  public LinearLayout mLibraryFl;
   public HorizontalScrollView mLibraryScrl;
   public TableLayout mLibraryQSearch;
   public TableLayout mOpdsHead;
@@ -1049,18 +1049,71 @@ public class CRRootView extends ViewGroup {
 
   }
 
+  private View createLibraryFilterItem(LayoutInflater inflater, int textRes, Button source) {
+    LinearLayout item = new LinearLayout(mActivity);
+    item.setOrientation(LinearLayout.HORIZONTAL);
+    item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    item.setPadding(6, 6, 6, 6);
+    item.setBackgroundResource(R.drawable.button_bg_transparent_border);
+    ImageView icon = new ImageView(mActivity);
+    int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+    icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+    icon.setImageResource(R.drawable.icons8_toc_item_normal);
+    mActivity.tintViewIcons(icon, true);
+    item.addView(icon);
+    TextView label = new TextView(mActivity);
+    label.setText(textRes);
+    label.setTextSize(12);
+    label.setSingleLine(true);
+    label.setPadding(8, 0, 0, 0);
+    item.addView(label, new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+    item.setOnClickListener(v -> source.performClick());
+    return item;
+  }
+
   private void updateLibraryItems(ArrayList<FileInfo> dirs, boolean readSetting) {
     if (mLibraryContainer == null) return;
     int colorIcon = themeColors.get(R.attr.colorIcon);
     int libType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_LIBRARY_SECTION_TYPE, 1);
     int itemLayout = R.layout.root_item_library_h;
-    if (libType == 2) itemLayout = R.layout.root_item_library;
     LayoutInflater inflater = LayoutInflater.from(mActivity);
     mLibraryContainer.removeAllViews();
-    for (final FileInfo item : dirs) {
-      View view = createLibraryItem(inflater, item, itemLayout, libType, colorIcon);
-      mLibraryContainer.addView(view);
-      addTextViewSpacing(mLibraryContainer);
+    ArrayList<View> items = new ArrayList<>();
+    // Book-state filters become ordinary entries of the same two-column grid.
+    if (btnStateToRead != null)
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
+          btnStateToRead));
+    if (btnStateReading != null)
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_reading,
+          btnStateReading));
+    if (btnStateFinished != null)
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
+          btnStateFinished));
+    for (final FileInfo item : dirs)
+      items.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
+    for (int i = 0; i < items.size(); i += 2) {
+      LinearLayout row = new LinearLayout(mActivity);
+      row.setOrientation(LinearLayout.HORIZONTAL);
+      row.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+      View left = items.get(i);
+      left.setLayoutParams(new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+      row.addView(left);
+      if (i + 1 < items.size()) {
+        View right = items.get(i + 1);
+        right.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(right);
+      } else {
+        View spacer = new View(mActivity);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(spacer);
+      }
+      mLibraryContainer.addView(row);
     }
     mLibraryContainer.invalidate();
     applyLibraryHiddenState(readSetting, libType);
@@ -1142,20 +1195,26 @@ public class CRRootView extends ViewGroup {
     final View view = inflater.inflate(itemLayout, null);
     ImageView image = view.findViewById(R.id.item_icon);
     TextView label = view.findViewById(R.id.item_name);
+    int libIconSize = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    image.setLayoutParams(new LinearLayout.LayoutParams(libIconSize, libIconSize));
+    image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     setImageResource(
         image,
         Utils.resolveResourceIdByAttr(
             mActivity,
             R.attr.cr3_browser_folder_authors_drawable,
             R.drawable.cr3_browser_folder_authors),
-        libType == 2);
+        true);
     applyLibraryItemIcon(image, item, libType);
     mActivity.tintViewIcons(image, true);
     if (label != null) {
       label.setText(item.getFilename());
       label.setTextColor(mActivity.getTextColor(colorIcon));
-      label.setMinWidth(coverWidth);
-      label.setMaxWidth(coverWidth * 2);
+      label.setSingleLine(true);
+      label.setMinWidth(0);
+      label.setMaxWidth(Integer.MAX_VALUE);
+      label.setLayoutParams(new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     }
     // new behavior
     view.setOnClickListener(v -> {
@@ -1249,6 +1308,7 @@ public class CRRootView extends ViewGroup {
 
     initFilesystemHeader();
     initLibraryHeader();
+    if (mLibraryHead != null) mLibraryHead.setVisibility(View.GONE);
     initOnlineCatalogsHeader();
     initHeadButtons();
     initQuickSearch();
@@ -1286,7 +1346,7 @@ public class CRRootView extends ViewGroup {
         (HorizontalScrollView) inflater.inflate(R.layout.root_window_filesystem_scroll, null);
     mDelimitier3 = inflater.inflate(R.layout.root_window_delim, null);
     mLibraryHead = (TableLayout) inflater.inflate(R.layout.root_window_library_head, null);
-    mLibraryFl = (FlowLayout) inflater.inflate(R.layout.root_window_library_fl, null);
+    mLibraryFl = (LinearLayout) inflater.inflate(R.layout.root_window_library_fl, null);
     mLibraryScrl =
         (HorizontalScrollView) inflater.inflate(R.layout.root_window_library_scroll, null);
     mLibraryQSearch = (TableLayout) inflater.inflate(R.layout.root_window_library_qsearch, null);
@@ -1803,6 +1863,11 @@ public class CRRootView extends ViewGroup {
       dir.isScanned = true;
       mActivity.showDirectory(dir, "");
     });
+    View libTitle = mLibraryHead.findViewById(R.id.tv_item_library);
+    if (libTitle != null) libTitle.setVisibility(View.GONE);
+    btnStateToRead.setVisibility(View.GONE);
+    btnStateReading.setVisibility(View.GONE);
+    btnStateFinished.setVisibility(View.GONE);
     btnRecentToRead = mRecentHead.findViewById(R.id.book_recent_toread);
     btnRecentToRead.setOnClickListener(v -> {
       bRecentToRead = !bRecentToRead;
