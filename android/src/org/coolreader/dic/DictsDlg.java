@@ -546,6 +546,15 @@ public class DictsDlg extends BaseDialog {
     dirBox.setBackgroundResource(R.drawable.button_bg_transparent_border);
     int dp = (int) mCoolReader.getResources().getDisplayMetrics().density;
     dirBox.setPadding(4 * dp, 2 * dp, 4 * dp, 2 * dp);
+    for (EditText e : new EditText[] {edtLangFrom, edtLangTo}) {
+      e.setTextSize(18);
+      e.setMinWidth((int) (46 * mCoolReader.getResources().getDisplayMetrics().density));
+      e.setMinHeight((int) (38 * mCoolReader.getResources().getDisplayMetrics().density));
+      e.setPadding((int) (6 * mCoolReader.getResources().getDisplayMetrics().density),
+          (int) (2 * mCoolReader.getResources().getDisplayMetrics().density),
+          (int) (6 * mCoolReader.getResources().getDisplayMetrics().density),
+          (int) (2 * mCoolReader.getResources().getDisplayMetrics().density));
+    }
     cell.removeAllViews();
     dirBox.addView(edtLangFrom);
     dirBox.addView(arrow);
