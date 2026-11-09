@@ -70,6 +70,7 @@ public class CRRootView extends ViewGroup {
   private LinearLayout mOpdsPanel;
   private int opdsSortMode = 0;
   private Button mSortMenuButton;
+  private Button mAddOpdsButton;
 
   public static final Logger log = L.create("cr");
 
@@ -803,6 +804,7 @@ public class CRRootView extends ViewGroup {
         (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     panel.addView(gap);
     Button add = new Button(mActivity);
+    mAddOpdsButton = add;
     add.setText(R.string.add_opds_catalog_short);
     add.setTextSize(14);
     add.setAllCaps(false);
@@ -2093,10 +2095,17 @@ public class CRRootView extends ViewGroup {
         (int) (8 * mActivity.getResources().getDisplayMetrics().density));
     mActivity.tintViewIcons(mSortMenuButton, true);
     mSortMenuButton.setOnClickListener(v -> showOpdsSortMenu(v));
-    LinearLayout.LayoutParams sortLp = new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        (int) (44 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
-    mOpdsPanel.addView(mSortMenuButton, 3, sortLp);
+    if (mAddOpdsButton != null && mAddOpdsButton.getParent() instanceof ViewGroup)
+      ((ViewGroup) mAddOpdsButton.getParent()).removeView(mAddOpdsButton);
+    LinearLayout buttonsRow = new LinearLayout(mActivity);
+    buttonsRow.setOrientation(LinearLayout.HORIZONTAL);
+    buttonsRow.setWeightSum(2f);
+    LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(0,
+        (int) (44 * mActivity.getResources().getDisplayMetrics().density + 0.5f), 1f);
+    if (mAddOpdsButton != null) buttonsRow.addView(mAddOpdsButton, actionLp);
+    buttonsRow.addView(mSortMenuButton, new LinearLayout.LayoutParams(0,
+        (int) (44 * mActivity.getResources().getDisplayMetrics().density + 0.5f), 1f));
+    mOpdsPanel.addView(buttonsRow, 3);
     updateSortButtonLabel();
 
     int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
