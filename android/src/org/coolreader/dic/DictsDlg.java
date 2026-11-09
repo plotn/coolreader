@@ -89,7 +89,7 @@ public class DictsDlg extends BaseDialog {
         else if ((!di.isOnline) && (bDictType0) && (di.internal != 4)) dictInfoList.add(di);
       }
     }
-    for (final Dictionaries.DictInfo di : Dictionaries.getDictListExt(mCoolReader, true)) {
+    for (final Dictionaries.DictInfo di : Dictionaries.getDictListExt(mCoolReader, false)) {
       if (!dictInfoList.contains(di)) {
         if ((di.isOnline) && (bDictType1)) dictInfoList.add(di);
         if ((di.internal == 4) && (bDictType2)) dictInfoList.add(di);
