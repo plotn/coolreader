@@ -24,8 +24,8 @@ android {
         //minSdkVersion 19 - it was 19 without onyx
         // When new version released, version code must be incremented at least by 8
         // for compatibility with ABI versioning of split apk (see below).
-        versionCode = 202611011
-        versionName = "2026.11.01.1"
+        versionCode = 202611091
+        versionName = "2026.11.09.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
