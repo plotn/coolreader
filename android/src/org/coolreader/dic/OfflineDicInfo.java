@@ -173,19 +173,23 @@ public class OfflineDicInfo {
     return getSlobPaths().size();
   }
 
-  public synchronized Slob openSlob(String path) {
+  public Slob openSlob(String path) {
     if (path == null || path.isEmpty()) return null;
-    if (slobVolumeDics == null) slobVolumeDics = new HashMap<>();
-    if (slobVolumeFiles == null) slobVolumeFiles = new HashMap<>();
-    Slob cached = slobVolumeDics.get(path);
-    if (cached != null) return cached;
+    synchronized (this) {
+      if (slobVolumeDics == null) slobVolumeDics = new HashMap<>();
+      if (slobVolumeFiles == null) slobVolumeFiles = new HashMap<>();
+      Slob cached = slobVolumeDics.get(path);
+      if (cached != null) return cached;
+    }
     File f = new File(path);
     if (!f.isFile()) return null;
     try {
       java.nio.channels.FileChannel ch = new java.io.FileInputStream(f).getChannel();
       Slob slob = new Slob(ch, f.getAbsolutePath());
-      slobVolumeDics.put(path, slob);
-      slobVolumeFiles.put(path, ch);
+      synchronized (this) {
+        slobVolumeDics.put(path, slob);
+        slobVolumeFiles.put(path, ch);
+      }
       if (path.equals(getSlobFullPath())) {
         slobFile = ch;
         slobDic = slob;
