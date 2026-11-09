@@ -550,11 +550,13 @@ public class DictsDlg extends BaseDialog {
       e.setTextSize(18);
       e.setMinWidth((int) (46 * mCoolReader.getResources().getDisplayMetrics().density));
       e.setMinHeight((int) (38 * mCoolReader.getResources().getDisplayMetrics().density));
+      e.setGravity(android.view.Gravity.CENTER);
       e.setPadding((int) (6 * mCoolReader.getResources().getDisplayMetrics().density),
           (int) (2 * mCoolReader.getResources().getDisplayMetrics().density),
           (int) (6 * mCoolReader.getResources().getDisplayMetrics().density),
           (int) (2 * mCoolReader.getResources().getDisplayMetrics().density));
     }
+    arrow.setGravity(android.view.Gravity.CENTER);
     cell.removeAllViews();
     dirBox.addView(edtLangFrom);
     dirBox.addView(arrow);
