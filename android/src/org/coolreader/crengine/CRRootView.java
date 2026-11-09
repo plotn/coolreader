@@ -2180,7 +2180,9 @@ public class CRRootView extends ViewGroup {
         Drawable icon =
             mActivity.getResources().getDrawable(R.drawable.icons8_toc_item_normal).mutate();
         icon.setTint(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
-        b.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+        int iconSize = (int) (20 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+        icon.setBounds(0, 0, iconSize, iconSize);
+        b.setCompoundDrawables(icon, null, null, null);
       } else {
         b.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
       }
