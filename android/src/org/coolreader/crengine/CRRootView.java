@@ -1351,6 +1351,10 @@ public class CRRootView extends ViewGroup {
     int colorGrayCT2 =
         Color.argb(200, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
     float density = mActivity.getResources().getDisplayMetrics().density;
+    android.content.res.TypedArray iconTa =
+        mActivity.getTheme().obtainStyledAttributes(new int[] {R.attr.colorIcon});
+    int tabIconColor = iconTa.getColor(0, Color.WHITE);
+    iconTa.recycle();
     for (int i = 0; i < 4; i++) {
       LinearLayout tab = new LinearLayout(mActivity);
       tab.setOrientation(LinearLayout.VERTICAL);
@@ -1364,7 +1368,7 @@ public class CRRootView extends ViewGroup {
           LinearLayout.LayoutParams.MATCH_PARENT, (int) (26 * density + 0.5f)));
       icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
       icon.setImageResource(icons[i]);
-      icon.setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN);
+      icon.setColorFilter(tabIconColor, android.graphics.PorterDuff.Mode.SRC_IN);
       tab.addView(icon);
 
       TextView label = new TextView(mActivity);
