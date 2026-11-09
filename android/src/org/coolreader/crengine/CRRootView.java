@@ -397,7 +397,9 @@ public class CRRootView extends ViewGroup {
     return view;
   }
 
-  public void refreshRecentBooks() {
+  public void refreshRecentBooks() { refreshRecentBooks(true); }
+
+  public void refreshRecentBooks(boolean updateCurrent) {
     BackgroundThread.instance()
         .postGUI(() ->
             mActivity.waitForCRDBService(() -> {
@@ -412,8 +414,9 @@ public class CRRootView extends ViewGroup {
 
                           @Override
                           public void onRecentBooksListLoaded(ArrayList<BookInfo> bookList) {
-                            updateCurrentBook(
-                                bookList != null && bookList.size() > 0 ? bookList.get(0) : null);
+                            if (updateCurrent)
+                              updateCurrentBook(
+                                  bookList != null && bookList.size() > 0 ? bookList.get(0) : null);
                             updateRecentBooks(bookList);
                           }
                         });
@@ -1662,6 +1665,24 @@ public class CRRootView extends ViewGroup {
       dlgCalendar.show();
     });
     TextView tvRecentBooks = mRecentHead.findViewById(R.id.recent_books_tv);
+    tvRecentBooks.setVisibility(View.GONE);
+    int filterBgC = themeColors.get(R.attr.colorThemeGray2Contrast);
+    int filterBg =
+        Color.argb(200, Color.red(filterBgC), Color.green(filterBgC), Color.blue(filterBgC));
+    android.widget.TableRow filterRow = new android.widget.TableRow(mActivity);
+    TextView filterTitle = new TextView(mActivity);
+    filterTitle.setText(R.string.recent_filters);
+    filterTitle.setTextSize(14);
+    filterTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+    filterTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    filterTitle.setPadding((int) (12 * mActivity.getResources().getDisplayMetrics().density),
+        0, 0, 0);
+    filterTitle.setBackgroundColor(filterBg);
+    filterTitle.setTextColor(mActivity.getTextColor(filterBgC));
+    filterRow.addView(filterTitle, new android.widget.TableRow.LayoutParams(
+        android.widget.TableRow.LayoutParams.MATCH_PARENT,
+        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mRecentHead.addView(filterRow, 1);
     tvRecentBooks.setPaintFlags(tvRecentBooks.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
     tvRecentBooks.setOnClickListener(v -> {
       mActivity.showRecentBooks();
@@ -1700,19 +1721,19 @@ public class CRRootView extends ViewGroup {
     btnRecentToRead.setOnClickListener(v -> {
       bRecentToRead = !bRecentToRead;
       paintRecentButtons();
-      refreshRecentBooks();
+      refreshRecentBooks(false);
     });
     btnRecentReading = mRecentHead.findViewById(R.id.book_recent_reading);
     btnRecentReading.setOnClickListener(v -> {
       bRecentReading = !bRecentReading;
       paintRecentButtons();
-      refreshRecentBooks();
+      refreshRecentBooks(false);
     });
     btnRecentFinished = mRecentHead.findViewById(R.id.book_recent_finished);
     btnRecentFinished.setOnClickListener(v -> {
       bRecentFinished = !bRecentFinished;
       paintRecentButtons();
-      refreshRecentBooks();
+      refreshRecentBooks(false);
     });
     Drawable img = getContext().getResources().getDrawable(R.drawable.icons8_toc_item_normal);
     Drawable img1 = img.getConstantState().newDrawable().mutate();
