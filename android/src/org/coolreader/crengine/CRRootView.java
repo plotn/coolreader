@@ -682,6 +682,17 @@ public class CRRootView extends ViewGroup {
     for (int i = 0; i < mFilesystemContainer.getChildCount(); i++) {
       View v = mFilesystemContainer.getChildAt(i);
       if (v instanceof TextView && " ".equals(((TextView) v).getText().toString())) continue;
+      // After a previous reflow the container holds 2-column rows; flatten them back into
+      // items so repeated refreshes keep the order stable.
+      if (v instanceof ViewGroup && v.findViewById(R.id.item_icon) == null) {
+        ViewGroup group = (ViewGroup) v;
+        for (int j = 0; j < group.getChildCount(); j++) {
+          View child = group.getChildAt(j);
+          if (child.findViewById(R.id.item_icon) == null) continue;
+          all.add(child);
+        }
+        continue;
+      }
       Object tag = v.getTag();
       boolean isFav = false;
       if (tag instanceof FileInfo && favoriteDirs != null) {
@@ -694,6 +705,11 @@ public class CRRootView extends ViewGroup {
       if (isFav) favorites.add(v);
       else all.add(v);
     }
+    java.util.Collections.sort(all, (a, b) -> {
+      int ra = fsOrderRank(a);
+      int rb = fsOrderRank(b);
+      return Integer.compare(ra, rb);
+    });
     mFilesystemContainer.removeAllViews();
     addTwoColumnViews(mFilesystemContainer, all);
     View gap = new View(mActivity);
@@ -735,6 +751,23 @@ public class CRRootView extends ViewGroup {
       return;
     }
     addTwoColumnViews(mFilesystemContainer, favorites);
+  }
+
+  private int fsOrderRank(View v) {
+    Object tag = v.getTag();
+    if (tag instanceof FileInfo) {
+      FileInfo fi = (FileInfo) tag;
+      if (fi.getType() == FileInfo.TYPE_DOWNLOAD_DIR) return 1;
+      if (fi.getType() == FileInfo.TYPE_FS_ROOT) return 2;
+      return 0; // Books / local book folder
+    }
+    TextView label = v.findViewById(R.id.item_name);
+    String text = label != null ? label.getText().toString() : "";
+    if (text.equals(mActivity.getString(R.string.mi_book_system_dialog_short))) return 3;
+    if (text.equals(mActivity.getString(R.string.mi_book_opds_root_short))) return 4;
+    if (text.equals(mActivity.getString(R.string.open_book_from_y_short))) return 5;
+    if (text.equals(mActivity.getString(R.string.open_book_from_dbx_short))) return 6;
+    return 99;
   }
 
   private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
@@ -870,6 +903,7 @@ public class CRRootView extends ViewGroup {
         mActivity.dbxInputTokenDialog.show();
         return true;
       });
+      viewDBX.setTag(R.id.item_name, "fsorder:6");
       mFilesystemContainer.addView(viewDBX);
       addTextViewSpacing(mFilesystemContainer);
 
@@ -902,6 +936,7 @@ public class CRRootView extends ViewGroup {
         mActivity.yndInputTokenDialog.show();
         return true;
       });
+      viewYandex.setTag(R.id.item_name, "fsorder:5");
       mFilesystemContainer.addView(viewYandex);
       addTextViewSpacing(mFilesystemContainer);
 
@@ -924,6 +959,7 @@ public class CRRootView extends ViewGroup {
       viewOpds.setOnClickListener(v -> {
         mActivity.showOnlineCatalogs();
       });
+      viewOpds.setTag(R.id.item_name, "fsorder:4");
       mFilesystemContainer.addView(viewOpds);
       View viewExternal = inflater.inflate(itemLayout, null);
       ImageView iconExternal = viewExternal.findViewById(R.id.item_icon);
@@ -945,6 +981,7 @@ public class CRRootView extends ViewGroup {
         mActivity.mOpenDocumentTreeCommand = mActivity.ODT_CMD_OPEN_FILE;
         mActivity.startActivityForResult(intent, mActivity.REQUEST_CODE_OPEN_DOCUMENT_TREE);
       });
+      viewExternal.setTag(R.id.item_name, "fsorder:3");
       mFilesystemContainer.addView(viewExternal);
       addTextViewSpacing(mFilesystemContainer);
       reflowFilesystemGrid();
