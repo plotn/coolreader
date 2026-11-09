@@ -1289,7 +1289,8 @@ public class CoverpageManager {
     Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
     Canvas c = new Canvas(bitmap);
     c.save();
-    if (!isEInk) c.drawColor(randomColor((title + author).hashCode()));
+    if (isEInk) c.drawColor(Color.WHITE);
+    else c.drawColor(randomColor((title + author).hashCode()));
     int margin = Dips.dpToPx(10);
     int wd = c.getWidth() - margin * 2;
     if (wd < 0) wd = c.getWidth();
