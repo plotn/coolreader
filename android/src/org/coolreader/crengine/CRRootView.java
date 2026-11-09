@@ -76,7 +76,7 @@ public class CRRootView extends ViewGroup {
   public ViewGroup mView;
   public LinearLayout mCurrentBook;
   public TableLayout mRecentHead;
-  public HorizontalScrollView mRecentScrl;
+  public LinearLayout mRecentScrl;
   public LinearLayout mFilesystemHead;
   public FlowLayout mFilesystemFl;
   public HorizontalScrollView mFilesystemScrl;
@@ -317,22 +317,39 @@ public class CRRootView extends ViewGroup {
     ArrayList<FileInfo> files = collectRecentFiles(books);
     LayoutInflater inflater = LayoutInflater.from(mActivity);
     mRecentBooksContainer.removeAllViews();
-    // Two rows share one horizontal scroll: each column holds up to two books.
-    for (int i = 0; i < files.size(); i += 2) {
-      LinearLayout column = new LinearLayout(mActivity);
-      column.setOrientation(LinearLayout.VERTICAL);
-      column.setLayoutParams(new LinearLayout.LayoutParams(
-          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-      column.setPadding(3, 0, 3, 0);
-      View first = createRecentBookItem(inflater, files.get(i), colorBlue, colorGreen, colorGray,
-          colorIcon);
-      column.addView(first);
-      if (i + 1 < files.size()) {
-        View second = createRecentBookItem(inflater, files.get(i + 1), colorBlue, colorGreen,
-            colorGray, colorIcon);
-        column.addView(second);
+    FileInfo moreItem = null;
+    if (!files.isEmpty() && files.get(files.size() - 1).isRecentDir()) {
+      moreItem = files.remove(files.size() - 1);
+    }
+    int screenW = mActivity.getResources().getDisplayMetrics().widthPixels;
+    int margin = (int) (8 * mActivity.getResources().getDisplayMetrics().density);
+    int columnW = Math.max(1, coverWidth + (int) (6 * mActivity.getResources().getDisplayMetrics().density));
+    int maxCols = Math.max(2, (screenW - margin) / columnW);
+    int maxItems = maxCols * 2;
+    boolean overflow = files.size() > maxItems || moreItem != null;
+    if (overflow) {
+      int keep = Math.max(1, maxItems - 1);
+      while (files.size() > keep) files.remove(files.size() - 1);
+      if (moreItem == null && Services.getScanner() != null)
+        moreItem = Services.getScanner().createRecentRoot();
+    }
+    for (int row = 0; row < 2; row++) {
+      LinearLayout rowView = new LinearLayout(mActivity);
+      rowView.setOrientation(LinearLayout.HORIZONTAL);
+      rowView.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+      int start = row * maxCols;
+      for (int col = 0; col < maxCols; col++) {
+        int idx = start + col;
+        if (idx < files.size()) {
+          rowView.addView(createRecentBookItem(inflater, files.get(idx), colorBlue, colorGreen,
+              colorGray, colorIcon));
+        } else if (overflow && row == 1 && col == maxCols - 1 && moreItem != null) {
+          rowView.addView(createRecentBookItem(inflater, moreItem, colorBlue, colorGreen,
+              colorGray, colorIcon));
+        }
       }
-      mRecentBooksContainer.addView(column);
+      mRecentBooksContainer.addView(rowView);
     }
     mRecentBooksContainer.invalidate();
   }
@@ -1247,7 +1264,7 @@ public class CRRootView extends ViewGroup {
     mCurrentBook = (LinearLayout) inflater.inflate(R.layout.root_window_current_book, null);
     mDelimitier1 = inflater.inflate(R.layout.root_window_delim, null);
     mRecentHead = (TableLayout) inflater.inflate(R.layout.root_window_recent_head, null);
-    mRecentScrl = (HorizontalScrollView) inflater.inflate(R.layout.root_window_recent_scroll, null);
+    mRecentScrl = (LinearLayout) inflater.inflate(R.layout.root_window_recent_scroll, null);
     mDelimitier2 = inflater.inflate(R.layout.root_window_delim, null);
     mFilesystemHead = (LinearLayout) inflater.inflate(R.layout.root_window_filesystem_head, null);
     mFilesystemFl = (FlowLayout) inflater.inflate(R.layout.root_window_filesystem_fl, null);
