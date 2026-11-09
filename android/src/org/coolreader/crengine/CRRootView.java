@@ -1083,6 +1083,7 @@ public class CRRootView extends ViewGroup {
     mLibraryContainer.removeAllViews();
     ArrayList<View> items = new ArrayList<>();
     ArrayList<FileInfo> maintenance = new ArrayList<>();
+    ArrayList<View> regular = new ArrayList<>();
     FileInfo findItem = null;
     for (final FileInfo item : dirs) {
       if (item.isRescanShortcut() || item.isCalcLibraryStatsShortcut())
@@ -1090,26 +1091,22 @@ public class CRRootView extends ViewGroup {
       else if (item.isSearchShortcut())
         findItem = item;
       else
-        items.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
+        regular.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
     }
-    // These four are full-width rows above the category grid.
-    ArrayList<View> topItems = new ArrayList<>();
+    // Filters and Find are ordinary cells of the same grid, in the requested order.
     if (btnStateToRead != null)
-      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
           btnStateToRead));
     if (btnStateReading != null)
-      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_reading,
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_reading,
           btnStateReading));
     if (btnStateFinished != null)
-      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
+      items.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
           btnStateFinished));
     if (findItem != null)
-      topItems.add(createLibraryItem(inflater, findItem, itemLayout, libType, colorIcon));
-    for (View top : topItems) {
-      top.setLayoutParams(new LinearLayout.LayoutParams(
-          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-      mLibraryContainer.addView(top);
-    }
+      items.add(createLibraryItem(inflater, findItem, itemLayout, libType, colorIcon));
+    items.addAll(regular);
+
     // Fill the left column first, then the right: both columns have the same number
     // of entries (for an even list), instead of interleaving rows.
     int half = (items.size() + 1) / 2;
