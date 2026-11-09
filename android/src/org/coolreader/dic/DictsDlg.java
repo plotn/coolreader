@@ -29,6 +29,7 @@ import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -504,6 +505,7 @@ public class DictsDlg extends BaseDialog {
                     },
                     100));
     setView(frame);
+    setupBottomPanel(frame);
     selEdit.clearFocus();
     btnMinus2.requestFocus();
     setFlingHandlers(mList, null, null);
@@ -511,6 +513,84 @@ public class DictsDlg extends BaseDialog {
 
   private void listUpdated() {
     mList.updateAdapter();
+  }
+
+  private void setupBottomPanel(View frame) {
+    if (!(frame instanceof LinearLayout)) return;
+    LinearLayout root = (LinearLayout) frame;
+    // The dialog content uses fill_parent; give it weight so the bottom bar is visible.
+    if (root.getChildCount() > 0) {
+      View body = root.getChildAt(root.getChildCount() - 1);
+      ViewGroup.LayoutParams lp = body.getLayoutParams();
+      if (lp instanceof LinearLayout.LayoutParams) {
+        LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+        llp.height = 0;
+        llp.weight = 1f;
+        body.setLayoutParams(llp);
+      }
+    }
+    LinearLayout bar = new LinearLayout(mCoolReader);
+    bar.setOrientation(LinearLayout.HORIZONTAL);
+    bar.setWeightSum(2f);
+    bar.setGravity(android.view.Gravity.CENTER);
+    int h = (int) (52 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+    bar.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, h));
+    int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+    bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
+
+    Button go = new Button(mCoolReader);
+    go.setText(R.string.dicts_go_to);
+    go.setTextSize(14);
+    go.setAllCaps(false);
+    go.setBackgroundResource(0);
+    go.setOnClickListener(v -> {
+      PopupMenu menu = new PopupMenu(mCoolReader, v);
+      menu.getMenu().add(0, 1, 0, R.string.dicts_user_dic_hist);
+      menu.getMenu().add(0, 2, 1, R.string.mi_options);
+      menu.setOnMenuItemClickListener(item -> {
+        if (item.getItemId() == 1) {
+          dismiss();
+          new UserDicDlg(mCoolReader, 2).show();
+        } else {
+          dismiss();
+          mCoolReader.showOptionsDialogExt(OptionsDialog.Mode.READER,
+              Settings.PROP_DICTIONARY_TITLE);
+        }
+        return true;
+      });
+      menu.show();
+    });
+    bar.addView(go, new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+    Button keep = new Button(mCoolReader);
+    keep.setText(R.string.dicts_dont_close);
+    keep.setTextSize(14);
+    keep.setAllCaps(false);
+    keep.setBackgroundResource(0);
+    keep.setOnClickListener(v -> {
+      bDontClose = !bDontClose;
+      paintDictTypeButtons();
+      updateKeepButton((Button) v);
+    });
+    bar.addView(keep, new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+    root.addView(bar);
+    updateKeepButton(keep);
+  }
+
+  private void updateKeepButton(Button keep) {
+    if (keep == null) return;
+    if (bDontClose) {
+      Drawable d = mCoolReader.getResources().getDrawable(R.drawable.icons8_check_no_frame).mutate();
+      d.setTint(mCoolReader.getTextColor(themeColors.get(R.attr.colorIcon)));
+      keep.setCompoundDrawablesWithIntrinsicBounds(d, null, null, null);
+    } else {
+      keep.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+    }
+    keep.setCompoundDrawablePadding((int) (8 * mCoolReader.getResources().getDisplayMetrics().density));
+    keep.setAlpha(bDontClose ? 1f : 0.6f);
   }
 
   @Override
