@@ -583,6 +583,15 @@ public class DictsDlg extends BaseDialog {
         LinearLayout.LayoutParams.MATCH_PARENT, 1f));
     root.addView(bar);
     updateKeepButton(keep);
+
+    // These controls moved to the bottom panel.
+    if (btnDontClose != null) btnDontClose.setVisibility(View.GONE);
+    if (picDontClose != null) picDontClose.setVisibility(View.GONE);
+    if (btnDicOptions != null) btnDicOptions.setVisibility(View.GONE);
+    if (buttonsLayout != null) {
+      View search = buttonsLayout.findViewById(R.id.base_dlg_btn_negative);
+      if (search != null) search.setVisibility(View.GONE);
+    }
   }
 
   private void updateKeepButton(Button keep) {
