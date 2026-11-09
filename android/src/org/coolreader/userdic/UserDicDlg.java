@@ -122,12 +122,14 @@ public class UserDicDlg extends BaseDialog {
     int current = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
     int checked = -1;
     for (int i = 0; i < values.length; i++) if (values[i] == current) checked = i;
-    new android.app.AlertDialog.Builder(mCoolReader)
+    new android.app.AlertDialog.Builder(mCoolReader,
+            mCoolReader.getCurrentTheme().getDialogThemeId())
         .setTitle(R.string.userdic_panel_layout)
         .setSingleChoiceItems(labels, checked, (dialog, which) -> {
           mCoolReader.saveSetting(Settings.PROP_APP_SHOW_USER_DIC_PANEL,
               String.valueOf(values[which]));
           dialog.dismiss();
+          UserDicDlg.this.cancel();
         })
         .setNegativeButton(android.R.string.cancel, null)
         .show();
