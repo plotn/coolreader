@@ -122,6 +122,8 @@ public class CRRootView extends ViewGroup {
   private final CoverpageManager mCoverpageManager;
   private final int coverWidth;
   private final int coverHeight;
+  private final int currentCoverWidth;
+  private final int currentCoverHeight;
   private BookInfo currentBook;
   // private CoverpageReadyListener coverpageListener;
   private int fsType;
@@ -145,6 +147,10 @@ public class CRRootView extends ViewGroup {
     mActivity.getWindowManager().getDefaultDisplay().getMetrics(dm);
     float density = dm.density > 0 ? dm.density : 1f;
     int minScreen = Math.min(dm.widthPixels, dm.heightPixels);
+    int originalH = minScreen / 4;
+    int originalW = originalH * 3 / 4;
+    currentCoverWidth = originalW;
+    currentCoverHeight = originalH;
     int h = minScreen / 4;
     // E-ink screens have a much larger physical pixel pitch here: give them 15% smaller
     // covers, and cap the size in dp so high-density phones keep their current size.
@@ -257,12 +263,12 @@ public class CRRootView extends ViewGroup {
     mCoverpageManager.invalidate(item);
     cover.setImageDrawable(
         mCoverpageManager.getCoverpageDrawableFor(
-            mActivity.getDB(), item, coverWidth, coverHeight));
-    cover.setMinimumHeight(coverHeight);
-    cover.setMinimumWidth(coverWidth);
-    cover.setMaxHeight(coverHeight);
-    cover.setMaxWidth(coverWidth);
-    cover.setTag(new CoverpageManager.ImageItem(item, coverWidth, coverHeight));
+            mActivity.getDB(), item, currentCoverWidth, currentCoverHeight));
+    cover.setMinimumHeight(currentCoverHeight);
+    cover.setMinimumWidth(currentCoverWidth);
+    cover.setMaxHeight(currentCoverHeight);
+    cover.setMaxWidth(currentCoverWidth);
+    cover.setTag(new CoverpageManager.ImageItem(item, currentCoverWidth, currentCoverHeight));
 
     setBookInfoItem(mView, R.id.lbl_book_author, Utils.formatAuthors(item.getAuthors()));
     setBookInfoItem(mView, R.id.lbl_book_title, currentBook.getFileInfo().title);
