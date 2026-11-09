@@ -1689,6 +1689,7 @@ public class CRRootView extends ViewGroup {
         Color.argb(200, Color.red(filterBgC), Color.green(filterBgC), Color.blue(filterBgC));
     mRecentHead.setStretchAllColumns(true);
     android.widget.TableRow filterRow = new android.widget.TableRow(mActivity);
+    filterRow.setPadding(0, (int) (12 * mActivity.getResources().getDisplayMetrics().density), 0, 0);
     filterRow.setLayoutParams(new android.widget.TableLayout.LayoutParams(
         android.widget.TableLayout.LayoutParams.MATCH_PARENT,
         android.widget.TableLayout.LayoutParams.WRAP_CONTENT));
@@ -1809,7 +1810,9 @@ public class CRRootView extends ViewGroup {
     btnCalendar.setBackgroundColor(colorGrayCT);
     btnCalendar.setBackgroundResource(R.drawable.button_bg_transparent_border);
     int calPad = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    btnCalendar.setPadding(calPad, 0, calPad, 0);
+    int calDensity = (int) mActivity.getResources().getDisplayMetrics().density;
+    btnCalendar.setPadding(calPad, (int) (8 * calDensity), calPad, (int) (8 * calDensity));
+    btnCalendar.setMinHeight((int) (44 * calDensity + 0.5f));
     btnStateToRead.setBackgroundColor(colorGrayCT);
     btnStateReading.setBackgroundColor(colorGrayCT);
     btnStateFinished.setBackgroundColor(colorGrayCT);
