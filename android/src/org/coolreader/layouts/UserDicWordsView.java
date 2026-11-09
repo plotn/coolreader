@@ -42,6 +42,7 @@ public class UserDicWordsView extends View {
 
   public UserDicWordsView(Context context) {
     super(context);
+    setClickable(true);
     paint.setStyle(Paint.Style.FILL);
   }
 
