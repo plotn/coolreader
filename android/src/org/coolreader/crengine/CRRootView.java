@@ -1473,6 +1473,7 @@ public class CRRootView extends ViewGroup {
     initHeadButtons();
     initQuickSearch();
     initRootActions();
+    moveCurrentBookButtonsToBottom();
     wireRootRefreshes();
   }
 
@@ -2150,6 +2151,34 @@ public class CRRootView extends ViewGroup {
                 Services.getScanner().createRecentRoot(), currentBook.getFileInfo());
           return true;
         });
+  }
+
+  private void moveCurrentBookButtonsToBottom() {
+    View menu = mView.findViewById(R.id.btn_menu);
+    View dic = mView.findViewById(R.id.btn_dic);
+    if (menu == null || dic == null) return;
+    ViewGroup menuParent = (ViewGroup) menu.getParent();
+    if (menuParent != null) {
+      menuParent.removeView(menu);
+      menuParent.removeView(dic);
+      if (menuParent.getChildCount() == 0 && menuParent.getParent() instanceof ViewGroup)
+        ((ViewGroup) menuParent.getParent()).removeView(menuParent);
+    }
+    LinearLayout bar = new LinearLayout(mActivity);
+    bar.setOrientation(LinearLayout.HORIZONTAL);
+    bar.setGravity(android.view.Gravity.CENTER);
+    int height = (int) (52 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    bar.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, height));
+    int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+    bar.setBackgroundColor(Color.argb(220, Color.red(c), Color.green(c), Color.blue(c)));
+    for (View v : new View[] {menu, dic}) {
+      v.setLayoutParams(new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+      bar.addView(v);
+      mActivity.tintViewIcons(v, true);
+    }
+    ((ViewGroup) mView).addView(bar);
   }
 
   private void wireRootRefreshes() {
