@@ -1054,10 +1054,7 @@ public class CRRootView extends ViewGroup {
     ImageView icon = view.findViewById(R.id.item_icon);
     TextView label = view.findViewById(R.id.item_name);
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(size, size);
-    int margin = (int) (3 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    iconLp.setMargins(margin, margin, margin, margin);
-    icon.setLayoutParams(iconLp);
+    icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
     icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     icon.setImageResource(R.drawable.icons8_toc_item_normal);
     mActivity.tintViewIcons(icon, true);
@@ -1065,7 +1062,7 @@ public class CRRootView extends ViewGroup {
     label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
-    label.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     label.setLayoutParams(new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     view.setOnClickListener(v -> source.performClick());
@@ -1278,6 +1275,7 @@ public class CRRootView extends ViewGroup {
       label.setText(item.getFilename());
       label.setTextColor(mActivity.getTextColor(colorIcon));
       label.setSingleLine(true);
+      label.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
       label.setMinWidth(0);
       label.setMaxWidth(Integer.MAX_VALUE);
       label.setLayoutParams(new LinearLayout.LayoutParams(0,
