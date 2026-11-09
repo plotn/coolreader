@@ -2101,15 +2101,9 @@ public class CRRootView extends ViewGroup {
     row.setWeightSum(2f);
     row.setPadding(pad, (int) (4 * mActivity.getResources().getDisplayMetrics().density), pad,
         (int) (4 * mActivity.getResources().getDisplayMetrics().density));
-    mSortAzButton = new Button(mActivity);
-    mSortAzButton.setText(R.string.opds_sort_az);
-    mSortAzButton.setAllCaps(false);
-    mSortAzButton.setTextSize(13);
+    mSortAzButton = createOpdsSortButton(R.string.opds_sort_az);
     mSortAzButton.setOnClickListener(v -> setOpdsSortMode(0));
-    mSortRecentButton = new Button(mActivity);
-    mSortRecentButton.setText(R.string.opds_sort_recent);
-    mSortRecentButton.setAllCaps(false);
-    mSortRecentButton.setTextSize(13);
+    mSortRecentButton = createOpdsSortButton(R.string.opds_sort_recent);
     mSortRecentButton.setOnClickListener(v -> setOpdsSortMode(1));
     row.addView(mSortAzButton, new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -2118,6 +2112,22 @@ public class CRRootView extends ViewGroup {
     mOpdsPanel.addView(row, 4);
     mOpdsHead.setVisibility(View.GONE);
     updateSortButtons();
+  }
+
+  private Button createOpdsSortButton(int textRes) {
+    Button b = new Button(mActivity);
+    b.setText(textRes);
+    b.setTextSize(13);
+    b.setAllCaps(false);
+    b.setBackgroundResource(0);
+    b.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+    b.setPadding((int) (8 * mActivity.getResources().getDisplayMetrics().density), 0, 0, 0);
+    Drawable icon = mActivity.getResources().getDrawable(R.drawable.icons8_toc_item_normal).mutate();
+    int c = themeColors.get(R.attr.colorIcon);
+    icon.setTint(mActivity.getTextColor(c));
+    b.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+    b.setCompoundDrawablePadding((int) (6 * mActivity.getResources().getDisplayMetrics().density));
+    return b;
   }
 
   private void setOpdsSortMode(int mode) {
@@ -2136,9 +2146,8 @@ public class CRRootView extends ViewGroup {
       boolean active = (b == mSortAzButton) == (opdsSortMode == 0);
       b.setTypeface(null, active ? android.graphics.Typeface.BOLD
           : android.graphics.Typeface.NORMAL);
-      b.setBackgroundResource(active
-          ? (isEInk ? R.drawable.button_bg_solid_border_eink
-              : R.drawable.button_bg_solid_border) : 0);
+      b.setAlpha(active ? 1f : 0.6f);
+      b.setBackgroundResource(0);
     }
   }
 
