@@ -405,7 +405,7 @@ public class BrowserViewLayout extends ViewGroup {
             }
         }
       }
-    ImageButton btnQpNext = (ImageButton) titleView.findViewById(R.id.btn_qp_next1);
+    Button btnQpNext = (Button) titleView.findViewById(R.id.btn_qp_next1);
     if (DeviceInfo.isEinkScreen(mCoolReader.getScreenForceEink()))
       if (btnQpNext != null)
         btnQpNext.setOnClickListener(v -> {
@@ -417,7 +417,7 @@ public class BrowserViewLayout extends ViewGroup {
           else contentView.mListView.smoothScrollToPosition(lastVisiblePosition + ((diff / 4) * 3));
         });
     mCoolReader.tintViewIcons(btnQpNext, true);
-    ImageButton btnQpPrev = (ImageButton) titleView.findViewById(R.id.btn_qp_prev1);
+    Button btnQpPrev = (Button) titleView.findViewById(R.id.btn_qp_prev1);
     if (DeviceInfo.isEinkScreen(mCoolReader.getScreenForceEink()))
       if (btnQpPrev != null)
         btnQpPrev.setOnClickListener(v -> {
