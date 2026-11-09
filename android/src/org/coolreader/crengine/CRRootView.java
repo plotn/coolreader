@@ -66,6 +66,7 @@ public class CRRootView extends ViewGroup {
   private final TextView[] tabLabels = new TextView[4];
   private final ImageView[] tabIcons = new ImageView[4];
   private int currentTab = 0;
+  private LinearLayout mOpdsPanel;
 
   public static final Logger log = L.create("cr");
 
@@ -1579,6 +1580,7 @@ public class CRRootView extends ViewGroup {
     initLibraryHeader();
     if (mLibraryHead != null) mLibraryHead.setVisibility(View.GONE);
     initOnlineCatalogsHeader();
+    moveSortToPlate();
     initHeadButtons();
     initQuickSearch();
     initRootActions();
@@ -1844,6 +1846,7 @@ public class CRRootView extends ViewGroup {
     }
 
     addOnlineManagePlate(panels[3]);
+    mOpdsPanel = panels[3];
     panels[3].addView(mOpdsHead);
     if (opdsType == 1) {
       panels[3].addView(mOpdsFl);
@@ -2056,6 +2059,42 @@ public class CRRootView extends ViewGroup {
     } else {
       mOnlineCatalogsContainer = null;
     }
+  }
+
+  private void moveSortToPlate() {
+    if (mOpdsPanel == null || mTextSortAZ == null || mImgSortAZ == null) return;
+    ViewGroup oldParent = (ViewGroup) mTextSortAZ.getParent();
+    if (oldParent != null) {
+      oldParent.removeView(mTextSortAZ);
+      oldParent.removeView(mImgSortAZ);
+    }
+    TextView title = new TextView(mActivity);
+    title.setText(R.string.opds_sort);
+    title.setTextSize(14);
+    title.setTypeface(null, android.graphics.Typeface.BOLD);
+    title.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    title.setPadding(pad, 0, pad, 0);
+    if (isEInk) {
+      title.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      title.setTextColor(Color.BLACK);
+    } else {
+      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+      title.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+      title.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+    }
+    title.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mOpdsPanel.addView(title, 3);
+    LinearLayout row = new LinearLayout(mActivity);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    row.setPadding(pad, 0, pad, 0);
+    row.addView(mImgSortAZ);
+    row.addView(mTextSortAZ);
+    mOpdsPanel.addView(row, 4);
+    mOpdsHead.setVisibility(View.GONE);
   }
 
   private void initHeadButtons() {
