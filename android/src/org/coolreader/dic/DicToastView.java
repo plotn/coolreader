@@ -1063,6 +1063,7 @@ public class DicToastView {
       btnToUserDic = dicTable.findViewById(R.id.btn_to_user_dic);
       btnCopyToCb = dicTable.findViewById(R.id.btn_copy_to_cb);
       btnTransl = dicTable.findViewById(R.id.btnTransl);
+      addBottomIconLabels(cr, btnToUserDic, btnTransl, btnCopyToCb);
       Integer tSizeI = tSize;
       Double tSizeD = Double.valueOf(tSizeI.doubleValue() * 0.8);
       if (tSize > 0) {
@@ -1146,6 +1147,7 @@ public class DicToastView {
       btnToUserDic = dicTable.findViewById(R.id.btn_to_user_dic);
       btnCopyToCb = dicTable.findViewById(R.id.btn_copy_to_cb);
       btnTransl = dicTable.findViewById(R.id.btnTransl);
+      addBottomIconLabels(cr, btnToUserDic, btnTransl, btnCopyToCb);
       if ((t.dicType == IS_DICTCC)
           || (t.dicType == IS_LINGUEE)
           || (t.dicType == IS_GRAMOTA)
@@ -1761,6 +1763,40 @@ public class DicToastView {
       Utils.removeView(body2);
       window.showAtLocation(t.anchor, Gravity.TOP | Gravity.CENTER_HORIZONTAL, location[0], popupY);
     }
+  }
+
+  private static void addBottomIconLabels(CoolReader cr, ImageView userDic,
+      ImageView switchLang, ImageView copy) {
+    addLabelUnder(userDic, mActivity.getString(R.string.dicts_label_user_dic));
+    String dir = "";
+    if (cr != null && cr.getReaderView() != null
+        && cr.getReaderView().getBookInfo() != null) {
+      FileInfo fi = cr.getReaderView().getBookInfo().getFileInfo();
+      if (fi != null) dir = StrUtils.getNonEmptyStr(fi.lang_from, true) + " -> "
+          + StrUtils.getNonEmptyStr(fi.lang_to, true);
+    }
+    addLabelUnder(switchLang, dir);
+    addLabelUnder(copy, mActivity.getString(R.string.dicts_label_copy));
+  }
+
+  private static void addLabelUnder(ImageView icon, String text) {
+    if (icon == null || !(icon.getParent() instanceof LinearLayout)) return;
+    LinearLayout parent = (LinearLayout) icon.getParent();
+    int idx = parent.indexOfChild(icon);
+    parent.removeView(icon);
+    LinearLayout box = new LinearLayout(mActivity);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+    box.addView(icon);
+    TextView label = new TextView(mActivity);
+    label.setText(text);
+    label.setTextSize(9);
+    label.setSingleLine(true);
+    label.setGravity(android.view.Gravity.CENTER);
+    label.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+    box.addView(label);
+    parent.addView(box, idx, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
   }
 
   private static void addAutoSpeakButton(final ImageView speak) {
