@@ -89,7 +89,7 @@ public class CRRootView extends ViewGroup {
   public HorizontalScrollView mLibraryScrl;
   public TableLayout mLibraryQSearch;
   public TableLayout mOpdsHead;
-  public FlowLayout mOpdsFl;
+  public LinearLayout mOpdsFl;
   public HorizontalScrollView mOpdsScrl;
   public View mDelimitier1;
   public View mDelimitier2;
@@ -552,12 +552,12 @@ public class CRRootView extends ViewGroup {
       return r != 0 ? r : o1.getFilename().compareToIgnoreCase(o2.getFilename());
     });
     updateSortButtons();
+    ArrayList<View> catalogViews = new ArrayList<>();
     for (final FileInfo item : catalogs) {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
-      View view = createOnlineCatalogItem(inflater, opdsType, item, colorIcon);
-      mOnlineCatalogsContainer.addView(view);
-      addTextViewSpacing(mOnlineCatalogsContainer);
+      catalogViews.add(createOnlineCatalogItem(inflater, opdsType, item, colorIcon));
     }
+    addTwoColumnViews(mOnlineCatalogsContainer, catalogViews);
     mOnlineCatalogsContainer.invalidate();
     updateOnlineCatalogsHeader(readSetting);
   }
@@ -1633,7 +1633,7 @@ public class CRRootView extends ViewGroup {
     mLibraryQSearch = (TableLayout) inflater.inflate(R.layout.root_window_library_qsearch, null);
     mDelimitier4 = inflater.inflate(R.layout.root_window_delim, null);
     mOpdsHead = (TableLayout) inflater.inflate(R.layout.root_window_opds_head, null);
-    mOpdsFl = (FlowLayout) inflater.inflate(R.layout.root_window_opds_fl, null);
+    mOpdsFl = (LinearLayout) inflater.inflate(R.layout.root_window_opds_fl, null);
     mOpdsScrl = (HorizontalScrollView) inflater.inflate(R.layout.root_window_opds_scroll, null);
     mDelimitier5 = inflater.inflate(R.layout.root_window_delim, null);
   }
@@ -2115,6 +2115,24 @@ public class CRRootView extends ViewGroup {
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     mOpdsPanel.addView(sortGap, 5);
+    TextView networkTitle = new TextView(mActivity);
+    networkTitle.setText(R.string.opds_network_catalogs);
+    networkTitle.setTextSize(14);
+    networkTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+    networkTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    networkTitle.setPadding(pad, 0, pad, 0);
+    if (isEInk) {
+      networkTitle.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      networkTitle.setTextColor(Color.BLACK);
+    } else {
+      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+      networkTitle.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+      networkTitle.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+    }
+    networkTitle.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mOpdsPanel.addView(networkTitle, 6);
     mOpdsHead.setVisibility(View.GONE);
     updateSortButtons();
   }
