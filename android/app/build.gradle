@@ -261,6 +261,9 @@ abstract class CopyNamedApksTask extends DefaultTask {
     void copyApks() {
         def builtArtifacts = builtArtifactsLoader.get().load(apkFolder.get())
         if (builtArtifacts == null) throw new GradleException("Cannot load APKs from ${apkFolder.get()}")
+        // Remove previous timestamped copies so apk_named does not grow without bound.
+        def outDir = outputFolder.get().asFile
+        if (outDir.exists()) outDir.listFiles()?.each { if (it.isFile()) it.delete() }
         def SEP = "_"
         def formattedDate = new java.text.SimpleDateFormat('yyyyMMdd_HHmm').format(new Date())
         builtArtifacts.elements.each { element ->
