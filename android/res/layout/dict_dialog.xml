@@ -98,16 +98,19 @@
 		</TableRow>
 	</TableLayout>
 
-	<org.coolreader.layouts.FlowLayout
+	<HorizontalScrollView
 			xmlns:android="http://schemas.android.com/apk/res/android"
 			android:id="@+id/fl_quick_trasl"
 			android:layout_width="wrap_content"
 			android:layout_height="wrap_content"
 			android:layout_margin="1dip"
-			android:paddingLeft="3dip"
-			android:paddingRight="3dip"
-			android:orientation="vertical"
-			/>
+			android:scrollbars="none">
+		<LinearLayout
+			android:id="@+id/fl_quick_buttons"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:orientation="horizontal" />
+	</HorizontalScrollView>
 
 	<LinearLayout
 		android:layout_width="fill_parent"

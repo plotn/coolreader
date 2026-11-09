@@ -28,6 +28,7 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.ImageView;
@@ -69,7 +70,8 @@ public class DictsDlg extends BaseDialog {
   private ImageButton btnDicOptions;
   private EditText edtLangFrom;
   private EditText edtLangTo;
-  private FlowLayout flQuickTransl;
+  private HorizontalScrollView flQuickTransl;
+  private LinearLayout flQuickButtons;
   boolean bDictType0 = true;
   boolean bDictType1 = true;
   boolean bDictType2 = false;
@@ -316,8 +318,8 @@ public class DictsDlg extends BaseDialog {
       tv.setBackgroundColor(
           Color.argb(0, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC)));
       tv.setTextColor(mActivity.getTextColor(colorIcon));
-      flQuickTransl.addView(dicButton);
-      flQuickTransl.addView(tv);
+      if (flQuickButtons != null)
+        flQuickButtons.addView(dicButton);
       dicButton.setOnClickListener(v -> {
         if (button.contains("->")) {
           String from = button.split("->")[0];
@@ -377,6 +379,7 @@ public class DictsDlg extends BaseDialog {
         }
     }
     flQuickTransl = frame.findViewById(R.id.fl_quick_trasl);
+    flQuickButtons = frame.findViewById(R.id.fl_quick_buttons);
     String sQuickDirs = mergeQuickTranslationDirs(
         mCoolReader.settings().getProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS));
     boolean isEmptyQuick =
