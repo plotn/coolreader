@@ -2081,15 +2081,22 @@ public class CRRootView extends ViewGroup {
     if (mOpdsPanel == null) return;
     mOpdsHead.setVisibility(View.GONE);
     mSortMenuButton = new Button(mActivity);
-    mSortMenuButton.setTextSize(13);
+    mSortMenuButton.setTextSize(14);
     mSortMenuButton.setAllCaps(false);
     mSortMenuButton.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
-    int padH = (int) (10 * mActivity.getResources().getDisplayMetrics().density);
+    int padH = (int) (12 * mActivity.getResources().getDisplayMetrics().density);
     mSortMenuButton.setPadding(padH, 0, 0, 0);
     mSortMenuButton.setBackgroundResource(0);
-    mSortMenuButton.setMinHeight((int) (38 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
+    mSortMenuButton.setCompoundDrawablesWithIntrinsicBounds(
+        R.drawable.icons8_alphabetical_sorting, 0, 0, 0);
+    mSortMenuButton.setCompoundDrawablePadding(
+        (int) (8 * mActivity.getResources().getDisplayMetrics().density));
+    mActivity.tintViewIcons(mSortMenuButton, true);
     mSortMenuButton.setOnClickListener(v -> showOpdsSortMenu(v));
-    mOpdsPanel.addView(mSortMenuButton, 3);
+    LinearLayout.LayoutParams sortLp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (44 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
+    mOpdsPanel.addView(mSortMenuButton, 3, sortLp);
     updateSortButtonLabel();
 
     int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
