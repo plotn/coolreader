@@ -557,7 +557,7 @@ public class CRRootView extends ViewGroup {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
       catalogViews.add(createOnlineCatalogItem(inflater, opdsType, item, colorIcon));
     }
-    addTwoColumnViews(mOnlineCatalogsContainer, catalogViews);
+    addTwoColumnViews(mOnlineCatalogsContainer, catalogViews, false);
     mOnlineCatalogsContainer.invalidate();
     updateOnlineCatalogsHeader(readSetting);
   }
@@ -821,14 +821,20 @@ public class CRRootView extends ViewGroup {
   }
 
   private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
+    addTwoColumnViews(container, items, true);
+  }
+
+  private void addTwoColumnViews(ViewGroup container, ArrayList<View> items, boolean fsStyle) {
     // Same column-major fill as Browse library: left column first, then right.
     int half = (items.size() + 1) / 2;
     int fsIcon = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     for (View v : items) {
       if (v instanceof LinearLayout)
         ((LinearLayout) v).setGravity(android.view.Gravity.CENTER_VERTICAL);
-      int vPad = (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-      v.setPadding(v.getPaddingLeft(), vPad, v.getPaddingRight(), vPad);
+      if (fsStyle) {
+        int vPad = (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+        v.setPadding(v.getPaddingLeft(), vPad, v.getPaddingRight(), vPad);
+      }
       ImageView icon = v.findViewById(R.id.item_icon);
       if (icon != null) icon.setLayoutParams(new LinearLayout.LayoutParams(fsIcon, fsIcon));
       TextView label = v.findViewById(R.id.item_name);
@@ -840,7 +846,8 @@ public class CRRootView extends ViewGroup {
         label.setMaxWidth(Integer.MAX_VALUE);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        labelLp.leftMargin = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+        labelLp.leftMargin = (int) ((fsStyle ? 6 : 3)
+            * mActivity.getResources().getDisplayMetrics().density + 0.5f);
         label.setLayoutParams(labelLp);
       }
     }
