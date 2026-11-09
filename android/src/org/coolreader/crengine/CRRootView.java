@@ -704,6 +704,7 @@ public class CRRootView extends ViewGroup {
     TextView title = new TextView(mActivity);
     title.setText(R.string.scan_favorite_folder);
     title.setTextSize(14);
+    title.setGravity(android.view.Gravity.CENTER_VERTICAL);
     title.setTypeface(null, android.graphics.Typeface.BOLD);
     title.setPadding((int) (8 * mActivity.getResources().getDisplayMetrics().density), 0,
         (int) (8 * mActivity.getResources().getDisplayMetrics().density), 0);
@@ -719,6 +720,11 @@ public class CRRootView extends ViewGroup {
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     mFilesystemContainer.addView(title);
+    View favGap = new View(mActivity);
+    favGap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mFilesystemContainer.addView(favGap);
     if (favorites.isEmpty() && (favoriteDirs == null || favoriteDirs.isEmpty())) {
       TextView empty = new TextView(mActivity);
       empty.setText(R.string.favorite_folders_empty);
