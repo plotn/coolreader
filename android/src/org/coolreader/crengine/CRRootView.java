@@ -2147,14 +2147,14 @@ public class CRRootView extends ViewGroup {
   private Button createOpdsSortButton(int textRes) {
     Button b = new Button(mActivity);
     b.setText(textRes);
-    b.setTextSize(13);
+    b.setTextSize(12);
     b.setAllCaps(false);
     b.setBackgroundResource(0);
     b.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     int padH = (int) (8 * mActivity.getResources().getDisplayMetrics().density);
-    int padV = (int) (4 * mActivity.getResources().getDisplayMetrics().density);
+    int padV = (int) (2 * mActivity.getResources().getDisplayMetrics().density);
     b.setPadding(padH, padV, 0, padV);
-    b.setMinHeight((int) (46 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
+    b.setMinHeight((int) (38 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
     b.setCompoundDrawablePadding((int) (6 * mActivity.getResources().getDisplayMetrics().density));
     return b;
   }
