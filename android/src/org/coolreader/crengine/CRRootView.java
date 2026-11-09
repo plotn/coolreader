@@ -1337,7 +1337,9 @@ public class CRRootView extends ViewGroup {
       b.setLayoutParams(new LinearLayout.LayoutParams(0,
           LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
       mActivity.tintViewIcons(b, true);
-      b.setCompoundDrawablesWithIntrinsicBounds(0, icons[i], 0, 0);
+      Drawable icon = mActivity.getResources().getDrawable(icons[i]).mutate();
+      icon.setTint(Color.WHITE);
+      b.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
       b.setCompoundDrawablePadding(2);
       tabButtons[i] = b;
       tabBar.addView(b);
