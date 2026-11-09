@@ -1052,6 +1052,7 @@ public class CRRootView extends ViewGroup {
   private View createLibraryFilterItem(LayoutInflater inflater, int textRes, Button source) {
     LinearLayout item = new LinearLayout(mActivity);
     item.setOrientation(LinearLayout.HORIZONTAL);
+    item.setBaselineAligned(false);
     item.setGravity(android.view.Gravity.CENTER_VERTICAL);
     item.setPadding(0, 0, 0, 0);
     item.setBackgroundResource(0);
