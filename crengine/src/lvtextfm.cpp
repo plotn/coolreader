@@ -5400,8 +5400,13 @@ void LFormattedText::Draw( LVDrawBuf * buf, int x, int y, ldomMarkedRangeList * 
             g_carryRem.clear();
             if (!g_dictKeys.empty() && frmline->word_count > 0) {
                 formatted_word_t * lw = &frmline->words[frmline->word_count-1];
-                src_text_fragment_t * ls = &m_pbuffer->srctext[lw->src_text_index];
-                lString32 lt(ls->t.text + lw->t.start, lw->t.len);
+                src_text_fragment_t * ls = NULL;
+                if (lw->src_text_index >= 0 && lw->src_text_index < m_pbuffer->srctextlen)
+                    ls = &m_pbuffer->srctext[lw->src_text_index];
+                lString32 lt;
+                if (ls && ls->t.text && !(lw->flags & LTEXT_WORD_IS_IMAGE)
+                        && lw->t.len > 0 && lw->t.start >= 0)
+                    lt = lString32(ls->t.text + lw->t.start, lw->t.len);
                 lt.trim();
                 if (!lt.empty() && lt[lt.length()-1] == '-')
                     lt = lt.substr(0, lt.length()-1);
