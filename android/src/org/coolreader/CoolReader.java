@@ -138,6 +138,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   public static final Logger log = L.create("cr");
 
   private int startBehaviour = 0; // 0 = open last reading book; 1 = main screen; 2 = reading folder
+  private int pendingRootTab = -1;
 
   public Uri sdCardUri = null;
 
@@ -1288,6 +1289,10 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
         Services.getHistory().loadFromDB(getDB(), 200);
 
         mHomeFrame = new CRRootView(CoolReader.this);
+        if (pendingRootTab >= 0) {
+          mHomeFrame.showTabFromStart(pendingRootTab);
+          pendingRootTab = -1;
+        }
         BackgroundThread.instance()
             .postBackground(
                 () -> {
@@ -3232,6 +3237,17 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
 
   public static String LAST_LOCATION = "";
 
+  public void showMainScreenTab(int tab) {
+    pendingRootTab = tab;
+    if (mHomeFrame != null) {
+      mHomeFrame.showTabFromStart(tab);
+      pendingRootTab = -1;
+      showRootWindow();
+    } else {
+      initHomeFrameIfNeeded();
+    }
+  }
+
   /** Open location - book, root view, folder... */
   public void showLastLocation() {
     String location = null;
@@ -3245,6 +3261,10 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
     }
     if (startBehaviour == 4) {
       this.showRecentBooks();
+      return;
+    }
+    if (startBehaviour >= 7 && startBehaviour <= 10) {
+      showMainScreenTab(startBehaviour - 7);
       return;
     }
     if (startBehaviour != 1) location = getLastLocation();

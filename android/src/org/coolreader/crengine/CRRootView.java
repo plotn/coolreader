@@ -1878,6 +1878,10 @@ public class CRRootView extends ViewGroup {
     showTab(savedTab);
   }
 
+  public void showTabFromStart(int index) {
+    if (index >= 0 && index <= 3) showTab(index);
+  }
+
   private void showTab(int index) {
     int colorGrayC = themeColors.get(R.attr.colorThemeGray2Contrast);
     int colorGrayCT =

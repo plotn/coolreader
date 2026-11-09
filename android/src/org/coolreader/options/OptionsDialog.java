@@ -262,7 +262,7 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
         R.string.option_add_info_empty_text
       };
 
-  int[] mStartBehaviour = new int[] {0, 1, 2, 3, 4, 5, 6};
+  int[] mStartBehaviour = new int[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
 
   int[] mStartBehaviourTitles =
       new int[] {
@@ -272,11 +272,19 @@ public class OptionsDialog extends BaseDialog implements TabContentFactory, Opti
         R.string.start_behaviour_3,
         R.string.start_behaviour_4,
         R.string.start_behaviour_5,
-        R.string.start_behaviour_6
+        R.string.start_behaviour_6,
+        R.string.start_behaviour_7,
+        R.string.start_behaviour_8,
+        R.string.start_behaviour_9,
+        R.string.start_behaviour_10
       };
 
   int[] mStartBehaviourAddInfos =
       new int[] {
+        R.string.option_add_info_empty_text,
+        R.string.option_add_info_empty_text,
+        R.string.option_add_info_empty_text,
+        R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
         R.string.option_add_info_empty_text,
