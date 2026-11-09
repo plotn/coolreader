@@ -1050,32 +1050,26 @@ public class CRRootView extends ViewGroup {
   }
 
   private View createLibraryFilterItem(LayoutInflater inflater, int textRes, Button source) {
-    LinearLayout item = new LinearLayout(mActivity);
-    item.setOrientation(LinearLayout.HORIZONTAL);
-    item.setBaselineAligned(false);
-    item.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    item.setPadding(0, 0, 0, 0);
-    item.setBackgroundResource(0);
-    ImageView icon = new ImageView(mActivity);
+    View view = inflater.inflate(R.layout.root_item_library_h, null);
+    ImageView icon = view.findViewById(R.id.item_icon);
+    TextView label = view.findViewById(R.id.item_name);
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(size, size);
-    int iconMargin = (int) (3 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    iconLp.setMargins(iconMargin, iconMargin, iconMargin, iconMargin);
+    int margin = (int) (3 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    iconLp.setMargins(margin, margin, margin, margin);
     icon.setLayoutParams(iconLp);
     icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     icon.setImageResource(R.drawable.icons8_toc_item_normal);
     mActivity.tintViewIcons(icon, true);
-    item.addView(icon);
-    TextView label = new TextView(mActivity);
     label.setText(textRes);
     label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
-    label.setPadding(0, 0, 3, 0);
-    item.addView(label, new LinearLayout.LayoutParams(0,
+    label.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    label.setLayoutParams(new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-    item.setOnClickListener(v -> source.performClick());
-    return item;
+    view.setOnClickListener(v -> source.performClick());
+    return view;
   }
 
   private void updateLibraryItems(ArrayList<FileInfo> dirs, boolean readSetting) {
@@ -1162,6 +1156,11 @@ public class CRRootView extends ViewGroup {
       maintTitle.setLayoutParams(new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
       mLibraryContainer.addView(maintTitle);
+      View maintGap = new View(mActivity);
+      maintGap.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+      mLibraryContainer.addView(maintGap);
       LinearLayout maintRow = new LinearLayout(mActivity);
       maintRow.setOrientation(LinearLayout.HORIZONTAL);
       for (int i = 0; i < maintenance.size(); i++) {
