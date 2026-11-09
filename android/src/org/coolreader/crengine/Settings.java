@@ -282,6 +282,7 @@ public interface Settings {
   String PROP_APP_ROOT_VIEW_LIB_SECTION_HIDE = "app.rootview.lib_section.hide";
   String PROP_APP_ROOT_VIEW_OPDS_SECTION_HIDE = "app.rootview.opds_section.hide";
   String PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ = "app.rootview.opds_section.sort.az";
+  String PROP_APP_ROOT_VIEW_OPDS_SORT = "app.rootview.opds_section.sort";
   String PROP_APP_ROOT_VIEW_CURRENT_BOOK_SECTION_POS = "app.rootview.current_book_section.pos";
   String PROP_APP_ROOT_VIEW_RECENT_SECTION_POS = "app.rootview.recent_section.pos";
   String PROP_APP_ROOT_VIEW_FS_SECTION_POS = "app.rootview.fs.pos";

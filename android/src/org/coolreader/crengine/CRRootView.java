@@ -67,6 +67,9 @@ public class CRRootView extends ViewGroup {
   private final ImageView[] tabIcons = new ImageView[4];
   private int currentTab = 0;
   private LinearLayout mOpdsPanel;
+  private int opdsSortMode = 0;
+  private Button mSortAzButton;
+  private Button mSortRecentButton;
 
   public static final Logger log = L.create("cr");
 
@@ -535,14 +538,20 @@ public class CRRootView extends ViewGroup {
     LayoutInflater inflater = LayoutInflater.from(mActivity);
     mOnlineCatalogsContainer.removeAllViews();
     if (readSetting) {
-      bOnlineCatalogsSortAZ =
-          mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ, false);
+      opdsSortMode =
+          mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SORT, 0);
     }
-    if (bOnlineCatalogsSortAZ) {
+    if (opdsSortMode == 0) {
       Comparator<FileInfo> compareByName =
           (o1, o2) -> o1.getFilename().compareToIgnoreCase(o2.getFilename());
       Collections.sort(catalogs, compareByName);
+    } else {
+      Collections.sort(catalogs, (o1, o2) -> {
+        int r = Long.compare(o2.lastAccessTime, o1.lastAccessTime);
+        return r != 0 ? r : o1.getFilename().compareToIgnoreCase(o2.getFilename());
+      });
     }
+    updateSortButtons();
     for (final FileInfo item : catalogs) {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
       View view = createOnlineCatalogItem(inflater, opdsType, item, colorIcon);
@@ -2062,12 +2071,11 @@ public class CRRootView extends ViewGroup {
   }
 
   private void moveSortToPlate() {
-    if (mOpdsPanel == null || mTextSortAZ == null || mImgSortAZ == null) return;
-    ViewGroup oldParent = (ViewGroup) mTextSortAZ.getParent();
-    if (oldParent != null) {
-      oldParent.removeView(mTextSortAZ);
-      oldParent.removeView(mImgSortAZ);
-    }
+    if (mOpdsPanel == null) return;
+    if (mTextSortAZ != null && mTextSortAZ.getParent() instanceof ViewGroup)
+      ((ViewGroup) mTextSortAZ.getParent()).removeView(mTextSortAZ);
+    if (mImgSortAZ != null && mImgSortAZ.getParent() instanceof ViewGroup)
+      ((ViewGroup) mImgSortAZ.getParent()).removeView(mImgSortAZ);
     TextView title = new TextView(mActivity);
     title.setText(R.string.opds_sort);
     title.setTextSize(14);
@@ -2087,14 +2095,51 @@ public class CRRootView extends ViewGroup {
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     mOpdsPanel.addView(title, 3);
+
     LinearLayout row = new LinearLayout(mActivity);
     row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    row.setPadding(pad, 0, pad, 0);
-    row.addView(mImgSortAZ);
-    row.addView(mTextSortAZ);
+    row.setWeightSum(2f);
+    row.setPadding(pad, (int) (4 * mActivity.getResources().getDisplayMetrics().density), pad,
+        (int) (4 * mActivity.getResources().getDisplayMetrics().density));
+    mSortAzButton = new Button(mActivity);
+    mSortAzButton.setText(R.string.opds_sort_az);
+    mSortAzButton.setAllCaps(false);
+    mSortAzButton.setTextSize(13);
+    mSortAzButton.setOnClickListener(v -> setOpdsSortMode(0));
+    mSortRecentButton = new Button(mActivity);
+    mSortRecentButton.setText(R.string.opds_sort_recent);
+    mSortRecentButton.setAllCaps(false);
+    mSortRecentButton.setTextSize(13);
+    mSortRecentButton.setOnClickListener(v -> setOpdsSortMode(1));
+    row.addView(mSortAzButton, new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+    row.addView(mSortRecentButton, new LinearLayout.LayoutParams(0,
+        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     mOpdsPanel.addView(row, 4);
     mOpdsHead.setVisibility(View.GONE);
+    updateSortButtons();
+  }
+
+  private void setOpdsSortMode(int mode) {
+    opdsSortMode = mode;
+    mActivity.settings().setProperty(
+        Settings.PROP_APP_ROOT_VIEW_OPDS_SORT, String.valueOf(mode));
+    mActivity.saveSettings(0, null);
+    updateSortButtons();
+    if (mActivity.getDB() != null)
+      mActivity.getDB().loadOPDSCatalogs(catalogs -> updateOnlineCatalogs(catalogs, false));
+  }
+
+  private void updateSortButtons() {
+    if (mSortAzButton == null || mSortRecentButton == null) return;
+    for (Button b : new Button[] {mSortAzButton, mSortRecentButton}) {
+      boolean active = (b == mSortAzButton) == (opdsSortMode == 0);
+      b.setTypeface(null, active ? android.graphics.Typeface.BOLD
+          : android.graphics.Typeface.NORMAL);
+      b.setBackgroundResource(active
+          ? (isEInk ? R.drawable.button_bg_solid_border_eink
+              : R.drawable.button_bg_solid_border) : 0);
+    }
   }
 
   private void initHeadButtons() {

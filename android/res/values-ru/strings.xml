@@ -893,6 +893,8 @@
     <string name="root_item_library">Библиотека</string>
     <string name="root_item_filesystem">Открыть книгу из файловой системы / облака</string>
     <string name="root_item_online_catalogs">Сетевые библиотеки</string>
+    <string name="opds_sort_az">По алфавиту</string>
+    <string name="opds_sort_recent">Последние открытые</string>
     <string name="opds_sort">Сортировка</string>
     <string name="root_item_sort_a_z">Сортировка А -> Я</string>
     <string name="btn_toolbar_more">Еще…</string>
