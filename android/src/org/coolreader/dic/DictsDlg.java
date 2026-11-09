@@ -139,6 +139,9 @@ public class DictsDlg extends BaseDialog {
       View view;
       int res = R.layout.dict_item;
       view = mInflater.inflate(res, null);
+      int dictPad = (int) (6 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+      view.setPadding(dictPad, view.getPaddingTop(), view.getPaddingRight(),
+          view.getPaddingBottom());
       View shortcutLayout = view.findViewById(R.id.shortcut_dict_item_sc_layout);
       if (shortcutLayout != null) shortcutLayout.setVisibility(View.GONE);
       TextView labelView = view.findViewById(R.id.dict_item_shortcut);
