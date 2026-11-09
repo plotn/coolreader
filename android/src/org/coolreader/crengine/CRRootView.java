@@ -1067,7 +1067,7 @@ public class CRRootView extends ViewGroup {
     label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
-    label.setPadding(8, 0, 0, 0);
+    label.setPadding(3, 0, 0, 0);
     item.addView(label, new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     item.setOnClickListener(v -> source.performClick());
@@ -1113,6 +1113,7 @@ public class CRRootView extends ViewGroup {
     for (int i = 0; i < items.size(); i += 2) {
       LinearLayout row = new LinearLayout(mActivity);
       row.setOrientation(LinearLayout.HORIZONTAL);
+      row.setWeightSum(2f);
       row.setLayoutParams(new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
       View left = items.get(i);
