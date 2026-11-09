@@ -6840,10 +6840,10 @@ public class MainDB extends BaseDB {
     try {
       Iterator<Slob.Blob> it = slob.find(searchStr, Slob.Strength.TERTIARY);
       ArrayList<Slob.Blob> blobs = new ArrayList<>();
-      while (it.hasNext() && blobs.size() < 10) blobs.add(it.next());
+      while (it.hasNext() && blobs.size() < 3) blobs.add(it.next());
       if (blobs.isEmpty() && allowPrefix) {
         it = slob.find(searchStr, Slob.Strength.PRIMARY_PREFIX);
-        while (it.hasNext() && blobs.size() < 10) blobs.add(it.next());
+        while (it.hasNext() && blobs.size() < 3) blobs.add(it.next());
       }
 
       for (Slob.Blob blob : blobs) {
