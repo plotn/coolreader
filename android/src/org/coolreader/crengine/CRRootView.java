@@ -2130,10 +2130,6 @@ public class CRRootView extends ViewGroup {
     int padV = (int) (6 * mActivity.getResources().getDisplayMetrics().density);
     b.setPadding(padH, padV, 0, padV);
     b.setMinHeight((int) (54 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
-    Drawable icon = mActivity.getResources().getDrawable(R.drawable.icons8_toc_item_normal).mutate();
-    int c = themeColors.get(R.attr.colorIcon);
-    icon.setTint(mActivity.getTextColor(c));
-    b.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
     b.setCompoundDrawablePadding((int) (6 * mActivity.getResources().getDisplayMetrics().density));
     return b;
   }
@@ -2154,8 +2150,16 @@ public class CRRootView extends ViewGroup {
       boolean active = (b == mSortAzButton) == (opdsSortMode == 0);
       b.setTypeface(null, active ? android.graphics.Typeface.BOLD
           : android.graphics.Typeface.NORMAL);
-      b.setAlpha(active ? 1f : 0.6f);
+      b.setAlpha(1f);
       b.setBackgroundResource(0);
+      if (active) {
+        Drawable icon =
+            mActivity.getResources().getDrawable(R.drawable.icons8_toc_item_normal).mutate();
+        icon.setTint(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+        b.setCompoundDrawablesWithIntrinsicBounds(icon, null, null, null);
+      } else {
+        b.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+      }
     }
   }
 
