@@ -832,25 +832,26 @@ public class CoverpageManager {
       return false;
     }
 
+    private boolean startBlackFlash(Canvas canvas, Rect rc) {
+      if (!isEInk) return false;
+      long now = android.os.SystemClock.uptimeMillis();
+      if (blackFlashUntil == 0) {
+        blackFlashUntil = now + 200;
+        canvas.drawRect(rc, blackPaint);
+        BackgroundThread.instance().postGUI(this::invalidateSelf, 200);
+        return true;
+      }
+      if (now < blackFlashUntil) {
+        canvas.drawRect(rc, blackPaint);
+        return true;
+      }
+      return false;
+    }
+
+
     @Override
     public void draw(Canvas canvas) {
       try {
-        private boolean startBlackFlash(Canvas canvas, Rect rc) {
-          if (!isEInk) return false;
-          long now = android.os.SystemClock.uptimeMillis();
-          if (blackFlashUntil == 0) {
-            blackFlashUntil = now + 200;
-            canvas.drawRect(rc, blackPaint);
-            BackgroundThread.instance().postGUI(this::invalidateSelf, 200);
-            return true;
-          }
-          if (now < blackFlashUntil) {
-            canvas.drawRect(rc, blackPaint);
-            return true;
-          }
-          return false;
-        }
-
         Rect fullrc = getBounds();
         if (fullrc.width() < 5 || fullrc.height() < 5) return;
         int w = book.maxWidth;
