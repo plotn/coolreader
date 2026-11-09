@@ -387,6 +387,7 @@ public class DictsDlg extends BaseDialog {
     if (!isEmptyQuick) fillQuickButtons(sQuickDirs);
     else Utils.removeView(flQuickTransl);
     setupDirectionRow();
+    addDirectionGap(frame);
     bDictType0 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED0, true);
     bDictType1 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED1, true);
     bDictType2 = mCoolReader.settings().getBool(Settings.PROP_APP_DICT_TYPE_SELECTED2, false);
@@ -622,6 +623,18 @@ public class DictsDlg extends BaseDialog {
     box.addView(label);
     row.addView(box, idx, new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+  }
+
+  private void addDirectionGap(View frame) {
+    if (!(frame instanceof LinearLayout)) return;
+    LinearLayout root = (LinearLayout) frame;
+    View direction = frame.findViewById(R.id.tl_dont_hide);
+    if (direction == null || direction.getParent() != root) return;
+    View gap = new View(mCoolReader);
+    gap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (6 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f)));
+    root.addView(gap, root.indexOfChild(direction) + 1);
   }
 
   private void addDirectionPlate(View frame) {
