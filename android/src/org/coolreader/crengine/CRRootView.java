@@ -744,7 +744,7 @@ public class CRRootView extends ViewGroup {
     for (View v : items) {
       if (v instanceof LinearLayout)
         ((LinearLayout) v).setGravity(android.view.Gravity.CENTER_VERTICAL);
-      int vPad = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+      int vPad = (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
       v.setPadding(v.getPaddingLeft(), vPad, v.getPaddingRight(), vPad);
       ImageView icon = v.findViewById(R.id.item_icon);
       if (icon != null) icon.setLayoutParams(new LinearLayout.LayoutParams(fsIcon, fsIcon));
@@ -755,8 +755,10 @@ public class CRRootView extends ViewGroup {
         label.setSingleLine(true);
         label.setMinWidth(0);
         label.setMaxWidth(Integer.MAX_VALUE);
-        label.setLayoutParams(new LinearLayout.LayoutParams(0,
-            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        labelLp.leftMargin = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+        label.setLayoutParams(labelLp);
       }
     }
     for (int i = 0; i < half; i++) {
