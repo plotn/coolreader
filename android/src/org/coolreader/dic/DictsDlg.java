@@ -522,6 +522,7 @@ public class DictsDlg extends BaseDialog {
                     },
                     100));
     setView(frame);
+    addDirectionPlate(frame);
     addDictionaryListPlate(frame);
     setupBottomPanel(frame);
     selEdit.clearFocus();
@@ -531,6 +532,30 @@ public class DictsDlg extends BaseDialog {
 
   private void listUpdated() {
     mList.updateAdapter();
+  }
+
+  private void addDirectionPlate(View frame) {
+    if (!(frame instanceof LinearLayout)) return;
+    LinearLayout root = (LinearLayout) frame;
+    TextView plate = new TextView(mCoolReader);
+    plate.setText(R.string.dicts_direction_title);
+    plate.setTextSize(14);
+    plate.setTypeface(null, android.graphics.Typeface.BOLD);
+    plate.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    int pad = (int) (12 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f);
+    plate.setPadding(pad, 0, pad, 0);
+    if (isEInk) {
+      plate.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      plate.setTextColor(Color.BLACK);
+    } else {
+      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+      plate.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+      plate.setTextColor(mCoolReader.getTextColor(themeColors.get(R.attr.colorIcon)));
+    }
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (36 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f));
+    root.addView(plate, 0, lp);
   }
 
   private void addDictionaryListPlate(View frame) {
