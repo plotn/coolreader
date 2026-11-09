@@ -119,7 +119,10 @@ public class UserDicWordsView extends View {
       boolean italic = i < italics.size() && Boolean.TRUE.equals(italics.get(i));
       int w;
       Typeface old = paint.getTypeface();
-      if (italic) paint.setTypeface(Typeface.create(old, Typeface.ITALIC));
+      if (italic) {
+        paint.setTypeface(Typeface.create(old, Typeface.ITALIC));
+        shown = shown + "\u200A";
+      }
       w = (int) Math.ceil(paint.measureText(shown)) + 6;
       paint.setTypeface(old);
       if (x > 0 && x + w > maxWidth) {
@@ -155,12 +158,10 @@ public class UserDicWordsView extends View {
       if (t.header) paint.setFakeBoldText(true);
       float baseline = t.y + textSize;
       canvas.drawText(t.shown, t.x + getPaddingLeft(), baseline, paint);
-      if (t.header) {
-        float w = paint.measureText(t.shown);
-        canvas.drawLine(t.x + getPaddingLeft(), t.y + textSize + 2,
-            t.x + getPaddingLeft() + w, t.y + textSize + 2, paint);
-        paint.setFakeBoldText(false);
-      }
+      float w = paint.measureText(t.shown);
+      canvas.drawLine(t.x + getPaddingLeft(), t.y + textSize + 2,
+          t.x + getPaddingLeft() + w, t.y + textSize + 2, paint);
+      paint.setFakeBoldText(false);
       paint.setTypeface(old);
     }
   }
