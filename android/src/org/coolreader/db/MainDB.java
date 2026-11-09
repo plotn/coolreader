@@ -1889,6 +1889,7 @@ public class MainDB extends BaseDB {
           opds.book_downloaded = book_downloaded;
           opds.was_error = was_error;
           opds.cat_type = cat_type;
+          opds.lastAccessTime = rs.getLong(12);
           list.add(opds);
           found = true;
         } while (rs.moveToNext());
