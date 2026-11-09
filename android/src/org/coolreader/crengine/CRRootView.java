@@ -1423,6 +1423,11 @@ public class CRRootView extends ViewGroup {
     }
 
     panels[0].addView(mRecentHead);
+    View recentGap = new View(mActivity);
+    recentGap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (15 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    panels[0].addView(recentGap);
     panels[0].addView(mRecentScrl);
 
     panels[1].addView(mLibraryHead);
