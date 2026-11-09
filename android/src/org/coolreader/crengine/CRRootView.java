@@ -1936,9 +1936,9 @@ public class CRRootView extends ViewGroup {
   private void initOnlineCatalogsHeader() {
     mTextOnlineCatalogs = mView.findViewById(R.id.tv_item_online_catalogs);
     if (mTextOnlineCatalogs != null) {
-      mTextOnlineCatalogs.setPaintFlags(
-          mTextOnlineCatalogs.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+      mTextOnlineCatalogs.setVisibility(View.GONE);
       mImgOnlineCatalogs = mView.findViewById(R.id.iv_item_online_catalogs);
+      if (mImgOnlineCatalogs != null) mImgOnlineCatalogs.setVisibility(View.GONE);
       mActivity.tintViewIcons(mImgOnlineCatalogs);
 
       OnClickListener lstnr2 =
