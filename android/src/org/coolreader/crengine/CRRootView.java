@@ -1064,7 +1064,7 @@ public class CRRootView extends ViewGroup {
     item.addView(icon);
     TextView label = new TextView(mActivity);
     label.setText(textRes);
-    label.setTextSize(12);
+    label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
     label.setPadding(8, 0, 0, 0);
@@ -1083,21 +1083,32 @@ public class CRRootView extends ViewGroup {
     mLibraryContainer.removeAllViews();
     ArrayList<View> items = new ArrayList<>();
     ArrayList<FileInfo> maintenance = new ArrayList<>();
-    // Book-state filters become ordinary entries of the same two-column grid.
-    if (btnStateToRead != null)
-      items.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
-          btnStateToRead));
-    if (btnStateReading != null)
-      items.add(createLibraryFilterItem(inflater, R.string.book_state_reading,
-          btnStateReading));
-    if (btnStateFinished != null)
-      items.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
-          btnStateFinished));
+    FileInfo findItem = null;
     for (final FileInfo item : dirs) {
       if (item.isRescanShortcut() || item.isCalcLibraryStatsShortcut())
         maintenance.add(item);
+      else if (item.isSearchShortcut())
+        findItem = item;
       else
         items.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
+    }
+    // These four are full-width rows above the category grid.
+    ArrayList<View> topItems = new ArrayList<>();
+    if (btnStateToRead != null)
+      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
+          btnStateToRead));
+    if (btnStateReading != null)
+      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_reading,
+          btnStateReading));
+    if (btnStateFinished != null)
+      topItems.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
+          btnStateFinished));
+    if (findItem != null)
+      topItems.add(createLibraryItem(inflater, findItem, itemLayout, libType, colorIcon));
+    for (View top : topItems) {
+      top.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+      mLibraryContainer.addView(top);
     }
     for (int i = 0; i < items.size(); i += 2) {
       LinearLayout row = new LinearLayout(mActivity);
@@ -1140,7 +1151,7 @@ public class CRRootView extends ViewGroup {
       } else {
         int c = themeColors.get(R.attr.colorThemeGray2Contrast);
         maintTitle.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
-        maintTitle.setTextColor(mActivity.getTextColor(c));
+        maintTitle.setTextColor(Color.WHITE);
       }
       maintTitle.setLayoutParams(new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
