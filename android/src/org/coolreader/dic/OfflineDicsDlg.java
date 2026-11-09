@@ -1047,7 +1047,8 @@ public class OfflineDicsDlg extends BaseDialog {
           sdi.dicPath = dicPath;
           sdi.fillMarks();
           sdi.dicEnabled = sdi.slobExists;
-          if (sdi.slobExists) sdi.openSlob();
+          // Do not open (and read indexes of) every SLOB volume on the UI thread.
+          // Metadata and file handles are opened lazily by the first search.
           dics.add(sdi);
         }
       }
