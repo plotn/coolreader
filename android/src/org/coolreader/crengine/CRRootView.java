@@ -524,11 +524,11 @@ public class CRRootView extends ViewGroup {
     String lang = mActivity.getCurrentLanguage();
     if (readSetting)
       bLitresHidden = mActivity.settings().getBool(Settings.PROP_CLOUD_LITRES_DISABLED, false);
-    if (!bLitresHidden) catalogs.add(0, Scanner.createLitresItem("LitRes"));
     if (Services.getScanner() == null) return;
     FileInfo opdsRoot = Services.getScanner().getOPDSRoot();
-    if (opdsRoot.dirCount() == 0) opdsRoot.addItems(catalogs);
-    catalogs.add(0, opdsRoot);
+    // Manage / LitRes / Calibre are not shown as catalog cards yet.
+    catalogs.remove(opdsRoot);
+    catalogs.removeIf(item -> item.isLitresDir() || item.isCalibreRoot());
     lastCatalogs = catalogs;
 
     LayoutInflater inflater = LayoutInflater.from(mActivity);
@@ -538,12 +538,9 @@ public class CRRootView extends ViewGroup {
           mActivity.settings().getBool(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_SORT_AZ, false);
     }
     if (bOnlineCatalogsSortAZ) {
-      FileInfo catAdd = catalogs.get(0);
       Comparator<FileInfo> compareByName =
           (o1, o2) -> o1.getFilename().compareToIgnoreCase(o2.getFilename());
       Collections.sort(catalogs, compareByName);
-      catalogs.remove(catAdd);
-      catalogs.add(0, catAdd);
     }
     for (final FileInfo item : catalogs) {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
@@ -768,6 +765,45 @@ public class CRRootView extends ViewGroup {
     if (text.equals(mActivity.getString(R.string.open_book_from_y_short))) return 5;
     if (text.equals(mActivity.getString(R.string.open_book_from_dbx_short))) return 6;
     return 99;
+  }
+
+  private void addOnlineManagePlate(LinearLayout panel) {
+    TextView title = new TextView(mActivity);
+    title.setText(R.string.str_manage);
+    title.setTextSize(14);
+    title.setTypeface(null, android.graphics.Typeface.BOLD);
+    title.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    title.setPadding(pad, 0, pad, 0);
+    if (isEInk) {
+      title.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      title.setTextColor(Color.BLACK);
+    } else {
+      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+      title.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+      title.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+    }
+    title.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    panel.addView(title);
+    View gap = new View(mActivity);
+    gap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    panel.addView(gap);
+    Button add = new Button(mActivity);
+    add.setText(R.string.add_opds_catalog_short);
+    add.setTextSize(14);
+    add.setAllCaps(false);
+    add.setGravity(android.view.Gravity.CENTER);
+    add.setBackgroundResource(isEInk ? R.drawable.button_bg_solid_border_eink
+        : R.drawable.button_bg_solid_border);
+    add.setOnClickListener(v -> handleAddCatalogMenuAction(ReaderAction.ADD_OPDS_CATALOG));
+    add.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (44 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    panel.addView(add);
   }
 
   private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
@@ -1811,6 +1847,7 @@ public class CRRootView extends ViewGroup {
       panels[3].addView(mOpdsScrl);
       mOnlineCatalogsContainer = mOpdsScrl.findViewById(R.id.scroll_online_catalogs);
     }
+    addOnlineManagePlate(panels[3]);
     int savedTab = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0);
     if (savedTab < 0 || savedTab > 3) savedTab = 0;
     showTab(savedTab);
