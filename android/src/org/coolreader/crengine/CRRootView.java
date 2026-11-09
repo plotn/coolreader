@@ -1904,7 +1904,7 @@ public class CRRootView extends ViewGroup {
         && mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, 0) != index) {
       mActivity.settings().setProperty(
           Settings.PROP_APP_ROOT_VIEW_ACTIVE_TAB, String.valueOf(index));
-      mActivity.saveSettings(0, null);
+      mActivity.saveSettings(mActivity.getCurrentProfile(), null);
     }
   }
 
@@ -2146,7 +2146,7 @@ public class CRRootView extends ViewGroup {
     opdsSortMode = mode;
     mActivity.settings().setProperty(
         Settings.PROP_APP_ROOT_VIEW_OPDS_SORT, String.valueOf(mode));
-    mActivity.saveSettings(0, null);
+    mActivity.saveSettings(mActivity.getCurrentProfile(), null);
     updateSortButtonLabel();
     if (mActivity.getDB() != null)
       mActivity.getDB().loadOPDSCatalogs(catalogs -> updateOnlineCatalogs(catalogs, false));
