@@ -396,7 +396,8 @@ public class DictsDlg extends BaseDialog {
       bDictType0 = !bDictType0;
       Properties props = new Properties(activity.settings());
       props.setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED0, bDictType0 ? "1" : "0");
-      activity.setSettings(props, -1, true);
+      activity.settings().setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED0, bDictType0 ? "1" : "0");
+      activity.saveSettings(activity.getCurrentProfile(), null);
       dictInfoList = null;
       listUpdated();
       paintDictTypeButtons();
@@ -405,7 +406,8 @@ public class DictsDlg extends BaseDialog {
       bDictType1 = !bDictType1;
       Properties props = new Properties(activity.settings());
       props.setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED1, bDictType1 ? "1" : "0");
-      activity.setSettings(props, -1, true);
+      activity.settings().setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED1, bDictType1 ? "1" : "0");
+      activity.saveSettings(activity.getCurrentProfile(), null);
       dictInfoList = null;
       listUpdated();
       paintDictTypeButtons();
@@ -414,7 +416,8 @@ public class DictsDlg extends BaseDialog {
       bDictType2 = !bDictType2;
       Properties props = new Properties(activity.settings());
       props.setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED2, bDictType2 ? "1" : "0");
-      activity.setSettings(props, -1, true);
+      activity.settings().setProperty(Settings.PROP_APP_DICT_TYPE_SELECTED2, bDictType2 ? "1" : "0");
+      activity.saveSettings(activity.getCurrentProfile(), null);
       dictInfoList = null;
       listUpdated();
       paintDictTypeButtons();
