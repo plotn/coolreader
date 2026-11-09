@@ -95,7 +95,10 @@ public class UserDicPanel extends LinearLayout implements Settings {
         LinearLayout.LayoutParams.MATCH_PARENT, lineH * panelLines + 12));
     wordsView.setListener(new UserDicWordsView.Listener() {
       @Override public void onWordClick(String fullWord) {
-        mCoolReader.findInDictionary(fullWord, false, wordsView);
+        // Reuse the old panel's click handling: it shows the saved card / edit actions and
+        // does not run a fresh dictionary lookup (which could change reader position).
+        lblWord.setText(fullWord);
+        lblWord.performClick();
       }
       @Override public void onHeaderClick() {
         new UserDicDlg(mCoolReader, 0).show();
