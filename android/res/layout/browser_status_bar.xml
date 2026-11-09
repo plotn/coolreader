@@ -53,18 +53,20 @@
                         android:baselineAligned="true"
                         android:layout_marginBottom="10dp"
                         >
-                    <ImageButton android:id="@+id/btn_qp_prev1"
+                    <Button android:id="@+id/btn_qp_prev1"
                             style="@style/TextAppearance.Small"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:src="?attr/attr_icons8_scroll_up_small"
+                            android:drawableLeft="?attr/attr_icons8_scroll_up_small"
+                            android:drawablePadding="6dp"
+                            android:text="PgUp"
                             android:tag="tint"
                             android:background="@null"
                             android:layout_marginTop="0dip"
                             android:layout_marginBottom="0dip"
                             android:layout_marginLeft="0dip"
                             android:layout_marginRight="0dip"
-                            android:minWidth="60dp"
+                            android:minWidth="180dp"
                             />
 
                     <LinearLayout
@@ -227,7 +229,7 @@
                             android:layout_marginLeft="2dip"
                             android:layout_marginRight="20dip"
                             />
-                    <ImageButton android:id="@+id/btn_qp_next1"
+                    <Button android:id="@+id/btn_qp_next1"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@null"
@@ -235,8 +237,10 @@
                             android:layout_marginBottom="0dip"
                             android:layout_marginLeft="0dip"
                             android:layout_marginRight="0dip"
-                            android:minWidth="70dp"
-                            android:src="?attr/attr_icons8_scroll_down_small"
+                            android:minWidth="210dp"
+                            android:drawableLeft="?attr/attr_icons8_scroll_down_small"
+                            android:drawablePadding="6dp"
+                            android:text="PgDn"
                             android:tag="tint"
                             />
                 </LinearLayout>
