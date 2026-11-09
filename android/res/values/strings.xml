@@ -90,6 +90,7 @@
     <string name="dir_internal_memory">Internal memory</string>
     <string name="win_title_bookmarks">Bookmarks</string>
     <string name="win_title_bookmarks_choose">Choose bookmark</string>
+    <string name="dicts_direction_title">Translation direction</string>
     <string name="dicts_list_title">Dictionary list</string>
     <string name="dicts_go_to">Go to</string>
     <string name="dicts_user_dic_hist">User dictionary / history</string>

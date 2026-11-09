@@ -78,6 +78,7 @@
     <string name="dir_internal_memory">Внутр. память</string>
     <string name="win_title_bookmarks">Закладки</string>
     <string name="win_title_bookmarks_choose">Выберите закладку</string>
+    <string name="dicts_direction_title">Направление перевода</string>
     <string name="dicts_list_title">Список словарей</string>
     <string name="dicts_go_to">Переход</string>
     <string name="dicts_user_dic_hist">Личный словарь / история</string>
