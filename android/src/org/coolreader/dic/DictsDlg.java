@@ -35,6 +35,7 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -376,10 +377,8 @@ public class DictsDlg extends BaseDialog {
         }
     }
     flQuickTransl = frame.findViewById(R.id.fl_quick_trasl);
-    String sQuickDirs =
-        mCoolReader.settings().getProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS);
-    if (StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(sQuickDirs, true).replace(";", "")))
-      sQuickDirs = Settings.DEFAULT_QUICK_TRANSLATION_DIRS;
+    String sQuickDirs = mergeQuickTranslationDirs(
+        mCoolReader.settings().getProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS));
     boolean isEmptyQuick =
         StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(sQuickDirs, true).replace(";", ""));
     if (!isEmptyQuick) fillQuickButtons(sQuickDirs);
@@ -539,6 +538,26 @@ public class DictsDlg extends BaseDialog {
 
   private void listUpdated() {
     mList.updateAdapter();
+  }
+
+  private String mergeQuickTranslationDirs(String current) {
+    LinkedHashSet<String> dirs = new LinkedHashSet<>();
+    if (current != null)
+      for (String s : current.split(";"))
+        if (!StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(s, true))) dirs.add(s.trim());
+    for (String s : Settings.DEFAULT_QUICK_TRANSLATION_DIRS.split(";"))
+      if (!StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(s, true))) dirs.add(s.trim());
+    StringBuilder res = new StringBuilder();
+    for (String s : dirs) {
+      if (res.length() > 0) res.append(';');
+      res.append(s);
+    }
+    String merged = res.toString();
+    if (!merged.equals(current)) {
+      mCoolReader.settings().setProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS, merged);
+      mCoolReader.saveSettings(mCoolReader.getCurrentProfile(), null);
+    }
+    return merged;
   }
 
   private void setupDirectionRow() {
