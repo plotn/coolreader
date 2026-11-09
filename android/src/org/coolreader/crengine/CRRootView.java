@@ -541,16 +541,16 @@ public class CRRootView extends ViewGroup {
       opdsSortMode =
           mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SORT, 0);
     }
-    if (opdsSortMode == 0) {
-      Comparator<FileInfo> compareByName =
-          (o1, o2) -> o1.getFilename().compareToIgnoreCase(o2.getFilename());
-      Collections.sort(catalogs, compareByName);
-    } else {
-      Collections.sort(catalogs, (o1, o2) -> {
-        int r = Long.compare(o2.lastAccessTime, o1.lastAccessTime);
-        return r != 0 ? r : o1.getFilename().compareToIgnoreCase(o2.getFilename());
-      });
-    }
+    Collections.sort(catalogs, (o1, o2) -> {
+      // Dead/unreachable catalogs are always at the bottom, then the chosen sort applies.
+      int dead1 = o1.was_error == 1 ? 1 : 0;
+      int dead2 = o2.was_error == 1 ? 1 : 0;
+      if (dead1 != dead2) return Integer.compare(dead1, dead2);
+      if (opdsSortMode == 0)
+        return o1.getFilename().compareToIgnoreCase(o2.getFilename());
+      int r = Long.compare(o2.lastAccessTime, o1.lastAccessTime);
+      return r != 0 ? r : o1.getFilename().compareToIgnoreCase(o2.getFilename());
+    });
     updateSortButtons();
     for (final FileInfo item : catalogs) {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
