@@ -297,7 +297,7 @@ public class CRRootView extends ViewGroup {
     setBookInfoItem(mView, R.id.lbl_book_series, "");
   }
 
-  private static final int MAX_RECENT_BOOKS = 12;
+  private static final int MAX_RECENT_BOOKS = 16;
 
   private void updateRecentBooks(ArrayList<BookInfo> booksF) {
     if (mRecentBooksContainer == null) return;
@@ -309,10 +309,22 @@ public class CRRootView extends ViewGroup {
     ArrayList<FileInfo> files = collectRecentFiles(books);
     LayoutInflater inflater = LayoutInflater.from(mActivity);
     mRecentBooksContainer.removeAllViews();
-    for (final FileInfo item : files) {
-      View view = createRecentBookItem(inflater, item, colorBlue, colorGreen, colorGray, colorIcon);
-      mRecentBooksContainer.addView(view);
-      addTextViewSpacing(mRecentBooksContainer);
+    // Two rows share one horizontal scroll: each column holds up to two books.
+    for (int i = 0; i < files.size(); i += 2) {
+      LinearLayout column = new LinearLayout(mActivity);
+      column.setOrientation(LinearLayout.VERTICAL);
+      column.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+      column.setPadding(3, 0, 3, 0);
+      View first = createRecentBookItem(inflater, files.get(i), colorBlue, colorGreen, colorGray,
+          colorIcon);
+      column.addView(first);
+      if (i + 1 < files.size()) {
+        View second = createRecentBookItem(inflater, files.get(i + 1), colorBlue, colorGreen,
+            colorGray, colorIcon);
+        column.addView(second);
+      }
+      mRecentBooksContainer.addView(column);
     }
     mRecentBooksContainer.invalidate();
   }
@@ -380,6 +392,7 @@ public class CRRootView extends ViewGroup {
         if (!Utils.empty(title) && !Utils.empty(authors)) s = title + " - " + authors;
         else if (!Utils.empty(title)) s = title;
         else if (!Utils.empty(authors)) s = authors;
+        label.setMinLines(2);
         label.setText(s != null ? s : "");
         label.setTextColor(mActivity.getTextColor(colorIcon));
         int n = item.getReadingState();
