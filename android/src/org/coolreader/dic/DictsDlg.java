@@ -545,7 +545,7 @@ public class DictsDlg extends BaseDialog {
     dirBox.setGravity(android.view.Gravity.CENTER_VERTICAL);
     dirBox.setBackgroundResource(R.drawable.button_bg_transparent_border);
     int dp = (int) mCoolReader.getResources().getDisplayMetrics().density;
-    dirBox.setPadding(4 * dp, 2 * dp, 4 * dp, 2 * dp);
+    dirBox.setPadding(0, 2 * dp, 4 * dp, 2 * dp);
     for (EditText e : new EditText[] {edtLangFrom, edtLangTo}) {
       e.setTextSize(18);
       e.setMinWidth((int) (46 * mCoolReader.getResources().getDisplayMetrics().density));
