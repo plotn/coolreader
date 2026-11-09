@@ -109,20 +109,6 @@ public class CloudOption extends SubmenuOption {
                 true)
             .setDefaultValue(mActivity.getString(R.string.dropbox_settings))
             .setIconIdByAttr(R.attr.attr_icons8_dropbox_filled, R.drawable.icons8_dropbox_filled));
-    listView.add(
-        new ClickOption(
-                mOwner,
-                mActivity.getString(R.string.litres_settings),
-                Settings.PROP_CLOUD_LITRES_SETTINGS,
-                mActivity.getString(R.string.litres_settings_add_info),
-                this.lastFilteredValue,
-                (view, optionLabel, optionValue) -> {
-                  mActivity.litresCredentialsDialog = new LitresCredentialsDialog(mActivity);
-                  mActivity.litresCredentialsDialog.show();
-                },
-                true)
-            .setDefaultValue(mActivity.getString(R.string.litres_settings_add_info))
-            .setIconIdByAttr(R.attr.attr_litres_en_logo_2lines, R.drawable.litres_en_logo_2lines));
     OptionBase optSaveToCloud =
         new ClickOption(
                 mOwner,
