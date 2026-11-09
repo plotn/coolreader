@@ -1394,6 +1394,11 @@ public class CRRootView extends ViewGroup {
         LinearLayout.LayoutParams.MATCH_PARENT,
         Math.max(1, (int) (mActivity.getResources().getDisplayMetrics().density + 0.5f))));
     header.addView(tabLine);
+    View tabLineGap = new View(mActivity);
+    tabLineGap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (15 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    header.addView(tabLineGap);
 
     LinearLayout[] panels = new LinearLayout[4];
     for (int i = 0; i < 4; i++) {
