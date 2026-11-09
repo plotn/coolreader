@@ -1964,7 +1964,7 @@ public class MainDB extends BaseDB {
         "select bc.id, bc.book_fk, ad.mdate, bc.time_spent_sec, b.title, b.id as book_id FROM ("
             + sql
             + ") ad "
-            + " left join book_calendar bc on ad.mdate = bc.read_date and bc.time_spent_sec >= 10 "
+            + " left join book_calendar bc on ad.mdate = bc.read_date and bc.time_spent_sec >= 60 "
             + " left join book b on b.id = bc.book_fk "
             + " where ad.mdate >= "
             + fromDate
