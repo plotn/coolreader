@@ -1775,7 +1775,8 @@ public class DicToastView {
       if (fi != null) dir = StrUtils.getNonEmptyStr(fi.lang_from, true) + " -> "
           + StrUtils.getNonEmptyStr(fi.lang_to, true);
     }
-    addLabelUnder(switchLang, dir);
+    addLabelUnder(switchLang, StrUtils.isEmptyStr(dir)
+        ? mActivity.getString(R.string.dicts_label_languages) : dir);
     addLabelUnder(copy, mActivity.getString(R.string.dicts_label_copy));
   }
 

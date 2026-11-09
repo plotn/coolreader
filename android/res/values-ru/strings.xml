@@ -78,6 +78,7 @@
     <string name="dir_internal_memory">Внутр. память</string>
     <string name="win_title_bookmarks">Закладки</string>
     <string name="win_title_bookmarks_choose">Выберите закладку</string>
+    <string name="dicts_label_languages">языки</string>
     <string name="dicts_label_user_dic">личный словарь</string>
     <string name="dicts_label_copy">копировать</string>
     <string name="dicts_auto_speak_on">Автоозвучка включена</string>
