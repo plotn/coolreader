@@ -555,7 +555,13 @@ public class DictsDlg extends BaseDialog {
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (36 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f));
-    body.addView(plate, body.indexOfChild(sel) + 1, lp);
+    int plateIndex = body.indexOfChild(sel) + 1;
+    body.addView(plate, plateIndex, lp);
+    View gap = new View(mCoolReader);
+    gap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (6 * mCoolReader.getResources().getDisplayMetrics().density + 0.5f)));
+    body.addView(gap, plateIndex + 1);
   }
 
   private void setupBottomPanel(View frame) {
