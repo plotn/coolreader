@@ -1772,11 +1772,17 @@ public class DicToastView {
     LinearLayout parent = (LinearLayout) speak.getParent();
     for (int i = 0; i < parent.getChildCount(); i++)
       if ("auto_speak".equals(parent.getChildAt(i).getTag())) return;
+    parent.setBaselineAligned(false);
+    parent.setGravity(android.view.Gravity.CENTER_VERTICAL);
+    int iconSize = (int) (30 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    speak.setImageResource(R.drawable.icons8_speaker_small);
+    speak.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+    speak.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
+    mActivity.tintViewIcons(speak, true);
     final ImageView auto = new ImageView(mActivity);
     auto.setTag("auto_speak");
-    auto.setLayoutParams(new LinearLayout.LayoutParams(speak.getLayoutParams()));
-    auto.setPadding(speak.getPaddingLeft(), speak.getPaddingTop(), speak.getPaddingRight(),
-        speak.getPaddingBottom());
+    auto.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
+    auto.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     auto.setBackgroundResource(0);
     autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
     auto.setImageResource(autoSpeak
