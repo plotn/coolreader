@@ -136,6 +136,8 @@ public class FontSelectOption extends ListOption {
       langView.addView(tv);
     }
     String quickDirs = mActivity.settings().getProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS);
+    if (StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(quickDirs, true).replace(";", "")))
+      quickDirs = Settings.DEFAULT_QUICK_TRANSLATION_DIRS;
     boolean isEmptyQuick =
         StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(quickDirs, true).replace(";", ""));
     if (!isEmptyQuick) {

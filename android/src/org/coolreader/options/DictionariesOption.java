@@ -201,6 +201,8 @@ public class DictionariesOption extends SubmenuOption {
                 (view, optionLabel, optionValue) -> {
                   ArrayList<String[]> vl = new ArrayList<>();
                   String sVal = mProperties.getProperty(Settings.PROP_APP_QUICK_TRANSLATION_DIRS);
+                  if (StrUtils.isEmptyStr(StrUtils.getNonEmptyStr(sVal, true).replace(";", "")))
+                    sVal = Settings.DEFAULT_QUICK_TRANSLATION_DIRS;
                   String[] sVals = StrUtils.getNonEmptyStr(sVal, true).split(";");
                   String[] sValsFull = {"", "", "", "", "", "", "", "", "", ""};
                   int i = 0;
