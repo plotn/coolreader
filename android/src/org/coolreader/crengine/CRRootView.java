@@ -1669,7 +1669,11 @@ public class CRRootView extends ViewGroup {
     int filterBgC = themeColors.get(R.attr.colorThemeGray2Contrast);
     int filterBg =
         Color.argb(200, Color.red(filterBgC), Color.green(filterBgC), Color.blue(filterBgC));
+    mRecentHead.setStretchAllColumns(true);
     android.widget.TableRow filterRow = new android.widget.TableRow(mActivity);
+    filterRow.setLayoutParams(new android.widget.TableLayout.LayoutParams(
+        android.widget.TableLayout.LayoutParams.MATCH_PARENT,
+        android.widget.TableLayout.LayoutParams.WRAP_CONTENT));
     TextView filterTitle = new TextView(mActivity);
     filterTitle.setText(R.string.recent_filters);
     filterTitle.setTextSize(14);
@@ -1680,8 +1684,7 @@ public class CRRootView extends ViewGroup {
     filterTitle.setBackgroundColor(filterBg);
     filterTitle.setTextColor(mActivity.getTextColor(filterBgC));
     filterRow.addView(filterTitle, new android.widget.TableRow.LayoutParams(
-        android.widget.TableRow.LayoutParams.MATCH_PARENT,
-        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+        0, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f), 1f));
     mRecentHead.addView(filterRow, 1);
     tvRecentBooks.setPaintFlags(tvRecentBooks.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
     tvRecentBooks.setOnClickListener(v -> {
