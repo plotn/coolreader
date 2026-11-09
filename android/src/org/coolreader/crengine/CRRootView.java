@@ -1318,6 +1318,8 @@ public class CRRootView extends ViewGroup {
     tabBar.setOrientation(LinearLayout.HORIZONTAL);
     tabBar.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    int tabEdge = (int) (4 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    tabBar.setPadding(tabEdge, 0, tabEdge, 0);
     int[] labels = {
       R.string.root_item_recent,
       R.string.root_item_library,
