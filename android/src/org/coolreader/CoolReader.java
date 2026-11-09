@@ -2750,6 +2750,10 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
   }
 
   public void editBookInfo(final FileInfo currDirectory, final FileInfo item) {
+    editBookInfo(currDirectory, item, null);
+  }
+
+  public void editBookInfo(final FileInfo currDirectory, final FileInfo item, Runnable onSaved) {
     waitForCRDBService(() ->
         Services.getHistory()
             .getOrCreateBookInfo(
@@ -2760,6 +2764,7 @@ public class CoolReader extends BaseActivity implements SensorEventListener {
                   BookInfoEditDialog dlg =
                       new BookInfoEditDialog(
                           CoolReader.this, currDirectory, bookInfo, currDirectory.isRecentDir());
+                  dlg.setOnSaved(onSaved);
                   dlg.show();
                 }));
   }
