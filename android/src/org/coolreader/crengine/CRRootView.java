@@ -1789,6 +1789,9 @@ public class CRRootView extends ViewGroup {
     int colorGrayCT =
         Color.argb(128, Color.red(colorGrayC), Color.green(colorGrayC), Color.blue(colorGrayC));
     btnCalendar.setBackgroundColor(colorGrayCT);
+    btnCalendar.setBackgroundResource(R.drawable.button_bg_transparent_border);
+    int calPad = (int) (6 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    btnCalendar.setPadding(calPad, 0, calPad, 0);
     btnStateToRead.setBackgroundColor(colorGrayCT);
     btnStateReading.setBackgroundColor(colorGrayCT);
     btnStateFinished.setBackgroundColor(colorGrayCT);
