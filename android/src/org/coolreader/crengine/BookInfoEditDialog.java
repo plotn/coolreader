@@ -658,10 +658,7 @@ public class BookInfoEditDialog extends BaseDialog {
     FileInfo file = mBookInfo.getFileInfo();
     boolean modified = saveTextFields(file);
     modified = saveNumericFields(file) || modified;
-    if (modified) {
-      persistChanges(file);
-      if (mOnSaved != null) mOnSaved.run();
-    }
+    if (modified) persistChanges(file);
   }
 
   @Override
@@ -918,6 +915,14 @@ public class BookInfoEditDialog extends BaseDialog {
   }
 
   private void persistChanges(FileInfo file) {
+    if (mBookInfo == null || file == null) {
+      if (mOnSaved != null) mOnSaved.run();
+      return;
+    }
+    mActivity.waitForCRDBService(() -> {
+      if (mActivity.getDB() != null) mActivity.getDB().saveBookInfo(mBookInfo);
+      if (mOnSaved != null) mOnSaved.run();
+    });
   }
 
 }
