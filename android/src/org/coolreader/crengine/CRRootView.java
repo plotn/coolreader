@@ -1053,11 +1053,14 @@ public class CRRootView extends ViewGroup {
     LinearLayout item = new LinearLayout(mActivity);
     item.setOrientation(LinearLayout.HORIZONTAL);
     item.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    item.setPadding(6, 6, 6, 6);
+    item.setPadding(0, 0, 0, 0);
     item.setBackgroundResource(0);
     ImageView icon = new ImageView(mActivity);
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+    LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(size, size);
+    int iconMargin = (int) (3 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+    iconLp.setMargins(iconMargin, iconMargin, iconMargin, iconMargin);
+    icon.setLayoutParams(iconLp);
     icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     icon.setImageResource(R.drawable.icons8_toc_item_normal);
     mActivity.tintViewIcons(icon, true);
@@ -1067,7 +1070,7 @@ public class CRRootView extends ViewGroup {
     label.setTextSize(16);
     label.setTextColor(source.getCurrentTextColor());
     label.setSingleLine(true);
-    label.setPadding(3, 0, 0, 0);
+    label.setPadding(0, 0, 3, 0);
     item.addView(label, new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     item.setOnClickListener(v -> source.performClick());
