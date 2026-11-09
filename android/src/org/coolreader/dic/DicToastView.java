@@ -1321,18 +1321,6 @@ public class DicToastView {
     mActivity.tintViewIcons(btnSpeak, true);
     btnSpeak.setOnClickListener(view -> sayTTS(mActivity, t.sFindText, null));
     autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
-    btnSpeak.setOnLongClickListener(v -> {
-      autoSpeak = !autoSpeak;
-      mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
-      if (!isEInk) mActivity.showToast(R.string.value_saved);
-      if (autoSpeak)
-        btnSpeak.setImageDrawable(
-            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
-      else
-        btnSpeak.setImageDrawable(
-            mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
-      return true;
-    });
     if (autoSpeak) {
       btnSpeak.setImageDrawable(
           mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
@@ -1725,18 +1713,6 @@ public class DicToastView {
       mActivity.tintViewIcons(btnSpeak, true);
       btnSpeak.setOnClickListener(view -> sayTTS(mActivity, t.sFindText, null));
       autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
-      btnSpeak.setOnLongClickListener(v -> {
-        autoSpeak = !autoSpeak;
-        mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
-        if (!isEInk) mActivity.showToast(R.string.value_saved);
-        if (autoSpeak)
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
-        else
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
-        return true;
-      });
       if (autoSpeak) {
         btnSpeak.setImageDrawable(
             mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
@@ -1822,18 +1798,6 @@ public class DicToastView {
       mActivity.tintViewIcons(btnSpeak, true);
       btnSpeak.setOnClickListener(view -> sayTTS(mActivity, t.sFindText, null));
       autoSpeak = mActivity.settings().getBool(Settings.PROP_APP_DICT_AUTO_SPEAK, false);
-      btnSpeak.setOnLongClickListener(v -> {
-        autoSpeak = !autoSpeak;
-        mActivity.setSetting(Settings.PROP_APP_DICT_AUTO_SPEAK, String.valueOf(autoSpeak), true);
-        if (!isEInk) mActivity.showToast(R.string.value_saved);
-        if (autoSpeak)
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
-        else
-          btnSpeak.setImageDrawable(
-              mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_off));
-        return true;
-      });
       if (autoSpeak) {
         btnSpeak.setImageDrawable(
             mActivity.getResources().getDrawable(R.drawable.icons8_speaker_small_on));
