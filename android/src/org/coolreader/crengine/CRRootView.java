@@ -307,6 +307,16 @@ public class CRRootView extends ViewGroup {
 
   private static final int MAX_RECENT_BOOKS = 16;
 
+  private void addRecentToRow(LinearLayout row, View item, int densityPx) {
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    int gap = Math.max(2, (int) (4 * densityPx / 3));
+    lp.leftMargin = gap;
+    lp.rightMargin = gap;
+    item.setLayoutParams(lp);
+    row.addView(item);
+  }
+
   private void updateRecentBooks(ArrayList<BookInfo> booksF) {
     if (mRecentBooksContainer == null) return;
     ArrayList<BookInfo> books = filterRecentBooks(booksF);
@@ -323,7 +333,8 @@ public class CRRootView extends ViewGroup {
     }
     int screenW = mActivity.getResources().getDisplayMetrics().widthPixels;
     int margin = (int) (8 * mActivity.getResources().getDisplayMetrics().density);
-    int columnW = Math.max(1, coverWidth + (int) (6 * mActivity.getResources().getDisplayMetrics().density));
+    int densityPx = (int) mActivity.getResources().getDisplayMetrics().density;
+    int columnW = Math.max(1, coverWidth + (int) (12 * mActivity.getResources().getDisplayMetrics().density));
     int maxCols = Math.max(2, (screenW - margin) / columnW);
     int maxItems = maxCols * 2;
     boolean overflow = files.size() > maxItems || moreItem != null;
@@ -342,11 +353,11 @@ public class CRRootView extends ViewGroup {
       for (int col = 0; col < maxCols; col++) {
         int idx = start + col;
         if (idx < files.size()) {
-          rowView.addView(createRecentBookItem(inflater, files.get(idx), colorBlue, colorGreen,
-              colorGray, colorIcon));
+          addRecentToRow(rowView, createRecentBookItem(inflater, files.get(idx), colorBlue,
+              colorGreen, colorGray, colorIcon), densityPx);
         } else if (overflow && row == 1 && col == maxCols - 1 && moreItem != null) {
-          rowView.addView(createRecentBookItem(inflater, moreItem, colorBlue, colorGreen,
-              colorGray, colorIcon));
+          addRecentToRow(rowView, createRecentBookItem(inflater, moreItem, colorBlue, colorGreen,
+              colorGray, colorIcon), densityPx);
         }
       }
       mRecentBooksContainer.addView(rowView);
