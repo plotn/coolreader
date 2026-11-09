@@ -457,6 +457,8 @@ public class UserDicDlg extends BaseDialog {
     if (bPageC) {
       if ((openPage == 0) || (openPage == 1)) {
         mUserDic.clear();
+        if (mCoolReader.getmReaderFrame() != null
+            && mCoolReader.getmReaderFrame().getUserDicPanel() != null)
         for (UserDicEntry ude : mCoolReader.getmReaderFrame().getUserDicPanel().getArrUdeWords()) {
           if (ude.getIs_citation() == openPage)
             if ((selEdit.getText().toString().trim().equals(""))
@@ -492,8 +494,10 @@ public class UserDicDlg extends BaseDialog {
     mInflater = LayoutInflater.from(getContext());
     mCoolReader = activity;
     mUserDic.clear();
-    for (UserDicEntry ude : activity.getmReaderFrame().getUserDicPanel().getArrUdeWords()) {
-      if (ude.getIs_citation() == openPage) mUserDic.add(ude);
+    if (activity.getmReaderFrame() != null
+        && activity.getmReaderFrame().getUserDicPanel() != null)
+      for (UserDicEntry ude : activity.getmReaderFrame().getUserDicPanel().getArrUdeWords()) {
+        if (ude.getIs_citation() == openPage) mUserDic.add(ude);
       // mCoolReader.showToast(ude.getDic_word()+" "+ude.getIs_citation());
     }
     View frame = mInflater.inflate(R.layout.userdic_list_dialog, null);
