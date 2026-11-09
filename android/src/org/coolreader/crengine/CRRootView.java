@@ -310,9 +310,12 @@ public class CRRootView extends ViewGroup {
   private void addRecentToRow(LinearLayout row, View item, int densityPx) {
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-    int gap = Math.max(2, (int) (4 * densityPx / 3));
-    lp.leftMargin = gap;
-    lp.rightMargin = gap;
+    int hGap = Math.max(4, (int) (6 * densityPx));
+    int vGap = Math.max(2, (int) (4 * densityPx));
+    lp.leftMargin = hGap;
+    lp.rightMargin = hGap;
+    lp.topMargin = vGap / 2;
+    lp.bottomMargin = vGap / 2;
     item.setLayoutParams(lp);
     row.addView(item);
   }
