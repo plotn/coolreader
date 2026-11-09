@@ -738,7 +738,9 @@ public class CRRootView extends ViewGroup {
   }
 
   private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
-    for (int i = 0; i < items.size(); i += 2) {
+    // Same column-major fill as Browse library: left column first, then right.
+    int half = (items.size() + 1) / 2;
+    for (int i = 0; i < half; i++) {
       LinearLayout row = new LinearLayout(mActivity);
       row.setOrientation(LinearLayout.HORIZONTAL);
       row.setWeightSum(2f);
@@ -746,8 +748,9 @@ public class CRRootView extends ViewGroup {
       left.setLayoutParams(new LinearLayout.LayoutParams(0,
           LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
       row.addView(left);
-      if (i + 1 < items.size()) {
-        View right = items.get(i + 1);
+      int rightIndex = i + half;
+      if (rightIndex < items.size()) {
+        View right = items.get(rightIndex);
         right.setLayoutParams(new LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(right);
