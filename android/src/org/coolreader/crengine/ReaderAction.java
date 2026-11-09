@@ -1657,7 +1657,8 @@ public class ReaderAction {
 
   public static List<ReaderAction> getAvailActions(boolean withOptions) {
     List<ReaderAction> lra = new ArrayList<>();
-    for (ReaderAction ra : AVAILABLE_ACTIONS) lra.add(ra);
+    for (ReaderAction ra : AVAILABLE_ACTIONS)
+      if (!isHiddenUntilImplemented(ra)) lra.add(ra);
     if (withOptions) {
       ArrayList<ReaderAction> oal = new ArrayList<>();
       for (Map.Entry<String, ReaderAction> entry : OPTIONS_ACTIONS.entrySet())
@@ -1668,9 +1669,16 @@ public class ReaderAction {
             // -1 - less than, 1 - greater than, 0 - equal, all inversed for descending
             return lhs.actionOption.label.compareToIgnoreCase(rhs.actionOption.label);
           });
-      for (ReaderAction ra : oal) lra.add(ra);
+      for (ReaderAction ra : oal)
+        if (!isHiddenUntilImplemented(ra)) lra.add(ra);
     }
     return lra;
+  }
+
+  /** Calibre and LitRes are temporarily hidden from action/key/toolbar pickers. */
+  private static boolean isHiddenUntilImplemented(ReaderAction ra) {
+    if (ra == null) return true;
+    return ra.id.contains("CALIBRE") || ra.id.equals("ADD_REMOVE_LITRES_CATALOG");
   }
 
   public boolean isNone() {
