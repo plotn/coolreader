@@ -1313,6 +1313,12 @@ public class CRRootView extends ViewGroup {
         (int) (40 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     header.addView(nowReading);
     if (mCurrentBook != null) header.addView(mCurrentBook);
+    View blankPlate = new View(mActivity);
+    blankPlate.setBackgroundColor(nowReadingBg);
+    blankPlate.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (20 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    header.addView(blankPlate);
 
     LinearLayout tabBar = new LinearLayout(mActivity);
     tabBar.setOrientation(LinearLayout.HORIZONTAL);
