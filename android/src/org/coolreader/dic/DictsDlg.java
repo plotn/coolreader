@@ -144,9 +144,7 @@ public class DictsDlg extends BaseDialog {
       ImageView ivIcon = view.findViewById(R.id.dict_icon);
 
       Dictionaries.DictInfo b = (Dictionaries.DictInfo) getItem(position);
-      if (labelView != null) {
-        labelView.setText(String.valueOf(position + 1));
-      }
+      if (labelView != null) labelView.setVisibility(View.GONE);
       if (b != null) {
         if (titleTextView != null) {
           String sAdd = b.getAddText(mCoolReader);

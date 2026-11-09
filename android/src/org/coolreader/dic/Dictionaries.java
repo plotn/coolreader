@@ -983,6 +983,9 @@ public class Dictionaries {
               );
         }
         if (dict.isOnline) dict.setInstalled(true);
+        // Built-in dictionaries (Offline, Onyx, etc.) have no package name and must not be
+        // filtered out as "not installed".
+        if (dict.packageName == null || dict.packageName.isEmpty()) dict.setInstalled(true);
       }
     }
     for (DictInfo dict : dicts) {
