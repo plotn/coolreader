@@ -539,6 +539,7 @@ public class DictsDlg extends BaseDialog {
     if (edtLangFrom == null || edtLangTo == null) return;
     if (!(edtLangFrom.getParent() instanceof LinearLayout)) return;
     LinearLayout cell = (LinearLayout) edtLangFrom.getParent();
+    cell.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
     TextView arrow = (TextView) cell.getChildAt(1);
     LinearLayout dirBox = new LinearLayout(mCoolReader);
     dirBox.setOrientation(LinearLayout.HORIZONTAL);
@@ -566,10 +567,9 @@ public class DictsDlg extends BaseDialog {
     if (flQuickTransl != null) {
       if (flQuickTransl.getParent() instanceof ViewGroup)
         ((ViewGroup) flQuickTransl.getParent()).removeView(flQuickTransl);
-      LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
-          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+      LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
       qlp.leftMargin = 6 * dp;
-      qlp.gravity = android.view.Gravity.END;
       cell.addView(flQuickTransl, qlp);
     }
   }
