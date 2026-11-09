@@ -2110,6 +2110,11 @@ public class CRRootView extends ViewGroup {
     row.addView(mSortRecentButton, new LinearLayout.LayoutParams(0,
         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
     mOpdsPanel.addView(row, 4);
+    View sortGap = new View(mActivity);
+    sortGap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mOpdsPanel.addView(sortGap, 5);
     mOpdsHead.setVisibility(View.GONE);
     updateSortButtons();
   }
