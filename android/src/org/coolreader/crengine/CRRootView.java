@@ -1317,7 +1317,7 @@ public class CRRootView extends ViewGroup {
     blankPlate.setBackgroundColor(nowReadingBg);
     blankPlate.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
-        (int) (20 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+        (int) (15 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
     header.addView(blankPlate);
 
     LinearLayout tabBar = new LinearLayout(mActivity);
@@ -1325,7 +1325,8 @@ public class CRRootView extends ViewGroup {
     tabBar.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     int tabEdge = (int) (4 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    tabBar.setPadding(tabEdge, 0, tabEdge, 0);
+    tabBar.setPadding(tabEdge,
+        (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f), tabEdge, 0);
     int[] labels = {
       R.string.root_item_recent,
       R.string.root_item_library,
