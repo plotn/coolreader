@@ -1082,6 +1082,7 @@ public class CRRootView extends ViewGroup {
     LayoutInflater inflater = LayoutInflater.from(mActivity);
     mLibraryContainer.removeAllViews();
     ArrayList<View> items = new ArrayList<>();
+    ArrayList<FileInfo> maintenance = new ArrayList<>();
     // Book-state filters become ordinary entries of the same two-column grid.
     if (btnStateToRead != null)
       items.add(createLibraryFilterItem(inflater, R.string.book_state_toread,
@@ -1092,8 +1093,12 @@ public class CRRootView extends ViewGroup {
     if (btnStateFinished != null)
       items.add(createLibraryFilterItem(inflater, R.string.book_state_finished,
           btnStateFinished));
-    for (final FileInfo item : dirs)
-      items.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
+    for (final FileInfo item : dirs) {
+      if (item.isRescanShortcut() || item.isCalcLibraryStatsShortcut())
+        maintenance.add(item);
+      else
+        items.add(createLibraryItem(inflater, item, itemLayout, libType, colorIcon));
+    }
     for (int i = 0; i < items.size(); i += 2) {
       LinearLayout row = new LinearLayout(mActivity);
       row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1115,6 +1120,46 @@ public class CRRootView extends ViewGroup {
         row.addView(spacer);
       }
       mLibraryContainer.addView(row);
+    }
+    if (!maintenance.isEmpty()) {
+      View gap = new View(mActivity);
+      gap.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+      mLibraryContainer.addView(gap);
+      TextView maintTitle = new TextView(mActivity);
+      maintTitle.setText(R.string.library_maintenance);
+      maintTitle.setTextSize(14);
+      maintTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+      maintTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
+      int mp = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
+      maintTitle.setPadding(mp, 0, mp, 0);
+      if (isEInk) {
+        maintTitle.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+        maintTitle.setTextColor(Color.BLACK);
+      } else {
+        int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+        maintTitle.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+        maintTitle.setTextColor(mActivity.getTextColor(c));
+      }
+      maintTitle.setLayoutParams(new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+      mLibraryContainer.addView(maintTitle);
+      LinearLayout maintRow = new LinearLayout(mActivity);
+      maintRow.setOrientation(LinearLayout.HORIZONTAL);
+      for (int i = 0; i < maintenance.size(); i++) {
+        View v = createLibraryItem(inflater, maintenance.get(i), itemLayout, libType, colorIcon);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        maintRow.addView(v);
+      }
+      if (maintenance.size() == 1) {
+        View spacer = new View(mActivity);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        maintRow.addView(spacer);
+      }
+      mLibraryContainer.addView(maintRow);
     }
     mLibraryContainer.invalidate();
     applyLibraryHiddenState(readSetting, libType);
