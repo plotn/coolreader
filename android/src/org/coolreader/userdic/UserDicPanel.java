@@ -42,6 +42,7 @@ import org.coolreader.dic.TranslationDirectionDialog;
 import org.coolreader.dic.struct.DicStruct;
 import org.coolreader.utils.StrUtils;
 import org.coolreader.utils.Utils;
+import org.coolreader.layouts.UserDicWordsView;
 
 public class UserDicPanel extends LinearLayout implements Settings {
   private CoolReader mCoolReader;
@@ -62,6 +63,9 @@ public class UserDicPanel extends LinearLayout implements Settings {
   private int textSize = 14;
   private int color = 0;
   private int wc = 0;
+  private int panelKind = 1;
+  private int panelLines = 1;
+  private UserDicWordsView wordsView;
   private boolean fullscreen;
   private boolean nightMode;
 
@@ -75,17 +79,42 @@ public class UserDicPanel extends LinearLayout implements Settings {
     requestLayout();
   }
 
+
+  private void setupCustomPanel(int showUD) {
+    panelLines = showUD == 4 ? 3 : 2;
+    content = new LinearLayout(mCoolReader);
+    content.setOrientation(LinearLayout.VERTICAL);
+    wordsView = new UserDicWordsView(mCoolReader);
+    wordsView.setLineCount(panelLines);
+    wordsView.setTextSize(textSize);
+    wordsView.setTextColor(0xFF000000 | color);
+    Typeface tf = mCoolReader.getReaderFont();
+    if (tf != null) wordsView.setTypeface(tf);
+    int lineH = (int) (Math.max(24, textSize) * 1.35f) + 4;
+    content.addView(wordsView, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, lineH * panelLines + 12));
+    wordsView.setListener(new UserDicWordsView.Listener() {
+      @Override public void onWordClick(String fullWord) {
+        mCoolReader.findInDictionary(fullWord, false, wordsView);
+      }
+      @Override public void onHeaderClick() {
+        new UserDicDlg(mCoolReader, 0).show();
+      }
+    });
+  }
+
   public boolean updateSettings(Properties props) {
     int newTextSize = props.getInt(Settings.PROP_STATUS_FONT_SIZE, 16);
     boolean needRelayout = (textSize != newTextSize);
     this.textSize = newTextSize;
     nightMode = props.getBool(PROP_NIGHT_MODE, false);
     this.color = props.getColor(Settings.PROP_STATUS_FONT_COLOR, 0);
-    lblWordFound.setTextColor(0xFF000000 | color);
+    if (lblWordFound != null) lblWordFound.setTextColor(0xFF000000 | color);
     Typeface tf = mCoolReader.getReaderFont();
     if (tf != null) {
-      lblWordFound.setTypeface(tf);
-      lblStar.setTypeface(tf);
+      if (lblWordFound != null) lblWordFound.setTypeface(tf);
+      if (lblStar != null) lblStar.setTypeface(tf);
+      if (wordsView != null) wordsView.setTypeface(tf);
     }
     int fontSize = mCoolReader.settings().getInt(Settings.PROP_FONT_SIZE_USER_DIC, 0);
     if (fontSize != 0) textSize = fontSize;
@@ -94,9 +123,17 @@ public class UserDicPanel extends LinearLayout implements Settings {
       tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
       if (tf != null) tv.setTypeface(tf);
     }
-    lblWordFound.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
-    lblStar.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
-    if (needRelayout) {
+    if (lblWordFound != null) lblWordFound.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+    if (lblStar != null) lblStar.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+    if (wordsView != null) {
+      wordsView.setTextSize(textSize);
+      wordsView.setTextColor(0xFF000000 | color);
+      int lh = (int) (Math.max(24, textSize) * 1.35f) + 4;
+      LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) wordsView.getLayoutParams();
+      lp.height = lh * panelLines + 12;
+      wordsView.setLayoutParams(lp);
+    }
+    if (needRelayout && lblWordFound != null) {
       CoolReader.log.d("changing user dic layout");
       lblWordFound.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
       for (TextView tv : arrLblWords) {
@@ -116,6 +153,16 @@ public class UserDicPanel extends LinearLayout implements Settings {
     setOrientation(VERTICAL);
 
     this.color = context.settings().getColor(Settings.PROP_STATUS_FONT_COLOR, 0);
+
+    int showUDMode = context.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
+    panelKind = showUDMode;
+    if (showUDMode >= 3) {
+      setupCustomPanel(showUDMode);
+      addView(content);
+      onThemeChanged(context.getCurrentTheme());
+      updateSettings(context.settings());
+      return;
+    }
 
     LayoutInflater inflater = LayoutInflater.from(mCoolReader);
     int showUD = mCoolReader.settings().getInt(Settings.PROP_APP_SHOW_USER_DIC_PANEL, 0);
@@ -572,6 +619,23 @@ public class UserDicPanel extends LinearLayout implements Settings {
     // A hidden panel must not touch its TextViews: the requestLayout bubbles up to the window and
     // on e-ink that adds a second full-screen refresh after every page turn.
     if ((getVisibility() != View.VISIBLE) || (!isShown()) || (getHeight() == 0)) return;
+    if (wordsView != null) {
+      String sWC0 = mCoolReader.getString(R.string.wc) + ": " + this.wc;
+      if (this.wc == 0) sWC0 = "";
+      ArrayList<String> fullWords = new ArrayList<>();
+      ArrayList<Boolean> italics = new ArrayList<>();
+      int max = panelLines == 3 ? 30 : 20;
+      for (UserDicEntry ude : arrUdeWords) {
+        if (fullWords.size() >= max) break;
+        String key = ude.getDic_word();
+        String[] parts = key.split("~");
+        key = parts[0].replace("|", "");
+        fullWords.add(key);
+        italics.add(ude.getThisIsDSHE());
+      }
+      wordsView.setContent(sWC0, fullWords, italics);
+      return;
+    }
     String sWC = mCoolReader.getString(R.string.wc) + ": " + this.wc;
     if (this.wc == 0) sWC = "";
     String sAll = this.lblWordFound.getText().toString();
