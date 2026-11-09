@@ -1726,6 +1726,7 @@
     <string name="scan_internal_storage">Internal storage</string>
     <string name="scan_external_sd">External SD</string>
     <string name="scan_books_folder">Books folder</string>
+    <string name="favorite_folders_empty">Favorite folders will appear here (folders marked with a star).</string>
     <string name="scan_favorite_folder">Favorite folders</string>
     <string name="scan_downloads_folder">Downloads folders</string>
     <string name="do_scan">Scan selected!</string>

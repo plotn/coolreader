@@ -674,6 +674,87 @@ public class CRRootView extends ViewGroup {
     v.addView(tv);
   }
 
+  private void reflowFilesystemGrid() {
+    ArrayList<View> all = new ArrayList<>();
+    ArrayList<View> favorites = new ArrayList<>();
+    ArrayList<FileInfo> favoriteDirs = Services.getFileSystemFolders() != null
+        ? Services.getFileSystemFolders().getFavoriteFolders() : null;
+    for (int i = 0; i < mFilesystemContainer.getChildCount(); i++) {
+      View v = mFilesystemContainer.getChildAt(i);
+      if (v instanceof TextView && " ".equals(((TextView) v).getText().toString())) continue;
+      Object tag = v.getTag();
+      boolean isFav = false;
+      if (tag instanceof FileInfo && favoriteDirs != null) {
+        for (FileInfo f : favoriteDirs)
+          if (f.pathname != null && f.pathname.equals(((FileInfo) tag).pathname)) {
+            isFav = true;
+            break;
+          }
+      }
+      if (isFav) favorites.add(v);
+      else all.add(v);
+    }
+    mFilesystemContainer.removeAllViews();
+    addTwoColumnViews(mFilesystemContainer, all);
+    View gap = new View(mActivity);
+    gap.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mFilesystemContainer.addView(gap);
+    TextView title = new TextView(mActivity);
+    title.setText(R.string.scan_favorite_folder);
+    title.setTextSize(14);
+    title.setTypeface(null, android.graphics.Typeface.BOLD);
+    title.setPadding((int) (8 * mActivity.getResources().getDisplayMetrics().density), 0,
+        (int) (8 * mActivity.getResources().getDisplayMetrics().density), 0);
+    if (isEInk) {
+      title.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
+      title.setTextColor(Color.BLACK);
+    } else {
+      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
+      title.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
+      title.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
+    }
+    title.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
+    mFilesystemContainer.addView(title);
+    if (favorites.isEmpty() && (favoriteDirs == null || favoriteDirs.isEmpty())) {
+      TextView empty = new TextView(mActivity);
+      empty.setText(R.string.favorite_folders_empty);
+      empty.setTextSize(13);
+      empty.setPadding((int) (8 * mActivity.getResources().getDisplayMetrics().density), 0,
+          (int) (8 * mActivity.getResources().getDisplayMetrics().density), 0);
+      mFilesystemContainer.addView(empty);
+      return;
+    }
+    addTwoColumnViews(mFilesystemContainer, favorites);
+  }
+
+  private void addTwoColumnViews(ViewGroup container, ArrayList<View> items) {
+    for (int i = 0; i < items.size(); i += 2) {
+      LinearLayout row = new LinearLayout(mActivity);
+      row.setOrientation(LinearLayout.HORIZONTAL);
+      row.setWeightSum(2f);
+      View left = items.get(i);
+      left.setLayoutParams(new LinearLayout.LayoutParams(0,
+          LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+      row.addView(left);
+      if (i + 1 < items.size()) {
+        View right = items.get(i + 1);
+        right.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(right);
+      } else {
+        View spacer = new View(mActivity);
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(spacer);
+      }
+      container.addView(row);
+    }
+  }
+
   private void updateFilesystems(List<FileInfo> dirs) {
     if (dirs == null) return;
     if (mFilesystemContainer == null) return;
@@ -834,6 +915,7 @@ public class CRRootView extends ViewGroup {
       });
       mFilesystemContainer.addView(viewExternal);
       addTextViewSpacing(mFilesystemContainer);
+      reflowFilesystemGrid();
       mFilesystemContainer.invalidate();
     }
   }
@@ -898,6 +980,7 @@ public class CRRootView extends ViewGroup {
       else labText = item.pathname; //  filename
       label.setMaxWidth(coverWidth * 25 / 10);
       label.setTextColor(mActivity.getTextColor(colorIcon));
+      view.setTag(item);
       // if (labText.startsWith("OTG:"))
       View finalView = view;
       view.setOnClickListener(v -> {
@@ -1383,6 +1466,7 @@ public class CRRootView extends ViewGroup {
     mRecentBooksContainer = mView.findViewById(R.id.scroll_recent_books);
 
     initFilesystemHeader();
+    if (mFilesystemHead != null) mFilesystemHead.setVisibility(View.GONE);
     initLibraryHeader();
     if (mLibraryHead != null) mLibraryHead.setVisibility(View.GONE);
     initOnlineCatalogsHeader();
