@@ -34,6 +34,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.TableLayout;
 import android.widget.TextView;
 import java.io.File;
@@ -68,8 +69,7 @@ public class CRRootView extends ViewGroup {
   private int currentTab = 0;
   private LinearLayout mOpdsPanel;
   private int opdsSortMode = 0;
-  private Button mSortAzButton;
-  private Button mSortRecentButton;
+  private Button mSortMenuButton;
 
   public static final Logger log = L.create("cr");
 
@@ -551,7 +551,7 @@ public class CRRootView extends ViewGroup {
       int r = Long.compare(o2.lastAccessTime, o1.lastAccessTime);
       return r != 0 ? r : o1.getFilename().compareToIgnoreCase(o2.getFilename());
     });
-    updateSortButtons();
+    updateSortButtonLabel();
     ArrayList<View> catalogViews = new ArrayList<>();
     for (final FileInfo item : catalogs) {
       int opdsType = mActivity.settings().getInt(Settings.PROP_APP_ROOT_VIEW_OPDS_SECTION_TYPE, 1);
@@ -2079,49 +2079,20 @@ public class CRRootView extends ViewGroup {
 
   private void moveSortToPlate() {
     if (mOpdsPanel == null) return;
-    if (mTextSortAZ != null && mTextSortAZ.getParent() instanceof ViewGroup)
-      ((ViewGroup) mTextSortAZ.getParent()).removeView(mTextSortAZ);
-    if (mImgSortAZ != null && mImgSortAZ.getParent() instanceof ViewGroup)
-      ((ViewGroup) mImgSortAZ.getParent()).removeView(mImgSortAZ);
-    TextView title = new TextView(mActivity);
-    title.setText(R.string.opds_sort);
-    title.setTextSize(14);
-    title.setTypeface(null, android.graphics.Typeface.BOLD);
-    title.setGravity(android.view.Gravity.CENTER_VERTICAL);
-    int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-    title.setPadding(pad, 0, pad, 0);
-    if (isEInk) {
-      title.setBackgroundResource(R.drawable.button_bg_solid_border_eink);
-      title.setTextColor(Color.BLACK);
-    } else {
-      int c = themeColors.get(R.attr.colorThemeGray2Contrast);
-      title.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
-      title.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
-    }
-    title.setLayoutParams(new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
-    mOpdsPanel.addView(title, 3);
+    mOpdsHead.setVisibility(View.GONE);
+    mSortMenuButton = new Button(mActivity);
+    mSortMenuButton.setTextSize(13);
+    mSortMenuButton.setAllCaps(false);
+    mSortMenuButton.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+    int padH = (int) (10 * mActivity.getResources().getDisplayMetrics().density);
+    mSortMenuButton.setPadding(padH, 0, 0, 0);
+    mSortMenuButton.setBackgroundResource(0);
+    mSortMenuButton.setMinHeight((int) (38 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
+    mSortMenuButton.setOnClickListener(v -> showOpdsSortMenu(v));
+    mOpdsPanel.addView(mSortMenuButton, 3);
+    updateSortButtonLabel();
 
-    LinearLayout row = new LinearLayout(mActivity);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setWeightSum(2f);
-    row.setPadding(pad, (int) (4 * mActivity.getResources().getDisplayMetrics().density), pad,
-        (int) (4 * mActivity.getResources().getDisplayMetrics().density));
-    mSortAzButton = createOpdsSortButton(R.string.opds_sort_az);
-    mSortAzButton.setOnClickListener(v -> setOpdsSortMode(0));
-    mSortRecentButton = createOpdsSortButton(R.string.opds_sort_recent);
-    mSortRecentButton.setOnClickListener(v -> setOpdsSortMode(1));
-    row.addView(mSortAzButton, new LinearLayout.LayoutParams(0,
-        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-    row.addView(mSortRecentButton, new LinearLayout.LayoutParams(0,
-        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-    mOpdsPanel.addView(row, 4);
-    View sortGap = new View(mActivity);
-    sortGap.setLayoutParams(new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        (int) (8 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
-    mOpdsPanel.addView(sortGap, 5);
+    int pad = (int) (12 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     TextView networkTitle = new TextView(mActivity);
     networkTitle.setText(R.string.opds_network_catalogs);
     networkTitle.setTextSize(14);
@@ -2139,24 +2110,20 @@ public class CRRootView extends ViewGroup {
     networkTitle.setLayoutParams(new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
-    mOpdsPanel.addView(networkTitle, 6);
-    mOpdsHead.setVisibility(View.GONE);
-    updateSortButtons();
+    mOpdsPanel.addView(networkTitle, 4);
   }
 
-  private Button createOpdsSortButton(int textRes) {
-    Button b = new Button(mActivity);
-    b.setText(textRes);
-    b.setTextSize(12);
-    b.setAllCaps(false);
-    b.setBackgroundResource(0);
-    b.setGravity(android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
-    int padH = (int) (8 * mActivity.getResources().getDisplayMetrics().density);
-    int padV = (int) (2 * mActivity.getResources().getDisplayMetrics().density);
-    b.setPadding(padH, padV, 0, padV);
-    b.setMinHeight((int) (38 * mActivity.getResources().getDisplayMetrics().density + 0.5f));
-    b.setCompoundDrawablePadding((int) (6 * mActivity.getResources().getDisplayMetrics().density));
-    return b;
+  private void showOpdsSortMenu(View anchor) {
+    PopupMenu menu = new PopupMenu(mActivity, anchor);
+    menu.getMenu().add(0, 0, 0, R.string.opds_sort_az).setCheckable(true)
+        .setChecked(opdsSortMode == 0);
+    menu.getMenu().add(0, 1, 1, R.string.opds_sort_recent).setCheckable(true)
+        .setChecked(opdsSortMode == 1);
+    menu.setOnMenuItemClickListener(item -> {
+      setOpdsSortMode(item.getItemId());
+      return true;
+    });
+    menu.show();
   }
 
   private void setOpdsSortMode(int mode) {
@@ -2164,29 +2131,16 @@ public class CRRootView extends ViewGroup {
     mActivity.settings().setProperty(
         Settings.PROP_APP_ROOT_VIEW_OPDS_SORT, String.valueOf(mode));
     mActivity.saveSettings(0, null);
-    updateSortButtons();
+    updateSortButtonLabel();
     if (mActivity.getDB() != null)
       mActivity.getDB().loadOPDSCatalogs(catalogs -> updateOnlineCatalogs(catalogs, false));
   }
 
-  private void updateSortButtons() {
-    if (mSortAzButton == null || mSortRecentButton == null) return;
-    for (Button b : new Button[] {mSortAzButton, mSortRecentButton}) {
-      boolean active = (b == mSortAzButton) == (opdsSortMode == 0);
-      b.setTypeface(null, android.graphics.Typeface.NORMAL);
-      b.setAlpha(active ? 1f : 0.5f);
-      b.setBackgroundResource(0);
-      if (active) {
-        Drawable icon =
-            mActivity.getResources().getDrawable(R.drawable.icons8_toc_item_normal).mutate();
-        icon.setTint(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
-        int iconSize = (int) (20 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
-        icon.setBounds(0, 0, iconSize, iconSize);
-        b.setCompoundDrawables(icon, null, null, null);
-      } else {
-        b.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
-      }
-    }
+  private void updateSortButtonLabel() {
+    if (mSortMenuButton == null) return;
+    int label = opdsSortMode == 0 ? R.string.opds_sort_az : R.string.opds_sort_recent;
+    mSortMenuButton.setText(mActivity.getString(R.string.opds_sort_button,
+        mActivity.getString(label)));
   }
 
   private void initHeadButtons() {

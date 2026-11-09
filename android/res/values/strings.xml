@@ -921,6 +921,7 @@
     <string name="opds_sort_az">Alphabetical</string>
     <string name="opds_sort_recent">Recently opened</string>
     <string name="opds_network_catalogs">Network catalogs</string>
+    <string name="opds_sort_button">Sort: %1$s</string>
     <string name="opds_sort">Sort</string>
     <string name="root_item_sort_a_z">Sort A -> Z</string>
     <string name="black_list_enforced">Cannot add this URL since it is added to black list of catalogs which may violate DMCA by request of LitRes.ru</string>
