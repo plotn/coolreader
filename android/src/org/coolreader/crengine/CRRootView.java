@@ -1549,6 +1549,7 @@ public class CRRootView extends ViewGroup {
     panels[0].addView(recentGap);
     panels[0].addView(mRecentScrl);
 
+    panels[1].addView(mLibraryQSearch);
     panels[1].addView(mLibraryHead);
     if (libType == 1) {
       panels[1].addView(mLibraryFl);
@@ -1557,7 +1558,6 @@ public class CRRootView extends ViewGroup {
       panels[1].addView(mLibraryScrl);
       mLibraryContainer = mLibraryScrl.findViewById(R.id.scroll_library);
     }
-    panels[1].addView(mLibraryQSearch);
 
     panels[2].addView(mFilesystemHead);
     if (fsType == 1) {
