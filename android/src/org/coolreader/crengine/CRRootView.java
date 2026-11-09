@@ -2148,9 +2148,8 @@ public class CRRootView extends ViewGroup {
     if (mSortAzButton == null || mSortRecentButton == null) return;
     for (Button b : new Button[] {mSortAzButton, mSortRecentButton}) {
       boolean active = (b == mSortAzButton) == (opdsSortMode == 0);
-      b.setTypeface(null, active ? android.graphics.Typeface.BOLD
-          : android.graphics.Typeface.NORMAL);
-      b.setAlpha(1f);
+      b.setTypeface(null, android.graphics.Typeface.NORMAL);
+      b.setAlpha(active ? 1f : 0.5f);
       b.setBackgroundResource(0);
       if (active) {
         Drawable icon =
