@@ -1152,7 +1152,7 @@ public class CRRootView extends ViewGroup {
       } else {
         int c = themeColors.get(R.attr.colorThemeGray2Contrast);
         maintTitle.setBackgroundColor(Color.argb(200, Color.red(c), Color.green(c), Color.blue(c)));
-        maintTitle.setTextColor(Color.WHITE);
+        maintTitle.setTextColor(mActivity.getTextColor(themeColors.get(R.attr.colorIcon)));
       }
       maintTitle.setLayoutParams(new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT, (int) (36 * mActivity.getResources().getDisplayMetrics().density + 0.5f)));
