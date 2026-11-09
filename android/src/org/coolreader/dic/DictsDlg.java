@@ -89,6 +89,7 @@ public class DictsDlg extends BaseDialog {
         else if ((!di.isOnline) && (bDictType0) && (di.internal != 4)) dictInfoList.add(di);
       }
     }
+    dictInfoList.removeIf(di -> "NONE".equals(di.id));
     for (final Dictionaries.DictInfo di : Dictionaries.getDictListExt(mCoolReader, false)) {
       if (!dictInfoList.contains(di)) {
         if ((di.isOnline) && (bDictType1)) dictInfoList.add(di);
@@ -96,6 +97,7 @@ public class DictsDlg extends BaseDialog {
         else if ((!di.isOnline) && (bDictType0) && (di.internal != 4)) dictInfoList.add(di);
       }
     }
+    dictInfoList.removeIf(di -> "NONE".equals(di.id));
   }
 
   // DictsDlg mThis;
