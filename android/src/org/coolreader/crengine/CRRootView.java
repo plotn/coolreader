@@ -1061,6 +1061,7 @@ public class CRRootView extends ViewGroup {
     int size = (int) (34 * mActivity.getResources().getDisplayMetrics().density + 0.5f);
     icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
     icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+    icon.setTranslationX(-2 * mActivity.getResources().getDisplayMetrics().density);
     icon.setImageResource(R.drawable.icons8_toc_item_normal);
     mActivity.tintViewIcons(icon, true);
     label.setText(textRes);
