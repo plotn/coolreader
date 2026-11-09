@@ -1384,6 +1384,16 @@ public class CRRootView extends ViewGroup {
       tabBar.addView(tab);
     }
     header.addView(tabBar);
+    android.content.res.TypedArray lineTa =
+        mActivity.getTheme().obtainStyledAttributes(new int[] {R.attr.colorIcon});
+    int tabLineColor = lineTa.getColor(0, Color.GRAY);
+    lineTa.recycle();
+    View tabLine = new View(mActivity);
+    tabLine.setBackgroundColor(tabLineColor);
+    tabLine.setLayoutParams(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        Math.max(1, (int) (mActivity.getResources().getDisplayMetrics().density + 0.5f))));
+    header.addView(tabLine);
 
     LinearLayout[] panels = new LinearLayout[4];
     for (int i = 0; i < 4; i++) {
