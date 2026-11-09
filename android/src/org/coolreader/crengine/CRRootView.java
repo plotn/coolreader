@@ -1294,7 +1294,8 @@ public class CRRootView extends ViewGroup {
   }
 
   private void addTabbedSections(LinearLayout llMain) {
-    if (mCurrentBook != null) llMain.addView(mCurrentBook);
+    LinearLayout header = mView.findViewById(R.id.ll_root_header);
+    if (mCurrentBook != null) header.addView(mCurrentBook);
 
     LinearLayout tabBar = new LinearLayout(mActivity);
     tabBar.setOrientation(LinearLayout.HORIZONTAL);
@@ -1341,7 +1342,7 @@ public class CRRootView extends ViewGroup {
       tabButtons[i] = b;
       tabBar.addView(b);
     }
-    llMain.addView(tabBar);
+    header.addView(tabBar);
 
     LinearLayout[] panels = new LinearLayout[4];
     for (int i = 0; i < 4; i++) {
