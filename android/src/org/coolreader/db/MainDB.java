@@ -1101,7 +1101,6 @@ public class MainDB extends BaseDB {
 
   // OPDS catalogs verified to open in the app (2026-10).
   private static final String[] DEF_OPDS_URLS_2026 = {
-    "http://flibusta.is/opds", "Flibusta",
     "https://lib.rus.ec/opds", "Librusec",
     "https://iknigi.net/opds/", "iKnigi",
     "https://ekniga.org/opds", "EKNIGA",
