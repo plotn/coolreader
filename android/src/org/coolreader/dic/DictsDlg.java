@@ -625,7 +625,7 @@ public class DictsDlg extends BaseDialog {
     go.setOnClickListener(v -> {
       PopupMenu menu = new PopupMenu(mCoolReader, v);
       menu.getMenu().add(0, 1, 0, R.string.dicts_user_dic_hist);
-      menu.getMenu().add(0, 2, 1, R.string.mi_options);
+      menu.getMenu().add(0, 2, 1, R.string.dicts_options);
       menu.setOnMenuItemClickListener(item -> {
         if (item.getItemId() == 1) {
           dismiss();

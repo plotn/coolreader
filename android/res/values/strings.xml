@@ -92,6 +92,7 @@
     <string name="win_title_bookmarks_choose">Choose bookmark</string>
     <string name="dicts_direction_title">Translation direction</string>
     <string name="dicts_list_title">Dictionary list</string>
+    <string name="dicts_options">Dictionary options</string>
     <string name="dicts_go_to">Go to</string>
     <string name="dicts_user_dic_hist">User dictionary / history</string>
     <string name="dicts_dont_close">Do not close window</string>
