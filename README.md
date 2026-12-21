@@ -18,6 +18,12 @@ Want to know more? Visit https://knownreader.com
 
 (c) KnownReader team, 2020
 
+## SAST Tools
+
+[PVS-Studio](https://pvs-studio.com/pvs-studio/?utm_source=website&utm_medium=github&utm_campaign=open_source) - static code analyzer for Enterprise (C, C++, C#, Go, and Java) and Web (JS and TS) development.
+
+## Project background
+
 KnownReader project is a fork of known reader application - CoolReader. KnownReader offers rich UI andf number of unique features.
 Contents of README.md file below is taken from original CoolReader project.
 
